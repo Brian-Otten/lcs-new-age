@@ -130,6 +130,52 @@ class TerraContentTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "conflicting"):
             load("local", self.mods)
 
+    def test_plaza_single_layer_uses_complete_inherited_map(self):
+        base = self.pack("base")
+        child = self.pack("local", "base")
+        tiles = "art/mapCSV_Plaza_Tiles.csv"
+        specials = "art/mapCSV_Plaza_Specials.csv"
+        (base / tiles).write_bytes((TERRA / tiles).read_bytes())
+        inherited = load("base", self.mods)
+        # City Plaza is the game's actual lookup. Missing either layer makes
+        # Terra fall back to a generated map, silently dropping the edit.
+        self.assertEqual(inherited.files["art/mapCSV_City Plaza_Specials.csv"], b"")
+        rows = [",".join(["0"] * 69 + ["55"])] * 23
+        (child / specials).write_bytes("\r\n".join(rows).encode())
+        content = load("local", self.mods)
+        for key in (tiles, specials):
+            alias = key.replace("Plaza", "City Plaza")
+            self.assertEqual(content.files[alias], content.files[key])
+            self.assertEqual(content.runtime_bytes(alias), content.runtime_bytes(key))
+        self.assertNotIn("art/mapCSV_City Plaza_Tiles.csv", load().files)
+
+    def test_editor_map_replaces_upper_floors_and_delivers_all_70_cells(self):
+        # Terra calls its CSV callback only when it sees a comma. The runtime
+        # representation needs a final separator, even on a line without LF.
+        root = self.pack()
+        site = "mapCSV_WhiteHouse"
+        rows = [",".join(["1"] * 69 + ["11"])] * 23
+        layers = {
+            site + "_Tiles.csv": "\r\n".join(rows).encode(),
+            site + "_Specials.csv": b"",
+        }
+        (root / "maps/house.zip").write_bytes(self.archive(layers))
+        content = load("local", self.mods)
+        self.assertNotIn("art/" + site + "2_Tiles.csv", content.files.keys())
+        self.assertNotIn("art/" + site + "3_Specials.csv", content.files.keys())
+        key = "art/" + site + "_Tiles.csv"
+        self.assertEqual(content.files[key], layers[site + "_Tiles.csv"])
+        lines = content.runtime_bytes(key).splitlines()
+        self.assertEqual(len(lines), 23)
+        for row in lines:
+            self.assertEqual(row.split(b",")[:-1], [b"1"] * 69 + [b"11"])
+        self.assertEqual(content.runtime_bytes("art/" + site + "_Specials.csv"), b"")
+        bank = "art/mapCSV_Bank_Tiles.csv"
+        self.assertEqual(content.runtime_bytes(bank), (TERRA / bank).read_bytes())
+        for profile in ("stock", "example"):
+            unchanged = load(profile)
+            self.assertEqual(unchanged.runtime_bytes(key), (TERRA / key).read_bytes())
+
     def test_bad_army_association(self):
         root = self.pack()
         data = (TERRA / "art/Revolutionary_Armies.txt").read_bytes()

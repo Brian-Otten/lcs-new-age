@@ -54,10 +54,10 @@ class MapEditorController extends ChangeNotifier {
   EditorBrush? brush;
   bool dirty = false;
 
-  // Door modifiers applied by the Door brush. Independent, not exclusive.
-  bool doorLocked = false;
-  bool doorAlarmed = false;
-  bool doorMetal = false;
+  DoorKind _door = DoorKind.plain;
+  bool get doorLocked => _door != DoorKind.plain;
+  bool get doorAlarmed => _door == DoorKind.alarmed;
+  bool get doorMetal => _door == DoorKind.metal;
 
   (int, int)? hover;
   (int, int)? dragStart;
@@ -172,17 +172,17 @@ class MapEditorController extends ChangeNotifier {
   }
 
   void toggleDoorLocked() {
-    doorLocked = !doorLocked;
+    _door = doorLocked ? DoorKind.plain : DoorKind.locked;
     notifyListeners();
   }
 
   void toggleDoorAlarmed() {
-    doorAlarmed = !doorAlarmed;
+    _door = doorAlarmed ? DoorKind.locked : DoorKind.alarmed;
     notifyListeners();
   }
 
   void toggleDoorMetal() {
-    doorMetal = !doorMetal;
+    _door = doorMetal ? DoorKind.locked : DoorKind.metal;
     notifyListeners();
   }
 
@@ -720,9 +720,12 @@ class MapEditorController extends ChangeNotifier {
     if (picked == null) return;
     brush = picked;
     if (picked is TerrainBrush && picked.kind == TerrainKind.door) {
-      doorLocked = tile.locked;
-      doorAlarmed = tile.alarm;
-      doorMetal = tile.metal;
+      _door = switch (tile) {
+        SiteTile(metal: true) => DoorKind.metal,
+        SiteTile(alarm: true) => DoorKind.alarmed,
+        SiteTile(locked: true) => DoorKind.locked,
+        _ => DoorKind.plain,
+      };
     }
     tool = EditorTool.pencil;
     notifyListeners();
@@ -799,12 +802,7 @@ class MapEditorController extends ChangeNotifier {
     if (tool == EditorTool.eraser) {
       applyEraser(tile);
     } else if (b is TerrainBrush && b.kind == TerrainKind.door) {
-      applyDoor(
-        tile,
-        locked: doorLocked,
-        alarmed: doorAlarmed,
-        metal: doorMetal,
-      );
+      applyDoor(tile, _door);
     } else {
       b?.apply(tile);
     }

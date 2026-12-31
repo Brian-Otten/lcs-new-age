@@ -26,7 +26,8 @@ def write_json(path: Path, value: dict) -> None:
 
 def install_content(dest: Path, content: Content) -> None:
     paths = {}
-    for name, data in content.files.items():
+    for name in content.files:
+        data = content.runtime_bytes(name)
         path = dest / name
         path.parent.mkdir(exist_ok=True, parents=True)
         path.write_bytes(data)
@@ -116,6 +117,13 @@ def build_pack(profile: str) -> Path:
         target.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(source, target)
     install_content(web / "terra", content)
+    # A full map document can have fewer floors than the stock site.
+    # Only cache layers listed in the new pack's simulation manifest.
+    entries = {
+        name: checksum
+        for name, checksum in entries.items()
+        if not name.startswith("terra/art/mapCSV_")
+    }
     entries.update({"terra/" + k: "" for k in content.files})
     for name in entries:
         if name.startswith("terra/"):

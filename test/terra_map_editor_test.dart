@@ -6,6 +6,7 @@ import 'package:lcs_new_age/content/map_document.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/map_editor/editor_tools.dart';
 import 'package:lcs_new_age/map_editor/map_editor_controller.dart';
+import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_dame.dart';
 import 'package:lcs_new_age/terra/maps.dart';
 
@@ -46,6 +47,61 @@ void main() {
         }
       }
       expect(count, 32);
+    },
+  );
+
+  test(
+    'Plaza door modifiers match the actual exported and reloaded doors',
+    () async {
+      final maps = await loadTerraMaps(rootBundle);
+      final original = maps['Plaza']!;
+      final editor = MapEditorController(SiteType.bank)
+        ..loadDocument(original)
+        ..selectBrush(
+          terrainBrushes.firstWhere((b) => b.kind == TerrainKind.door),
+        );
+      addTearDown(editor.dispose);
+      final painted = <int>[];
+      void paint(int id) {
+        final x = 30 + painted.length;
+        editor.beginStroke(x, 2);
+        editor.endStroke();
+        final tile = levelMap[x][2][0];
+        expect(csvIdForTile(tile), id);
+        expect(tile.locked, id != 5);
+        expect(tile.alarm, id == 9);
+        expect(tile.metal, id == 11);
+        expect(tile.flag & legacyFloorMarker, 0);
+        painted.add(tile.flag);
+      }
+
+      paint(5);
+      editor.toggleDoorAlarmed();
+      paint(9);
+      editor.toggleDoorMetal();
+      paint(11);
+      editor.toggleDoorLocked();
+      paint(5);
+      editor.toggleDoorLocked();
+      paint(6);
+      editor.toggleDoorMetal();
+      editor.toggleDoorAlarmed();
+      paint(9);
+      editor.toggleDoorAlarmed();
+      paint(6);
+      editor.pickAt(32, 2);
+      paint(11);
+
+      final exported = editor.exportDocument().toZip();
+      for (var i = 0; i < painted.length; i++) {
+        editor.undo();
+      }
+      expect(editor.exportDocument().tiles[0], original.tiles[0]);
+      editor.loadDocument(MapDocument.fromZip(exported, terraVitae: true));
+      expect(editor.exportDocument().specials[0], isEmpty);
+      for (var i = 0; i < painted.length; i++) {
+        expect(levelMap[30 + i][2][0].flag, painted[i]);
+      }
     },
   );
 

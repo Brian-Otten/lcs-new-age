@@ -206,22 +206,32 @@ void mode_site(short loc)
       int lootnum=len(location[loc]->loot);
       if(lootnum>10) lootnum=10;
 
+      // A custom floor may have no legal spot for loot or traps. Preserve
+      // the original random choices whenever a placement is possible.
+      const auto hasSpace = [](int excluded) {
+         for(int x=0;x<MAPX;x++)
+            for(int y=0;y<MAPY;y++)
+               if(!(levelmap[x][y][0].flag & excluded)) return true;
+         return false;
+      };
+      const int blocked = SITEBLOCK_BLOCK | SITEBLOCK_DOOR | SITEBLOCK_EXIT;
+      if(lootnum && !hasSpace(blocked)) lootnum=0;
       int lx,ly,lz;
       for(int l=0;l<lootnum;l++)
       {
          do lx=LCSrandom(MAPX),ly=LCSrandom(MAPY),lz=0;
-         while(levelmap[lx][ly][lz].flag&(SITEBLOCK_BLOCK|SITEBLOCK_DOOR|SITEBLOCK_EXIT));
+         while(levelmap[lx][ly][lz].flag & blocked);
          levelmap[lx][ly][lz].flag|=SITEBLOCK_LOOT;
       }
 
       //PLACE TRAPS
-      if(location[loc]->compound_walls&COMPOUND_TRAPS)
+      if((location[loc]->compound_walls & COMPOUND_TRAPS) && hasSpace(blocked | SITEBLOCK_LOOT))
       {
          int trapnum=30;
          for(int t=0;t<trapnum;t++)
          {
             do lx=LCSrandom(MAPX),ly=LCSrandom(MAPY),lz=0;
-            while(levelmap[lx][ly][lz].flag&(SITEBLOCK_BLOCK|SITEBLOCK_DOOR|SITEBLOCK_EXIT|SITEBLOCK_LOOT));
+            while(levelmap[lx][ly][lz].flag & (blocked | SITEBLOCK_LOOT));
             levelmap[lx][ly][lz].siegeflag|=SIEGEFLAG_TRAP;
          }
       }
@@ -241,6 +251,9 @@ void mode_site(short loc)
          } while((levelmap[lx][ly][lz].flag&(SITEBLOCK_BLOCK|SITEBLOCK_DOOR|SITEBLOCK_EXIT))||
                  (levelmap[lx][ly][lz].siegeflag&(SIEGEFLAG_UNIT|SIEGEFLAG_HEAVYUNIT|SIEGEFLAG_TRAP)));
 
+         // Stop the outer loop too. Otherwise the next unit can count
+         // below zero forever when the deployment area is already full.
+         if(count==0) break;
          levelmap[lx][ly][lz].siegeflag|=SIEGEFLAG_UNIT;
       }
 
@@ -1070,8 +1083,8 @@ void mode_site()
                               set_color(COLOR_BLACK,COLOR_BLACK,1);
                            else set_color(COLOR_YELLOW,COLOR_BLACK,0);
 
-                           if((levelmap[x+1][y][locz].flag & SITEBLOCK_BLOCK)||
-                              (levelmap[x-1][y][locz].flag & SITEBLOCK_BLOCK))
+                           if((x<MAPX-1 && (levelmap[x+1][y][locz].flag & SITEBLOCK_BLOCK)) ||
+                              (x>0 && (levelmap[x-1][y][locz].flag & SITEBLOCK_BLOCK)))
                               addch(CH_BOX_DRAWINGS_DOUBLE_HORIZONTAL);
                            else addch(CH_BOX_DRAWINGS_DOUBLE_VERTICAL);
                         }

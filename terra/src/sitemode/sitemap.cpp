@@ -314,7 +314,8 @@ void initsite(Location &loc)
                   levelmap[x][y1][z].flag&=~SITEBLOCK_BLOCK;
                   levelmap[x][y1][z].flag&=~SITEBLOCK_DOOR;
                   y1++;
-               } while(!(levelmap[x+1][y1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
+               } while(x>0 && x<MAPX-1 && y1>=0 && y1<MAPY &&
+                       !(levelmap[x+1][y1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
                        !(levelmap[x-1][y1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)));
             }
             else levelmap[x][y][z].flag|=SITEBLOCK_BLOCK;
@@ -329,7 +330,8 @@ void initsite(Location &loc)
                   levelmap[x][y1][z].flag&=~SITEBLOCK_BLOCK;
                   levelmap[x][y1][z].flag&=~SITEBLOCK_DOOR;
                   y1--;
-               } while(!(levelmap[x+1][y1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
+               } while(x>0 && x<MAPX-1 && y1>=0 && y1<MAPY &&
+                       !(levelmap[x+1][y1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
                        !(levelmap[x-1][y1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)));
             }
             else levelmap[x][y][z].flag|=SITEBLOCK_BLOCK;
@@ -344,7 +346,8 @@ void initsite(Location &loc)
                   levelmap[x1][y][z].flag&=~SITEBLOCK_BLOCK;
                   levelmap[x1][y][z].flag&=~SITEBLOCK_DOOR;
                   x1++;
-               } while(!(levelmap[x1][y+1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
+               } while(y>0 && y<MAPY-1 && x1>=0 && x1<MAPX &&
+                       !(levelmap[x1][y+1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
                        !(levelmap[x1][y-1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)));
             }
             else levelmap[x][y][z].flag|=SITEBLOCK_BLOCK;
@@ -359,7 +362,8 @@ void initsite(Location &loc)
                   levelmap[x1][y][z].flag&=~SITEBLOCK_BLOCK;
                   levelmap[x1][y][z].flag&=~SITEBLOCK_DOOR;
                   x1--;
-               } while(!(levelmap[x1][y+1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
+               } while(y>0 && y<MAPY-1 && x1>=0 && x1<MAPX &&
+                       !(levelmap[x1][y+1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
                        !(levelmap[x1][y-1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)));
             }
             else levelmap[x][y][z].flag|=SITEBLOCK_BLOCK;
@@ -616,27 +620,30 @@ void initsite(Location &loc)
       }
       levelmap[x][y][z].flag|=loc.changes[i].flag;
    }
-   // If there isn't enough graffiti for this site type, add some
-   while(graffitiquota>0)
+   // A custom floor may have fewer eligible walls than the site's quota.
+   // Cap it without consuming any random draws or changing placement order.
+   const auto canTag = [&loc](int x, int y, int z) {
+      const auto flags = levelmap[x][y][z].flag;
+      if(flags & (SITEBLOCK_BLOCK | SITEBLOCK_EXIT | SITEBLOCK_GRAFFITI |
+                  SITEBLOCK_GRAFFITI_OTHER | SITEBLOCK_GRAFFITI_CCS)) return false;
+      if((flags & SITEBLOCK_RESTRICTED) && loc.type!=SITE_BUSINESS_CRACKHOUSE) return false;
+      return ((levelmap[x+1][y][z].flag | levelmap[x-1][y][z].flag |
+               levelmap[x][y+1][z].flag | levelmap[x][y-1][z].flag) & SITEBLOCK_BLOCK) != 0;
+   };
+   const int floors = loc.type==SITE_RESIDENTIAL_TENEMENT ? 6 : 1;
+   int available = 0;
+   for(int z=0;z<floors && available<graffitiquota;z++)
+      for(int y=1;y<MAPY-1 && available<graffitiquota;y++)
+         for(int x=1;x<MAPX-1 && available<graffitiquota;x++)
+            if(canTag(x,y,z)) ++available;
+   while(available>0)
    {
       int x=LCSrandom(MAPX-2)+1,y=LCSrandom(MAPY-2)+1,z=0;
-      if(loc.type==SITE_RESIDENTIAL_TENEMENT)z=LCSrandom(6);
-      if(!(levelmap[x][y][z].flag & SITEBLOCK_BLOCK)&&
-		  (!(levelmap[x][y][z].flag & SITEBLOCK_RESTRICTED) || loc.type==SITE_BUSINESS_CRACKHOUSE)&&
-         !(levelmap[x][y][z].flag & SITEBLOCK_EXIT)&&
-         !(levelmap[x][y][z].flag & SITEBLOCK_GRAFFITI)&&
-         !(levelmap[x][y][z].flag & SITEBLOCK_GRAFFITI_OTHER)&&
-         !(levelmap[x][y][z].flag & SITEBLOCK_GRAFFITI_CCS))
-         if(levelmap[x+1][y][z].flag & SITEBLOCK_BLOCK ||
-            levelmap[x-1][y][z].flag & SITEBLOCK_BLOCK ||
-            levelmap[x][y+1][z].flag & SITEBLOCK_BLOCK ||
-            levelmap[x][y-1][z].flag & SITEBLOCK_BLOCK)
-         {
-            sitechangest change(x,y,z,SITEBLOCK_GRAFFITI_OTHER);
-            loc.changes.push_back(change);
-            levelmap[x][y][z].flag |= SITEBLOCK_GRAFFITI_OTHER;
-            graffitiquota--;
-         }
+      if(floors>1) z=LCSrandom(floors);
+      if(!canTag(x,y,z)) continue;
+      loc.changes.emplace_back(x,y,z,SITEBLOCK_GRAFFITI_OTHER);
+      levelmap[x][y][z].flag |= SITEBLOCK_GRAFFITI_OTHER;
+      --available;
    }
 }
 

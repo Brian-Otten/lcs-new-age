@@ -45,6 +45,16 @@ class Content:
     files: dict[str, bytes]
     music: dict[str, Path]
     warnings: list[str]
+    custom_layers: set[str]
+
+    def runtime_bytes(self, name: str) -> bytes:
+        data = self.files[name]
+        if name not in self.custom_layers or not data:
+            return data
+        # readMapFile emits a cell only at a comma. Terminate column 70
+        # when installing edited layers, keeping source CSVs and stock
+        # gameplay byte-for-byte unchanged.
+        return b"".join(row + b",\n" for row in data.splitlines())
 
 
 def original_files() -> dict[str, bytes]:
@@ -259,6 +269,7 @@ def validate_armies(files: dict[str, bytes]) -> None:
 def load(profile: str = STOCK, mods: Path = MODS) -> Content:
     chain = layers(profile, mods)
     files = original_files()
+    custom_layers = set()
     music = {p.name: p for p in sorted((TERRA / "art/ogg").glob("*.ogg"))}
     stock_ids, inherited = validate_xml(files)
     creature_order = list(
@@ -267,6 +278,7 @@ def load(profile: str = STOCK, mods: Path = MODS) -> Content:
     for layer in chain:
         folder = mods / layer
         replacements, patches = {}, {}
+        documents = set()
 
         def include(name: str, value: bytes, *, replacements=replacements, layer=layer) -> None:
             if name in replacements:
@@ -282,7 +294,10 @@ def load(profile: str = STOCK, mods: Path = MODS) -> Content:
             if name in ("pack.json", "README.md"):
                 continue
             if name.startswith("maps/") and path.suffix == ".zip":
-                for key, value in map_zip(path.read_bytes()).items():
+                document = map_zip(path.read_bytes())
+                site = MAP.fullmatch(Path(next(iter(document))).name)[1]
+                documents.add(site)
+                for key, value in document.items():
                     include(key, value)
             elif name.startswith("patches/") and path.suffix == ".xml" and path.stem in TABLES:
                 if path.name in patches:
@@ -302,16 +317,28 @@ def load(profile: str = STOCK, mods: Path = MODS) -> Content:
                 include(name, path.read_bytes())
             else:
                 raise ValueError(f"{layer}: unrecognized file {name}")
+        # A ZIP describes a whole site. A shorter replacement must not
+        # acquire upper floors from the stock game or an inherited pack.
+        if documents:
+            for key in list(files):
+                match = MAP.fullmatch(Path(key).name)
+                if match and match[1] in documents:
+                    del files[key]
+                    custom_layers.discard(key)
+        custom_layers.update(key for key in replacements if key.endswith(".csv"))
         files.update(replacements)
         for name, patch in patches.items():
             key = "art/" + name
             files[key] = patch_table(name, files[key], patch)
-        # The supplied plaza is named Plaza, but the original dispatch key
-        # contains a space. Resolve a user-supplied overlay under that key.
-        for key, data in replacements.items():
+    validate_maps(files)
+    # C++ asks for City Plaza. Once a pack opts into Plaza, the lookup needs
+    # both layers on every floor, including any inherited from the original.
+    if any(key.startswith("art/mapCSV_Plaza") for key in custom_layers):
+        for key in list(files):
             if key.startswith("art/mapCSV_Plaza"):
-                files[key.replace("mapCSV_Plaza", "mapCSV_City Plaza")] = data
-    validate_maps({k: v for k, v in files.items() if "mapCSV_City Plaza" not in k})
+                alias = key.replace("mapCSV_Plaza", "mapCSV_City Plaza")
+                files[alias] = files[key]
+                custom_layers.add(alias)
     validate_armies(files)
     ids, unresolved = validate_xml(files)
     if stock_ids - ids:
@@ -324,7 +351,7 @@ def load(profile: str = STOCK, mods: Path = MODS) -> Content:
     if unresolved - inherited:
         raise ValueError(f"Unresolved new reference: {next(iter(unresolved - inherited))}")
     warnings = [f"{k[0]} {k[1]}: unresolved {k[-1]} in supplied data" for k in unresolved]
-    return Content(profile, chain, files, music, warnings)
+    return Content(profile, chain, files, music, warnings, custom_layers)
 
 
 def main() -> None:

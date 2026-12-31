@@ -75,25 +75,14 @@ void applyTerrain(SiteTile tile, TerrainKind kind) {
   if (_opaqueKinds.contains(kind)) tile.special = TileSpecial.none;
 }
 
-// Paints a door with independently-combinable modifiers. Locked, alarmed and
-// metal are separate flag bits (matching the game), not mutually exclusive.
-void applyDoor(SiteTile tile,
-    {required bool locked, required bool alarmed, required bool metal}) {
-  const int clearMask = SITEBLOCK_BLOCK |
-      SITEBLOCK_DOOR |
-      SITEBLOCK_LOCKED |
-      SITEBLOCK_EXIT |
-      SITEBLOCK_GRASSY |
-      SITEBLOCK_CHAINLINK |
-      SITEBLOCK_METAL |
-      SITEBLOCK_ALARMED |
-      SITEBLOCK_RESTRICTED;
-  tile.flag &= ~clearMask;
-  tile.flag |= SITEBLOCK_DOOR;
-  if (locked) tile.flag |= SITEBLOCK_LOCKED;
-  if (alarmed) tile.flag |= SITEBLOCK_ALARMED;
-  if (metal) tile.flag |= SITEBLOCK_METAL;
-  tile.special = TileSpecial.none;
+// Both CSV readers support only four door variants (IDs 5, 6, 9 and 11).
+enum DoorKind { plain, locked, alarmed, metal }
+
+void applyDoor(SiteTile tile, DoorKind kind) {
+  applyTerrain(tile, TerrainKind.door);
+  if (kind != DoorKind.plain) tile.flag |= SITEBLOCK_LOCKED;
+  if (kind == DoorKind.alarmed) tile.flag |= SITEBLOCK_ALARMED;
+  if (kind == DoorKind.metal) tile.flag |= SITEBLOCK_METAL;
 }
 
 // Resets a tile to plain floor with no special.
