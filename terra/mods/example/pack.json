@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "name": "Unmodified Terra Vitae",
+  "description": "Empty starter pack. All files and gameplay settings are inherited from stock.",
+  "extends": "stock"
+}

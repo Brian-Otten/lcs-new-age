@@ -1,15 +1,16 @@
 """Build the Terra Vitae simulation from its original translation-unit list."""
+
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
-from hashlib import sha256
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = Path("terra/src")
@@ -43,7 +44,9 @@ def translation_units() -> list[Path]:
 def run() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-j", "--jobs", type=int, default=min(4, os.cpu_count() or 1))
-    parser.add_argument("--debug", action="store_true", help="Keep function names, assertions and stack checks")
+    parser.add_argument(
+        "--debug", action="store_true", help="Keep function names, assertions and stack checks"
+    )
     parser.add_argument("--compile-only", action="store_true")
     args = parser.parse_args()
     os.chdir(ROOT)
@@ -54,9 +57,15 @@ def run() -> None:
     print(version.decode(), flush=True)
     optimize = "-O1" if args.debug else "-O2"
     common = [
-        "-std=gnu++14", "-Iterra/platform", "-Iterra/src", "-fexceptions",
-        "-Wno-deprecated-declarations", "-Wno-invalid-source-encoding", "-ferror-limit=12",
-        "-Wno-narrowing", optimize,
+        "-std=gnu++14",
+        "-Iterra/platform",
+        "-Iterra/src",
+        "-fexceptions",
+        "-Wno-deprecated-declarations",
+        "-Wno-invalid-source-encoding",
+        "-ferror-limit=12",
+        "-Wno-narrowing",
+        optimize,
     ]
     if args.debug:
         common += ["-g2", "-fno-omit-frame-pointer"]
@@ -77,8 +86,11 @@ def run() -> None:
         key = stamp_key.hexdigest()
         if target.is_file() and stamp.exists() and stamp.read_text() == key:
             return target, True
-        result = subprocess.run(compiler_cmd + [*common, "-c", str(source), "-o", str(target)],
-                                capture_output=True)
+        result = subprocess.run(
+            compiler_cmd + [*common, "-c", str(source), "-o", str(target)],
+            capture_output=True,
+            check=False,
+        )
         target.with_suffix(".log").write_bytes(result.stdout + result.stderr)
         if result.returncode:
             print(f"FAILED {source}", flush=True)
@@ -98,16 +110,29 @@ def run() -> None:
     if args.compile_only:
         return
     link = [
-        optimize, "-fexceptions", "-sALLOW_MEMORY_GROWTH=1", "-sINITIAL_MEMORY=67108864",
-        "-sSTACK_SIZE=8388608", "-sEXIT_RUNTIME=1", "-sFORCE_FILESYSTEM=1",
-        "-sMODULARIZE=1", "-sEXPORT_NAME=createTerra", "-sENVIRONMENT=worker,node",
-        "-sEXPORTED_RUNTIME_METHODS=ccall,FS,ENV", "-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=2097152",
+        optimize,
+        "-fexceptions",
+        "-sALLOW_MEMORY_GROWTH=1",
+        "-sINITIAL_MEMORY=67108864",
+        "-sSTACK_SIZE=8388608",
+        "-sEXIT_RUNTIME=1",
+        "-sFORCE_FILESYSTEM=1",
+        "-sMODULARIZE=1",
+        "-sEXPORT_NAME=createTerra",
+        "-sENVIRONMENT=worker,node",
+        "-sEXPORTED_RUNTIME_METHODS=ccall,FS,ENV",
+        "-sASYNCIFY=1",
+        "-sASYNCIFY_STACK_SIZE=2097152",
     ]
     if args.debug:
         link.extend(["-g2", "-sASSERTIONS=1", "-sSTACK_OVERFLOW_CHECK=2"])
     destination = OUT / "simulation.js"
-    subprocess.run(compiler_cmd + [str(p) for p, _ in results] + link + ["-o", str(destination)], check=True)
-    print(f"Built {destination} with {destination.with_suffix('.wasm').stat().st_size:,} bytes of WebAssembly.")
+    subprocess.run(
+        compiler_cmd + [str(p) for p, _ in results] + link + ["-o", str(destination)], check=True
+    )
+    print(
+        f"Built {destination} with {destination.with_suffix('.wasm').stat().st_size:,} bytes of WebAssembly."
+    )
 
 
 if __name__ == "__main__":

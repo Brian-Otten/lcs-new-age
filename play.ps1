@@ -38,7 +38,12 @@ function Invoke-CheckedBuildStep {
 
 Push-Location $PSScriptRoot
 try {
-    if ($Test -or $BuildOnly -or $Rebuild -or !(Test-Path -LiteralPath "$buildPath/main.dart.js") -or !(Test-Path -LiteralPath "$buildPath/sw.js") -or ($terra -and !(Test-Path -LiteralPath "$buildPath/terra/content.json"))) {
+    if ($terra -and $Pack -and !$Test -and !$Rebuild -and (Test-Path -LiteralPath 'build/terra-web/terra/content.json')) {
+        # A data-only pack needs the Python standard library and an installed game.
+        $localPython = Join-Path $env:USERPROFILE '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
+        $python = if (Test-Path -LiteralPath $localPython) { $localPython } else { (Get-Command python.exe -CommandType Application).Source }
+        Invoke-CheckedBuildStep $python @('tool/stage_terra.py','--reuse','--pack',$Pack)
+    } elseif ($Test -or $BuildOnly -or $Rebuild -or !(Test-Path -LiteralPath "$buildPath/main.dart.js") -or !(Test-Path -LiteralPath "$buildPath/sw.js") -or ($terra -and !(Test-Path -LiteralPath "$buildPath/terra/content.json"))) {
         $sharedSetup = Join-Path (Split-Path -Parent $PSScriptRoot) 'dev.ps1'
         $sharedSdk = Join-Path (Split-Path -Parent $PSScriptRoot) 'lcs-underground-edition/.tools/flutter/bin/flutter.bat'
         if ((Test-Path -LiteralPath $sharedSetup) -and (Test-Path -LiteralPath $sharedSdk)) {
@@ -77,8 +82,10 @@ try {
             if ($Pack) { $stage += @('--pack', $Pack) }
             Invoke-CheckedBuildStep $python $stage
             if ($Test) {
+                Invoke-CheckedBuildStep $python @('tool/test_terra_content.py')
                 $env:TV_TEST_DATA = (Join-Path $output 'terra')
                 Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_campaign.cjs')
+                if (!$Pack) { Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_armies.cjs') }
             }
         }
         Invoke-CheckedBuildStep $dart @('--packages=.dart_tool/package_config.json', 'tool/inject_service_worker.dart', $buildPath)
