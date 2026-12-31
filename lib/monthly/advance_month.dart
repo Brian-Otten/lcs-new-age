@@ -388,27 +388,24 @@ void renameBuildingsAfterLawChanges(
   Map<Law, DeepAlignment> law,
   Map<Law, DeepAlignment> oldlaw,
 ) {
+  List<Site>? worldSites;
+
   void update(
     SiteType siteType,
     List<Law> lawsToCheck,
     DeepAlignment alignment,
   ) {
-    if ((law.entries
-                .where((e) => lawsToCheck.contains(e.key))
-                .every((e) => e.value == alignment) ||
-            oldlaw.entries
-                .where((e) => lawsToCheck.contains(e.key))
-                .every((e) => e.value == alignment)) &&
-        lawsToCheck.any((l) => law[l] != oldlaw[l])) {
-      sites
-          .where(
-            (l) => l.type == siteType && l.controller != SiteController.lcs,
-          )
-          .forEach(initSiteName);
+    final wasActive = lawsToCheck.every((l) => oldlaw[l] == alignment);
+    final isActive = lawsToCheck.every((l) => law[l] == alignment);
+    if (wasActive == isActive) return;
+    for (final site in worldSites ??= sites) {
+      if (site.type == siteType && site.controller != SiteController.lcs) {
+        initSiteName(site);
+      }
     }
   }
 
-  // NOTE: make sure to keep code here matching code in initlocation() in locations.cpp for when names are changed
+  // Match the conditions used by initSiteName.
   update(SiteType.policeStation, [
     Law.policeReform,
     Law.deathPenalty,
@@ -422,7 +419,7 @@ void renameBuildingsAfterLawChanges(
   update(SiteType.prison, [Law.prisons], DeepAlignment.archConservative);
   update(SiteType.nuclearPlant, [
     Law.nuclearPower,
-  ], DeepAlignment.archConservative);
+  ], DeepAlignment.eliteLiberal);
   update(SiteType.intelligenceHQ, [
     Law.privacy,
     Law.prisons,
@@ -439,6 +436,7 @@ void renameBuildingsAfterLawChanges(
   update(SiteType.ceoHouse, [
     Law.corporate,
     Law.taxes,
+    Law.labor,
   ], DeepAlignment.archConservative);
   update(SiteType.drugHouse, [Law.drugs], DeepAlignment.eliteLiberal);
 }
