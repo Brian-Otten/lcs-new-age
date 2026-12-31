@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lcs_new_age/content/content_catalog.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/creature_type_xml.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/engine/installation.dart';
 import 'package:lcs_new_age/items/ammo_type.dart';
 import 'package:lcs_new_age/items/ammo_type_xml.dart';
 import 'package:lcs_new_age/items/armor_upgrade.dart';
@@ -21,7 +22,6 @@ import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type_xml.dart';
-import 'package:xml/xml.dart';
 
 void loadingFeedback(String fileName) {
   erase();
@@ -33,56 +33,17 @@ void loadingFeedback(String fileName) {
 Future<void> loadXmlData() async {
   loadingFeedback("sitemaps.txt");
   oldMapMode = !(await readConfigFile("assets/maps/sitemaps.txt"));
-  loadingFeedback("clothing.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/clothing.xml'));
-  loadingFeedback("armor_upgrades.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/armor_upgrades.xml'));
-  loadingFeedback("loot.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/loot.xml'));
-  loadingFeedback("flags.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/flags.xml'));
-  loadingFeedback("creatures.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/creatures.xml'));
-  loadingFeedback("weapons.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/weapons.xml'));
-  loadingFeedback("ammo.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/ammo.xml'));
-  loadingFeedback("vehicles.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/vehicles.xml'));
-  loadingFeedback("oubliette.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/oubliette.xml'));
-  loadingFeedback("deptstore.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/deptstore.xml'));
-  loadingFeedback("armsdealer.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/armsdealer.xml'));
-  loadingFeedback("pawnshop.xml");
-  _parseDocument(await rootBundle.loadString('assets/xml/pawnshop.xml'));
-}
-
-void _parseDocument(String xml) {
-  XmlDocument doc = XmlDocument.parse(xml);
-  XmlElement root = doc.rootElement;
-  if (root.localName == 'shop') {
-    String? id = root.getAttribute('name');
-    if (id != null) {
-      parseShop(shopTypes[id] ?? Shop(id), root);
-    } else {
-      debugPrint("Shop has no name attribute, skipping");
-    }
-    return;
-  }
-  for (XmlElement element in root.childElements) {
-    String typeName = element.localName;
-    String? id = element.getAttribute('idname');
-    if (typeName == 'default') {
-      debugPrint("Unknown default element in ${root.name.local}");
-      continue;
-    }
-    if (id == null) {
-      debugPrint("$typeName has no idname attribute, skipping");
-      continue;
-    }
+  final catalog = await ContentCatalog.load(
+    rootBundle.loadString,
+    pack: installation.pack,
+    onFile: loadingFeedback,
+  );
+  for (final element in catalog.entries) {
+    final typeName = element.localName;
+    final id = element.getAttribute(typeName == 'shop' ? 'name' : 'idname')!;
     switch (typeName) {
+      case 'shop':
+        parseShop(shopTypes[id] ?? Shop(id), element);
       case 'clothingtype':
         parseClothingType(clothingTypes[id] ?? ClothingType(id), element);
       case 'armorupgrade':
@@ -100,7 +61,7 @@ void _parseDocument(String xml) {
       case 'ammotype':
         parseAmmoType(ammoTypes[id] ?? AmmoType(id), element);
       default:
-        debugPrint("Unknown element $typeName in ${root.name.local}");
+        throw StateError('Missing loader for $typeName');
     }
   }
 }
