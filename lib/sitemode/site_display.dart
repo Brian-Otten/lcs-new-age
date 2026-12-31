@@ -170,15 +170,12 @@ void printSiteMap(int x, int y, int z) {
     } else {
       mvaddstr(17, 64, "ENCTR");
     }
-
-    printEncounter();
   }
 
   if (groundLoot.isNotEmpty) {
     mvaddstrc(15, 64, purple, "LOOT!");
-
-    printEncounter();
   }
+  if (encsize > 0 || groundLoot.isNotEmpty) printEncounter();
 }
 
 void drawTileContent(SiteTile tile) {
@@ -465,16 +462,11 @@ void printSiteMapSmall(int x, int y, int z) {
     }
   }
 
-  int encsize = encounter.length;
-  //PRINT ANY OPPOSING FORCE INFO
-  if (encsize > 0) {
-    printEncounter();
-  }
-
-  if (groundLoot.isNotEmpty || levelMap[locx][locy][locz].loot) {
+  final hasLoot = groundLoot.isNotEmpty || currentTile.loot;
+  if (hasLoot) {
     mvaddstrc(24, 57, purple, "Loot on the ground!");
-    printEncounter();
   }
+  if (encounter.isNotEmpty || hasLoot) printEncounter();
 }
 
 const wallUp = 0;
@@ -1039,7 +1031,8 @@ void printBasicEncounter() {
       setColor(darkGray);
     } else {
       setColor(e.align.color);
-      if (e.align == Alignment.conservative && e.calculateWillRunAway()) {
+      // Creation and combat resolve morale. Redrawing must not reroll it.
+      if (e.align == Alignment.conservative && e.nonCombatant) {
         name = name.toLowerCase();
         setColor(darkRed);
       }
