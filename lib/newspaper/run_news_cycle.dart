@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:lcs_new_age/basemode/activities.dart';
-import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -11,6 +9,7 @@ import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/newspaper/ccs_storyline.dart';
 import 'package:lcs_new_age/newspaper/display_news.dart';
+import 'package:lcs_new_age/newspaper/guardian.dart';
 import 'package:lcs_new_age/newspaper/major_event.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/newspaper/television.dart';
@@ -52,44 +51,19 @@ void assignPublicationsToNewspaperStories() {
   }
 
   // Calculate Liberal Guardian chance based on active liberals' skills
-  double liberalGuardianChance = 0;
-  int cumulativeLiberalGuardianSkill = pool
-          .where((c) =>
-              c.isActiveLiberal &&
-              c.activity.type == ActivityType.writeGuardian)
-          .fold(
-              0,
-              (sum, c) =>
-                  sum +
-                  c.skill(Skill.writing) +
-                  c.skill(Skill.religion) +
-                  c.skill(Skill.law) +
-                  c.skill(Skill.science) +
-                  c.skill(Skill.business)) +
-      pool
-          .where((c) =>
-              c.isActiveLiberal &&
-              c.activity.type == ActivityType.streamGuardian)
-          .fold(
-              0,
-              (sum, c) =>
-                  sum +
-                  c.skill(Skill.persuasion) +
-                  c.skill(Skill.religion) +
-                  c.skill(Skill.law) +
-                  c.skill(Skill.science) +
-                  c.skill(Skill.business));
-
-  // Train skills for active liberals
-  for (Creature c in pool.where((c) => c.isActiveLiberal)) {
-    if (c.activity.type == ActivityType.writeGuardian) {
-      c.train(Skill.writing, 10);
-    } else if (c.activity.type == ActivityType.streamGuardian) {
-      c.train(Skill.persuasion, 10);
-    }
+  final publishers = guardianPublishers();
+  int cumulativeLiberalGuardianSkill = 0;
+  for (final publisher in publishers) {
+    final skill = guardianSkill(publisher);
+    cumulativeLiberalGuardianSkill += publisher.skill(skill) +
+        publisher.skill(Skill.religion) +
+        publisher.skill(Skill.law) +
+        publisher.skill(Skill.science) +
+        publisher.skill(Skill.business);
+    publisher.train(skill, 10);
   }
 
-  liberalGuardianChance =
+  final liberalGuardianChance =
       min(100, cumulativeLiberalGuardianSkill) * politics.lcsApproval() / 100;
 
   for (NewsStory ns in newsStories) {
@@ -151,12 +125,7 @@ void assignPublicationsToNewspaperStories() {
 
     // Criminalize for profanity only if published by Liberal Guardian
     if (ns.publication == Publication.liberalGuardian && noProfanity) {
-      for (Creature c in pool.where((c) => c.isActiveLiberal)) {
-        if (c.activity.type == ActivityType.writeGuardian ||
-            c.activity.type == ActivityType.streamGuardian) {
-          criminalize(c, Crime.unlawfulSpeech);
-        }
-      }
+      criminalizeAll(publishers, Crime.unlawfulSpeech);
     }
 
     // Set positive value based on publication alignment and story type
