@@ -1,5 +1,4 @@
 /* common - moves all squad members and their cars to a new location */
-import 'package:collection/collection.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/engine/engine.dart';
@@ -37,9 +36,10 @@ void addjuice(Creature cr, int juice, int cap) {
   if (juice < 0 && cr.juice <= cap) cr.juice = cap;
 
   // Pyramid scheme of juice trickling up the chain
-  Creature? recruiter = pool.firstWhereOrNull((p) => p.id == cr.hireId);
-  if (recruiter != null) {
-    addjuice(recruiter, (juice / 5).round(), cap);
+  final share = (juice / 5).round();
+  if (share != 0 && cr.hasBoss) {
+    final recruiter = cr.boss;
+    if (recruiter != null) addjuice(recruiter, share, cap);
   }
 
   // Bounds check
