@@ -27,9 +27,11 @@ Future<void> trial(Creature g) async {
   // If their old base is no longer under LCS control, wander back to the
   // homeless camp instead.
   if (g.base?.controller != SiteController.lcs) {
-    g.base = findSiteInSameCity(g.base?.city, SiteType.homelessEncampment);
+    g.base = findSiteInSameCity(
+      g.base?.city ?? g.site?.city,
+      SiteType.homelessEncampment,
+    );
   }
-  g.location = g.base;
 
   erase();
   mvaddstrc(1, 1, white, g.name);
@@ -479,6 +481,10 @@ Future<void> trial(Creature g) async {
       trialOutcome = TrialOutcome.guilty;
     }
   }
+
+  // Keep the defendant at the arrest city's court for local sleepers and
+  // retrials. Use their home city for release or sentencing as before.
+  if (trialOutcome != TrialOutcome.retrial) g.location = g.base;
 
   if (trialOutcome == TrialOutcome.guilty ||
       trialOutcome == TrialOutcome.lenience) {
