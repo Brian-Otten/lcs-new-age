@@ -195,8 +195,8 @@ Future<void> _siteModeAux() async {
 
   await reloadparty(false);
 
-  bool bailOnBase = true;
-  if (activeSite == squad.first.base) bailOnBase = false;
+  final startingBase = squad.first.base;
+  final bailOnBase = activeSite != startingBase;
 
   knowmap(locx, locy, locz);
 
@@ -492,7 +492,7 @@ Future<void> _siteModeAux() async {
         } else if (!activeSiteUnderSiege) {
           sitestory!.type = NewsStories.squadKilledInSiteAction;
 
-          await _resolveSite();
+          await _resolveSite(startingBase);
         }
 
         mode = GameMode.base;
@@ -1096,7 +1096,7 @@ Future<void> _siteModeAux() async {
               //Special handling for escaping siege
               await escapeSiege(false);
             } else {
-              await _resolveSite();
+              await _resolveSite(startingBase);
             }
           } else if (!await checkForDefeat()) {
             //You didn't survive -- handle squad death (unless that ended the game)
@@ -1113,7 +1113,7 @@ Future<void> _siteModeAux() async {
               //Or report on your failed raid
               sitestory!.type = NewsStories.squadKilledInSiteAction;
               //Would juice the party here, but you're all dead, so...
-              await _resolveSite();
+              await _resolveSite(startingBase);
             }
           }
           siteAlarm = false;
@@ -1815,7 +1815,7 @@ Future<void> _siteModeAux() async {
 }
 
 /* site - determines spin on site news story, "too hot" timer */
-Future<void> _resolveSite() async {
+Future<void> _resolveSite(Site? startingBase) async {
   bool doesNotReportCrimes =
       activeSite!.type == SiteType.bombShelter ||
       activeSite!.type == SiteType.barAndGrill ||
@@ -1870,7 +1870,8 @@ Future<void> _resolveSite() async {
             "The Liberal is now at your command as a normal squad member.",
           );
 
-          p.base = squad[0].base;
+          // Defeat or surrender can empty the squad before sleepers are exposed.
+          p.base = squad.isEmpty ? startingBase : squad.first.base;
           p.location = p.base;
 
           await getKey();
