@@ -209,7 +209,8 @@ void drawSaveRow(int y, String key, SaveFile save) {
   void field(int x, String text) =>
       console.mvaddstr(y, x, text, mouseClickKey: key);
   field(4, state == null ? "Error" : displayDate(state.date));
-  field(20, founder);
+  // Leave one blank cell before Last Played, including for imported names.
+  field(20, founder.length <= 29 ? founder : "${founder.substring(0, 26)}...");
   field(50, played == null ? "Unknown" : displayDate(played));
   if (!save.hasValidVersion) {
     setColor(red);
