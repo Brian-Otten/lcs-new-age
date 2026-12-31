@@ -441,7 +441,9 @@ Future<void> _siteModeAux() async {
           if (p.prisoner!.squadId == null) {
             //They scream for help -- flag them kidnapped, cause alarm
             p.prisoner!.kidnapped = true;
-            if (p.type.preciousToAngryRuralMobs) offendedAngryRuralMobs = true;
+            if (p.prisoner!.type.preciousToAngryRuralMobs) {
+              offendedAngryRuralMobs = true;
+            }
             havehostage = true;
             for (Creature p in squad) {
               p.offendedAngryRuralMobs++;
