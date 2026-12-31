@@ -312,15 +312,7 @@ Future<void> advanceMonth() async {
         //Confession check
         if ((lcsRandom(copstrength) > libstrength) && (p.hireId != null)) {
           // p breaks under the pressure and tells the cops everything
-          Creature p2 = pool.firstWhere((p2) => p2.id == p.hireId);
-          if (p2.alive && p2.site?.type != SiteType.prison) {
-            //Charge the boss with racketeering!
-            criminalize(p2, Crime.racketeering);
-            //Rack up testimonies against the boss in court!
-            p2.confessions++;
-          }
-          //Issue a raid on this guy's base!
-          p.base?.heat += 300;
+          applyConfession(p);
 
           String headline = p.brainwashed
               ? "${p.name} reverted to Conservatism in police custody!"
@@ -400,6 +392,16 @@ Future<void> winCheck() async {
   await deleteSaveGame();
   await viewHighScores();
   endGame();
+}
+
+void applyConfession(Creature informant) {
+  // The boss may already have left the squad earlier this month.
+  final boss = informant.boss;
+  if (boss != null && boss.alive && boss.site?.type != SiteType.prison) {
+    criminalize(boss, Crime.racketeering);
+    boss.confessions++;
+  }
+  informant.base?.heat += 300;
 }
 
 void renameBuildingsAfterLawChanges(
