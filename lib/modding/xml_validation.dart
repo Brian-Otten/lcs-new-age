@@ -116,6 +116,7 @@ void validateModFields(XmlMod mod) {
           checkAttributes(row, const {'idname', 'mode', 'points', 'limit'});
         case 'encounters':
         case 'siteLoot':
+        case 'origins':
           // These have their own strict parser after cross-file resolution.
           checkContainer(row);
           continue;

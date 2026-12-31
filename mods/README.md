@@ -51,6 +51,26 @@ You can import related files together. For example, a store can sell an item def
 - A loot table can fall back to another table with `base`. For a shared die roll, set `draw` on the table and `slot` on each conditional drop. `independent="true"` gives a special find priority while still rolling the usual find. `trimByGunLaw="true"` removes up to four entries from the end of a list as gun control increases.
 - For clothing and weapons, `damagedOneIn` and `loadedOneIn` default to 3 and 2. Zero disables the roll. A weapon with `<found_loaded>true</found_loaded>` always starts loaded when found if it uses ammunition.
 
+## Founder stories
+
+Try [The Bike Shop](bike_shop.xml). It adds a sixth answer to the career question and a new question about a van or tailoring supplies. Look in [origins.xml](../assets/xml/origins.xml) for all ten original questions and the effects of their answers.
+
+The `origins` table matches each `question` by `idname` and its `answer` children by `id`. A text-only patch keeps the original effects. Providing effects replaces that answer's effects. To replace a whole question, use `mode="replace"`. To skip a question or answer, set `enabled="false"` on it. New IDs append to the list. Each enabled question needs one to six answers. Use up to 76 characters for the prompt, answer text and summary.
+
+| Effect | What it does |
+| --- | --- |
+| `birth` | Set a calendar date with `year`, `month` and `day` |
+| `skill`, `attribute` | Change the named stat with a signed `by` amount |
+| `career` | Set the founder's creature `type` |
+| `clothing`, `weapon` | Equip a `type` with optional `armor` or `magazines` |
+| `vehicle`, `supply` | Give a car with optional `heat` or a safehouse item with optional `quantity` |
+| `savings`, `cash`, `juice` | Set a cash floor, add cash or set juice. Use `value` or reference a numeric `rule`. |
+| `map` | Reveal a zero-based district number with an optional site type to exclude |
+| `contact` | Place a sleeper of the given `type` at a `workplace` |
+| `recruits` | Add allies after all questions. The starting squad has room for five companions. |
+
+With **N → Q** or **O → G → Q**, choose any answers you want to apply automatically. Questions left open use the ordinary choice or random mode. A preset can store `"answers": {"birthday": "c", "career": "d"}` to start with birthday savings and the manifesto.
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.
@@ -64,6 +84,7 @@ Press **N** at the title screen. **A**, **B** and **C** cycle the original clima
 | 5 | Healing, medical support, hospitalization and bills | 0 | Detection, surprise attacks, armor and damage |
 | L | Starting laws | P | Initial support for each issue |
 | S | Founder skills | G | Gear at the first safehouse |
+| Q | Childhood answers | | |
 
 Select a row by letter or click. **[** and **]** change pages. Type a number, use **+** and **−** for single steps, or press **Left** and **Right** for steps of ten. **R** restores a value. **Enter** applies it and **Esc** cancels. In a list, **Enter** goes back. Green values and counts mark changes from the standard game. Starting laws cycle through five levels and back to the selected climate.
 
@@ -99,8 +120,9 @@ Include `format` and `rules`. Omitted rules take their standard values. Keys are
 | `opinion` | [Issue IDs](../lib/politics/views.dart) from `View.issues` mapped to 0–100 |
 | `skills` | [Skill IDs](../lib/creature/skills.dart) mapped to 0–20 before origin bonuses |
 | `supplies` | [Item IDs](../assets/xml/) mapped to quantities of 1–99. Add ammunition separately. Omit money and placeholder items. |
+| `answers` | [Origin question IDs](../assets/xml/origins.xml) mapped to enabled answer IDs |
 
-The four optional maps apply once. Specified laws and issue support override the chosen starting climate. The birthday savings choice gives at least the configured amount and never takes away starting cash. The gang origin brings up to five members alongside the founder. Modded prices can make buying and reselling profitable.
+The optional maps apply once. Specified laws and issue support override the chosen starting climate. The birthday savings choice gives at least the configured amount and never takes away starting cash. The gang origin brings up to five members alongside the founder. Modded prices can make buying and reselling profitable.
 
 ## Change the shared game data
 

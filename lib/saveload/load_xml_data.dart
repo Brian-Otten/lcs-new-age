@@ -31,6 +31,7 @@ import 'package:lcs_new_age/sitemode/shop_xml.dart';
 import 'package:lcs_new_age/sitemode/site_loot.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
+import 'package:lcs_new_age/title_screen/origins.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type_xml.dart';
 import 'package:xml/xml.dart';
@@ -57,6 +58,7 @@ const _content = [
   'pawnshop',
   'encounters',
   'site_loot',
+  'origins',
 ];
 const _rules = {
   'economy': 'economy',
@@ -251,6 +253,14 @@ class PreparedGameData {
       catalog.rows('siteLoot'),
       data.items.keys.toSet(),
     );
+    data.origins = OriginReader({
+      'creatures': data.creatures.keys.toSet(),
+      'weapons': data.weapons.keys.toSet(),
+      'items': data.items.keys.toSet(),
+      'clothes': data.clothes.keys.toSet(),
+      'vehicles': data.vehicles.keys.toSet(),
+      'armorupgrades': data.armor.keys.toSet(),
+    }).read(catalog.rows('origins'));
     if (packs.isNotEmpty) data._validateLinks();
     return data;
   }
@@ -268,6 +278,7 @@ class PreparedGameData {
   final items = <String, ItemType>{};
   late final EncounterTables encounterTables;
   late final SiteLoot drops;
+  late final Map<String, OriginQuestion> origins;
 
   void _validateLinks() {
     void require(String owner, String target, Map<String, Object> table) {
@@ -369,5 +380,6 @@ class PreparedGameData {
     _rules.publish();
     encounters = encounterTables;
     siteLoot = drops;
+    originQuestions = origins;
   }
 }

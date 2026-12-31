@@ -10,6 +10,7 @@ import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/title_screen/campaign_preset.dart';
+import 'package:lcs_new_age/title_screen/origins.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
 
@@ -105,6 +106,7 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
     category(16, 42, 'P', 'Public opinion', preset.opinion.length);
     category(17, 3, 'S', 'Founder skills', preset.skills.length);
     category(17, 42, 'G', 'Starting gear', preset.supplies.length);
+    category(18, 3, 'Q', 'Childhood answers', preset.answers.length);
     addOptionText(19, 3, 'I', 'I - Import preset');
     addOptionText(19, 26, 'E', 'E - Export preset');
     addOptionText(19, 49, 'R', 'R - Reset all');
@@ -212,6 +214,25 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
             'Quantity placed at the first safehouse. Choose ammunition separately. Zero removes the item from the preset.',
             CampaignPreset.maxStack,
           );
+        case Key.q:
+          await _list<OriginQuestion>(
+            'Childhood answers',
+            originQuestions.values.toList(),
+            (q) => q.prompt,
+            (q) {
+              final id = preset.answers[q.id];
+              if (id == null) return 'Ask at creation';
+              final answer = q.answers.firstWhere((a) => a.id == id);
+              return _fit(
+                renderOriginText(answer.text, rules: preset.rules),
+                22,
+              );
+            },
+            (q) => preset.answers.containsKey(q.id),
+            (q) => _chooseOrigin(q, preset),
+            hint:
+                'Preselected answers skip their question during character creation.',
+          );
         case Key.i:
           try {
             final file = await FilePicker.platform.pickFiles(
@@ -272,6 +293,46 @@ Future<bool> _confirm(String question) async {
   addOptionText(12, 6, 'Y', 'Y - Yes');
   addOptionText(12, 26, 'N', 'N - Keep current settings');
   return await getKey() == Key.y;
+}
+
+Future<void> _chooseOrigin(
+  OriginQuestion question,
+  CampaignPreset preset,
+) async {
+  String render(String s) => _fit(renderOriginText(s, rules: preset.rules), 75);
+  while (true) {
+    erase();
+    mvaddstrc(1, 2, lightGreen, 'CHILDHOOD   /   ${_fit(question.id, 54)}');
+    mvaddstrc(3, 2, white, render(question.prompt));
+    for (int i = 0; i < question.answers.length; i++) {
+      final a = question.answers[i];
+      final k = String.fromCharCode(Key.a + i).toUpperCase();
+      final y = 5 + 2 * i;
+      final active = preset.answers[question.id] == a.id;
+      mvaddstrc(y, 1, blue, '$k -');
+      mvaddstrc(y, 5, active ? lightGreen : white, render(a.text));
+      mvaddstrc(y + 1, 5, midGray, render(a.summary));
+      registerMouseRegion(y, 1, 79, 2, k);
+    }
+    mvaddstrc(
+      18,
+      2,
+      lightGray,
+      'Use a letter to select an answer or keep this question for later.',
+    );
+    addOptionText(20, 2, 'R', 'R - Ask at creation');
+    addBackButton(y: 23, x: 2);
+    final key = await getKey();
+    if (isBackKey(key)) return;
+    if (key == Key.r) {
+      preset.answers.remove(question.id);
+      return;
+    }
+    if (key >= Key.a && key < Key.a + question.answers.length) {
+      preset.answers[question.id] = question.answers[key - Key.a].id;
+      return;
+    }
+  }
 }
 
 Future<void> _list<T>(

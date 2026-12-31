@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mod id="bike-shop" name="The Bike Shop" version="1.0">
+  <origins>
+    <!-- Adds a sixth answer to the last question and a short follow-up. -->
+    <question idname="career">
+      <answer id="mechanic" text="repairing bicycles at the neighborhood co-op."
+              summary="+3 Science, +2 Business, +1 Agility and $200 in tips">
+        <skill name="science" by="3"/>
+        <skill name="business" by="2"/>
+        <attribute name="agility" by="1"/>
+        <cash value="200"/>
+      </answer>
+    </question>
+    <question idname="bikeShop" prompt="The co-op has one last favor to offer.">
+      <answer id="car" text="I borrowed the delivery van." summary="Start with a van.">
+        <vehicle type="VAN"/>
+      </answer>
+      <answer id="supplies" text="I took the spare fabric." summary="Three bolts of fine cloth at home.">
+        <supply type="LOOT_FINECLOTH" quantity="3"/>
+      </answer>
+    </question>
+  </origins>
+</mod>

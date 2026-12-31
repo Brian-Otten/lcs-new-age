@@ -107,7 +107,8 @@ Future<void> makeCharacter({CampaignPreset? preset}) async {
 
   founder.rawAttributes[Attribute.heart] = rules[Rule.founderHeart];
   founder.rawAttributes[Attribute.wisdom] = rules[Rule.founderWisdom];
-  founder.rawAttributes[Attribute.intelligence] = rules[Rule.founderIntelligence];
+  founder.rawAttributes[Attribute.intelligence] =
+      rules[Rule.founderIntelligence];
   founder.rawAttributes[Attribute.agility] = rules[Rule.founderAgility];
   founder.rawAttributes[Attribute.strength] = rules[Rule.founderStrength];
   founder.rawAttributes[Attribute.charisma] = rules[Rule.founderCharisma];
@@ -289,7 +290,11 @@ Future<void> makeCharacter({CampaignPreset? preset}) async {
     }
   }
 
-  await characterCreationQuestions(founder, letMeChoose);
+  await characterCreationQuestions(
+    founder,
+    letMeChoose,
+    answers: preset?.answers ?? const {},
+  );
 
   if (debugMartialArtsMaster) {
     founder.rawAttributes[Attribute.heart] = 15;

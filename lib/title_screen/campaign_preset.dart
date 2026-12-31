@@ -6,6 +6,7 @@ import 'package:lcs_new_age/items/item_type.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/views.dart';
+import 'package:lcs_new_age/title_screen/origins.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The starting overrides are applied once, then the world itself and its
@@ -20,7 +21,15 @@ class CampaignPreset {
         data['rules'] is! Map<String, dynamic>) {
       throw const FormatException('Expected a version 1 gameplay preset.');
     }
-    const fields = {'format', 'rules', 'laws', 'opinion', 'skills', 'supplies'};
+    const fields = {
+      'format',
+      'rules',
+      'laws',
+      'opinion',
+      'skills',
+      'supplies',
+      'answers',
+    };
     for (final key in data.keys) {
       if (!fields.contains(key)) throw FormatException('Unknown field $key.');
     }
@@ -72,6 +81,12 @@ class CampaignPreset {
     ) {
       preset.supplies[item.idName] = number(item.idName, value, 1, maxStack);
     });
+    read('answers', originQuestions, (question, id) {
+      if (id is! String || !question.answers.any((a) => a.id == id)) {
+        throw FormatException('Unknown answer for ${question.id}.');
+      }
+      preset.answers[question.id] = id;
+    });
     return preset;
   }
 
@@ -87,6 +102,7 @@ class CampaignPreset {
   final opinion = <View, int>{};
   final skills = <Skill, int>{};
   final supplies = <String, int>{};
+  final answers = <String, String>{};
 
   String encode() => const JsonEncoder.withIndent('  ').convert({
     'format': 1,
@@ -95,6 +111,7 @@ class CampaignPreset {
     'opinion': {for (final e in opinion.entries) e.key.name: e.value},
     'skills': {for (final e in skills.entries) e.key.name: e.value},
     'supplies': supplies,
+    if (answers.isNotEmpty) 'answers': answers,
   });
 
   static Future<CampaignPreset> loadDefaults() async {

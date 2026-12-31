@@ -21,6 +21,7 @@ const xmlRows = {
   'newsWeights': 'action',
   'encounters': 'pool',
   'siteLoot': 'table',
+  'origins': 'question',
 };
 
 typedef XmlKey = ({String table, String id});
@@ -280,7 +281,27 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
     final name = field.localName;
     final old = result.findElements(name).toList();
     // In a merging shop the provided items/departments extend the inventory.
-    if (name == 'drop') {
+    if (name == 'answer' && before.localName == 'question') {
+      final id = field.getAttribute('id');
+      if (!replaced.add('answer.$id')) {
+        throw FormatException('Duplicate answer ID "$id".');
+      }
+      final previous = old.where((a) => a.getAttribute('id') == id).firstOrNull;
+      if (previous == null) {
+        result.children.add(field.copy());
+      } else {
+        final next = field.copy();
+        for (final attr in previous.attributes) {
+          if (next.getAttribute(attr.localName) == null) {
+            next.setAttribute(attr.localName, attr.value);
+          }
+        }
+        if (field.childElements.isEmpty) {
+          next.children.addAll(previous.childElements.map((e) => e.copy()));
+        }
+        result.children[result.children.indexOf(previous)] = next;
+      }
+    } else if (name == 'drop') {
       result.children.insert(first++, field.copy());
     } else if (name == 'item' || name == 'department' || name == 'spawn') {
       result.children.add(field.copy());
