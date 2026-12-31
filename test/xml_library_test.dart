@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/engine/console.dart';
@@ -8,6 +9,7 @@ import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/items/item.dart';
 import 'package:lcs_new_age/items/item_type.dart';
+import 'package:lcs_new_age/modding/mod_examples.dart';
 import 'package:lcs_new_age/modding/mod_library.dart';
 import 'package:lcs_new_age/modding/mod_save.dart';
 import 'package:lcs_new_age/modding/xml_mod.dart';
@@ -37,9 +39,10 @@ class _XmlPicker extends FilePicker {
     bool readSequential = false,
   }) async {
     if (files == null) return null;
-    expect(allowedExtensions, ['xml']);
+    final backup = files!.keys.first.endsWith('.json');
+    expect(allowedExtensions, backup ? ['json'] : ['xml']);
     expect(withData, isTrue);
-    expect(allowMultiple, isTrue);
+    expect(allowMultiple, !backup);
     return FilePickerResult([
       for (final e in files!.entries)
         PlatformFile(
@@ -89,6 +92,128 @@ void main() {
       PreparedGameData.fromMods([]).publish();
     });
   });
+  test(
+    'the downloadable kit contains every stock table and all four working examples',
+    () async {
+      final kit = ZipDecoder().decodeBytes(await buildModKit(), verify: true);
+      final paths = [
+        for (final file in Directory('assets/xml').listSync().whereType<File>())
+          if (file.path.endsWith('.xml'))
+            'assets/xml/${file.uri.pathSegments.last}',
+        for (final sample in ModExample.values) sample.path,
+        'mods/README.md',
+        'mods/RULES.md',
+      ];
+      expect(kit.files.map((file) => file.name), unorderedEquals(paths));
+      for (final file in kit.files) {
+        expect(
+          utf8.decode(file.content as List<int>),
+          File(file.name).readAsStringSync(),
+          reason: file.name,
+        );
+      }
+      final packs = [
+        for (final sample in ModExample.values) await sample.load(),
+      ];
+      PreparedGameData.fromMods(packs).publish();
+      expect(itemTypes, contains('LOOT_RECORD'));
+    },
+  );
+
+  test(
+    'sample choices stage edits, apply, survive reopening and allow cancellation',
+    () async {
+      final menu = _Input([(21, 4), (6, 10), 'Enter']);
+      console = menu;
+      await xmlModMenu();
+      expect(menu.screens[1], contains('Rose City'));
+      expect(xmlMods.active.single.id, 'neighborhood');
+      expect(itemTypes, contains('LOOT_RECORD'));
+      console = _Input(['s', '4', 'Escape']);
+      await xmlModMenu();
+      expect(xmlMods.active.single.id, 'neighborhood');
+      console = _Input(['s', '2', 's', '3', 's', '4', 'Enter']);
+      await xmlModMenu();
+      final restored = ModLibrary();
+      await restored.restore();
+      expect(restored.active.map((e) => e.id), [
+        'neighborhood',
+        'street-music',
+        'bike-shop',
+        'rose-city',
+      ]);
+    },
+  );
+
+  test(
+    'restoring a backup keeps order, enabled flags and exact UTF-8 sources',
+    () async {
+      final draft = ModDraft([])
+        ..install([
+          XmlMod.parse('cheap.xml', cheap),
+          await ModExample.roseCity.load(),
+          XmlMod.parse('costly.xml', costly),
+        ])
+        ..toggle(2)
+        ..move(1, 0);
+      final data = draft.backup();
+      final picker = _XmlPicker()..files = {'backup.json': data};
+      FilePicker.platform = picker;
+      console = _Input(['k', 'i', 'y', 'Escape']);
+      await xmlModMenu();
+      expect(xmlMods.installed, isEmpty);
+      console = _Input(['k', 'i', 'n', 'Escape', 'Enter']);
+      await xmlModMenu();
+      expect(xmlMods.installed, isEmpty);
+      console = _Input(['k', 'i', 'y', 'Enter']);
+      await xmlModMenu();
+      expect(economy.mask, 4);
+      expect(xmlMods.installed.map((m) => m.mod.id), [
+        'rose-city',
+        'cheap',
+        'costly',
+      ]);
+      expect(xmlMods.active.map((m) => m.id), ['rose-city', 'cheap']);
+      expect(ModDraft(xmlMods.installed).backup(), data);
+    },
+  );
+
+  test(
+    'reject foreign, corrupt or duplicate backups without replacing the draft',
+    () async {
+      final draft = ModDraft([])..install([XmlMod.parse('cheap.xml', cheap)]);
+      final original = draft.backup();
+      final slot = {...draft.entries.first.mod.toJson(), 'enabled': true};
+      for (final data in [
+        'oops',
+        '{}',
+        '[]',
+        jsonEncode({
+          'format': ModDraft.backupFormat,
+          'mods': [slot, slot],
+        }),
+        jsonEncode({
+          'format': ModDraft.backupFormat,
+          'mods': [
+            {...slot, 'enabled': 1},
+          ],
+        }),
+        jsonEncode({
+          'format': ModDraft.backupFormat,
+          'mods': [
+            {...slot, 'file': '../file.xml'},
+          ],
+        }),
+      ]) {
+        expect(
+          () => draft.replace(ModDraft.readBackup(utf8.encode(data))),
+          throwsFormatException,
+        );
+        expect(draft.backup(), original);
+      }
+    },
+  );
+
   test(
     'import two XML files together, review overlaps, change order, persist and return to vanilla',
     () async {

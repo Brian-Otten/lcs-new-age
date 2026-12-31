@@ -4,7 +4,7 @@
 
 Press **M** at the title screen, or **O → M** in Options. **I** opens one or more local XML files. **P** reads XML text you copied to the clipboard. Press **Enter** to check all enabled files, save the list and apply it immediately. **Esc** discards your draft. Return to the title to change the files again.
 
-Try [Neighborhood Exchange](neighborhood.xml). After enabling it, a generator costs $500 and tenement rent starts at $100 with the standard campaign multipliers. Look for Used Records at the pawnshop. The new record is also available under **N → G** as starting equipment.
+Try **M → S → 1 → Enter** for [Neighborhood Exchange](neighborhood.xml). After enabling it, a generator costs $500 and tenement rent starts at $100 with the standard campaign multipliers. Look for Used Records at the pawnshop. The new record is also available under **N → G** as starting equipment.
 
 | Key | Action |
 | --- | --- |
@@ -13,6 +13,9 @@ Try [Neighborhood Exchange](neighborhood.xml). After enabling it, a generator co
 | U and D | Move it earlier or later in the list |
 | V | Check its records and see which other enabled files change them |
 | E | Export a copy of the selected XML |
+| S | Add an example to the draft. Pick 1 for Neighborhood Exchange, 2 for Street Music, 3 for The Bike Shop or 4 for Rose City. |
+| X | Download the XML kit with all original tables, four examples and both guides |
+| K | Back up or restore the complete mod list, including disabled files, load order and unsaved draft changes |
 | R | Remove the installed copy |
 | B | Disable every file, keeping the library |
 | C | Clear the entire library after confirmation |
@@ -20,6 +23,10 @@ Try [Neighborhood Exchange](neighborhood.xml). After enabling it, a generator co
 The library stores up to 64 UTF-8 XML files and 2 MB of source in this browser profile and game address or this desktop installation. Keep your original files. After editing a file, import it again and confirm the update. A plain file uses its filename without the extension as its ID, normalized to lowercase. A wrapped mod uses its own ID even after renaming the file.
 
 Enabled XML applies to new and existing campaigns. The save records mod IDs and revisions. If the set changes, you can confirm a new balance before continuing. If the campaign uses a missing custom item, vehicle, armor upgrade or creature, enable the file it needs first. You can still export the save. Share the required XML alongside your save or JSON preset.
+
+To edit an example, stage it with **S** and export a copy with **E**. Open the copy in a text editor, change a value and save. Use **I**, confirm the replacement and press **Enter**. To keep both versions, give your copy a different `id` and filename first.
+
+To move a library to another browser or computer, use **K → E**. On the other installation use **M → K → I** and choose the JSON backup. Confirm, review the draft, then press **Enter**. Esc discards the restored draft. A library backup contains XML files and their settings only. Transfer campaign saves and gameplay presets separately.
 
 ## Write an XML mod
 

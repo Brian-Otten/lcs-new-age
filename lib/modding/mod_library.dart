@@ -17,6 +17,41 @@ class ModDraft {
   final List<InstalledMod> entries;
   bool dirty = false;
 
+  static const backupFormat = 'new-age-xml-library-v1';
+  // A JSON escape can expand one byte to six. Allow room for all file names.
+  static const maxBackupBytes = 6 * XmlMod.maxBytes + 65536;
+
+  String backup() {
+    _checkLimits(entries);
+    return jsonEncode({
+      'format': backupFormat,
+      'mods': _encodeEntries(entries),
+    });
+  }
+
+  static List<InstalledMod> readBackup(List<int> bytes) {
+    if (bytes.length > maxBackupBytes) {
+      throw const FormatException('The mod backup exceeds the library limit.');
+    }
+    final json = jsonDecode(utf8.decode(bytes));
+    if (json is! Map<String, dynamic> || json['format'] != backupFormat) {
+      throw const FormatException('Choose an XML mod library backup.');
+    }
+    final items = _readEntries(json['mods']);
+    for (final item in items) {
+      validateModFields(item.mod);
+    }
+    return items;
+  }
+
+  void replace(List<InstalledMod> items) {
+    _checkLimits(items);
+    entries
+      ..clear()
+      ..addAll(items);
+    dirty = true;
+  }
+
   void install(Iterable<XmlMod> imports) {
     final next = entries.toList();
     final added = <String>{};
@@ -33,11 +68,7 @@ class ModDraft {
         next[pos] = entry;
       }
     }
-    _checkLimits(next);
-    entries
-      ..clear()
-      ..addAll(next);
-    dirty = true;
+    replace(next);
   }
 
   void toggle(int i) {
@@ -80,6 +111,36 @@ class ModDraft {
   }
 }
 
+List<Map<String, Object>> _encodeEntries(Iterable<InstalledMod> entries) => [
+  for (final e in entries) {...e.mod.toJson(), 'enabled': e.enabled},
+];
+
+List<InstalledMod> _readEntries(Object? json) {
+  if (json is! List || json.length > XmlMod.maxFiles) {
+    throw const FormatException('Invalid mod library.');
+  }
+  final entries = <InstalledMod>[];
+  int size = 0;
+  for (final slot in json) {
+    if (slot case {
+      'file': String file,
+      'source': String source,
+      'enabled': bool enabled,
+    }) {
+      final mod = XmlMod.parse(file, source);
+      size += mod.size;
+      if (size > XmlMod.maxBytes) {
+        throw const FormatException('The mod library exceeds 2 MB of XML.');
+      }
+      entries.add((mod: mod, enabled: enabled));
+    } else {
+      throw const FormatException('Invalid mod entry.');
+    }
+  }
+  _checkLimits(entries);
+  return entries;
+}
+
 void _checkLimits(List<InstalledMod> entries) {
   if (entries.length > XmlMod.maxFiles ||
       entries.fold<int>(0, (n, e) => n + e.mod.size) > XmlMod.maxBytes) {
@@ -113,23 +174,7 @@ class ModLibrary {
       _previous = saved;
       if (saved == null) return;
       if (saved is! String) throw const FormatException('Invalid mod library.');
-      final json = jsonDecode(saved);
-      if (json is! List || json.length > XmlMod.maxFiles) {
-        throw const FormatException('Invalid mod library.');
-      }
-      final entries = <InstalledMod>[];
-      for (final slot in json) {
-        if (slot is! Map<String, dynamic>) {
-          throw const FormatException('Invalid mod entry.');
-        }
-        final mod = XmlMod.parse(
-          slot['file'] as String,
-          slot['source'] as String,
-        );
-        entries.add((mod: mod, enabled: slot['enabled'] as bool));
-      }
-      _checkLimits(entries);
-      _installed = List.unmodifiable(entries);
+      _installed = List.unmodifiable(_readEntries(jsonDecode(saved)));
       if (active.isNotEmpty) PreparedGameData.fromMods(active).publish();
     } catch (error) {
       // Preserve recoverable sources, including invalid references after an
@@ -147,9 +192,7 @@ class ModLibrary {
     final data = PreparedGameData.fromMods(
       entries.where((e) => e.enabled).map((e) => e.mod),
     );
-    final encoded = jsonEncode([
-      for (final e in entries) {...e.mod.toJson(), 'enabled': e.enabled},
-    ]);
+    final encoded = jsonEncode(_encodeEntries(entries));
     final prefs = await SharedPreferences.getInstance();
     // Do not overwrite another tab's changes with a stale draft.
     await prefs.reload();

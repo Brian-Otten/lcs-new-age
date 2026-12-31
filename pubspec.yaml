@@ -46,6 +46,12 @@ flutter:
    - assets/maps/
    - assets/art/
    - assets/changelog.md
+   - mods/neighborhood.xml
+   - mods/street_music.xml
+   - mods/bike_shop.xml
+   - mods/rose_city.xml
+   - mods/README.md
+   - mods/RULES.md
   uses-material-design: true
   fonts:
    - family: SourceCodePro

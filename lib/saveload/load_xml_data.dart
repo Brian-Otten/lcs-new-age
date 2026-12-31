@@ -84,6 +84,11 @@ const _rules = {
   'news_weights': 'newsWeights',
 };
 
+/// The authoring kit and startup must always cover the same stock tables.
+List<String> get xmlSourceFiles => [
+  for (final name in [..._content, ..._rules.keys]) 'assets/xml/$name.xml',
+];
+
 Future<XmlCatalog> _readRules(Future<String> Function(String) read) async {
   final records = <XmlKey, XmlElement>{};
   for (final entry in _rules.entries) {

@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/services.dart' show Clipboard;
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/modding/mod_examples.dart';
 import 'package:lcs_new_age/modding/mod_library.dart';
 import 'package:lcs_new_age/modding/xml_mod.dart';
 import 'package:lcs_new_age/utils/colors.dart';
@@ -122,6 +123,103 @@ Future<void> _details(ModDraft draft, int selected) async {
     if (isBackKey(key)) return;
     if (isPageUp(key)) page = (page - 1) % pages;
     if (isPageDown(key)) page = (page + 1) % pages;
+  }
+}
+
+Future<List<XmlMod>> _example() async {
+  while (true) {
+    erase();
+    mvaddstrc(0, 3, lightGreen, 'XML MODS   /   Examples');
+    mvaddstrc(
+      2,
+      3,
+      lightGray,
+      'Pick a mod to add it to your draft. Export it with E to edit a copy.',
+    );
+    for (final (i, sample) in ModExample.values.indexed) {
+      final y = 5 + i * 3;
+      final key = '${i + 1}';
+      addOptionText(y, 3, key, '$key - ${sample.title}');
+      mvaddstrc(y + 1, 7, midGray, sample.summary);
+      registerMouseRegion(y, 3, 74, 2, key);
+    }
+    mvaddstrc(
+      19,
+      3,
+      lightGray,
+      'After adding a mod, press Enter to apply it or Esc to discard your draft.',
+    );
+    addBackButton(y: 23, x: 3);
+    final key = await getKey();
+    if (isBackKey(key)) return [];
+    final index = key - Key.num1;
+    if (index >= 0 && index < ModExample.values.length) {
+      return [await ModExample.values[index].load()];
+    }
+  }
+}
+
+Future<String?> _backup(ModDraft draft) async {
+  while (true) {
+    erase();
+    mvaddstrc(0, 3, lightGreen, 'XML MODS   /   Library backup');
+    mvaddstrc(
+      3,
+      3,
+      lightGray,
+      'Keep a copy of the XML, load order and enabled settings in one JSON file.',
+    );
+    mvaddstrc(
+      5,
+      3,
+      midGray,
+      'Includes the current draft. Campaign saves and presets are separate.',
+    );
+    addOptionText(
+      9,
+      3,
+      'E',
+      'E - Export ${draft.entries.length} files as a backup',
+      enabledWhen: draft.entries.isNotEmpty,
+    );
+    addOptionText(11, 3, 'I', 'I - Restore a backup to this draft');
+    mvaddstrc(
+      15,
+      3,
+      midGray,
+      'Restoring replaces the draft. Review the list before applying it.',
+    );
+    addBackButton(y: 23, x: 3);
+    final key = await getKey();
+    if (isBackKey(key)) return null;
+    if (key == Key.e && draft.entries.isNotEmpty) {
+      await FileSaver.instance.saveFile(
+        name: 'new-age-mod-library.json',
+        bytes: utf8.encode(draft.backup()),
+      );
+      return 'Exported the XML mod library.';
+    }
+    if (key == Key.i) {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        withData: true,
+        dialogTitle: 'Restore XML mod library backup',
+      );
+      if (result == null) continue;
+      final bytes = result.files.single.bytes;
+      if (bytes == null) {
+        throw const FormatException('Could not read the backup.');
+      }
+      final list = ModDraft.readBackup(bytes);
+      if (await _confirm(
+        'Replace this draft with ${list.length} files from the backup?',
+        'You can still cancel with Esc at the mod list.',
+      )) {
+        draft.replace(list);
+        return 'Backup staged. Press Enter to validate and apply.';
+      }
+    }
   }
 }
 
@@ -249,6 +347,9 @@ Future<void> xmlModMenu({ModLibrary? library}) async {
       addOptionText(18, 23, 'E', 'E - Export file');
       addOptionText(18, 42, 'R', 'R - Remove');
     }
+    addOptionText(21, 3, 'S', 'S - Examples');
+    addOptionText(21, 23, 'X', 'X - Export XML kit');
+    addOptionText(21, 49, 'K', 'K - Library backup');
     mvaddstrc(
       20,
       3,
@@ -273,8 +374,26 @@ Future<void> xmlModMenu({ModLibrary? library}) async {
         return;
       }
       if (key == Key.escape) return;
-      if (key == Key.i || key == Key.p) {
-        final imports = key == Key.i ? await _pick() : await _paste();
+      if (key == Key.k) {
+        status = await _backup(draft);
+        continue;
+      }
+      if (key == Key.x) {
+        await FileSaver.instance.saveFile(
+          name: 'new-age-xml-kit.zip',
+          bytes: await buildModKit(),
+          mimeType: MimeType.zip,
+        );
+        status =
+            'Exported stock XML, sample mods and guides. Open mods/README.md.';
+        continue;
+      }
+      if (key == Key.i || key == Key.p || key == Key.s) {
+        final imports = await switch (key) {
+          Key.i => _pick(),
+          Key.p => _paste(),
+          _ => _example(),
+        };
         if (imports.isEmpty) continue;
         final replacements = imports
             .where((m) => entries.any((e) => e.mod.id == m.id))
