@@ -16,7 +16,10 @@ import 'test_support.dart';
 
 class _BaseInput extends Console {
   // Select the tenth base, cycle back and choose the second, then assign A.
-  final keys = ['0', '1', '0', '2', 'a', 'x'];
+  _BaseInput([List<String>? keys])
+      : keys = keys ?? ['0', '1', '0', '2', 'a', 'x'];
+
+  final List<String> keys;
 
   @override
   Future<String> getkey() async => keys.removeAt(0);
@@ -67,5 +70,31 @@ void main() {
     pool.add(member);
     await assignNewBasesToTheSquadless();
     expect(member.base, same(sites[1]));
+  });
+
+  test('paging alone selects the first visible destination for gear', () async {
+    final item = Loot(LootTypeIds.fineCloth);
+    sites[1].loot.add(item);
+    console = _BaseInput(['0', 'a', 'x']);
+    await equipmentBaseAssign();
+    expect(sites.last.loot, [item]);
+    console = _BaseInput(['0', '1', '0', 'a', 'x']);
+    await equipmentBaseAssign();
+    expect(sites.first.loot, [item]);
+  });
+
+  test('squadless transfers follow the visible page in both directions',
+      () async {
+    final member = Creature()
+      ..align = Alignment.liberal
+      ..location = sites[1]
+      ..base = sites[1];
+    pool.add(member);
+    console = _BaseInput(['0', 'a', 'x']);
+    await assignNewBasesToTheSquadless();
+    expect(member.base, same(sites.last));
+    console = _BaseInput(['0', '1', '0', 'a', 'x']);
+    await assignNewBasesToTheSquadless();
+    expect(member.base, same(sites.first));
   });
 }
