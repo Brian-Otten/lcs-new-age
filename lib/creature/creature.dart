@@ -216,12 +216,12 @@ class Creature {
   set location(Location? loc) => locationId = loc?.idString;
   @JsonKey(includeFromJson: false, includeToJson: false)
   Location get workLocation {
-    return siteMap[workLocationId] ?? location?.city ?? cities.first;
+    return locationMap[workLocationId] ?? location?.city ?? cities.first;
   }
 
   set workLocation(Location? loc) => workLocationId = loc?.idString;
   @JsonKey(includeFromJson: false, includeToJson: false)
-  Site? get workSite => workLocation is Site ? workLocation as Site : null;
+  Site? get workSite => siteMap[workLocationId];
   @JsonKey(includeFromJson: false, includeToJson: false)
   Site? get base => gameState.siteById(baseId);
   set base(Site? loc) => baseId = loc?.id;
