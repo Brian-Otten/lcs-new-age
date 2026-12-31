@@ -46,11 +46,16 @@ class DatingSession {
 }
 
 Future<void> doDates() async {
+  // Avoid a roster search per session while keeping a lone lookup cheap.
+  final members = datingSessions.length > 1
+      ? {for (final member in pool) member.id: member}
+      : null;
   for (int d = datingSessions.length - 1; d >= 0; d--) {
     DatingSession date = datingSessions[d];
-    Creature? p = date.lcsMember;
-    if (p == null) {
-      datingSessions.remove(date);
+    final p = members == null ? date.lcsMember : members[date.lcsMemberId];
+    if (p == null || !p.alive) {
+      p?.vacationDaysLeft = 0;
+      datingSessions.removeAt(d);
       continue;
     }
     // Stand up dates if 1) dater does not exist, or
@@ -70,7 +75,7 @@ Future<void> doDates() async {
           }
           p.location = p.base;
           if (await completeVacation(date, p)) {
-            datingSessions.remove(date);
+            datingSessions.removeAt(d);
             continue;
           }
         }
@@ -79,13 +84,13 @@ Future<void> doDates() async {
       else {
         //TERMINATE NULL DATES
         if (p.site?.siege.underSiege == true) {
-          datingSessions.remove(date);
+          datingSessions.removeAt(d);
           continue;
         }
         //DO DATE
         else {
           if (await completeDate(date, p)) {
-            datingSessions.remove(date);
+            datingSessions.removeAt(d);
             continue;
           } else {
             p.vacationDaysLeft = date.timeLeft;
@@ -98,7 +103,7 @@ Future<void> doDates() async {
         }
       }
     } else {
-      datingSessions.remove(date);
+      datingSessions.removeAt(d);
       continue;
     }
   }
