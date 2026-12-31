@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/saveload/storage/game_storage.dart';
 import 'package:path/path.dart';
@@ -64,15 +63,8 @@ class SembastStorage implements GameStorage {
   @override
   Future<SaveFile?> loadGame(String gameId) async {
     final record = await _store.record(gameId).get(_database);
-    if (record == null) return null;
-
-    try {
-      final data = jsonDecode(record['data']! as String);
-      return SaveFile.fromStorage(gameId, data as Map<String, dynamic>);
-    } catch (e) {
-      debugPrint('Error loading save game $gameId: $e');
-      return null;
-    }
+    final data = record?['data'];
+    return data is String ? SaveFile.fromStoredText(gameId, data) : null;
   }
 
   @override
