@@ -195,6 +195,7 @@ Future<void> tendHostage(InterrogationSession intr) async {
       addstr("Select a Liberal Education Plan");
     }
 
+    final choices = <int, Technique>{};
     void planItem(Technique technique, String letter, String ifActive,
         {int cost = 0, String colorKey = ColorKey.white, bool enabled = true}) {
       move(y++, 0);
@@ -204,10 +205,12 @@ Future<void> tendHostage(InterrogationSession intr) async {
         String costStr = "(\$$cost)";
         text = text.padRight(30 - costStr.length, ' ') + costStr;
       }
+      final available = ledger.funds >= cost && enabled;
+      if (available) choices[letter.codePoint] = technique;
       addInlineOptionText(
         letter,
         "$letter - $text",
-        enabledWhen: ledger.funds >= cost && enabled,
+        enabledWhen: available,
         baseColorKey: active ? colorKey : ColorKey.midGray,
       );
     }
@@ -223,10 +226,11 @@ Future<void> tendHostage(InterrogationSession intr) async {
     y += 2;
     addOptionText(y++, 0, "Enter", "Enter - Confirm the Plan");
 
-    showInterrogationSidebar(intr, lead);
+    showInterrogationSidebar(intr, lead, cr);
 
     int c = await getKey();
-    if (c >= Key.a && c <= Key.f || c == Key.k) {
+    final selected = choices[c];
+    if (selected != null) {
       techniques[Technique.talk] = false;
       techniques[Technique.drugs] = false;
       techniques[Technique.restrain] = false;
@@ -236,16 +240,7 @@ Future<void> tendHostage(InterrogationSession intr) async {
       techniques[Technique.kill] = false;
       techniques[Technique.free] = false;
       techniques[Technique.recruit] = false;
-      techniques[switch (c) {
-        Key.a => Technique.talk,
-        Key.b => Technique.props,
-        Key.c => Technique.recruit,
-        Key.d => Technique.question,
-        Key.e => Technique.ransom,
-        Key.f => Technique.free,
-        Key.k => Technique.kill,
-        _ => Technique.talk,
-      }] = true;
+      techniques[selected] = true;
     }
     if (isBackKey(c)) break;
   }
@@ -549,12 +544,9 @@ void cleanInterrogationSidebar() {
 }
 
 // Shows the interrogation data at the right side of the screen
-void showInterrogationSidebar(InterrogationSession intr, Creature a) {
+void showInterrogationSidebar(InterrogationSession intr, Creature a, Creature cr) {
   cleanInterrogationSidebar();
 
-  if (!pool.any((e) => e.id == intr.hostageId)) return;
-
-  Creature cr = intr.hostage;
   var rapport = intr.rapport;
   int y = 4;
   move(y, 40);
