@@ -178,28 +178,20 @@ Future<void> surrenderToAuthorities(Site loc) async {
     "The $raiders confiscate everything, including Squad weapons.",
   );
 
-  Iterable<Creature> present = pool
-      .where((e) => e.location == loc && e.alive)
-      .toList();
-  Iterable<Creature> alive = present.where((e) => e.alive);
-  Iterable<Creature> kidnapped = present.where(
-    (e) => e.location == loc && e.missing && e.align == Alignment.conservative,
-  );
-  Iterable<Creature> missing = alive.where((e) => e.missing);
-  Iterable<Creature> rescued = missing.where((e) => e.alive);
-  Iterable<Creature> liberals = alive.where(
-    (e) => e.isActiveLiberal && !rescued.contains(e),
-  );
-  Iterable<Creature> nonCitizenLiberals = liberals.where(
-    (e) => (e.wantedForCrimes[Crime.illegalEntry] ?? 0) > 0,
-  );
-  Iterable<Creature> citizenLiberals = liberals.where(
-    (e) => !nonCitizenLiberals.contains(e),
-  );
+  // Dead hostages still count as evidence. Only survivors can be rescued
+  // or arrested. Resolve these groups before moving anyone out of the site.
+  final present = loc.creaturesPresent.toList();
+  final kidnapped = present
+      .where((p) => p.missing && p.align == Alignment.conservative)
+      .toSet();
+  final rescued = present.where((p) => p.alive && p.missing).toList();
+  final liberals = present.where((p) => p.isActiveLiberal && !p.missing).toList();
+  bool enteredIllegally(Creature p) =>
+      (p.wantedForCrimes[Crime.illegalEntry] ?? 0) > 0;
 
   // Charge everyone with harboring if found harboring illegal immigrants
-  if (nonCitizenLiberals.isNotEmpty) {
-    criminalizeAll(citizenLiberals, Crime.harboring);
+  if (liberals.any(enteredIllegally)) {
+    criminalizeAll(liberals.where((p) => !enteredIllegally(p)), Crime.harboring);
   }
 
   // Charge everyone with kidnapping if missing persons are found
@@ -217,9 +209,9 @@ Future<void> surrenderToAuthorities(Site loc) async {
   }
 
   int y = 1;
-  Iterable<Creature> arrested = loc.type == SiteType.homelessEncampment
+  final arrested = loc.type == SiteType.homelessEncampment
       ? liberals
-      : liberals.where((e) => e.wantedForCrimes.values.any((v) => v > 0));
+      : liberals.where((p) => p.isCriminal).toList();
   if (rescued.length == 1) {
     mvaddstr(
       y += 2,
@@ -297,22 +289,25 @@ Future<void> surrenderToAuthorities(Site loc) async {
   await pressAnyKey();
   for (Creature p in present) {
     if (kidnapped.contains(p)) {
-      for (Creature p2 in pool.where(
-        (p2) =>
-            p2.alive &&
-            p2.activity.type == ActivityType.interrogation &&
-            p2.activity.idInt == p.id,
-      )) {
-        p2.activity = Activity.none();
-      }
       p.squad = null;
-      pool.remove(p);
-    } else {
+    } else if (p.alive) {
       p.squad?.loot.clear();
       p.dropWeaponAndAmmo();
-      if (p.wantedForCrimes.values.any((v) => v > 0)) {
+      if (p.isCriminal) {
         p.squad = null;
         p.location = policeStation;
+        p.activity = Activity.none();
+      }
+    }
+  }
+  if (kidnapped.isNotEmpty) {
+    final ids = kidnapped.map((p) => p.id).toSet();
+    pool.removeWhere(kidnapped.contains);
+    interrogationSessions.removeWhere((session) => ids.contains(session.hostageId));
+    for (final p in pool) {
+      if (p.alive &&
+          p.activity.type == ActivityType.interrogation &&
+          ids.contains(p.activity.idInt)) {
         p.activity = Activity.none();
       }
     }
