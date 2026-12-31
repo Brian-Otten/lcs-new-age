@@ -207,7 +207,10 @@ class SpecialBrush extends EditorBrush {
   @override
   Color get color => specialCategoryColor(category);
   @override
-  void apply(SiteTile tile) => tile.special = special;
+  void apply(SiteTile tile) {
+    if (_opaqueKinds.contains(terrainKindOf(tile))) return;
+    tile.special = special;
+  }
 }
 
 // The curated palette. Terrain covers everything the CSV tile format can store;
