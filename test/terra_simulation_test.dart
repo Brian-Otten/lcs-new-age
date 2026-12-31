@@ -1,0 +1,280 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lcs_new_age/terra/simulation.dart';
+import 'package:lcs_new_age/terra/simulation/random.dart';
+
+// Recorded from the 32-bit Terra Vitae 3.0.2 reference with TV_REPLAY_SEED.
+// Inputs include editing the alias. Check the last HQ frame including colors,
+// the entire binary file (all actors, maps and politics) and monthly record.
+const _first = '       a aaaaaaaa a TestFounderz\b\nx';
+const _war = ' d  d    aaaaaaaaaa  TestFounderz\b\nx';
+const _slot = 'saveTV3.0.dat';
+
+final class _Player extends SimulationHost {
+  _Player(this.keys, {this.rejectSave = false});
+
+  final String keys;
+  final bool rejectSave;
+  final tracks = <String?>[];
+  int consumed = 0;
+  int commits = 0;
+  int lastPrompt = 0;
+  late Uint8List screen;
+  Map<String, Uint8List> saved = {};
+
+  @override
+  void frame(Uint8List cells, int cursor) {
+    if (cells.length != 80 * 25 * 3 || cursor < -1 || cursor >= 2000) {
+      throw StateError('Invalid terminal frame');
+    }
+    screen = cells;
+  }
+
+  @override
+  Future<int> readKey() async {
+    if (consumed == keys.length) throw StateError('Unexpected prompt');
+    lastPrompt = getCrc32(screen);
+    return keys.codeUnitAt(consumed++);
+  }
+
+  @override
+  Future<void> persist(Map<String, Uint8List> snapshot) async {
+    commits++;
+    if (rejectSave) throw StateError('Storage rejected the write');
+    saved = snapshot;
+  }
+
+  @override
+  void music(String? file) => tracks.add(file);
+
+  @override
+  Future<void> sleep(Duration duration) async {}
+
+  void check(int frame, int save, int record) {
+    expect(consumed, keys.length);
+    expect(lastPrompt, frame, reason: 'HQ screen');
+    expect(getCrc32(saved[_slot]!), save, reason: 'Version 40705 save');
+    expect(getCrc32(saved['TVRecord.txt']!), record, reason: 'Monthly record');
+    expect(
+      tracks.firstWhere((file) => file != null),
+      './art/ogg/titlemode.ogg',
+    );
+    expect(tracks.last, isNull);
+  }
+}
+
+void main() {
+  late Map<String, Uint8List> files;
+
+  setUpAll(() {
+    files = {
+      'init.txt': File('terra/init.txt').readAsBytesSync(),
+      for (final file in Directory('terra/art').listSync().whereType<File>())
+        'art/${file.uri.pathSegments.last}': file.readAsBytesSync(),
+    };
+  });
+
+  group('day one site visits', () {
+    late Map<String, Uint8List> checkpoint;
+    setUpAll(() async {
+      final local = _Player(_first);
+      await TerraSimulation(local, files, initialSeed: 12345678).run();
+      checkpoint = local.saved;
+    });
+
+    // Same starting world, same day. Several routes give the same visible
+    // HQ screen but leave different map, experience and random state.
+    for (final (label, keys, frame, save) in [
+      ('church lock', ' fajw xxxy xwwwx', 0x1010e318, 0x3df02a0a),
+      ('office conversation', ' fcjw xxtaa  wwwx', 0x1010e318, 0x4c432ba4),
+      (
+        'fight, retreat and newspaper',
+        ' fcjw xxf      vw    ww x',
+        0x1010e318,
+        0xcd6fa32d,
+      ),
+      (
+        'bank teller and newspaper',
+        ' faew xxxxxxxxx tda    wwwwwwwww  x',
+        0x9b85fd8e,
+        0x240e6081,
+      ),
+    ]) {
+      test(label, () async {
+        final host = _Player(keys);
+        final game = TerraSimulation(
+          host,
+          files,
+          restored: checkpoint,
+          initialSeed: 7,
+        );
+        await game.run();
+        expect([game.day, game.month, game.year], [2, 1, 2009]);
+        host.check(frame, save, 0x8675a253);
+        expect(getCrc32(checkpoint[_slot]!), 0xca28275c);
+      });
+    }
+  });
+
+  test(
+    'movie commands handle the end of an alias without a trailing space',
+    () async {
+      final host = _Player(_first);
+      final game = TerraSimulation(host, files, initialSeed: 12345678);
+      await game.run();
+      final founder = game.pool.first;
+      final film = Movie()..identifier = 93;
+      game.films
+        ..clear()
+        ..add(film);
+      Future<void> command(String value) async {
+        founder.name.setText(value);
+        await game.cheatCodeActivation(founder);
+      }
+
+      await command('Cheat Script Movie 93');
+      expect(film.liberalscriptediting, 0);
+      await command('Cheat Script Movie 93 4');
+      expect(film.liberalscriptediting, 4);
+      await command('Cheat Kill Movie');
+      await command('Cheat Kill Movie 99999999999999999999');
+      expect(game.films.single, same(film));
+      await command('Cheat Kill Movie 0');
+      expect(game.films, isEmpty);
+      final loot = game.locations[founder.location].loot;
+      final before = loot.length;
+      await command('Cheat Make Loot INVALID');
+      expect(loot.length, before);
+      await command('Cheat Set Age \x8227');
+      expect(founder.age, 27);
+    },
+  );
+
+  test(
+    'the original calendar allows leap days without accepting invalid dates',
+    () async {
+      final fresh = _Player(_first);
+      await TerraSimulation(fresh, files, initialSeed: 12345678).run();
+      final bytes = Uint8List.fromList(fresh.saved[_slot]!);
+      final fields = ByteData.sublistView(bytes)
+        ..setInt32(30, 29, Endian.little)
+        ..setInt32(34, 2, Endian.little);
+      final invalid = _Player('');
+      await expectLater(
+        TerraSimulation(invalid, files, restored: {_slot: bytes}).run(),
+        throwsFormatException,
+      );
+      expect(invalid.commits, 0);
+      fields.setInt32(38, 2012, Endian.little);
+      final valid = _Player(' x');
+      final next = TerraSimulation(
+        valid,
+        files,
+        restored: {...fresh.saved, _slot: bytes},
+        initialSeed: 321,
+      );
+      await next.run();
+      expect([next.day, next.month, next.year], [29, 2, 2012]);
+      expect(next.monthDay(), 29);
+    },
+  );
+
+  test('the original four word stream advances on zero and signed bounds', () {
+    final random = CampaignRandom(12345678);
+    expect(random.words, [2826014362, 3463537793, 946904044, 1030547019]);
+    expect([0, 5, -12, 1, 1000000000, 0x7fffffff].map(random.draw).toList(), [
+      0,
+      1,
+      -10,
+      0,
+      807159559,
+      1059354849,
+    ]);
+    expect(random.words, [3763265402, 3125420934, 3466723911, 2118709701]);
+  });
+
+  test(
+    'concurrent local and national campaigns match C++ and stay independent',
+    () async {
+      final local = _Player(_first);
+      final national = _Player(_war);
+      final first = TerraSimulation(local, files, initialSeed: 12345678);
+      final second = TerraSimulation(national, files, initialSeed: 4278190917);
+      await Future.wait([first.run(), second.run()]);
+      expect(first.multipleCityMode, isFalse);
+      expect(second.multipleCityMode, isTrue);
+      expect(first.locations, hasLength(56));
+      expect(second.locations, hasLength(158));
+      expect(first.revolutionaryArmies, isEmpty);
+      expect(second.revolutionaryArmies, hasLength(12));
+      local.check(0x35460c13, 0xca28275c, 0x8675a253);
+      national.check(0x6a09673a, 0x52f04e73, 0x3d4bbbeb);
+      await expectLater(first.run(), throwsStateError);
+
+      final resume = _Player(' wwwx');
+      final next = TerraSimulation(
+        resume,
+        files,
+        initialSeed: 321,
+        restored: local.saved,
+      );
+      await next.run();
+      expect([next.day, next.month, next.year], [4, 1, 2009]);
+      resume.check(0x5abd3d0e, 0x48206f99, 0x8675a253);
+      // Starting another session must leave both snapshots untouched.
+      local.check(0x35460c13, 0xca28275c, 0x8675a253);
+      national.check(0x6a09673a, 0x52f04e73, 0x3d4bbbeb);
+    },
+  );
+
+  test('a rejected checkpoint stops the session at the failed write', () async {
+    final host = _Player(_first, rejectSave: true);
+    final session = TerraSimulation(host, files, initialSeed: 12345678);
+    await expectLater(
+      session.run(),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'error',
+          contains('Storage rejected'),
+        ),
+      ),
+    );
+    expect(host.commits, 1);
+    expect(host.saved, isEmpty);
+    expect(host.consumed, lessThan(_first.length));
+    expect(host.tracks.last, isNull);
+  });
+
+  test(
+    'a partial legacy file never opens a fresh campaign or writes back',
+    () async {
+      final broken = Uint8List(123);
+      ByteData.sublistView(broken).setInt32(0, 40705, Endian.little);
+      final host = _Player('');
+      final session = TerraSimulation(host, files, restored: {_slot: broken});
+      await expectLater(session.run(), throwsFormatException);
+      expect(host.consumed, 0);
+      expect(host.commits, 0);
+      expect(host.saved, isEmpty);
+    },
+  );
+
+  test(
+    'nested weapon XML is a record and its children are distinct fields',
+    () {
+      final xml = XmlRecord()
+        ..setDoc('<weapon><type>rifle</type><clip>6</clip></weapon>');
+      expect(xml.findElem('weapon'), isTrue);
+      expect(xml.getData(), isEmpty);
+      expect(xml.intoElem(), isTrue);
+      expect(xml.findElem('type'), isTrue);
+      expect(xml.getData(), 'rifle');
+      expect(xml.findElem('clip'), isTrue);
+      expect(xml.getData(), '6');
+    },
+  );
+}

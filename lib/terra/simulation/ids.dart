@@ -1,0 +1,1486 @@
+// Terra Vitae 3.0.2 for New Age. See terra/AUTHORS and terra/COPYING.
+// ignore_for_file: constant_identifier_names
+part of '../simulation.dart';
+
+// Data files, save slots and map cells refer to these numeric identifiers.
+const int version = 40705;
+const int lowestloadversion = 40705;
+const int lowestloadscoreversion = 31203;
+
+// LCSIO_FLAGS
+const int LCSIO_PRE_ART = 1;
+const int LCSIO_PRE_HOME = 2;
+
+// Alignment
+const int ALIGN_ARCHCONSERVATIVE = -2;
+const int ALIGN_CONSERVATIVE = -1;
+const int ALIGN_MODERATE = 0;
+const int ALIGN_LIBERAL = 1;
+const int ALIGN_ELITELIBERAL = 2;
+const int ALIGN_STALINIST = 3;
+
+// UnlockTypes
+const int UNLOCK_DOOR = 0;
+const int UNLOCK_CAGE = 1;
+const int UNLOCK_CAGE_HARD = 2;
+const int UNLOCK_CELL = 3;
+const int UNLOCK_SAFE = 4;
+const int UNLOCK_ARMORY = 5;
+const int UNLOCK_VAULT = 6;
+const int UNLOCKNUM = 7;
+
+// BashTypes
+const int BASH_DOOR = 0;
+const int BASHNUM = 1;
+
+// HackTypes
+const int HACK_SUPERCOMPUTER = 0;
+const int HACK_VAULT = 1;
+const int HACKNUM = 2;
+
+// SpecialAttacks
+const int ATTACK_CANNON = 0;
+const int ATTACK_FLAME = 1;
+const int ATTACK_SUCK = 2;
+const int ATTACKNUM = 3;
+
+// endgame
+const int ENDGAME_NONE = 0;
+const int ENDGAME_CCS_APPEARANCE = 1;
+const int ENDGAME_CCS_ATTACKS = 2;
+const int ENDGAME_CCS_SIEGES = 3;
+const int ENDGAME_CCS_DEFEATED = 4;
+const int ENDGAME_MARTIALLAW = 5;
+const int ENDGAMENUM = 6;
+
+// ccsexposure
+const int CCSEXPOSURE_NONE = 0;
+const int CCSEXPOSURE_LCSGOTDATA = 1;
+const int CCSEXPOSURE_EXPOSED = 2;
+const int CCSEXPOSURE_NOBACKERS = 3;
+const int CCSEXPOSURENUM = 4;
+
+// necactivity
+const int NEC_DORMANT = 0;
+const int NEC_AWAKE = 1;
+const int NEC_ACTIVE = 2;
+const int NEC_EMPOWERED = 3;
+const int NECACTIVITYNUM = 4;
+
+// Lawflags
+const int LAWFLAG_SEXUALTREASON = 0;
+const int LAWFLAG_TREASON = 1;
+const int LAWFLAG_SUPERHUMAN = 2;
+const int LAWFLAG_TERRORISM = 3;
+const int LAWFLAG_MURDER = 4;
+const int LAWFLAG_KIDNAPPING = 5;
+const int LAWFLAG_BANKROBBERY = 6;
+const int LAWFLAG_ARSON = 7;
+const int LAWFLAG_MAGIC = 8;
+const int LAWFLAG_BURNFLAG = 9;
+const int LAWFLAG_SPEECH = 10;
+const int LAWFLAG_BROWNIES = 11;
+const int LAWFLAG_ESCAPED = 12;
+const int LAWFLAG_HELPESCAPE = 13;
+const int LAWFLAG_JURY = 14;
+const int LAWFLAG_RACKETEERING = 15;
+const int LAWFLAG_EXTORTION = 16;
+const int LAWFLAG_ARMEDASSAULT = 17;
+const int LAWFLAG_ASSAULT = 18;
+const int LAWFLAG_CARTHEFT = 19;
+const int LAWFLAG_CCFRAUD = 20;
+const int LAWFLAG_THEFT = 21;
+const int LAWFLAG_PROSTITUTION = 22;
+const int LAWFLAG_ADULTERY = 23;
+const int LAWFLAG_HOMOSEXUALITY = 24;
+const int LAWFLAG_HIREILLEGAL = 25;
+const int LAWFLAG_COMMERCE = 26;
+const int LAWFLAG_INFORMATION = 27;
+const int LAWFLAG_BURIAL = 28;
+const int LAWFLAG_BREAKING = 29;
+const int LAWFLAG_VANDALISM = 30;
+const int LAWFLAG_RESIST = 31;
+const int LAWFLAG_DISTURBANCE = 32;
+const int LAWFLAG_PUBLICNUDITY = 33;
+const int LAWFLAG_ATHLETICS = 34;
+const int LAWFLAG_LOITERING = 35;
+const int LAWFLAGNUM = 36;
+
+// BusinessFronts
+const int BUSINESSFRONT_INSURANCE = 0;
+const int BUSINESSFRONT_TEMPAGENCY = 1;
+const int BUSINESSFRONT_RESTAURANT = 2;
+const int BUSINESSFRONT_MISCELLANEOUS = 3;
+const int BUSINESSFRONTNUM = 4;
+
+// AnimalGlosses
+const int ANIMALGLOSS_NONE = 0;
+const int ANIMALGLOSS_TANK = 1;
+const int ANIMALGLOSS_ANIMAL = 2;
+const int ANIMALGLOSSNUM = 3;
+
+// Activity
+const int ACTIVITY_NONE = 0;
+const int ACTIVITY_VISIT = 1;
+const int ACTIVITY_HOSTAGETENDING = 2;
+const int ACTIVITY_TROUBLE = 3;
+const int ACTIVITY_GRAFFITI = 4;
+const int ACTIVITY_COMMUNITYSERVICE = 5;
+const int ACTIVITY_SELL_ART = 6;
+const int ACTIVITY_SELL_MUSIC = 7;
+const int ACTIVITY_SELL_TSHIRTS = 8;
+const int ACTIVITY_SELL_LITERATURE = 9;
+const int ACTIVITY_DONATIONS = 10;
+const int ACTIVITY_SELL_DRUGS = 11;
+const int ACTIVITY_PROSTITUTION = 12;
+const int ACTIVITY_POLLS = 13;
+const int ACTIVITY_CCFRAUD = 14;
+const int ACTIVITY_DOS_RACKET = 15;
+const int ACTIVITY_DOS_ATTACKS = 16;
+const int ACTIVITY_HACKING = 17;
+const int ACTIVITY_REPAIR_ARMOR = 18;
+const int ACTIVITY_MAKE_ARMOR = 19;
+const int ACTIVITY_STEALCARS = 20;
+const int ACTIVITY_WHEELCHAIR = 21;
+const int ACTIVITY_BURY = 22;
+const int ACTIVITY_WRITE_BLOG = 23;
+const int ACTIVITY_WRITE_LETTERS = 24;
+const int ACTIVITY_WRITE_GUARDIAN = 25;
+const int ACTIVITY_TEACH_POLITICS = 26;
+const int ACTIVITY_TEACH_FIGHTING = 27;
+const int ACTIVITY_TEACH_COVERT = 28;
+const int ACTIVITY_STUDY_DEBATING = 29;
+const int ACTIVITY_STUDY_MARTIAL_ARTS = 30;
+const int ACTIVITY_STUDY_DRIVING = 31;
+const int ACTIVITY_STUDY_PSYCHOLOGY = 32;
+const int ACTIVITY_STUDY_FIRST_AID = 33;
+const int ACTIVITY_STUDY_LAW = 34;
+const int ACTIVITY_STUDY_DISGUISE = 35;
+const int ACTIVITY_STUDY_SCIENCE = 36;
+const int ACTIVITY_STUDY_BUSINESS = 37;
+const int ACTIVITY_STUDY_GYMNASTICS = 38;
+const int ACTIVITY_STUDY_MUSIC = 39;
+const int ACTIVITY_STUDY_ART = 40;
+const int ACTIVITY_STUDY_TEACHING = 41;
+const int ACTIVITY_STUDY_WRITING = 42;
+const int ACTIVITY_STUDY_LOCKSMITHING = 43;
+const int ACTIVITY_STUDY_COMPSCI = 44;
+const int ACTIVITY_STUDY_WEAVING = 45;
+const int ACTIVITY_STUDY_RELIGION = 46;
+const int ACTIVITY_STUDY_FENCING = 47;
+const int ACTIVITY_STUDY_MAGIC = 48;
+const int ACTIVITY_ATHLETICS = 49;
+const int ACTIVITY_SECRETMISSION = 50;
+const int ACTIVITY_CLINIC = 51;
+const int ACTIVITY_HEAL = 52;
+const int ACTIVITY_SLEEPER_LIBERAL = 53;
+const int ACTIVITY_SLEEPER_CONSERVATIVE = 54;
+const int ACTIVITY_SLEEPER_SPY = 55;
+const int ACTIVITY_SLEEPER_RECRUIT = 56;
+const int ACTIVITY_SLEEPER_MARRY = 57;
+const int ACTIVITY_SLEEPER_SCANDAL = 58;
+const int ACTIVITY_SLEEPER_EMBEZZLE = 59;
+const int ACTIVITY_SLEEPER_STEAL = 60;
+const int ACTIVITY_SLEEPER_JOINLCS = 61;
+const int ACTIVITY_RECRUITING = 62;
+const int ACTIVITYNUM = 63;
+
+// IncomeType
+const int INCOME_BROWNIES = 0;
+const int INCOME_CARS = 1;
+const int INCOME_CCFRAUD = 2;
+const int INCOME_DONATIONS = 3;
+const int INCOME_SKETCHES = 4;
+const int INCOME_EMBEZZLEMENT = 5;
+const int INCOME_EXTORTION = 6;
+const int INCOME_HUSTLING = 7;
+const int INCOME_PAWN = 8;
+const int INCOME_PROSTITUTION = 9;
+const int INCOME_BUSKING = 10;
+const int INCOME_NOVELS = 11;
+const int INCOME_THIEVERY = 12;
+const int INCOME_TSHIRTS = 13;
+const int INCOMETYPENUM = 14;
+
+// ExpenseType
+const int EXPENSE_TROUBLEMAKING = 0;
+const int EXPENSE_CONFISCATED = 1;
+const int EXPENSE_DATING = 2;
+const int EXPENSE_SKETCHES = 3;
+const int EXPENSE_FOOD = 4;
+const int EXPENSE_HOSTAGE = 5;
+const int EXPENSE_LEGAL = 6;
+const int EXPENSE_MANUFACTURE = 7;
+const int EXPENSE_CARS = 8;
+const int EXPENSE_SHOPPING = 9;
+const int EXPENSE_RECRUITMENT = 10;
+const int EXPENSE_RENT = 11;
+const int EXPENSE_COMPOUND = 12;
+const int EXPENSE_TRAINING = 13;
+const int EXPENSE_TRAVEL = 14;
+const int EXPENSE_TSHIRTS = 15;
+const int EXPENSETYPENUM = 16;
+
+// CreatureGender
+const int GENDER_NEUTRAL = 0;
+const int GENDER_MALE = 1;
+const int GENDER_FEMALE = 2;
+const int GENDER_WHITEMALEPATRIARCH = 3;
+const int GENDER_MALE_BIAS = 4;
+const int GENDER_FEMALE_BIAS = 5;
+const int GENDER_RANDOM = 6;
+
+// CheckDifficulty
+const int DIFFICULTY_AUTOMATIC = 1;
+const int DIFFICULTY_VERYEASY = 3;
+const int DIFFICULTY_EASY = 5;
+const int DIFFICULTY_AVERAGE = 7;
+const int DIFFICULTY_CHALLENGING = 9;
+const int DIFFICULTY_HARD = 11;
+const int DIFFICULTY_FORMIDABLE = 13;
+const int DIFFICULTY_HEROIC = 15;
+const int DIFFICULTY_SUPERHEROIC = 17;
+const int DIFFICULTY_IMPOSSIBLE = 19;
+
+// CreatureAttribute
+const int ATTRIBUTE_STRENGTH = 0;
+const int ATTRIBUTE_INTELLIGENCE = 1;
+const int ATTRIBUTE_WISDOM = 2;
+const int ATTRIBUTE_AGILITY = 3;
+const int ATTRIBUTE_HEALTH = 4;
+const int ATTRIBUTE_CHARISMA = 5;
+const int ATTRIBUTE_HEART = 6;
+const int ATTNUM = 7;
+
+// CreatureSkill
+const int SKILL_ART = 0;
+const int SKILL_AXE = 1;
+const int SKILL_BATTLESUIT = 2;
+const int SKILL_BUSINESS = 3;
+const int SKILL_CLUB = 4;
+const int SKILL_COMPUTERS = 5;
+const int SKILL_DISGUISE = 6;
+const int SKILL_DODGE = 7;
+const int SKILL_DRIVING = 8;
+const int SKILL_FIRSTAID = 9;
+const int SKILL_HEAVYWEAPONS = 10;
+const int SKILL_KNIFE = 11;
+const int SKILL_LAW = 12;
+const int SKILL_HANDTOHAND = 13;
+const int SKILL_MAGIC = 14;
+const int SKILL_MUSIC = 15;
+const int SKILL_PERSUASION = 16;
+const int SKILL_PISTOL = 17;
+const int SKILL_PSYCHOLOGY = 18;
+const int SKILL_RELIGION = 19;
+const int SKILL_RIFLE = 20;
+const int SKILL_SCIENCE = 21;
+const int SKILL_SECURITY = 22;
+const int SKILL_SEDUCTION = 23;
+const int SKILL_SHOTGUN = 24;
+const int SKILL_SMG = 25;
+const int SKILL_STEALTH = 26;
+const int SKILL_STREETSENSE = 27;
+const int SKILL_POWERS = 28;
+const int SKILL_SWORD = 29;
+const int SKILL_TAILORING = 30;
+const int SKILL_TEACHING = 31;
+const int SKILL_THROWING = 32;
+const int SKILL_WRITING = 33;
+const int SKILLNUM = 34;
+
+// CreatureTypes
+const int CREATURE_BOUNCER = 0;
+const int CREATURE_SECURITYGUARD = 1;
+const int CREATURE_SCIENTIST_LABTECH = 2;
+const int CREATURE_SCIENTIST_EMINENT = 3;
+const int CREATURE_CORPORATE_MANAGER = 4;
+const int CREATURE_CORPORATE_CEO = 5;
+const int CREATURE_WORKER_SERVANT = 6;
+const int CREATURE_WORKER_JANITOR = 7;
+const int CREATURE_WORKER_SWEATSHOP = 8;
+const int CREATURE_WORKER_FACTORY_NONUNION = 9;
+const int CREATURE_WORKER_FACTORY_CHILD = 10;
+const int CREATURE_WORKER_SECRETARY = 11;
+const int CREATURE_WORKER_FACTORY_UNION = 12;
+const int CREATURE_LANDLORD = 13;
+const int CREATURE_TEENAGER = 14;
+const int CREATURE_COP = 15;
+const int CREATURE_SWAT = 16;
+const int CREATURE_DEATHSQUAD = 17;
+const int CREATURE_FIREFIGHTER = 18;
+const int CREATURE_EDUCATOR = 19;
+const int CREATURE_GANGUNIT = 20;
+const int CREATURE_JUDGE_LIBERAL = 21;
+const int CREATURE_JUDGE_CONSERVATIVE = 22;
+const int CREATURE_AGENT = 23;
+const int CREATURE_RADIOPERSONALITY = 24;
+const int CREATURE_NEWSANCHOR = 25;
+const int CREATURE_GENETIC = 26;
+const int CREATURE_GUARDDOG = 27;
+const int CREATURE_PRISONER = 28;
+const int CREATURE_JUROR = 29;
+const int CREATURE_LAWYER = 30;
+const int CREATURE_SEWERWORKER = 31;
+const int CREATURE_COLLEGESTUDENT = 32;
+const int CREATURE_GRADUATESTUDENT = 33;
+const int CREATURE_MUSICIAN = 34;
+const int CREATURE_MATHEMATICIAN = 35;
+const int CREATURE_TEACHER = 36;
+const int CREATURE_HSDROPOUT = 37;
+const int CREATURE_BUM = 38;
+const int CREATURE_GANGMEMBER = 39;
+const int CREATURE_CRACKHEAD = 40;
+const int CREATURE_PRIEST = 41;
+const int CREATURE_ENGINEER = 42;
+const int CREATURE_FASTFOODWORKER = 43;
+const int CREATURE_BAKER = 44;
+const int CREATURE_BARISTA = 45;
+const int CREATURE_BARTENDER = 46;
+const int CREATURE_TELEMARKETER = 47;
+const int CREATURE_CARSALESMAN = 48;
+const int CREATURE_OFFICEWORKER = 49;
+const int CREATURE_FOOTBALLCOACH = 50;
+const int CREATURE_PROSTITUTE = 51;
+const int CREATURE_MAILMAN = 52;
+const int CREATURE_GARBAGEMAN = 53;
+const int CREATURE_PLUMBER = 54;
+const int CREATURE_CHEF = 55;
+const int CREATURE_CONSTRUCTIONWORKER = 56;
+const int CREATURE_AMATEURMAGICIAN = 57;
+const int CREATURE_TANK = 58;
+const int CREATURE_MERC = 59;
+const int CREATURE_HICK = 60;
+const int CREATURE_SOLDIER = 61;
+const int CREATURE_VETERAN = 62;
+const int CREATURE_HARDENED_VETERAN = 63;
+const int CREATURE_PRISONGUARD = 64;
+const int CREATURE_HIPPIE = 65;
+const int CREATURE_CRITIC_ART = 66;
+const int CREATURE_CRITIC_MUSIC = 67;
+const int CREATURE_SOCIALITE = 68;
+const int CREATURE_PROGRAMMER = 69;
+const int CREATURE_RETIREE = 70;
+const int CREATURE_PAINTER = 71;
+const int CREATURE_SCULPTOR = 72;
+const int CREATURE_AUTHOR = 73;
+const int CREATURE_JOURNALIST = 74;
+const int CREATURE_DANCER = 75;
+const int CREATURE_PHOTOGRAPHER = 76;
+const int CREATURE_CAMERAMAN = 77;
+const int CREATURE_HAIRSTYLIST = 78;
+const int CREATURE_FASHIONDESIGNER = 79;
+const int CREATURE_CLERK = 80;
+const int CREATURE_THIEF = 81;
+const int CREATURE_ACTOR = 82;
+const int CREATURE_YOGAINSTRUCTOR = 83;
+const int CREATURE_MARTIALARTIST = 84;
+const int CREATURE_ATHLETE = 85;
+const int CREATURE_BIKER = 86;
+const int CREATURE_TRUCKER = 87;
+const int CREATURE_TAXIDRIVER = 88;
+const int CREATURE_NUN = 89;
+const int CREATURE_MUTANT = 90;
+const int CREATURE_DOCTOR = 91;
+const int CREATURE_NURSE = 92;
+const int CREATURE_CCS_VIGILANTE = 93;
+const int CREATURE_CCS_ARCHCONSERVATIVE = 94;
+const int CREATURE_POLITICALACTIVIST = 95;
+const int CREATURE_CCS_MOLOTOV = 96;
+const int CREATURE_CCS_SNIPER = 97;
+const int CREATURE_PSYCHOLOGIST = 98;
+const int CREATURE_LOCKSMITH = 99;
+const int CREATURE_MILITARYPOLICE = 100;
+const int CREATURE_SEAL = 101;
+const int CREATURE_MILITARYOFFICER = 102;
+const int CREATURE_BANK_TELLER = 103;
+const int CREATURE_BANK_MANAGER = 104;
+const int CREATURE_SECRET_SERVICE = 105;
+const int CREATURE_POLITICIAN = 106;
+const int CREATURE_AMERINDIAN_CITIZEN = 107;
+const int CREATURE_AMERINDIAN_POLICE = 108;
+const int CREATURE_AMERINDIAN_SHAMAN = 109;
+const int CREATURE_BESTMAN = 110;
+const int CREATURE_BRIDE = 111;
+const int CREATURE_CHEERLEADER = 112;
+const int CREATURE_GROOM = 113;
+const int CREATURE_MAFIA_DON = 114;
+const int CREATURE_MAFIA_GOON = 115;
+const int CREATURE_MAFIA_HITMAN = 116;
+const int CREATURE_MAFIA_LADY = 117;
+const int CREATURE_MAFIA_YOYIMBO = 118;
+const int CREATURE_MAIDOFHONOR = 119;
+const int CREATURE_MURDERER = 120;
+const int CREATURE_POWERSOLDIER = 121;
+const int CREATURE_AGENCYASSASSIN = 122;
+const int CREATURE_TERRAVITAE_AGENT = 123;
+const int CREATURE_TERRAVITAE_LEADER = 124;
+const int CREATURE_TERRAVITAE_SPOUSE = 125;
+const int CREATURE_TERRAVITAE_STUDENT = 126;
+const int CREATURE_SUPERHERO = 127;
+const int CREATURE_SUPERCRIMINAL = 128;
+const int CREATURE_SUPERMINION = 129;
+const int CREATURE_SUPERVILLAIN = 130;
+const int CREATURE_DIRECTOR = 131;
+const int CREATURE_SCION_TV = 132;
+const int CREATURE_SCION_LCS = 133;
+const int CREATURENUM = 134;
+
+// Bodyparts
+const int BODYPART_HEAD = 0;
+const int BODYPART_BODY = 1;
+const int BODYPART_ARM_RIGHT = 2;
+const int BODYPART_ARM_LEFT = 3;
+const int BODYPART_LEG_RIGHT = 4;
+const int BODYPART_LEG_LEFT = 5;
+const int BODYPARTNUM = 6;
+
+// SpecialWounds
+const int SPECIALWOUND_TEETH = 0;
+const int SPECIALWOUND_RIGHTEYE = 1;
+const int SPECIALWOUND_LEFTEYE = 2;
+const int SPECIALWOUND_NOSE = 3;
+const int SPECIALWOUND_TONGUE = 4;
+const int SPECIALWOUND_RIGHTLUNG = 5;
+const int SPECIALWOUND_LEFTLUNG = 6;
+const int SPECIALWOUND_HEART = 7;
+const int SPECIALWOUND_LIVER = 8;
+const int SPECIALWOUND_STOMACH = 9;
+const int SPECIALWOUND_RIGHTKIDNEY = 10;
+const int SPECIALWOUND_LEFTKIDNEY = 11;
+const int SPECIALWOUND_SPLEEN = 12;
+const int SPECIALWOUND_RIBS = 13;
+const int SPECIALWOUND_NECK = 14;
+const int SPECIALWOUND_UPPERSPINE = 15;
+const int SPECIALWOUND_LOWERSPINE = 16;
+const int SPECIALWOUNDNUM = 17;
+
+// AimingPreference
+const int AIM_PREFERENCE_LIMBS = -1;
+const int AIM_PREFERENCE_HEART = 0;
+const int AIM_PREFERENCE_HEAD = 1;
+const int AIM_PREFERENCENUM = 2;
+
+// uniqueCreatureData
+const int UNIQUECREATURE_ALIVE = 0;
+const int UNIQUECREATURE_DEAD = 1;
+const int UNIQUECREATURE_LIBERAL = 2;
+
+// SuperVillainType
+const int SUPERVILLAIN_TYPE_NOVILLAIN = 0;
+const int SUPERVILLAIN_TYPE_CRIMELORD = 1;
+const int SUPERVILLAIN_TYPE_MILITARY = 2;
+const int SUPERVILLAIN_TYPE_SORCERY = 3;
+const int SUPERVILLAIN_TYPE_SCIENCE = 4;
+const int SUPERVILLAIN_TYPE_CORPORATE = 5;
+const int SUPERVILLAIN_TYPE_MUTANT = 6;
+const int SUPERVILLAIN_TYPE_ALIEN = 7;
+const int SUPERVILLAINTYPENUM = 8;
+
+// EvilPlanStatus
+const int EVIL_PLAN_NONEXISTENT = 0;
+const int EVIL_PLAN_TMINUSTHREEMONTHS = 1;
+const int EVIL_PLAN_TMINUSTWOMONTHS = 2;
+const int EVIL_PLAN_TMINUSONEMONTH = 3;
+const int EVIL_PLAN_SUCCESSFUL = 4;
+const int EVILPLANNUM = 5;
+
+// SiteTypes
+const int SITE_CITY_MOBILE = 0;
+const int SITE_CITY_ANCHORAGE = 1;
+const int SITE_CITY_LITTLE_ROCK = 2;
+const int SITE_CITY_PHOENIX = 3;
+const int SITE_CITY_LOS_ANGELES = 4;
+const int SITE_CITY_DENVER = 5;
+const int SITE_CITY_NEW_HAVEN = 6;
+const int SITE_CITY_WILMINGTON = 7;
+const int SITE_CITY_MIAMI = 8;
+const int SITE_CITY_ATLANTA = 9;
+const int SITE_CITY_HONOLULU = 10;
+const int SITE_CITY_BOISE = 11;
+const int SITE_CITY_CHICAGO = 12;
+const int SITE_CITY_INDIANAPOLIS = 13;
+const int SITE_CITY_DES_MOINES = 14;
+const int SITE_CITY_WICHITA = 15;
+const int SITE_CITY_LOUISVILLE = 16;
+const int SITE_CITY_NEW_ORLEANS = 17;
+const int SITE_CITY_AUGUSTA = 18;
+const int SITE_CITY_BALTIMORE = 19;
+const int SITE_CITY_BOSTON = 20;
+const int SITE_CITY_SAINT_LOUIS = 21;
+const int SITE_CITY_DETROIT = 22;
+const int SITE_CITY_MINNEAPOLIS = 23;
+const int SITE_CITY_JACKSON = 24;
+const int SITE_CITY_HELENA = 25;
+const int SITE_CITY_LINCOLN = 26;
+const int SITE_CITY_LAS_VEGAS = 27;
+const int SITE_CITY_CONCORD = 28;
+const int SITE_CITY_ALBUQUERQUE = 29;
+const int SITE_CITY_NEW_YORK = 30;
+const int SITE_CITY_CHARLOTTE = 31;
+const int SITE_CITY_BISMARCK = 32;
+const int SITE_CITY_CINCINNATI = 33;
+const int SITE_CITY_OKLAHOMA = 34;
+const int SITE_CITY_PORTLAND = 35;
+const int SITE_CITY_PHILADELPHIA = 36;
+const int SITE_CITY_PROVIDENCE = 37;
+const int SITE_CITY_CHARLESTON = 38;
+const int SITE_CITY_SIOUX_FALLS = 39;
+const int SITE_CITY_MEMPHIS = 40;
+const int SITE_CITY_HOUSTON = 41;
+const int SITE_CITY_SALT_LAKE = 42;
+const int SITE_CITY_BURLINGTON = 43;
+const int SITE_CITY_SEATTLE = 44;
+const int SITE_CITY_MORGANTOWN = 45;
+const int SITE_CITY_MILWAUKEE = 46;
+const int SITE_CITY_CASPER = 47;
+const int SITE_CITY_PAGO_PAGO = 48;
+const int SITE_CITY_DEDEDO = 49;
+const int SITE_CITY_SAIPAN = 50;
+const int SITE_CITY_SAN_JUAN = 51;
+const int SITE_CITY_CHARLOTTE_AMALIE = 52;
+const int SITE_CITY_WASHINGTON_DC = 53;
+const int SITE_CITY_NOCITY = 54;
+const int SITE_DOWNTOWN = 55;
+const int SITE_COMMERCIAL = 56;
+const int SITE_UDISTRICT = 57;
+const int SITE_OUTOFTOWN = 58;
+const int SITE_INDUSTRIAL = 59;
+const int SITE_TRAVEL = 60;
+const int SITE_HOSPITAL_CLINIC = 61;
+const int SITE_HOSPITAL_UNIVERSITY = 62;
+const int SITE_BUSINESS_PAWNSHOP = 63;
+const int SITE_BUSINESS_DEPTSTORE = 64;
+const int SITE_BUSINESS_HALLOWEEN = 65;
+const int SITE_BUSINESS_ARMSDEALER = 66;
+const int SITE_BUSINESS_CARDEALERSHIP = 67;
+const int SITE_RESIDENTIAL_SHELTER = 68;
+const int SITE_RESIDENTIAL_TENEMENT = 69;
+const int SITE_RESIDENTIAL_APARTMENT = 70;
+const int SITE_RESIDENTIAL_APARTMENT_UPSCALE = 71;
+const int SITE_RESIDENTIAL_BOMBSHELTER = 72;
+const int SITE_LABORATORY_COSMETICS = 73;
+const int SITE_LABORATORY_GENETIC = 74;
+const int SITE_GOVERNMENT_POLICESTATION = 75;
+const int SITE_GOVERNMENT_COURTHOUSE = 76;
+const int SITE_GOVERNMENT_PRISON = 77;
+const int SITE_GOVERNMENT_INTELLIGENCEHQ = 78;
+const int SITE_GOVERNMENT_FIRESTATION = 79;
+const int SITE_INDUSTRY_SWEATSHOP = 80;
+const int SITE_INDUSTRY_POLLUTER = 81;
+const int SITE_INDUSTRY_NUCLEAR = 82;
+const int SITE_INDUSTRY_WAREHOUSE = 83;
+const int SITE_CORPORATE_HEADQUARTERS = 84;
+const int SITE_CORPORATE_HOUSE = 85;
+const int SITE_MEDIA_AMRADIO = 86;
+const int SITE_MEDIA_CABLENEWS = 87;
+const int SITE_BUSINESS_CRACKHOUSE = 88;
+const int SITE_BUSINESS_JUICEBAR = 89;
+const int SITE_BUSINESS_CIGARBAR = 90;
+const int SITE_BUSINESS_LATTESTAND = 91;
+const int SITE_BUSINESS_VEGANCOOP = 92;
+const int SITE_BUSINESS_INTERNETCAFE = 93;
+const int SITE_BUSINESS_BARANDGRILL = 94;
+const int SITE_OUTDOOR_PUBLICPARK = 95;
+const int SITE_OUTDOOR_BUNKER = 96;
+const int SITE_GOVERNMENT_ARMYBASE = 97;
+const int SITE_BUSINESS_BANK = 98;
+const int SITE_GOVERNMENT_LIBERAL_PARTY_HQ = 99;
+const int SITE_GOVERNMENT_WHITE_HOUSE = 100;
+const int SITE_LABORATORY_SUPERHERO = 101;
+const int SITE_RESIDENTIAL_RESERVATION = 102;
+const int SITE_RESIDENTIAL_MAFIA = 103;
+const int SITE_RESIDENTIAL_TERRAVITAE = 104;
+const int SITE_BUSINESS_CHURCH = 105;
+const int SITE_BUSINESS_TERRAVITAE = 106;
+const int SITE_OUTDOOR_PLAZA = 107;
+const int SITE_OUTDOOR_WILDERNESS = 108;
+const int SITE_EVIL_SUPERVILLAIN = 109;
+const int SITE_MEDIA_MOVIES = 110;
+const int SITENUM = 111;
+
+// SpecialBlocks
+const int SPECIAL_NONE = -1;
+const int SPECIAL_LAB_COSMETICS_CAGEDANIMALS = 0;
+const int SPECIAL_LAB_GENETIC_CAGEDANIMALS = 1;
+const int SPECIAL_POLICESTATION_LOCKUP = 2;
+const int SPECIAL_COURTHOUSE_LOCKUP = 3;
+const int SPECIAL_COURTHOUSE_JURYROOM = 4;
+const int SPECIAL_PRISON_CONTROL = 5;
+const int SPECIAL_PRISON_CONTROL_LOW = 6;
+const int SPECIAL_PRISON_CONTROL_MEDIUM = 7;
+const int SPECIAL_PRISON_CONTROL_HIGH = 8;
+const int SPECIAL_INTEL_SUPERCOMPUTER = 9;
+const int SPECIAL_SWEATSHOP_EQUIPMENT = 10;
+const int SPECIAL_POLLUTER_EQUIPMENT = 11;
+const int SPECIAL_NUCLEAR_ONOFF = 12;
+const int SPECIAL_HOUSE_PHOTOS = 13;
+const int SPECIAL_HOUSE_CEO = 14;
+const int SPECIAL_CORPORATE_FILES = 15;
+const int SPECIAL_RADIO_BROADCASTSTUDIO = 16;
+const int SPECIAL_NEWS_BROADCASTSTUDIO = 17;
+const int SPECIAL_APARTMENT_LANDLORD = 18;
+const int SPECIAL_SIGN_ONE = 19;
+const int SPECIAL_RESTAURANT_TABLE = 20;
+const int SPECIAL_CAFE_COMPUTER = 21;
+const int SPECIAL_PARK_BENCH = 22;
+const int SPECIAL_STAIRS_UP = 23;
+const int SPECIAL_STAIRS_DOWN = 24;
+const int SPECIAL_CLUB_BOUNCER = 25;
+const int SPECIAL_CLUB_BOUNCER_SECONDVISIT = 26;
+const int SPECIAL_ARMORY = 27;
+const int SPECIAL_DISPLAY_CASE = 28;
+const int SPECIAL_SIGN_TWO = 29;
+const int SPECIAL_SIGN_THREE = 30;
+const int SPECIAL_SECURITY_CHECKPOINT = 31;
+const int SPECIAL_SECURITY_METALDETECTORS = 32;
+const int SPECIAL_SECURITY_SECONDVISIT = 33;
+const int SPECIAL_BANK_VAULT = 34;
+const int SPECIAL_BANK_TELLER = 35;
+const int SPECIAL_BANK_MONEY = 36;
+const int SPECIAL_CCS_BOSS = 37;
+const int SPECIAL_OVAL_OFFICE_NW = 38;
+const int SPECIAL_OVAL_OFFICE_NE = 39;
+const int SPECIAL_OVAL_OFFICE_SW = 40;
+const int SPECIAL_OVAL_OFFICE_SE = 41;
+const int SPECIAL_TV_FOUNDER_OFFICE = 42;
+const int SPECIAL_TV_FOUNDER_BEDROOM = 43;
+const int SPECIAL_WILDERNESS_TREE = 44;
+const int SPECIAL_CHURCH_ALTAR = 45;
+const int SPECIAL_MAFIA_FILES = 46;
+const int SPECIAL_MAFIA_DON = 47;
+const int SPECIAL_EVIL_SUPERVILLAIN = 48;
+const int SPECIAL_EVIL_TRAP = 49;
+const int SPECIAL_CHURCH_SAFE = 50;
+const int SPECIAL_MOVIES_SCRIPT = 51;
+const int SPECIAL_MOVIES_LEAD = 52;
+const int SPECIAL_MOVIES_DIRECTOR = 53;
+const int SPECIAL_MOVIES_FUNDS = 54;
+const int SPECIALNUM = 55;
+
+// SiegeTypes
+const int SIEGE_POLICE = 0;
+const int SIEGE_CIA = 1;
+const int SIEGE_HICKS = 2;
+const int SIEGE_CORPORATE = 3;
+const int SIEGE_CCS = 4;
+const int SIEGE_FIREMEN = 5;
+const int SIEGE_ICA = 6;
+const int SIEGE_CHURCH = 7;
+const int SIEGE_MAFIA = 8;
+const int SIEGE_GANGS = 9;
+const int SIEGE_SUPERHEROES = 10;
+const int SIEGE_SUPERCRIMINALS = 11;
+const int SIEGE_SUPERVILLAIN = 12;
+const int SIEGE_TERRAVITAE = 13;
+const int SIEGE_MURDERERS = 14;
+const int SIEGE_SPORTSTEAMS = 15;
+const int SIEGE_REVOLUTIONARYARMY = 16;
+const int SIEGE_ORG = 17;
+const int SIEGENUM = 18;
+
+// RentingTypes
+const int RENTING_TERRAVITAE = -3;
+const int RENTING_CCS = -2;
+const int RENTING_NOCONTROL = -1;
+const int RENTING_PERMANENT = 0;
+
+// sitemapscripts
+const int SITEMAPSCRIPT_ROOM = 0;
+const int SITEMAPSCRIPT_HALLWAY_YAXIS = 1;
+const int SITEMAPSCRIPT_STAIRS = 2;
+const int SITEMAPSCRIPT_STAIRS_RANDOM = 3;
+
+// CarChaseObstacles
+const int CARCHASE_OBSTACLE_FRUITSTAND = 0;
+const int CARCHASE_OBSTACLE_TRUCKPULLSOUT = 1;
+const int CARCHASE_OBSTACLE_CROSSTRAFFIC = 2;
+const int CARCHASE_OBSTACLE_CHILD = 3;
+const int CARCHASE_OBSTACLE_TORNADO = 4;
+const int CARCHASE_OBSTACLENUM = 5;
+
+// SquadStances
+const int SQUADSTANCE_ANONYMOUS = 0;
+const int SQUADSTANCE_STANDARD = 1;
+const int SQUADSTANCE_BATTLECOLORS = 2;
+const int SQUADSTANCE_MAX = 3;
+
+// itemclassenum
+const int WEAPON = 0;
+const int CLIP = 1;
+const int ARMOR = 2;
+const int LOOT = 3;
+
+// GameModes
+const int GAMEMODE_TITLE = 0;
+const int GAMEMODE_BASE = 1;
+const int GAMEMODE_SITE = 2;
+const int GAMEMODE_CHASECAR = 3;
+const int GAMEMODE_CHASEFOOT = 4;
+
+// MusicModes
+const int MUSIC_TITLEMODE = 0;
+const int MUSIC_NEWGAME = 1;
+const int MUSIC_BASEMODE = 2;
+const int MUSIC_SIEGE = 3;
+const int MUSIC_ACTIVATE = 4;
+const int MUSIC_SLEEPERS = 5;
+const int MUSIC_STOPEVIL = 6;
+const int MUSIC_REVIEWMODE = 7;
+const int MUSIC_LIBERALAGENDA = 8;
+const int MUSIC_DISBANDED = 9;
+const int MUSIC_FINANCES = 10;
+const int MUSIC_CARTHEFT = 11;
+const int MUSIC_ELECTIONS = 12;
+const int MUSIC_SHOPPING = 13;
+const int MUSIC_SITEMODE = 14;
+const int MUSIC_SUSPICIOUS = 15;
+const int MUSIC_ALARMED = 16;
+const int MUSIC_HEAVYCOMBAT = 17;
+const int MUSIC_DEFENSE = 18;
+const int MUSIC_CONQUER = 19;
+const int MUSIC_CARCHASE = 20;
+const int MUSIC_FOOTCHASE = 21;
+const int MUSIC_INTERROGATION = 22;
+const int MUSIC_TRIAL = 23;
+const int MUSIC_RECRUITING = 24;
+const int MUSIC_DATING = 25;
+const int MUSIC_NEWSPAPER = 26;
+const int MUSIC_LACOPS = 27;
+const int MUSIC_NEWSCAST = 28;
+const int MUSIC_GLAMSHOW = 29;
+const int MUSIC_ANCHOR = 30;
+const int MUSIC_ABORT = 31;
+const int MUSIC_VICTORY = 32;
+const int MUSIC_DEFEAT = 33;
+const int MUSIC_REAGANIFIED = 34;
+const int MUSIC_STALINIZED = 35;
+const int MUSIC_OFF = 36;
+const int MUSIC_PREVIOUS = 37;
+const int MUSIC_CURRENT = 38;
+const int MUSIC_RANDOM = 39;
+
+// WinConditions
+const int WINCONDITION_ELITE = 0;
+const int WINCONDITION_EASY = 1;
+
+// FieldSkillRates
+const int FIELDSKILLRATE_FAST = 0;
+const int FIELDSKILLRATE_CLASSIC = 1;
+const int FIELDSKILLRATE_HARD = 2;
+
+// MovieNumbers
+const int MOVIENUMBER_FREQUENT = 0;
+const int MOVIENUMBER_COMMON = 1;
+const int MOVIENUMBER_UNCOMMON = 2;
+const int MOVIENUMBER_RARE = 3;
+const int MOVIENUMBER_EXOTIC = 4;
+const int MOVIENUMBER_NEVER = 5;
+
+// Views
+const int VIEW_STALIN = -2;
+const int VIEW_MOOD = -1;
+const int VIEW_GAY = 0;
+const int VIEW_DEATHPENALTY = 1;
+const int VIEW_TAXES = 2;
+const int VIEW_NUCLEARPOWER = 3;
+const int VIEW_ANIMALRESEARCH = 4;
+const int VIEW_FOOD = 5;
+const int VIEW_POLICEBEHAVIOR = 6;
+const int VIEW_TORTURE = 7;
+const int VIEW_INTELLIGENCE = 8;
+const int VIEW_FREESPEECH = 9;
+const int VIEW_PATRIOTISM = 10;
+const int VIEW_GENETICS = 11;
+const int VIEW_JUSTICES = 12;
+const int VIEW_GUNCONTROL = 13;
+const int VIEW_SWEATSHOPS = 14;
+const int VIEW_POLLUTION = 15;
+const int VIEW_CORPORATECULTURE = 16;
+const int VIEW_CEOSALARY = 17;
+const int VIEW_WOMEN = 18;
+const int VIEW_SEXUALFREEDOM = 19;
+const int VIEW_ATHLETICS = 20;
+const int VIEW_CIVILRIGHTS = 21;
+const int VIEW_DRUGS = 22;
+const int VIEW_IMMIGRATION = 23;
+const int VIEW_MILITARY = 24;
+const int VIEW_UNITEDNATIONS = 25;
+const int VIEW_PRISONS = 26;
+const int VIEW_ELECTIONS = 27;
+const int VIEW_BIODIVERSITY = 28;
+const int VIEW_RELIGION = 29;
+const int VIEW_AMERINDIANS = 30;
+const int VIEW_SUPERHUMANS = 31;
+const int VIEW_AMRADIO = 32;
+const int VIEW_CABLENEWS = 33;
+const int VIEW_LIBERALCRIMESQUAD = 34;
+const int VIEW_LIBERALCRIMESQUADPOS = 35;
+const int VIEW_TERRAVITAE = 36;
+const int VIEW_CONSERVATIVECRIMESQUAD = 37;
+const int VIEWNUM = 38;
+
+// Laws
+const int LAW_STALIN = -2;
+const int LAW_MOOD = -1;
+const int LAW_SEXUALFREEDOM = 0;
+const int LAW_ANIMALRESEARCH = 1;
+const int LAW_POLICEBEHAVIOR = 2;
+const int LAW_PRIVACY = 3;
+const int LAW_DEATHPENALTY = 4;
+const int LAW_NUCLEARPOWER = 5;
+const int LAW_POLLUTION = 6;
+const int LAW_LABOR = 7;
+const int LAW_GAY = 8;
+const int LAW_CORPORATE = 9;
+const int LAW_FREESPEECH = 10;
+const int LAW_FLAGBURNING = 11;
+const int LAW_GUNCONTROL = 12;
+const int LAW_TAX = 13;
+const int LAW_WOMEN = 14;
+const int LAW_CIVILRIGHTS = 15;
+const int LAW_DRUGS = 16;
+const int LAW_IMMIGRATION = 17;
+const int LAW_ELECTIONS = 18;
+const int LAW_MILITARY = 19;
+const int LAW_UNITEDNATIONS = 20;
+const int LAW_PRISONS = 21;
+const int LAW_TORTURE = 22;
+const int LAW_BIODIVERSITY = 23;
+const int LAW_RELIGION = 24;
+const int LAW_AMERINDIANS = 25;
+const int LAW_SUPERHUMANS = 26;
+const int LAWNUM = 27;
+
+// RecruitTasks
+const int TASK_NONE = 0;
+const int TASK_COMMUNITYSERVICE = 1;
+const int TASK_ACTIVISM = 2;
+const int TASK_CRIMES = 3;
+const int TASK_BUYWEAPON = 4;
+const int TASK_ARRESTED = 5;
+const int TASKNUM = 6;
+
+// Crimes
+const int CRIME_STOLEGROUND = 0;
+const int CRIME_UNLOCKEDDOOR = 1;
+const int CRIME_BROKEDOWNDOOR = 2;
+const int CRIME_ATTACKED_MISTAKE = 3;
+const int CRIME_ATTACKED = 4;
+const int CRIME_CARCHASE = 5;
+const int CRIME_CARCRASH = 6;
+const int CRIME_FOOTCHASE = 7;
+const int CRIME_KILLEDSOMEBODY = 8;
+const int CRIME_SHUTDOWNREACTOR = 9;
+const int CRIME_POLICE_LOCKUP = 10;
+const int CRIME_COURTHOUSE_LOCKUP = 11;
+const int CRIME_PRISON_RELEASE = 12;
+const int CRIME_JURYTAMPERING = 13;
+const int CRIME_HACK_INTEL = 14;
+const int CRIME_BREAK_SWEATSHOP = 15;
+const int CRIME_BREAK_FACTORY = 16;
+const int CRIME_HOUSE_PHOTOS = 17;
+const int CRIME_CORP_FILES = 18;
+const int CRIME_FREE_RABBITS = 19;
+const int CRIME_FREE_BEASTS = 20;
+const int CRIME_ARSON = 21;
+const int CRIME_TAGGING = 22;
+const int CRIME_ARMORY = 23;
+const int CRIME_VANDALISM = 24;
+const int CRIME_BANKVAULTROBBERY = 25;
+const int CRIME_BANKTELLERROBBERY = 26;
+const int CRIME_BANKSTICKUP = 27;
+const int CRIME_CHURCH_FILES = 28;
+const int CRIME_DISRUPT_WEDDING = 29;
+const int CRIME_MAFIA_PHOTOS = 30;
+const int CRIME_SAVE_TREES = 31;
+const int CRIMENUM = 32;
+
+// NewsStories
+const int NEWSSTORY_MAJOREVENT = 0;
+const int NEWSSTORY_SQUAD_SITE = 1;
+const int NEWSSTORY_SQUAD_ESCAPED = 2;
+const int NEWSSTORY_SQUAD_FLEDATTACK = 3;
+const int NEWSSTORY_SQUAD_DEFENDED = 4;
+const int NEWSSTORY_SQUAD_BROKESIEGE = 5;
+const int NEWSSTORY_SQUAD_KILLED_SIEGEATTACK = 6;
+const int NEWSSTORY_SQUAD_KILLED_SIEGEESCAPE = 7;
+const int NEWSSTORY_SQUAD_KILLED_SITE = 8;
+const int NEWSSTORY_CCS_SITE = 9;
+const int NEWSSTORY_CCS_DEFENDED = 10;
+const int NEWSSTORY_CCS_KILLED_SIEGEATTACK = 11;
+const int NEWSSTORY_CCS_KILLED_SITE = 12;
+const int NEWSSTORY_CARTHEFT = 13;
+const int NEWSSTORY_MASSACRE = 14;
+const int NEWSSTORY_KIDNAPREPORT = 15;
+const int NEWSSTORY_NUDITYARREST = 16;
+const int NEWSSTORY_WANTEDARREST = 17;
+const int NEWSSTORY_DRUGARREST = 18;
+const int NEWSSTORY_GRAFFITIARREST = 19;
+const int NEWSSTORY_BURIALARREST = 20;
+const int NEWSSTORY_ATHLETICARREST = 21;
+const int NEWSSTORY_JOGGERSFINDDEATH = 22;
+const int NEWSSTORY_RAID_CORPSESFOUND = 23;
+const int NEWSSTORY_RAID_GUNSFOUND = 24;
+const int NEWSSTORY_HOSTAGE_RESCUED = 25;
+const int NEWSSTORY_HOSTAGE_ESCAPES = 26;
+const int NEWSSTORY_CCS_NOBACKERS = 27;
+const int NEWSSTORY_CCS_DEFEATED = 28;
+const int NEWSSTORY_PRESIDENT_IMPEACHED = 29;
+const int NEWSSTORY_PRESIDENT_BELIEVED_DEAD = 30;
+const int NEWSSTORY_PRESIDENT_FOUND_DEAD = 31;
+const int NEWSSTORY_PRESIDENT_FOUND = 32;
+const int NEWSSTORY_PRESIDENT_KIDNAPPED = 33;
+const int NEWSSTORY_PRESIDENT_MISSING = 34;
+const int NEWSSTORY_PRESIDENT_ASSASSINATED = 35;
+const int NEWSSTORY_TV_LEADER_KILLED = 36;
+const int NEWSSTORY_CIVILWAR_STARTED = 37;
+const int NEWSSTORY_CIVILWAR_BATTLE = 38;
+const int NEWSSTORY_CIVILWAR_CITYCAPTURED = 39;
+const int NEWSSTORY_CIVILWAR_ARMYVANQUISHED = 40;
+const int NEWSSTORY_FACTIONDEFEAT_POLICE = 41;
+const int NEWSSTORY_FACTIONDEFEAT_CORPORATIONS = 42;
+const int NEWSSTORY_FACTIONDEFEAT_CIA = 43;
+const int NEWSSTORY_FACTIONDEFEAT_CCS = 44;
+const int NEWSSTORY_FACTIONDEFEAT_SUPERHEROES = 45;
+const int NEWSSTORY_FACTIONDEFEAT_SUPERCRIMINALS = 46;
+const int NEWSSTORY_FACTIONDEFEAT_MAFIA = 47;
+const int NEWSSTORY_FACTIONDEFEAT_GANGS = 48;
+const int NEWSSTORY_FACTIONDEFEAT_AMRADIO = 49;
+const int NEWSSTORY_FACTIONDEFEAT_CABLENEWS = 50;
+const int NEWSSTORY_FACTIONDEFEAT_CHURCH = 51;
+const int NEWSSTORY_FACTIONDEFEAT_MURDERERS = 52;
+const int NEWSSTORY_FACTIONDEFEAT_SPORTSTEAMS = 53;
+const int NEWSSTORYNUM = 54;
+
+// TVDeathStoryType
+const int TVDEATH_ABANDON_LCS = 0;
+const int TVDEATH_AIRFORCE = 1;
+const int TVDEATH_BLED_OUT = 2;
+const int TVDEATH_BURNED = 3;
+const int TVDEATH_CARBOMB = 4;
+const int TVDEATH_CAR_CRASH = 5;
+const int TVDEATH_COMBAT_SHOT_HEAD = 6;
+const int TVDEATH_COMBAT_SHOT_HEART = 7;
+const int TVDEATH_SECRET_SHOT_HEAD = 8;
+const int TVDEATH_SECRET_SHOT_HEART = 9;
+const int TVDEATH_SECRET_BLEDOUT = 10;
+const int TVDEATH_SECRET_BURNED = 11;
+const int TVDEATH_CONVERTED = 12;
+const int TVDEATH_DEAD_IN_PRISON = 13;
+const int TVDEATH_EXECUTED_ELEGANT = 14;
+const int TVDEATH_EXECUTED_JUSTICE = 15;
+const int TVDEATH_EXECUTED_LCS = 16;
+const int TVDEATH_INJURIES = 17;
+const int TVDEATH_INTERROGATION = 18;
+const int TVDEATH_KIDNAP_CAR_CRASH = 19;
+const int TVDEATH_KILLED_DURING_ARREST = 20;
+const int TVDEATH_OLD_AGE = 21;
+const int TVDEATH_RECAPTURED = 22;
+const int TVDEATH_SNIPER = 23;
+const int TVDEATH_STARVATION = 24;
+const int TVDEATH_SUICIDE = 25;
+const int TVDEATH_TRAP = 26;
+const int TVDEATHNUM = 27;
+const int TVDEATH_SIEGE_SURRENDER = 28;
+
+// LiberalContactDeathType
+const int LIBERALDEATH_ABANDONDED_LCS = 0;
+const int LIBERALDEATH_EXECUTED_LCS = 1;
+const int LIBERALDEATH_POLICEBRUTALITY = 2;
+const int LIBERALDEATH_DEATHSQUAD = 3;
+const int LIBERALDEATH_COMBAT_GENERAL = 4;
+const int LIBERALDEATH_CARCRASH = 5;
+const int LIBERALDEATH_CONVERTED = 6;
+
+// EndTypes
+const int END_WON = 0;
+const int END_TRUEWON = 1;
+const int END_HICKS = 2;
+const int END_CIA = 3;
+const int END_POLICE = 4;
+const int END_CORP = 5;
+const int END_REAGAN = 6;
+const int END_DEAD = 7;
+const int END_PRISON = 8;
+const int END_EXECUTED = 9;
+const int END_DATING = 10;
+const int END_HIDING = 11;
+const int END_DISBANDLOSS = 12;
+const int END_DISPERSED = 13;
+const int END_CCS = 14;
+const int END_FIREMEN = 15;
+const int END_STALIN = 16;
+const int END_WILDERNESS = 17;
+const int END_ICA = 18;
+const int END_CHURCH = 19;
+const int END_MAFIA = 20;
+const int END_GANGS = 21;
+const int END_SUPERHEROES = 22;
+const int END_SUPERCRIMINALS = 23;
+const int END_SUPERVILLAIN = 24;
+const int END_TERRAVITAE = 25;
+const int END_MURDERERS = 26;
+const int END_REVOLUTION = 27;
+const int END_SECRET = 28;
+const int END_EXTINCTION = 29;
+const int ENDNUM = 30;
+
+// ReportTypes
+const int REPORT_NEWS = 0;
+const int REPORT_OPINION = 1;
+const int REPORT_ATTACK = 2;
+const int REPORTNUM = 3;
+
+// Execs
+const int EXEC_PRESIDENT = 0;
+const int EXEC_VP = 1;
+const int EXEC_STATE = 2;
+const int EXEC_ATTORNEY = 3;
+const int EXECNUM = 4;
+
+// PoliticalParties
+const int LIBERAL_PARTY = 0;
+const int CONSERVATIVE_PARTY = 1;
+const int STALINIST_PARTY = 2;
+const int PARTYNUM = 3;
+
+// TalkModes
+const int TALKMODE_START = 0;
+const int TALKMODE_RENTING = 1;
+const int TALKMODE_ISSUES = 2;
+const int TALKMODENUM = 3;
+
+// ReviewModes
+const int REVIEWMODE_LIBERALS = 0;
+const int REVIEWMODE_HOSTAGES = 1;
+const int REVIEWMODE_CLINIC = 2;
+const int REVIEWMODE_JUSTICE = 3;
+const int REVIEWMODE_SLEEPERS = 4;
+const int REVIEWMODE_DEAD = 5;
+const int REVIEWMODE_AWAY = 6;
+const int REVIEWMODENUM = 7;
+
+// SortingChoices
+const int SORTING_NONE = 0;
+const int SORTING_NAME = 1;
+const int SORTING_LOCATION_AND_NAME = 2;
+const int SORTING_SQUAD_OR_NAME = 3;
+const int SORTINGNUM = 4;
+
+// ActiveSortingChoices
+const int SORTINGCHOICE_LIBERALS = 0;
+const int SORTINGCHOICE_HOSTAGES = 1;
+const int SORTINGCHOICE_CLINIC = 2;
+const int SORTINGCHOICE_JUSTICE = 3;
+const int SORTINGCHOICE_SLEEPERS = 4;
+const int SORTINGCHOICE_DEAD = 5;
+const int SORTINGCHOICE_AWAY = 6;
+const int SORTINGCHOICE_ACTIVATE = 7;
+const int SORTINGCHOICE_ACTIVATESLEEPERS = 8;
+const int SORTINGCHOICE_ASSEMBLESQUAD = 9;
+const int SORTINGCHOICE_BASEASSIGN = 10;
+const int SORTINGCHOICENUM = 11;
+
+// MovieGenre
+const int GENRE_ACTION = 0;
+const int GENRE_ADVENTURE = 1;
+const int GENRE_COMEDY = 2;
+const int GENRE_DISASTER = 3;
+const int GENRE_DRAMA = 4;
+const int GENRE_FANTASY = 5;
+const int GENRE_HORROR = 6;
+const int GENRE_MARTIALARTS = 7;
+const int GENRE_MONSTER = 8;
+const int GENRE_MYSTERY = 9;
+const int GENRE_NOIR = 10;
+const int GENRE_PORNOGRAPHY = 11;
+const int GENRE_ROMANCE = 12;
+const int GENRE_SCIFI = 13;
+const int GENRE_SPACEOPERA = 14;
+const int GENRE_SPY = 15;
+const int GENRE_SUPERHERO = 16;
+const int GENRE_WAR = 17;
+const int GENRE_WESTERN = 18;
+const int GENRENUM = 19;
+
+// MovieInspirationType
+const int INSPIRATION_TSHIRTSALES = 0;
+const int INSPIRATION_ARTSALES = 1;
+const int INSPIRATION_MUSICSALES = 2;
+const int INSPIRATION_BOOKSALES = 3;
+const int INSPIRATION_HACKING = 4;
+const int INSPIRATION_GRAFFITI = 5;
+const int INSPIRATION_TROUBLE = 6;
+const int INSPIRATION_TROUBLEFIGHT = 7;
+const int INSPIRATION_ATHLETICS = 8;
+const int INSPIRATION_SECRETMISSION = 9;
+const int INSPIRATION_DATING = 10;
+const int INSPIRATION_SIEGE = 11;
+const int INSPIRATION_NATUREDESTRUCTION = 12;
+const int INSPIRATION_TRIAL = 13;
+const int INSPIRATION_EXECUTION = 14;
+const int INSPIRATION_PRISON = 15;
+const int INSPIRATION_NEWS = 16;
+const int INSPIRATION_MONTHLY = 17;
+const int INSPIRATION_SLEEPERADVOCACY = 18;
+const int INSPIRATION_EVILPLAN = 19;
+const int INSPIRATION_MAJORNEWS = 20;
+const int INSPIRATION_BEGINNING = 21;
+const int INSPIRATION_SEQUEL = 22;
+const int INSPIRATION_COPYCAT = 23;
+const int INSPIRATION_REGULARLOVE = 24;
+const int INSPIRATION_CONCEPTION = 25;
+const int INSPIRATION_SUPERVILLAINDEFEAT = 26;
+const int INSPIRATIONNUM = 27;
+
+// MovieReleaseStage
+const int MOVIERELEASE_INSPIRED = 0;
+const int MOVIERELEASE_WRITING = 1;
+const int MOVIERELEASE_SHOOTING = 2;
+const int MOVIERELEASE_EDITING = 3;
+const int MOVIERELEASE_THEATERS = 4;
+const int MOVIERELEASE_VIDEO = 5;
+const int MOVIERELEASE_FORGOTTEN = 6;
+const int MOVIERELEASENUM = 7;
+
+// MovieCharacterAlignmentType
+const int CHARACTERALIGN_HERO = 0;
+const int CHARACTERALIGN_ANTIHERO = 1;
+const int CHARACTERALIGN_ANTIVILLAIN = 2;
+const int CHARACTERALIGN_VILLAIN = 3;
+const int CHARACTERALIGN_NEUTRAL = 4;
+const int CHARACTERALIGN_UNKNOWN = 5;
+const int CHARACTERALIGNNUM = 6;
+
+// MovieCharacterRoleType
+const int CHARACTERROLE_PROTAGONIST_HENCHMAN = 0;
+const int CHARACTERROLE_MAJORANTAGONIST = 1;
+const int CHARACTERROLE_SIDEKICK = 2;
+const int CHARACTERROLE_LOVEINTEREST = 3;
+const int CHARACTERROLENUM = 4;
+
+// LobbyAlignmentSpectrum
+const int SPECTRUM_MODERATE = 0;
+const int SPECTRUM_STALINIST = 1;
+const int SPECTRUMNUM = 2;
+
+// RegionIndex
+const int STATE_ALABAMA = 0;
+const int STATE_ALASKA = 1;
+const int STATE_ARKANSAS = 2;
+const int STATE_ARIZONA = 3;
+const int STATE_CALIFORNIA = 4;
+const int STATE_COLORADO = 5;
+const int STATE_CONNECTICUT = 6;
+const int STATE_DELAWARE = 7;
+const int STATE_FLORIDA = 8;
+const int STATE_GEORGIA = 9;
+const int STATE_HAWAII = 10;
+const int STATE_IDAHO = 11;
+const int STATE_ILLINOIS = 12;
+const int STATE_INDIANA = 13;
+const int STATE_IOWA = 14;
+const int STATE_KANSAS = 15;
+const int STATE_KENTUCKY = 16;
+const int STATE_LOUISIANA = 17;
+const int STATE_MAINE = 18;
+const int STATE_MARYLAND = 19;
+const int STATE_MASSACHUSETTS = 20;
+const int STATE_MICHIGAN = 21;
+const int STATE_MINNESOTA = 22;
+const int STATE_MISSISSIPPI = 23;
+const int STATE_MISSOURI = 24;
+const int STATE_MONTANA = 25;
+const int STATE_NEBRASKA = 26;
+const int STATE_NEVADA = 27;
+const int STATE_NEW_HAMPSHIRE = 28;
+const int STATE_NEW_JERSEY = 29;
+const int STATE_NEW_MEXICO = 30;
+const int STATE_NEW_YORK = 31;
+const int STATE_NORTH_CAROLINA = 32;
+const int STATE_NORTH_DAKOTA = 33;
+const int STATE_OHIO = 34;
+const int STATE_OKLAHOMA = 35;
+const int STATE_OREGON = 36;
+const int STATE_PENNSYLVANIA = 37;
+const int STATE_RHODE_ISLAND = 38;
+const int STATE_SOUTH_CAROLINA = 39;
+const int STATE_SOUTH_DAKOTA = 40;
+const int STATE_TENNESSEE = 41;
+const int STATE_TEXAS = 42;
+const int STATE_UTAH = 43;
+const int STATE_VERMONT = 44;
+const int STATE_VIRGINIA = 45;
+const int STATE_WASHINGTON = 46;
+const int STATE_WEST_VIRGINIA = 47;
+const int STATE_WISCONSIN = 48;
+const int STATE_WYOMING = 49;
+const int TERRITORY_AMERICAN_SAMOA = 50;
+const int TERRITORY_GUAM = 51;
+const int TERRITORY_NORTHERN_MARIANAS = 52;
+const int TERRITORY_PUERTO_RICO = 53;
+const int TERRITORY_US_VIRGIN_ISLANDS = 54;
+const int DISTRICT_OF_COLUMBIA = 55;
+const int STATETERRITORYDISTRICTNUM = 56;
+
+// recruits
+const int RECRUITS_GANG = 0;
+const int RECRUITS_NONE = 1;
+
+// societalstratum
+const int Rank_destitute = 0;
+const int Rank_bluecoller = 1;
+const int Rank_academic = 2;
+const int Rank_military = 3;
+const int Rank_professional = 4;
+const int Rank_respected = 5;
+const int Rank_rich = 6;
+const int Ranknum = 7;
+
+// InteractionTypes
+const int MEETING_TYPE_ALREADYLCS = 0;
+const int MEETING_TYPE_RECRUITMEET = 1;
+const int MEETING_TYPE_DATE = 2;
+const int MEETINGTYPENUM = 3;
+
+// CantSeeReason
+const int CANTSEE_DATING = 1;
+const int CANTSEE_HIDING = 2;
+const int CANTSEE_OTHER = 3;
+const int CANTSEE_DISBANDING = 4;
+
+// bouncer_reject_reason
+const int REJECTED_CCS = 0;
+const int REJECTED_NUDE = 1;
+const int REJECTED_WEAPONS = 2;
+const int REJECTED_UNDERAGE = 3;
+const int REJECTED_FEMALEISH = 4;
+const int REJECTED_FEMALE = 5;
+const int REJECTED_BLOODYCLOTHES = 6;
+const int REJECTED_DAMAGEDCLOTHES = 7;
+const int REJECTED_CROSSDRESSING = 8;
+const int REJECTED_GUESTLIST = 9;
+const int REJECTED_DRESSCODE = 10;
+const int REJECTED_SECONDRATECLOTHES = 11;
+const int REJECTED_SMELLFUNNY = 12;
+const int NOT_REJECTED = 13;
+
+// CarChaseStatus
+const int CARCHASE_CONTINUE = 0;
+const int CARCHASE_GOTOFOOTCHASE = 1;
+const int CARCHASE_SURRENDER = 2;
+const int CARCHASE_EVERYONEDEAD = 3;
+const int CARCHASE_ESCAPED = 4;
+
+// DispersalTypes
+const int DISPERSAL_SAFE = -1;
+const int DISPERSAL_BOSSSAFE = 0;
+const int DISPERSAL_NOCONTACT = 1;
+const int DISPERSAL_BOSSINPRISON = 2;
+const int DISPERSAL_HIDING = 3;
+const int DISPERSAL_BOSSINHIDING = 4;
+const int DISPERSAL_ABANDONLCS = 5;
+
+// MissionLoot
+const int LOOT_TERRAVITAESECRETS = 0;
+const int LOOT_AMRADIOFILES = 1;
+const int LOOT_CABLENEWSFILES = 2;
+const int LOOT_CEOLOVELETTERS = 3;
+const int LOOT_CEOPHOTOS = 4;
+const int LOOT_CEOTAXPAPERS = 5;
+const int LOOT_CHURCHFILES = 6;
+const int LOOT_CORPFILES = 7;
+const int LOOT_INTHQDISK = 8;
+const int LOOT_MAFIAFILES = 9;
+const int LOOT_MAFIAPHOTOS = 10;
+const int LOOT_RESEARCHFILES = 11;
+const int LOOT_SECRETDOCUMENTS = 12;
+const int LOOT_NEC_REPORTS = 13;
+const int LOOTNUM = 14;
+
+// DateResults
+const int DATERESULT_MEETTOMORROW = 0;
+const int DATERESULT_BREAKUP = 1;
+const int DATERESULT_JOINED = 2;
+const int DATERESULT_ARRESTED = 3;
+
+// BillStatus
+const int BILL_SIGNED = -2;
+const int BILL_OVERRIDE_VETO = -1;
+const int BILL_PASSED_CONGRESS = 0;
+const int BILL_FAILED = 1;
+
+// InterrogationTechnqiues
+const int TECHNIQUE_TALK = 0;
+const int TECHNIQUE_RESTRAIN = 1;
+const int TECHNIQUE_BEAT = 2;
+const int TECHNIQUE_PROPS = 3;
+const int TECHNIQUE_DRUGS = 4;
+const int TECHNIQUE_KILL = 5;
+
+// Pages
+const int PAGE_LEADERS = 0;
+const int PAGE_ISSUES_A = 1;
+const int PAGE_ISSUES_B = 2;
+const int PAGENUM = 3;
+
+// Console and layout constants
+const int KEY_DOWN = 258;
+const int KEY_UP = 259;
+const int KEY_LEFT = 260;
+const int KEY_RIGHT = 261;
+const int TRUE = 1;
+const int FALSE = 0;
+const int OK = 0;
+const int ERR = -1;
+const int A_BOLD = 64;
+const int A_BLINK = 128;
+const int A_REVERSE = 256;
+const int WA_DIM = 512;
+const int COLOR_BLACK = 0;
+const int COLOR_RED = 1;
+const int COLOR_GREEN = 2;
+const int COLOR_YELLOW = 3;
+const int COLOR_BLUE = 4;
+const int COLOR_MAGENTA = 5;
+const int COLOR_CYAN = 6;
+const int COLOR_WHITE = 7;
+const int upperA = 65;
+const int upperB = 66;
+const int upperC = 67;
+const int upperD = 68;
+const int upperE = 69;
+const int upperF = 70;
+const int upperG = 71;
+const int upperH = 72;
+const int upperI = 73;
+const int upperJ = 74;
+const int upperK = 75;
+const int upperL = 76;
+const int upperM = 77;
+const int upperN = 78;
+const int upperO = 79;
+const int upperP = 80;
+const int upperQ = 81;
+const int upperR = 82;
+const int upperS = 83;
+const int upperT = 84;
+const int upperU = 85;
+const int upperV = 86;
+const int upperW = 87;
+const int upperX = 88;
+const int upperY = 89;
+const int upperZ = 90;
+const int AGE_TEENAGER = 14;
+const int AGE_YOUNGADULT = 18;
+const int COMPOUND_AAGUN = 64;
+const int COMPOUND_BASIC = 1;
+const int COMPOUND_CAMERAS = 2;
+const int COMPOUND_GENERATOR = 16;
+const int COMPOUND_PRINTINGPRESS = 32;
+const int COMPOUND_TANKTRAPS = 4;
+const int COMPOUND_TRAPS = 8;
+const int CORNER_DL = 6;
+const int CORNER_DR = 7;
+const int CORNER_UL = 4;
+const int CORNER_UR = 5;
+const int COURTMAJORITY = 5;
+const int COURTNUM = 9;
+const int COURTSUPERMAJORITY = 6;
+const int CREATUREFLAG_BRAINWASHED = 128;
+const int CREATUREFLAG_CONVERTED = 256;
+const int CREATUREFLAG_ILLEGALALIEN = 32;
+const int CREATUREFLAG_JUSTESCAPED = 2;
+const int CREATUREFLAG_KIDNAPPED = 8;
+const int CREATUREFLAG_LOVESLAVE = 64;
+const int CREATUREFLAG_MISSING = 4;
+const int CREATUREFLAG_SLEEPER = 16;
+const int CREATUREFLAG_WHEELCHAIR = 1;
+const int CREATURE_NAMELEN = 40;
+const int DRIVING_RANDOMNESS = 13;
+const int ENCMAX = 18;
+const int ENTER = 10;
+const int ESC = 27;
+const int EXIT_FAILURE = 1;
+const int HOUSECOMFYMAJORITY = 261;
+const int HOUSEMAJORITY = 218;
+const int HOUSENUM = 435;
+const int HOUSESUPERMAJORITY = 290;
+const int MAPX = 70;
+const int MAPY = 23;
+const int MAPZ = 10;
+const int MAXATTRIBUTE = 99;
+const int NEC_STRENGTH_MAXIMUM = 12;
+const int PAGELENGTH = 19;
+const int PICTURE_BOOK = 2;
+const int PICTURE_CEO = 1;
+const int PICTURE_DOLLARS = 6;
+const int PICTURE_GENETICS = 4;
+const int PICTURE_KKK = 10;
+const int PICTURE_MELTDOWN = 3;
+const int PICTURE_MUTANT_BEAST = 0;
+const int PICTURE_OIL = 8;
+const int PICTURE_RIVERFIRE = 5;
+const int PICTURE_TERRORISTS = 9;
+const int PICTURE_TINKYWINKY = 7;
+const int PICTURE_TSHIRT = 11;
+const int RIBNUM = 10;
+const int ROOMDIMENSION = 3;
+const int SCORENUM = 5;
+const int SENATECOMFYMAJORITY = 60;
+const int SENATEMAJORITY = 51;
+const int SENATENUM = 100;
+const int SENATESUPERMAJORITY = 67;
+const int SIEGEFLAG_HEAVYUNIT = 4;
+const int SIEGEFLAG_TRAP = 2;
+const int SIEGEFLAG_UNIT = 1;
+const int SIEGEFLAG_UNIT_DAMAGED = 8;
+const int SITEBLOCK_ALARMED = 2097152;
+const int SITEBLOCK_BLOCK = 2;
+const int SITEBLOCK_BLOODY = 512;
+const int SITEBLOCK_BLOODY2 = 1024;
+const int SITEBLOCK_CHAINLINK = 1048576;
+const int SITEBLOCK_CLOCK = 128;
+const int SITEBLOCK_DEBRIS = 8192;
+const int SITEBLOCK_DOOR = 4;
+const int SITEBLOCK_EXIT = 1;
+const int SITEBLOCK_FIRE_END = 524288;
+const int SITEBLOCK_FIRE_PEAK = 262144;
+const int SITEBLOCK_FIRE_START = 131072;
+const int SITEBLOCK_GRAFFITI = 16384;
+const int SITEBLOCK_GRAFFITI_CCS = 32768;
+const int SITEBLOCK_GRAFFITI_OTHER = 65536;
+const int SITEBLOCK_GRASSY = 2048;
+const int SITEBLOCK_KLOCK = 64;
+const int SITEBLOCK_KNOWN = 8;
+const int SITEBLOCK_LOCKED = 32;
+const int SITEBLOCK_LOOT = 16;
+const int SITEBLOCK_METAL = 4194304;
+const int SITEBLOCK_OUTDOOR = 4096;
+const int SITEBLOCK_RESTRICTED = 256;
+const int SITEMAP_ADDTYPE_ANDNOT = 2;
+const int SITEMAP_ADDTYPE_OR = 1;
+const int SLOGAN_LEN = 80;
+const int SPACEBAR = 32;
+const int SQUAD_NAMELEN = 40;
+const int STATENUM = 50;
+const int STATESUPERMAJORITY = 37;
+const int TAB = 9;
+const int TOOTHNUM = 32;
+const int VIOLENCE_CIVILWAR_LIKELY = 100;
+const int VIOLENCE_CIVILWAR_NORMAL = 500;
+const int VIOLENCE_CIVILWAR_UNLIKELY = 2500;
+const int WALL_DOWN = 1;
+const int WALL_LEFT = 2;
+const int WALL_RIGHT = 3;
+const int WALL_UP = 0;
+const int WILDERNESS_HEALTH_MAXIMUM = 48;
+const int WOUND_BLEEDING = 16;
+const int WOUND_BRUISED = 4;
+const int WOUND_BURNED = 8;
+const int WOUND_CLEANOFF = 128;
+const int WOUND_CUT = 2;
+const int WOUND_NASTYOFF = 64;
+const int WOUND_SHOT = 1;
+const int WOUND_TORN = 32;

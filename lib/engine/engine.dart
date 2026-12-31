@@ -2,8 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/engine/changelog.dart';
 import 'package:lcs_new_age/engine/console.dart';
+import 'package:lcs_new_age/engine/keys.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
+
+export 'package:lcs_new_age/engine/keys.dart';
 
 Future<int> getKey() async => (await console.getkey()).codePoint;
 Future<KeyEvent> getKeyEvent() async => await console.getKeyEvent();
@@ -214,60 +217,6 @@ Future<void> showChangelog() async {
 }
 
 Console console = Console();
-
-abstract class Key {
-  static const int enter = 13;
-  static const int backspace = 8;
-  static const int tab = 9;
-  static const int escape = 27;
-  static const int space = 32;
-  static const int shift = 16;
-  static const int upArrow = 17;
-  static const int downArrow = 18;
-  static const int rightArrow = 19;
-  static const int leftArrow = 20;
-  static const int a = 97;
-  static const int b = 98;
-  static const int c = 99;
-  static const int d = 100;
-  static const int e = 101;
-  static const int f = 102;
-  static const int g = 103;
-  static const int h = 104;
-  static const int i = 105;
-  static const int j = 106;
-  static const int k = 107;
-  static const int l = 108;
-  static const int m = 109;
-  static const int n = 110;
-  static const int o = 111;
-  static const int p = 112;
-  static const int q = 113;
-  static const int r = 114;
-  static const int s = 115;
-  static const int t = 116;
-  static const int u = 117;
-  static const int v = 118;
-  static const int w = 119;
-  static const int x = 120;
-  static const int y = 121;
-  static const int z = 122;
-  static const int num0 = 48;
-  static const int num1 = 49;
-  static const int num2 = 50;
-  static const int num3 = 51;
-  static const int num4 = 52;
-  static const int num5 = 53;
-  static const int num6 = 54;
-  static const int num7 = 55;
-  static const int num8 = 56;
-  static const int num9 = 57;
-  static const int questionMark = 63;
-  static const int plus = 43;
-  static const int minus = 45;
-  static const int rightAngleBracket = 62;
-  static const int leftAngleBracket = 60;
-}
 
 extension CodePointExtension on String {
   int get codePoint {
