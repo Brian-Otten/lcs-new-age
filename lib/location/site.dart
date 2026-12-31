@@ -361,67 +361,33 @@ void initSiteName(Site loc) {
         loc.rename("CEO Mansion", "CEO House");
       }
     case SiteType.warehouse:
+      const adjectives = ["Abandoned", "Forgotten", "Old", "Haunted"];
+      const buildings = [
+        ("Meat Plant", "Meat Plant"),
+        ("Warehouse", "Warehouse"),
+        ("Paper Mill", "Paper Mill"),
+        ("Schoolhouse", "School"),
+        ("Motel", "Old Motel"),
+        ("Bus Garage", "Bus Garage"),
+        ("Steel Plant", "Steel Plant"),
+        ("Church", "Old Church"),
+        ("Toy Factory", "Toymakers"),
+        ("Train Station", "Station"),
+        ("Auto Plant", "Auto Plant"),
+        ("Textile Mill", "Textile Mill"),
+        ("Cannery", "Cannery"),
+        ("Office Building", "Offices"),
+        ("Brewery", "Brewery"),
+        ("Clinic", "Old Clinic"),
+        ("Library", "Library"),
+        ("Museum", "Museum"),
+        ("Restaurant", "Restaurant"),
+      ];
       do {
-        loc.name = ["Abandoned ", "Forgotten ", "Old ", "Haunted "].random;
-        switch (lcsRandom(10)) {
-          case 0:
-            loc.name += "Meat Plant";
-            loc.shortName = "Meat Plant";
-          case 1:
-            loc.name += "Warehouse";
-            loc.shortName = "Warehouse";
-          case 2:
-            loc.name += "Paper Mill";
-            loc.shortName = "Paper Mill";
-          case 3:
-            loc.name += "Schoolhouse";
-            loc.shortName = "School";
-          case 4:
-            loc.name += "Motel";
-            loc.shortName = "Old Motel";
-          case 5:
-            loc.name += "Bus Garage";
-            loc.shortName = "Bus Garage";
-          case 6:
-            loc.name += "Steel Plant";
-            loc.shortName = "Steel Plant";
-          case 7:
-            loc.name += "Church";
-            loc.shortName = "Old Church";
-          case 8:
-            loc.name += "Toy Factory";
-            loc.shortName = "Toymakers";
-          case 9:
-            loc.name += "Train Station";
-            loc.shortName = "Station";
-          case 10:
-            loc.name += "Auto Plant";
-            loc.shortName = "Auto Plant";
-          case 11:
-            loc.name += "Textile Mill";
-            loc.shortName = "Textile Mill";
-          case 12:
-            loc.name += "Cannery";
-            loc.shortName = "Cannery";
-          case 13:
-            loc.name += "Office Building";
-            loc.shortName = "Offices";
-          case 14:
-            loc.name += "Brewery";
-            loc.shortName = "Brewery";
-          case 15:
-            loc.name += "Clinic";
-            loc.shortName = "Old Clinic";
-          case 16:
-            loc.name += "Library";
-            loc.shortName = "Library";
-          case 17:
-            loc.name += "Museum";
-            loc.shortName = "Museum";
-          case 18:
-            loc.name += "Restaurant";
-            loc.shortName = "Restaurant";
-        }
+        final adjective = adjectives.random;
+        final (building, shortName) = buildings.random;
+        loc.name = "$adjective $building";
+        loc.shortName = shortName;
       } while (loc.isDuplicateLocation());
     case SiteType.dirtyIndustry:
       switch (lcsRandom(5)) {
