@@ -241,7 +241,10 @@ Future<void> presidentialElection() async {
       bool recount = eligible.length > 1;
       winner = eligible.random;
 
-      if (canSeeThings && sw.elapsedMilliseconds < 5 * (l + 1)) {
+      if (canSeeThings) {
+        final remaining = 5 * (l + 1) - sw.elapsedMilliseconds;
+        // Skip late animation frames, never the final percentages or recount.
+        if (remaining <= 0 && l != 999) continue;
         for (int c = 0; c < PoliticalParty.values.length; c++) {
           PoliticalParty party = PoliticalParty.values[c];
           setColor(party == winner ? white : darkGray);
@@ -252,7 +255,7 @@ Future<void> presidentialElection() async {
           }
         }
 
-        await pause(5 * (l + 1) - sw.elapsedMilliseconds);
+        if (remaining > 0) await pause(remaining);
       }
     }
   }
@@ -491,9 +494,10 @@ Future<void> senateElections(int senmod) async {
       setColor(senators[s].color);
       mvaddstr(y, x, "                    ");
       mvaddstr(y, x, senators[s].label);
-      if (sw.elapsedMilliseconds < 30 * (s + 1)) {
+      final remaining = 30 * (s + 1) - sw.elapsedMilliseconds;
+      if (remaining > 0 || s == senators.length - 1) {
         _showNetChange(change);
-        await pause(30 * (s + 1) - sw.elapsedMilliseconds);
+        if (remaining > 0) await pause(remaining);
       }
     }
 
@@ -510,7 +514,7 @@ Future<void> senateElections(int senmod) async {
   }
 
   if (canSeeThings) {
-    _showWinner(change, mood, 2);
+    _showWinner(change, 2);
     mvaddstr(23, 0, "Press any key to continue the elections.    ");
     checkKey();
     await getKey();
@@ -581,10 +585,10 @@ Future<void> houseElections() async {
       move(y, x);
       setColor(house[h].color);
       addstr(house[h].veryShort);
-      if (sw.elapsedMilliseconds < 5 * (h + 1)) {
+      final remaining = 5 * (h + 1) - sw.elapsedMilliseconds;
+      if (remaining > 0 || h == politics.house.length - 1) {
         _showNetChange(change);
-        refresh();
-        await pause(5 * (h + 1) - sw.elapsedMilliseconds);
+        if (remaining > 0) await pause(remaining);
       }
     }
 
@@ -596,7 +600,7 @@ Future<void> houseElections() async {
   }
 
   if (canSeeThings) {
-    _showWinner(change, mood, 6);
+    _showWinner(change, 6);
     if (!disbanding) {
       mvaddstr(23, 0, "Press any key to continue the elections.    ");
 
@@ -628,7 +632,7 @@ void _showNetChange(List<int> change) {
   addstr("        ");
 }
 
-void _showWinner(List<int> change, double mood, int thresholdForVictory) {
+void _showWinner(List<int> change, int thresholdForVictory) {
   move(21, 0);
   DeepAlignment winner;
   if (change[0] + change[1] > change[3] + change[4] + thresholdForVictory) {
