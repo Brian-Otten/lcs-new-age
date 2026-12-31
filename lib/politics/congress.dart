@@ -9,9 +9,8 @@ import 'package:lcs_new_age/politics/politics.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
-DeepAlignment determinePoliticianVote(DeepAlignment alignment, Law law) {
+DeepAlignment determinePoliticianVote(DeepAlignment alignment, double mood) {
   DeepAlignment vote = alignment;
-  double mood = politics.publicSupportForLaw(law);
   if (vote == DeepAlignment.archConservative ||
       vote == DeepAlignment.eliteLiberal) {
     // Extremist -- Damn public opinion, I'm doing what I think is right
@@ -89,6 +88,7 @@ Future<void> congress() async {
   senate.shuffle();
 
   //DETERMINE BILLS
+  final support = politics.pollLawSupport();
   int pup, pdown;
   for (Law l in Law.values) {
     pup = 0;
@@ -117,7 +117,7 @@ Future<void> congress() async {
       }
     }
     // Consult Public Opinion
-    double mood = politics.publicSupportForLaw(l);
+    double mood = support[l]!;
     int publicPosition = 0;
     for (int i = 0; i < 4; i++) {
       if (10 + 20 * i < mood) publicPosition++;
@@ -181,12 +181,13 @@ Future<void> congress() async {
   for (int c = 0; c < cnum; c++) {
     bool yesWinHouse = false, yesWinSenate = false;
     int yesVotesHouse = 0, yesVotesSenate = 0;
+    final mood = support[bill[c]]!;
     DeepAlignment vote;
     int s = 0;
 
     Stopwatch sw = Stopwatch()..start();
     for (int l = 0; l < house.length; l++) {
-      vote = determinePoliticianVote(house[l], bill[c]);
+      vote = determinePoliticianVote(house[l], mood);
 
       if (laws[bill[c]]! > vote && billdir[c] == -1) yesVotesHouse++;
       if (laws[bill[c]]! < vote && billdir[c] == 1) yesVotesHouse++;
@@ -219,7 +220,7 @@ Future<void> congress() async {
       }
 
       if ((l + 1) / house.length >= (s + 1) / senate.length) {
-        vote = determinePoliticianVote(senate[s++], bill[c]);
+        vote = determinePoliticianVote(senate[s++], mood);
 
         if (laws[bill[c]]! > vote && billdir[c] == -1) yesVotesSenate++;
         if (laws[bill[c]]! < vote && billdir[c] == 1) yesVotesSenate++;
