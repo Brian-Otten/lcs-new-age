@@ -47,13 +47,12 @@ class ClothingType extends ItemType {
   ArmorUpgrade? get intrinsicArmor => armorUpgrades[intrinsicArmorId];
   String? intrinsicArmorId;
   bool allowVisibleArmor = false;
+  ArmorUpgrade get defaultArmor => intrinsicArmorId == null
+      ? armorUpgrades.values.first
+      : armorUpgrades[intrinsicArmorId]!;
+
   Iterable<ArmorUpgrade> get allowedArmor {
-    List<ArmorUpgrade> armors = [];
-    if (intrinsicArmorId != null) {
-      armors.add(armorUpgrades[intrinsicArmorId]!);
-    } else {
-      armors.add(armorUpgrades.values.first);
-    }
+    final armors = [defaultArmor];
     armors.addAll(allowedArmorIds
         .map((id) => armorUpgrades[id]!)
         .where((a) => !armors.contains(a)));

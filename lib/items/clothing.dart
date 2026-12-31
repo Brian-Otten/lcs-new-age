@@ -15,14 +15,13 @@ part 'clothing.g.dart';
 class Clothing extends Item {
   Clothing(super.typeName, {super.stackSize, this.armorId})
       : super.superConstructor() {
-    armorId ??= type.allowedArmor.first.idName;
+    armorId ??= type.defaultArmor.idName;
     damaged = false;
   }
   Clothing.fromType(ClothingType type, ArmorUpgrade armor, {int quality = 1})
       : _quality = quality,
         armorId = armor.idName,
         super.superConstructor(type.idName) {
-    armorId ??= type.allowedArmor.first.idName;
     damaged = false; // Setting damaged to false will set up the armor values
   }
   factory Clothing.fromJson(Map<String, dynamic> json) =>
