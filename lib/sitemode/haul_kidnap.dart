@@ -389,6 +389,14 @@ Future<void> freehostage(Creature cr, FreeHostageMessage situation) async {
   }
 }
 
+/// The deaths have already been recorded. Detaching a member mutates [squad].
+void clearDefeatedSquad() {
+  for (final member in squad.toList()) {
+    member.location = null;
+    member.squad = null;
+  }
+}
+
 /* haul dead/paralyzed */
 Future<void> squadHaulImmobileAllies(bool dead) async {
   int hostslots = 0; //DRAGGING PEOPLE OUT IF POSSIBLE
