@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/basemode/blind_time_log.dart';
 import 'package:lcs_new_age/basemode/disbanding.dart';
 import 'package:lcs_new_age/basemode/liberal_agenda.dart';
@@ -86,13 +85,6 @@ Future<void> advanceMonth() async {
     l.newRental = false;
   }
 
-  //YOUR PAPER AND PUBLIC OPINION AND STUFF
-  Iterable<Creature> publishers = pool.where(
-    (p) =>
-        p.isActiveLiberal && p.activity.type == ActivityType.writeGuardian ||
-        p.activity.type == ActivityType.streamGuardian,
-  );
-
   // Check for game over
   await checkForDefeat();
   await dispersalCheck();
@@ -102,7 +94,7 @@ Future<void> advanceMonth() async {
     LootType? loot = await chooseSpecialEdition();
 
     if (loot != null) {
-      await printNews(loot, publishers);
+      await printNews(loot);
     }
   }
 

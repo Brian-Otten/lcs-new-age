@@ -1,6 +1,5 @@
 /* monthly - LCS finances report */
 import 'package:collection/collection.dart';
-import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/common_actions/common_actions.dart';
 import 'package:lcs_new_age/common_actions/equipment.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
@@ -18,6 +17,7 @@ import 'package:lcs_new_age/items/weapon_type.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/newspaper/display_news.dart';
+import 'package:lcs_new_age/newspaper/guardian.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/utils/colors.dart';
@@ -361,7 +361,8 @@ Future<LootType?> chooseSpecialEdition() async {
 }
 
 /* monthly - guardian - prints liberal guardian special editions */
-Future<void> printNews(LootType li, Iterable<Creature> publishers) async {
+Future<void> printNews(LootType li) async {
+  final publishers = guardianPublishers();
   erase();
   setColor(white);
 
@@ -374,9 +375,7 @@ Future<void> printNews(LootType li, Iterable<Creature> publishers) async {
     int power =
         publishers.length +
         publishers.fold(0, (best, p) {
-          Skill skill = p.activity.type == ActivityType.writeGuardian
-              ? Skill.writing
-              : Skill.persuasion;
+          Skill skill = guardianSkill(p);
           int roll = p.skillRoll(skill);
           if (skill == Skill.persuasion) roll -= 5;
           if (roll > best) {
@@ -430,11 +429,6 @@ Future<void> printNews(LootType li, Iterable<Creature> publishers) async {
           "The information is so explosive that it becomes a national scandal.";
       return (basePotency * 1.5).round();
     }
-  }
-
-  if (li.idName == LootTypeIds.intHqDisk ||
-      li.idName == LootTypeIds.secretDocuments) {
-    criminalizeAll(publishers, Crime.treason);
   }
 
   List<View> issues = [View.lcsKnown, View.lcsLiked];
