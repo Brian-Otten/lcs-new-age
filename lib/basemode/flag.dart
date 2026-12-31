@@ -49,9 +49,6 @@ Future<void> prideOrProtest(Site loc) async {
   await selectAndFlyFlag(loc, ownedOnly: sieged);
 }
 
-bool flagOwned(Site loc, FlagType flag) =>
-    loc.loot.any((i) => i is Flag && i.type.idName == flag.idName);
-
 (String, Color) flagSecrecyText(FlagType flag, {bool enabled = true}) {
   int s = -flagSecrecyWhenFlying(flag);
   Color c;
@@ -102,10 +99,17 @@ void flagMenuDetail(
 }
 
 Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
+  // The inventory is unchanged while the player browses the choices.
+  final stock = <String, Flag>{};
+  for (final item in loc.loot.whereType<Flag>()) {
+    if (item.stackSize > 0) stock.putIfAbsent(item.type.idName, () => item);
+  }
+  bool inStorage(FlagType flag) => stock.containsKey(flag.idName);
+
   List<FlagType> flags = flagTypes.values
       .where(
         (f) =>
-            flagOwned(loc, f) ||
+            inStorage(f) ||
             f.buyable ||
             (loc.hasFlag && f.idName == loc.flyingFlagId),
       )
@@ -114,10 +118,10 @@ Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
 
   bool isFlying(FlagType flag) =>
       loc.hasFlag && flag.idName == loc.flyingFlagId;
-  bool lawBanned(FlagType flag) => !flagOwned(loc, flag) && flagLawBanned(flag);
+  bool lawBanned(FlagType flag) => !inStorage(flag) && flagLawBanned(flag);
   bool enabled(FlagType flag) {
     if (isFlying(flag)) return false;
-    bool owned = flagOwned(loc, flag);
+    bool owned = inStorage(flag);
     if (ownedOnly && !owned) return false;
     if (lawBanned(flag)) return false;
     if (!owned && !flag.buyable) return false;
@@ -127,7 +131,7 @@ Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
 
   String costText(FlagType flag) {
     if (isFlying(flag)) return "Flying";
-    if (flagOwned(loc, flag)) return "Free";
+    if (inStorage(flag)) return "Free";
     if (lawBanned(flag)) return "Banned";
     return "\$20";
   }
@@ -135,21 +139,21 @@ Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
   Color costColor(FlagType flag) {
     if (lawBanned(flag)) return red;
     if (!enabled(flag)) return darkGray;
-    if (flagOwned(loc, flag)) return lightGreen;
+    if (inStorage(flag)) return lightGreen;
     if (ledger.funds < 20) return red;
     return lightGray;
   }
 
   String costLine(FlagType flag) {
     if (isFlying(flag)) return "Currently flying";
-    if (flagOwned(loc, flag)) return "Cost: Free (in storage)";
+    if (inStorage(flag)) return "Cost: Free (in storage)";
     if (lawBanned(flag)) return "Cost: Banned";
     return "Cost: \$20";
   }
 
   Color costLineColor(FlagType flag) {
     if (isFlying(flag)) return yellow;
-    if (flagOwned(loc, flag)) return lightGreen;
+    if (inStorage(flag)) return lightGreen;
     if (lawBanned(flag)) return red;
     return lightGray;
   }
@@ -230,10 +234,8 @@ Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
   if (loc.hasFlag) {
     loc.loot.add(Flag.fromType(loc.flyingFlag!));
   }
-  if (flagOwned(loc, chosen)) {
-    Flag inStock = loc.loot.whereType<Flag>().firstWhere(
-      (f) => f.type.idName == chosen.idName,
-    );
+  final inStock = stock[chosen.idName];
+  if (inStock != null) {
     if (inStock.stackSize > 1) {
       inStock.stackSize--;
     } else {
