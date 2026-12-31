@@ -560,9 +560,12 @@ void applyBugFixes(String version) {
     gameState.politics.laws[law] ??=
         mostCommonLawAlignment?.key ?? DeepAlignment.conservative;
   }
-  // Populate any missing public opinion issues
+  // Recognition and approval are outside View.issues but use the same
+  // opinion, interest and influence tables. Start the LCS at new-game values.
   double publicMood = gameState.politics.publicMood();
-  for (View view in View.issues) {
+  publicOpinion[View.lcsKnown] ??= 0;
+  publicOpinion[View.lcsLiked] ??= 5;
+  for (View view in View.values) {
     gameState.politics.publicOpinion[view] ??= publicMood;
     gameState.politics.publicInterest[view] ??= 0;
     gameState.politics.backgroundInfluence[view] ??= 0;
