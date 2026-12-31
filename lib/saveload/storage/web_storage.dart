@@ -45,8 +45,8 @@ class WebStorage implements GameStorage {
     if (data == null) return null;
 
     try {
-      return SaveFile.fromJson(
-          jsonDecode(data as String) as Map<String, dynamic>);
+      return SaveFile.fromStorage(
+          gameId, jsonDecode(data as String) as Map<String, dynamic>);
     } catch (e) {
       debugPrint('Error loading save game $gameId: $e');
       return null;
