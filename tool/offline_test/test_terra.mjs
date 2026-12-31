@@ -3,6 +3,7 @@ import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {chromium, webkit} from 'playwright';
 import {serve} from './serve.mjs';
+import {testBackups} from './terra_backups.mjs';
 
 const root = resolve(process.argv[2] ?? 'build/terra-web');
 const engine = process.argv[3] ?? 'chromium';
@@ -185,6 +186,12 @@ try {
   await press('x');
   await page.waitForFunction(() => observed.exited || observed.error);
   assert.ok((await result()).exited);
+  if (process.argv.includes('--backups')) {
+    await testBackups(page, origin+base, capture);
+    await page.goto(origin+base);
+    await waitForTitle();
+    assert.match((await press('Space')).text, /Jan\. 4, 2009/);
+  }
   assert.deepEqual(errors, []);
   console.log('PASS', engine, 'Terra Vitae founder, audio toggles, autosave, exit, offline reload and next day.');
 } catch (error) {

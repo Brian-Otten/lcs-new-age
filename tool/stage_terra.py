@@ -55,8 +55,9 @@ def stage(web: Path, profile: str = STOCK) -> None:
     dest.mkdir(exist_ok=True)
     for name in ("simulation.js", "simulation.wasm"):
         shutil.copyfile(BUILD / "terra" / name, dest / name)
-    for name in ("session.js", "storage.js", "host.js", "worker.js", "vorbis.js"):
+    for name in ("session.js", "storage.js", "host.js", "worker.js", "vorbis.js", "backups.js"):
         shutil.copyfile(PLATFORM / name, dest / name)
+    shutil.copyfile(PLATFORM / "saves.html", web / "saves.html")
     shutil.copytree(PLATFORM / "vendor", dest / "vendor", dirs_exist_ok=True)
     install_content(dest, content)
     # Flutter owns the web template. Apply the playable edition's name only

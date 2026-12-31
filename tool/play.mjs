@@ -5,7 +5,8 @@ import {spawn} from 'node:child_process';
 import {serve} from './offline_test/serve.mjs';
 
 const open = process.argv.includes('--open');
-const args = process.argv.slice(2).filter(s => s !== '--open');
+const saves = process.argv.includes('--saves');
+const args = process.argv.slice(2).filter(s => s !== '--open' && s !== '--saves');
 const editor = args[0] === '--editor';
 const preview = args[0] === '--preview' || args[0] === '--base';
 const pack = args[0] === '--terra' || args[0] === '--preview' ? (args[1] ?? '') : '';
@@ -19,8 +20,9 @@ function openBrowser(origin) {
   if (!open) return;
   const tool = process.platform === 'win32' ? 'explorer.exe' :
     process.platform === 'darwin' ? 'open' : 'xdg-open';
-  const child = spawn(tool, [origin + '/'], {detached:true, stdio:'ignore', windowsHide:true});
-  child.on('error', () => console.log('Open ' + origin + '/ in your browser.'));
+  const url = origin + (saves ? '/saves.html' : '/');
+  const child = spawn(tool, [url], {detached:true, stdio:'ignore', windowsHide:true});
+  child.on('error', () => console.log('Open ' + url + ' in your browser.'));
   child.unref();
 }
 try {
@@ -42,6 +44,7 @@ try {
   console.log((editor ? 'Map editor' : preview ? 'New Age comparison build' :
     'Liberal Crime Squad | Terra Vitae 3.0.2') + (pack ? ' | pack ' + pack : ''));
   console.log('Open ' + origin + '/ in your browser. Stop with Ctrl+C.');
+  if (!editor && !preview) console.log('Manage backups at ' + origin + '/saves.html');
   openBrowser(origin);
 } catch (error) {
   if (error.code === 'EADDRINUSE' && open) {
