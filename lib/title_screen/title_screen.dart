@@ -238,14 +238,14 @@ Future<void> interfaceOptionsMenu() async {
         await gameOptions.save();
       case Key.d:
         gameOptions.fontSize = gameOptions.fontSize - 1;
-        if (gameOptions.fontSize < 14) {
-          gameOptions.fontSize = 14;
+        if (gameOptions.fontSize < GameOptions.minFontSize) {
+          gameOptions.fontSize = GameOptions.minFontSize;
         }
         await gameOptions.save();
       case Key.i:
         gameOptions.fontSize = gameOptions.fontSize + 1;
-        if (gameOptions.fontSize > 32) {
-          gameOptions.fontSize = 32;
+        if (gameOptions.fontSize > GameOptions.maxFontSize) {
+          gameOptions.fontSize = GameOptions.maxFontSize;
         }
         await gameOptions.save();
       case Key.b:
