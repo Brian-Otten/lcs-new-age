@@ -24,6 +24,35 @@ import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
+String insuranceFraudFinding(List<View> issues) {
+  const findings = <(String, View?)>[
+    (
+      "showing that thousands of people have died because the insurance company refused to cover essential services.",
+      null,
+    ),
+    (
+      "showing that the insurance company is deliberately delaying coverage for essential services.",
+      null,
+    ),
+    ("showing major gaps in treatment between men and women.", View.womensRights),
+    (
+      "showing that rates are systematically higher for members of the LGBTQ+ community.",
+      View.lgbtRights,
+    ),
+    (
+      "showing price discrimination depending on the race of the patient.",
+      View.civilRights,
+    ),
+    (
+      "showing that the government is being overcharged for care for the elderly.",
+      View.retirement,
+    ),
+  ];
+  final (finding, issue) = findings.random;
+  if (issue != null) issues.add(issue);
+  return finding;
+}
+
 Future<void> fundReport(bool disbanding) async {
   if (disbanding) return;
 
@@ -857,29 +886,7 @@ Future<void> printNews(LootType li) async {
     case LootTypeIds.insuranceFraudEvidence:
       story =
           "The Liberal Guardian runs a story featuring healthcare documents ";
-      switch (lcsRandom(5)) {
-        case 0:
-          story +=
-              "showing that thousands of people have died because the insurance company refused to cover essential services.";
-        case 1:
-          story +=
-              "showing that the insurance company is deliberately delaying coverage for essential services.";
-        case 2:
-          story += "showing major gaps in treatment between men and women.";
-          issues.add(View.womensRights);
-        case 3:
-          story +=
-              "showing that rates are systematically higher for members of the LGBTQ+ community.";
-          issues.add(View.lgbtRights);
-        case 4:
-          story +=
-              "showing price discrimination depending on the race of the patient.";
-          issues.add(View.civilRights);
-        case 5:
-          story +=
-              "showing that the government is being overcharged for care for the elderly.";
-          issues.add(View.retirement);
-      }
+      story += insuranceFraudFinding(issues);
       issues.add(View.healthcare);
       potency = reception(50);
       offendedCorps = true;
