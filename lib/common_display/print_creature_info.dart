@@ -235,8 +235,10 @@ String creatureAgeAndGender(Creature person) {
 }
 
 /* full character sheet with surrounding interface */
-Future<void> fullCreatureInfoScreen(Creature cr) async {
-  if (activeSquad == null) return;
+Future<void> fullCreatureInfoScreen(Creature cr,
+    {bool browseSquad = true}) async {
+  if (browseSquad && activeSquad == null) return;
+  final members = browseSquad ? squad : const <Creature>[];
 
   const int pagenum = 3;
   int page = 0;
@@ -254,7 +256,7 @@ Future<void> fullCreatureInfoScreen(Creature cr) async {
 
     addOptionText(23, 0, "N", "N - Change Name");
     addOptionText(23, 26, "G", "G - Change Gender");
-    if ((activeSquad?.members.length ?? 0) > 1) {
+    if (members.length > 1) {
       addOptionText(23, 50, "LEFT", "LEFT");
       addstr(" / ");
       addOptionText(23, 57, "RIGHT", "RIGHT - Other Liberals");
@@ -266,12 +268,12 @@ Future<void> fullCreatureInfoScreen(Creature cr) async {
 
     int c = await getKey();
 
-    if ((activeSquad?.members.length ?? 0) > 1 &&
+    if (members.length > 1 &&
         ((c == Key.leftArrow || c == Key.a) ||
             (c == Key.rightArrow || c == Key.d))) {
       int sx = (c == Key.leftArrow || c == Key.a) ? -1 : 1;
-      int index = squad.indexOf(cr) + sx;
-      cr = squad[index % squad.length];
+      int index = members.indexOf(cr) + sx;
+      cr = members[index % members.length];
     } else if (c == Key.downArrow || c == Key.x) {
       page++;
       page %= pagenum;
