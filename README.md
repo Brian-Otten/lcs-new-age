@@ -25,8 +25,30 @@ Liberal Crime Squad: New Age welcomes the efforts of Liberal Freedom Fighters wh
 
 > Note: LCS:NA does not fully support hot reload. All the gameplay is handled by a thread that is designed to be written the same way LCS code has always been written, with curses-style calls to print text to the console and flush the console and blocking calls to get input and so on. Meanwhile, the actual UI state is only an emulated console widget that has no knowledge of what is happening in the game.
 
-6) Create a release build
-    -  For website builds (change or remove --base-href to suit your hosting choices)  
-`flutter build web --source-maps --base-href /lcs-new-age`  
-    -  For a windows build  
-    `flutter build windows` 
+6) Create a release build.
+
+    For a website at `/lcs-new-age/`, run both commands from the project root.
+    The second command adds the offline cache manifest to the generated service worker.
+    Run it once after each web build, before publishing `build/web`.
+
+    ```sh
+    flutter build web --source-maps --base-href /lcs-new-age/
+    dart tool/inject_service_worker.dart
+    ```
+
+    When hosting at the root of a domain, omit `--base-href /lcs-new-age/`.
+    Other base paths must start and end with a slash.
+
+    To check offline play locally with Node.js, run these commands from the project root.
+    The test launches Chromium, waits for installation and reloads with the server stopped.
+
+    ```sh
+    cd tool/offline_test
+    npm install
+    npx playwright install chromium
+    node test_offline.mjs ../../build/web /lcs-new-age/
+    ```
+
+    For a root build, use `/` as the last argument to the test.
+
+    For a Windows build, run `flutter build windows` from the project root.
