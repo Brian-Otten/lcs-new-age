@@ -26,7 +26,15 @@ class Weapon extends Item {
     return w;
   }
 
-  factory Weapon.fromJson(Map<String, dynamic> json) => _$WeaponFromJson(json);
+  factory Weapon.fromJson(Map<String, dynamic> json) {
+    final weapon = _$WeaponFromJson(json);
+    // Loaded ammo is stored as a bare ID, bypassing normal item migration.
+    final id = weapon.loadedAmmoId;
+    if (id != null && id.startsWith('CLIP_') && !ammoTypes.containsKey(id)) {
+      weapon.loadedAmmoId = mapOutdatedItem(id);
+    }
+    return weapon;
+  }
   @override
   Map<String, dynamic> toJson() => _$WeaponToJson(this);
 
