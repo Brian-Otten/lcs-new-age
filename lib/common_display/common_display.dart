@@ -603,6 +603,7 @@ Future<void> pagedInterface({
   String headerPrompt = "",
   Map<int, String> headerKey = const {},
   String footerPrompt = "",
+  String? footerKey,
   int pageSize = 20,
   int linesPerOption = 1,
   int topY = 0,
@@ -621,7 +622,7 @@ Future<void> pagedInterface({
     mvaddstrc(topY, 0, white, headerPrompt);
     addHeader(headerKey, y: topY + 1);
     setColor(lightGray);
-    mvaddstrx(pageSize + 2 + topY, 0, footerPrompt);
+    mvaddstrx(pageSize + 2 + topY, 0, footerPrompt, mouseClickKey: footerKey);
     for (int i = 0; i + page * pageSize < count && i < pageSize; i++) {
       lineBuilder(
         i + 2 + topY,

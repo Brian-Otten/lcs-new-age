@@ -256,8 +256,9 @@ Future<bool> loadGameMenu() async {
           50: "LAST PLAYED",
           70: "VERSION",
         },
-        footerPrompt:
-            "Plus &B+&w to Import a save.  &BEnter&w to return to main menu.",
+        footerPrompt: "&B+&w - Import a save",
+        footerKey: "+",
+        backButtonText: "Enter - Return to main menu",
         lineBuilder: (y, key, index) => drawSaveRow(y, key, saveFiles[index]),
         onChoice: (index) async {
           selectedGame = index;
@@ -322,7 +323,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   }
   addOptionText(y++, 1, "D", "D - Delete Save");
   addOptionText(y++, 1, "E", "E - Export Save File");
-  mvaddstr(++y, 1, "Press the key for the action you want to take.");
+  addBackButton(y: y + 1, x: 1);
   while (true) {
     int c = await getKey();
     if (c == Key.l && canLoad) {
@@ -362,7 +363,7 @@ Future<void> deleteSave(SaveFile selectedSave) async {
     if (c == Key.y) {
       await deleteSaveGameId(selectedSave.gameId);
       return;
-    } else if (c == Key.n) {
+    } else if (c == Key.n || c == Key.q || isBackKey(c)) {
       return;
     }
   }
