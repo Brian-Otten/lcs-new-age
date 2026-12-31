@@ -22,7 +22,7 @@ Future<void> doActivityTakeClasses(List<Creature> students) async {
       ledger.subtractFunds(30, Expense.training);
       student.train(skill, 50 - student.skill(skill) * 5);
 
-      if (student.skillXP(skill) > skillXpNeeded(student.skill(skill) + 1)) {
+      if (student.skillXP(skill) >= skillXpNeeded(student.skill(skill))) {
         String level = switch (student.skill(skill)) {
           0 => "an introductory",
           < 5 => "a",
@@ -50,7 +50,7 @@ Future<void> doActivityStudy(List<Creature> students) async {
     if (!_maxed(student, skill)) {
       student.train(skill, 5);
 
-      if (student.skillXP(skill) > skillXpNeeded(student.skill(skill))) {
+      if (student.skillXP(skill) >= skillXpNeeded(student.skill(skill))) {
         student.skillUp();
         if (student.skill(skill) < student.skillCap(skill)) {
           // Only if not maxed
