@@ -390,31 +390,32 @@ Future<void> initsite(Site loc) async {
     levelMap[x][y][z].flag |= loc.changes[i].flag;
   }
   // If there isn't enough graffiti for this site type, add some
-  while (graffitiquota > 0) {
-    int x = lcsRandom(MAPX - 2) + 1, y = lcsRandom(MAPY - 2) + 1, z = 0;
-    if (loc.type == SiteType.tenement) z = lcsRandom(6);
-    if (!(levelMap[x][y][z].flag & SITEBLOCK_BLOCK > 0) &&
-        (!(levelMap[x][y][z].flag & SITEBLOCK_RESTRICTED > 0) ||
-            loc.type == SiteType.drugHouse) &&
-        !(levelMap[x][y][z].flag & SITEBLOCK_EXIT > 0) &&
-        !(levelMap[x][y][z].flag & SITEBLOCK_GRAFFITI > 0) &&
-        !(levelMap[x][y][z].flag & SITEBLOCK_GRAFFITI_OTHER > 0) &&
-        !(levelMap[x][y][z].flag & SITEBLOCK_GRAFFITI_CCS > 0)) {
-      if (levelMap[x + 1][y][z].flag & SITEBLOCK_BLOCK > 0 ||
-          levelMap[x - 1][y][z].flag & SITEBLOCK_BLOCK > 0 ||
-          levelMap[x][y + 1][z].flag & SITEBLOCK_BLOCK > 0 ||
-          levelMap[x][y - 1][z].flag & SITEBLOCK_BLOCK > 0) {
-        SiteTileChange change = SiteTileChange(
-          x,
-          y,
-          z,
-          SITEBLOCK_GRAFFITI_OTHER,
-        );
-        loc.changes.add(change);
-        levelMap[x][y][z].flag |= SITEBLOCK_GRAFFITI_OTHER;
-        graffitiquota--;
-      }
-    }
+  addSiteGraffiti(loc, graffitiquota);
+}
+
+void addSiteGraffiti(Site loc, int quota) {
+  if (quota <= 0) return;
+  final floors = loc.type == SiteType.tenement ? 6 : 1;
+  final spots = levelMap
+      .range(1, 1, 0, MAPX - 1, MAPY - 1, floors)
+      .where(
+        (tile) =>
+            !tile.wall &&
+            (!tile.restricted || loc.type == SiteType.drugHouse) &&
+            !tile.exit &&
+            !tile.graffitiLCS &&
+            !tile.graffitiOther &&
+            !tile.graffitiCCS &&
+            tile.neighbors().any((neighbor) => neighbor.wall),
+      )
+      .toList();
+  // Some maps have fewer available walls than the site's usual quota.
+  for (int i = 0; i < quota && spots.isNotEmpty; i++) {
+    final tile = spots.randomPop();
+    tile.graffitiOther = true;
+    loc.changes.add(
+      SiteTileChange(tile.x, tile.y, tile.z, SITEBLOCK_GRAFFITI_OTHER),
+    );
   }
 }
 
@@ -542,7 +543,10 @@ void cleanSiteblockRestrictions() {
   // border as an input to the rules, never a target for changes.
   while (opened.isNotEmpty) {
     for (final tile in opened.removeLast().neighbors()) {
-      if (tile.x < 2 || tile.y < 2 || tile.x >= MAPX - 2 || tile.y >= MAPY - 2) {
+      if (tile.x < 2 ||
+          tile.y < 2 ||
+          tile.x >= MAPX - 2 ||
+          tile.y >= MAPY - 2) {
         continue;
       }
       update(tile);
