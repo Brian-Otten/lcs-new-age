@@ -53,7 +53,10 @@ void main() {
 
   test('a broken last site cannot consume IDs in the current game', () {
     final before = counters();
-    saved['districts'][0]['sites'].last['mapseed'] = null;
+    final districts = saved['districts'] as List<dynamic>;
+    final district = districts.first as Map<String, dynamic>;
+    final sites = district['sites'] as List<dynamic>;
+    (sites.last as Map<String, dynamic>)['mapseed'] = null;
     expect(() => City.fromJson(saved), throwsA(isA<TypeError>()));
     expect(counters(), before);
   });
