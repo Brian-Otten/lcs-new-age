@@ -257,50 +257,32 @@ void assignPageNumbersToNewspaperStories() {
         ((newsStories[n].priority < 50 && newsStories[n].claimed == 0) ||
             newsStories[n].priority < 4)) {
       newsStories.removeAt(n);
-      continue;
     }
-    newsStories[n].page = -1;
   }
-  bool acted;
-  int curpage = 1, curguardianpage = 1;
-  do {
-    acted = false;
-    // Sort the major newspapers
-    int maxn = -1, maxp = -1;
-    for (int n = 0; n < newsStories.length; n++) {
-      if (newsStories[n].priority > maxp && newsStories[n].page == -1) {
-        maxn = n;
-        maxp = newsStories[n].priority;
-      }
-    }
-    if (maxn != -1) {
-      if (newsStories[maxn].priority <= 90 && curpage == 1) curpage = 2;
-      if (newsStories[maxn].priority <= 80 && curpage <= 2) curpage = 3;
-      if (newsStories[maxn].priority < 70 && curpage <= 3) curpage = 4;
-      if (newsStories[maxn].priority < 60 && curpage <= 4) curpage = 5;
-      if (newsStories[maxn].priority < 50 && curpage <= 5) {
-        curpage = 6 + lcsRandom(4);
-      }
-      if (newsStories[maxn].priority < 40 && curpage <= 10) {
-        curpage = 10 + lcsRandom(10);
-      }
-      if (newsStories[maxn].priority < 30 && curpage <= 20) {
-        curpage = 20 + lcsRandom(10);
-      }
-      if (newsStories[maxn].priority < 20 && curpage <= 30) {
-        curpage = 30 + lcsRandom(10);
-      }
-      if (newsStories[maxn].priority < 10 && curpage <= 40) {
-        curpage = 40 + lcsRandom(10);
-      }
+  if (newsStories.isEmpty) return;
 
-      newsStories[maxn].page = curpage;
-      newsStories[maxn].guardianpage = curguardianpage;
-      curpage++;
-      curguardianpage++;
-      acted = true;
-    }
-  } while (acted);
+  // Sort a copy so display and opinion effects still run in original order.
+  // Break ties by the original index, as the first story gets the better page.
+  final ranked = newsStories.indexed.toList()
+    ..sort((a, b) {
+      final order = b.$2.priority.compareTo(a.$2.priority);
+      return order != 0 ? order : a.$1.compareTo(b.$1);
+    });
+  int page = 1, guardianPage = 1;
+  for (final (_, story) in ranked) {
+    final priority = story.priority;
+    if (priority <= 90 && page == 1) page = 2;
+    if (priority <= 80 && page <= 2) page = 3;
+    if (priority < 70 && page <= 3) page = 4;
+    if (priority < 60 && page <= 4) page = 5;
+    if (priority < 50 && page <= 5) page = 6 + lcsRandom(4);
+    if (priority < 40 && page <= 10) page = 10 + lcsRandom(10);
+    if (priority < 30 && page <= 20) page = 20 + lcsRandom(10);
+    if (priority < 20 && page <= 30) page = 30 + lcsRandom(10);
+    if (priority < 10 && page <= 40) page = 40 + lcsRandom(10);
+    story.page = page++;
+    story.guardianpage = guardianPage++;
+  }
 }
 
 void handlePublicOpinionImpact(NewsStory ns) {
