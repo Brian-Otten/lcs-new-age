@@ -107,8 +107,10 @@ Future<void> planSiteVisit() async {
       addstrc(ledger.funds < ticketPrice ? red : green, " (\$$ticketPrice)");
     }
     setColor(lightGray);
-    if (page > 0) mvaddstr(10, 60, previousPageStr);
-    if (page + 1 < destinationList.length / 11) mvaddstr(20, 60, nextPageStr);
+    if (page > 0) addOptionText(23, 1, interfacePgUp, previousPageStr);
+    if ((page + 1) * 11 < destinationList.length) {
+      addOptionText(23, 40, interfacePgDown, nextPageStr);
+    }
     if (area == squadLocation?.city) {
       addOptionText(
           24, 1, "Enter", "Enter - The Squad is not yet Liberal enough");
