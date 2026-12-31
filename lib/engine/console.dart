@@ -89,7 +89,12 @@ class Console {
   void eraseLine(int y) => eraseArea(startY: y, endY: y + 1);
 
   void addchar(String c, {String? mouseClickKey}) {
-    if (y >= buffer.length) return;
+    if (y < 0 || y >= buffer.length) return;
+    if (x < 0) {
+      // Long centered text can begin to the left of the console.
+      x++;
+      return;
+    }
     if (x >= buffer[y].length) return;
     if (c == '█') {
       buffer[y][x] = ConsoleChar(' ', currentForeground, currentForeground,
@@ -103,16 +108,21 @@ class Console {
 
   void registerMouseRegion(int y, int x, int width, int height, String key,
       {bool noHighlight = false}) {
-    for (int i = 0; i < height; i++) {
-      for (int j = 0; j < width; j++) {
-        buffer[y + i][x + j].mouseClickKey = key;
-        buffer[y + i][x + j].noHighlight = noHighlight;
+    for (int row = max(0, y); row < min(y + height, buffer.length); row++) {
+      final line = buffer[row];
+      for (int col = max(0, x); col < min(x + width, line.length); col++) {
+        // erase() shares a blank cell across each row. Replace only the
+        // selected cells so an adjacent blank cannot trigger this action.
+        final cell = line[col];
+        line[col] = ConsoleChar(cell.glyph, cell.foreground, cell.background,
+            mouseClickKey: key)
+          ..noHighlight = noHighlight;
       }
     }
   }
 
   void handleMouseClick(int y, int x) {
-    if (y >= buffer.length || x >= buffer[y].length) return;
+    if (y < 0 || y >= buffer.length || x < 0 || x >= buffer[y].length) return;
     if (!gameOptions.mouseInput) return;
     String? key = buffer[y][x].mouseClickKey;
     key ??= "`";
