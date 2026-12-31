@@ -29,6 +29,66 @@ This file is part of Liberal Crime Squad.                                       
 #include <externs.h>
 #include "armylobbies.h"
 
+// Save bytes are Terra Vitae's version 40705 format. Reject truncated fields
+// before constructing a partially loaded world or replacing a good browser slot.
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+EM_JS(void, save_failure, (const char* reason), {
+   throw new Error(UTF8ToString(reason));
+});
+EM_ASYNC_JS(void, checkpoint_campaign, (), {
+   await Module.tv.commit();
+});
+#else
+#include <stdexcept>
+static void save_failure(const char* reason) { throw std::runtime_error(reason); }
+static void checkpoint_campaign() {}
+#endif
+
+namespace {
+class SaveReader
+{
+   FILE* file;
+   size_t remaining;
+
+public:
+   explicit SaveReader(FILE* input) : file(input), remaining(0)
+   {
+      if (fseek(file, 0, SEEK_END) != 0) save_failure("Cannot inspect the save file.");
+      const long length = ftell(file);
+      if (length < 0 || fseek(file, 0, SEEK_SET) != 0) save_failure("Cannot read the save file.");
+      remaining = size_t(length);
+   }
+
+   void read(void* output, size_t width, size_t count)
+   {
+      if (!width || !count) return;
+      if (count > remaining / width || fread(output, width, count, file) != count)
+         save_failure("Incomplete campaign data. Restore a verified backup.");
+      remaining -= count * width;
+   }
+
+   // Every serialized list member occupies at least one 32-bit field.
+   size_t count(int n) const
+   {
+      if (n < 0 || size_t(n) > remaining / sizeof(int))
+         save_failure("Invalid campaign list length. Restore a verified backup.");
+      return size_t(n);
+   }
+
+   std::vector<char> xml()
+   {
+      int length = 0;
+      read(&length, sizeof(length), 1);
+      if (length < 0 || size_t(length) > remaining)
+         save_failure("Incomplete campaign XML. Restore a verified backup.");
+      std::vector<char> bytes(size_t(length) + 1, '\0');
+      read(bytes.data(), 1, size_t(length));
+      return bytes;
+   }
+};
+}
+
 // TODO: It would be really cool to be able to "export" characters.
 
 /* handles saving */
@@ -477,8 +537,15 @@ void savegame(const char *str)
        }
 
       
+      if (fflush(h) != 0 || ferror(h))
+      {
+         LCSCloseFile(h);
+         save_failure("The game could not finish writing the campaign.");
+      }
       LCSCloseFile(h);
+      checkpoint_campaign();
    }
+   else save_failure("The campaign file could not be opened for writing.");
 }
 
 
@@ -519,122 +586,118 @@ char load()
    h=LCSOpenFile("saveTV3.0.dat", "rb", LCSIO_PRE_HOME);
    if(h!=NULL)
    {
-      fread(&loadversion,sizeof(int),1,h);
+      SaveReader input(h);
+      input.read(&loadversion,sizeof(int),1);
 
-      //NUKE INVALID SAVE GAMES
-      if(loadversion<lowestloadversion)
+      // Keep unsupported saves intact.
+      if(loadversion < lowestloadversion || loadversion > version)
       {
          LCSCloseFile(h);
 
-         reset();
-
+         save_failure("This campaign needs a different version of Terra Vitae.");
          return 0;
       }
 
-      fread(seed,sizeof(unsigned long),RNG_SIZE,h);
+      input.read(seed,sizeof(unsigned long),RNG_SIZE);
 
-      fread(&mode,sizeof(short),1,h);
-      fread(&wincondition,sizeof(short),1,h);
-      fread(&fieldskillrate,sizeof(short),1,h);
-      fread(&moviefrequency,sizeof(short),1,h);
-      fread(&moviedetails,sizeof(short),1,h);
+      input.read(&mode,sizeof(short),1);
+      input.read(&wincondition,sizeof(short),1);
+      input.read(&fieldskillrate,sizeof(short),1);
+      input.read(&moviefrequency,sizeof(short),1);
+      input.read(&moviedetails,sizeof(short),1);
 
-      fread(&day,sizeof(int),1,h);
-      fread(&month,sizeof(int),1,h);
-      fread(&year,sizeof(int),1,h);
-      fread(&execterm,sizeof(short),1,h);
-      fread(&presparty,sizeof(short),1,h);
-      fread(&amendnum,sizeof(int),1,h);
+      input.read(&day,sizeof(int),1);
+      input.read(&month,sizeof(int),1);
+      input.read(&year,sizeof(int),1);
+      input.read(&execterm,sizeof(short),1);
+      input.read(&presparty,sizeof(short),1);
+      input.read(&amendnum,sizeof(int),1);
 
-      fread(&multipleCityMode,sizeof(bool),1,h);
-       fread(&termlimits,sizeof(bool),1,h);
-       fread(&reaganified,sizeof(bool),1,h);
-       fread(&stalinized,sizeof(bool),1,h);
-      fread(&deagle,sizeof(bool),1,h);
-      fread(&m249,sizeof(bool),1,h);
-      fread(&notermlimit,sizeof(bool),1,h);
-      fread(&nocourtpurge,sizeof(bool),1,h);
-      fread(&stalinmode,sizeof(bool),1,h);
+      input.read(&multipleCityMode,sizeof(bool),1);
+       input.read(&termlimits,sizeof(bool),1);
+       input.read(&reaganified,sizeof(bool),1);
+       input.read(&stalinized,sizeof(bool),1);
+      input.read(&deagle,sizeof(bool),1);
+      input.read(&m249,sizeof(bool),1);
+      input.read(&notermlimit,sizeof(bool),1);
+      input.read(&nocourtpurge,sizeof(bool),1);
+      input.read(&stalinmode,sizeof(bool),1);
 
-      fread(&stat_recruits,sizeof(int),1,h);
-      fread(&stat_dead,sizeof(int),1,h);
-      fread(&stat_kills,sizeof(int),1,h);
-      fread(&stat_kidnappings,sizeof(int),1,h);
-      fread(&stat_buys,sizeof(int),1,h);
-      fread(&stat_burns,sizeof(int),1,h);
+      input.read(&stat_recruits,sizeof(int),1);
+      input.read(&stat_dead,sizeof(int),1);
+      input.read(&stat_kills,sizeof(int),1);
+      input.read(&stat_kidnappings,sizeof(int),1);
+      input.read(&stat_buys,sizeof(int),1);
+      input.read(&stat_burns,sizeof(int),1);
 
-      fread(&endgamestate,sizeof(char),1,h);
-      fread(&ccsexposure,sizeof(char),1,h);
-      fread(&ccs_kills,sizeof(char),1,h);
-      fread(&necstate,sizeof(char),1,h);
-      fread(&nec_defeats,sizeof(char),SKILLNUM,h);
-      fread(&terra_vitae_health,sizeof(int),1,h);
-      fread(&terra_vitae_juice,sizeof(int),1,h);
-      fread(&wilderness_health,sizeof(int),1,h);
-      fread(&vivian_pines_spawned, sizeof(int),1,h);
-      fread(&supervillainsexposed, 3 * sizeof(int),1,h);
+      input.read(&endgamestate,sizeof(char),1);
+      input.read(&ccsexposure,sizeof(char),1);
+      input.read(&ccs_kills,sizeof(char),1);
+      input.read(&necstate,sizeof(char),1);
+      input.read(&nec_defeats,sizeof(char),SKILLNUM);
+      input.read(&terra_vitae_health,sizeof(int),1);
+      input.read(&terra_vitae_juice,sizeof(int),1);
+      input.read(&wilderness_health,sizeof(int),1);
+      input.read(&vivian_pines_spawned, sizeof(int),1);
+      input.read(&supervillainsexposed, 3 * sizeof(int),1);
 
-      fread(&Vehicle::curcarid,sizeof(long),1,h);
-      fread(&curcreatureid,sizeof(long),1,h);
-      fread(&cursquadid,sizeof(long),1,h);
-      fread(&police_heat,sizeof(int),1,h);
-      fread(&offended_corps,sizeof(int),1,h);
-      fread(&offended_cia,sizeof(int),1,h);
-      fread(&offended_amradio,sizeof(int),1,h);
-      fread(&offended_cablenews,sizeof(int),1,h);
-      fread(&offended_firemen,sizeof(int),1,h);
-      fread(&offended_church,sizeof(int),1,h);
-      fread(&offended_superheroes,sizeof(int),1,h);
-      fread(&offended_supercriminals,sizeof(int),1,h);
-      fread(&offended_mafia,sizeof(int),1,h);
-      fread(&offended_gangs,sizeof(int),1,h);
-      fread(&offended_terravitae,sizeof(int),1,h);
-      fread(&offended_murderers,sizeof(int),1,h);
-      fread(&contracted_gangs,sizeof(int),1,h);
-      fread(&contracted_mafia,sizeof(int),1,h);
-      fread(&contracted_ica,sizeof(int),1,h);
-      fread(&engendered_terravitae,sizeof(int),1,h);
-      fread(&corps_versus_tv,sizeof(int),1,h);
-      fread(attorneyseed,sizeof(unsigned long),RNG_SIZE,h);
+      input.read(&Vehicle::curcarid,sizeof(long),1);
+      input.read(&curcreatureid,sizeof(long),1);
+      input.read(&cursquadid,sizeof(long),1);
+      input.read(&police_heat,sizeof(int),1);
+      input.read(&offended_corps,sizeof(int),1);
+      input.read(&offended_cia,sizeof(int),1);
+      input.read(&offended_amradio,sizeof(int),1);
+      input.read(&offended_cablenews,sizeof(int),1);
+      input.read(&offended_firemen,sizeof(int),1);
+      input.read(&offended_church,sizeof(int),1);
+      input.read(&offended_superheroes,sizeof(int),1);
+      input.read(&offended_supercriminals,sizeof(int),1);
+      input.read(&offended_mafia,sizeof(int),1);
+      input.read(&offended_gangs,sizeof(int),1);
+      input.read(&offended_terravitae,sizeof(int),1);
+      input.read(&offended_murderers,sizeof(int),1);
+      input.read(&contracted_gangs,sizeof(int),1);
+      input.read(&contracted_mafia,sizeof(int),1);
+      input.read(&contracted_ica,sizeof(int),1);
+      input.read(&engendered_terravitae,sizeof(int),1);
+      input.read(&corps_versus_tv,sizeof(int),1);
+      input.read(attorneyseed,sizeof(unsigned long),RNG_SIZE);
       //fread(&selectedsiege,sizeof(long),1,h);
-      fread(lcityname,sizeof(char),CITY_NAMELEN,h);
-      fread(&lcscherrybusted,sizeof(char),1,h);
-      fread(&ccscherrybusted,sizeof(char),1,h);
+      input.read(lcityname,sizeof(char),CITY_NAMELEN);
+      input.read(&lcscherrybusted,sizeof(char),1);
+      input.read(&ccscherrybusted,sizeof(char),1);
 
-      fread(slogan,sizeof(char),SLOGAN_LEN,h);
-      fread(&ledger,sizeof(class Ledger),1,h);
-      fread(&party_status,sizeof(short),1,h);
+      input.read(slogan,sizeof(char),SLOGAN_LEN);
+      input.read(&ledger,sizeof(class Ledger),1);
+      input.read(&party_status,sizeof(short),1);
 
-      fread(attitude,sizeof(short),VIEWNUM,h);
-      fread(law,sizeof(short),LAWNUM,h);
-      fread(house,sizeof(short),HOUSENUM,h);
-      fread(senate,sizeof(short),SENATENUM,h);
-      fread(court,sizeof(short),COURTNUM,h);
-      fread(courtname,sizeof(char)*POLITICIAN_NAMELEN,COURTNUM,h);
-      fread(exec,sizeof(char),EXECNUM,h);
-      fread(execname,sizeof(char)*POLITICIAN_NAMELEN,EXECNUM,h);
-      fread(oldPresidentName,sizeof(char),POLITICIAN_NAMELEN,h);
+      input.read(attitude,sizeof(short),VIEWNUM);
+      input.read(law,sizeof(short),LAWNUM);
+      input.read(house,sizeof(short),HOUSENUM);
+      input.read(senate,sizeof(short),SENATENUM);
+      input.read(court,sizeof(short),COURTNUM);
+      input.read(courtname,sizeof(char)*POLITICIAN_NAMELEN,COURTNUM);
+      input.read(exec,sizeof(char),EXECNUM);
+      input.read(execname,sizeof(char)*POLITICIAN_NAMELEN,EXECNUM);
+      input.read(oldPresidentName,sizeof(char),POLITICIAN_NAMELEN);
 
       //LOCATIONS
-      fread(&dummy,sizeof(int),1,h);
-      location.resize(dummy);
+      input.read(&dummy,sizeof(int),1);
+      location.resize(input.count(dummy));
       for(l=0;l<len(location);l++)
       {
          location[l]=new Location;
 
-         fread(&dummy,sizeof(int),1,h);
-         location[l]->loot.resize(dummy);
+         input.read(&dummy,sizeof(int),1);
+         location[l]->loot.resize(input.count(dummy));
          for(int l2=0;l2<len(location[l]->loot);l2++)
          {
-            int itemLen;
-            fread(&itemLen, sizeof(int), 1, h);
-            vector<char> vec = vector<char>(itemLen + 1);
-            fread(&vec[0], itemLen, 1, h);
-            vec[itemLen] = '\0';
+            auto vec = input.xml();
 
             Item* it = create_item(&vec[0]);
-            if(it!=NULL)
-               location[l]->loot[l2] = it;
+            if (!it) save_failure("Unknown item in saved location inventory.");
+            location[l]->loot[l2] = it;
          }
          //Remove items of unknown type.
          for(int l2=len(location[l]->loot)-1; l2>=0; l2--)
@@ -659,64 +722,56 @@ char load()
          }
          consolidateloot(location[l]->loot); // consolidate loot after loading
 
-         fread(&dummy,sizeof(int),1,h);
-         location[l]->changes.resize(dummy);
+         input.read(&dummy,sizeof(int),1);
+         location[l]->changes.resize(input.count(dummy));
          for(int l2=0;l2<len(location[l]->changes);l2++)
-            fread(&location[l]->changes[l2],sizeof(sitechangest),1,h);
+            input.read(&location[l]->changes[l2],sizeof(sitechangest),1);
 
-         fread(location[l]->name,sizeof(char),LOCATION_NAMELEN,h);
-         fread(location[l]->shortname,sizeof(char),LOCATION_SHORTNAMELEN,h);
-         fread(&location[l]->type,sizeof(char),1,h);
-         fread(&location[l]->city,sizeof(int),1,h);
-         fread(&location[l]->area,sizeof(int),1,h);
-         fread(&location[l]->parent,sizeof(int),1,h);
-         fread(&location[l]->id,sizeof(int),1,h);
+         input.read(location[l]->name,sizeof(char),LOCATION_NAMELEN);
+         input.read(location[l]->shortname,sizeof(char),LOCATION_SHORTNAMELEN);
+         input.read(&location[l]->type,sizeof(char),1);
+         input.read(&location[l]->city,sizeof(int),1);
+         input.read(&location[l]->area,sizeof(int),1);
+         input.read(&location[l]->parent,sizeof(int),1);
+         input.read(&location[l]->id,sizeof(int),1);
 
-         fread(&location[l]->renting,sizeof(int),1,h);
-         fread(&location[l]->newrental,sizeof(char),1,h);
-         fread(&location[l]->needcar,sizeof(char),1,h);
-         fread(&location[l]->closed,sizeof(int),1,h);
-         fread(&location[l]->hidden,sizeof(bool),1,h);
-         fread(&location[l]->mapped,sizeof(bool),1,h);
-         fread(&location[l]->upgradable,sizeof(bool),1,h);
-         fread(&location[l]->highsecurity,sizeof(int),1,h);
-         fread(&location[l]->siege,sizeof(siegest),1,h);
-         fread(&location[l]->heat,sizeof(int),1,h);
-         fread(&location[l]->heat_protection,sizeof(int),1,h);
-         fread(&location[l]->compound_walls,sizeof(int),1,h);
-         fread(&location[l]->compound_stores,sizeof(int),1,h);
-          fread(&location[l]->front_business,sizeof(char),1,h);
-          fread(&location[l]->army_controller,sizeof(int),1,h);
-         fread(location[l]->front_name,sizeof(char),LOCATION_NAMELEN,h);
-         fread(location[l]->front_shortname,sizeof(char),LOCATION_SHORTNAMELEN,h);
-         fread(&location[l]->haveflag,sizeof(bool),1,h);
+         input.read(&location[l]->renting,sizeof(int),1);
+         input.read(&location[l]->newrental,sizeof(char),1);
+         input.read(&location[l]->needcar,sizeof(char),1);
+         input.read(&location[l]->closed,sizeof(int),1);
+         input.read(&location[l]->hidden,sizeof(bool),1);
+         input.read(&location[l]->mapped,sizeof(bool),1);
+         input.read(&location[l]->upgradable,sizeof(bool),1);
+         input.read(&location[l]->highsecurity,sizeof(int),1);
+         input.read(&location[l]->siege,sizeof(siegest),1);
+         input.read(&location[l]->heat,sizeof(int),1);
+         input.read(&location[l]->heat_protection,sizeof(int),1);
+         input.read(&location[l]->compound_walls,sizeof(int),1);
+         input.read(&location[l]->compound_stores,sizeof(int),1);
+          input.read(&location[l]->front_business,sizeof(char),1);
+          input.read(&location[l]->army_controller,sizeof(int),1);
+         input.read(location[l]->front_name,sizeof(char),LOCATION_NAMELEN);
+         input.read(location[l]->front_shortname,sizeof(char),LOCATION_SHORTNAMELEN);
+         input.read(&location[l]->haveflag,sizeof(bool),1);
 
-         fread(location[l]->mapseed,sizeof(unsigned long),RNG_SIZE,h);
+         input.read(location[l]->mapseed,sizeof(unsigned long),RNG_SIZE);
       }
 
       //VEHICLES
-      fread(&dummy,sizeof(int),1,h);
-      vehicle.resize(dummy);
+      input.read(&dummy,sizeof(int),1);
+      vehicle.resize(input.count(dummy));
       for(l=0;l<len(vehicle);l++)
       {
-         int vehicleLen;
-         fread (&vehicleLen, sizeof(int), 1, h);
-         vector<char> vec = vector<char> (vehicleLen + 1);
-         fread (&vec[0], vehicleLen, 1, h);
-         vec[vehicleLen] = '\0';
+         auto vec = input.xml();
          vehicle[l] = new Vehicle (&vec[0]);
       }
 
       //POOL
-      fread(&dummy,sizeof(int),1,h);
-      pool.resize(dummy);
+      input.read(&dummy,sizeof(int),1);
+      pool.resize(input.count(dummy));
       for(int pl=0;pl<len(pool);pl++)
       {
-         int creatureLen;
-         fread (&creatureLen, sizeof(int), 1, h);
-         vector<char> vec = vector<char> (creatureLen + 1);
-         fread (&vec[0], creatureLen, 1, h);
-         vec[creatureLen] = '\0';
+         auto vec = input.xml();
          pool[pl] = new Creature(&vec[0]);
          //pool[pl]=new Creature;
          //fread(pool[pl],sizeof(Creature),1,h);
@@ -725,18 +780,18 @@ char load()
          {
             interrogation* &intr = pool[pl]->activity.intr();
             intr = new interrogation;
-            fread(intr->techniques,sizeof(bool[6]),1,h);
-            fread(&intr->druguse,sizeof(int),1,h);
+            input.read(intr->techniques,sizeof(bool[6]),1);
+            input.read(&intr->druguse,sizeof(int),1);
 
             intr->rapport.clear();
             int size;
-            fread(&size,sizeof(int),1,h);
+            input.read(&size,sizeof(int),1);
             for(int i=0;i<size;i++)
             {
                long id;
                float_zero value;
-               fread(&id,sizeof(long),1,h);
-               fread(&value,sizeof(float_zero),1,h);
+               input.read(&id,sizeof(long),1);
+               input.read(&value,sizeof(float_zero),1);
                intr->rapport[id]=value;
             }
          }
@@ -800,56 +855,46 @@ char load()
 
       //Unique Creatures
       {
-         int uniquecreaturesLen;
-         fread (&uniquecreaturesLen, sizeof(int), 1, h);
-         vector<char> vec = vector<char> (uniquecreaturesLen + 1);
-         fread (&vec[0], uniquecreaturesLen, 1, h);
-         vec[uniquecreaturesLen] = '\0';
+         auto vec = input.xml();
          uniqueCreatures = UniqueCreatures(&vec[0]);
          //fread(&uniqueCreatures,sizeof(UniqueCreatures),1,h);
       }
 
       //SQUADS
-      fread(&dummy,sizeof(int),1,h);
-      squad.resize(dummy);
+      input.read(&dummy,sizeof(int),1);
+      squad.resize(input.count(dummy));
       for(int sq=0;sq<len(squad);sq++)
       {
          squad[sq]=new squadst;
 
-         fread(squad[sq]->name,sizeof(char),SQUAD_NAMELEN,h);
-         fread(&squad[sq]->activity,sizeof(activityst),1,h);
-         fread(&squad[sq]->id,sizeof(int),1,h);
+         input.read(squad[sq]->name,sizeof(char),SQUAD_NAMELEN);
+         input.read(&squad[sq]->activity,sizeof(activityst),1);
+         input.read(&squad[sq]->id,sizeof(int),1);
 
          for(int pos=0;pos<6;pos++)
          {
             //REBUILD SQUAD FROM POOL
             squad[sq]->squad[pos]=NULL;
-            fread(&dummy_b,sizeof(bool),1,h);
+            input.read(&dummy_b,sizeof(bool),1);
             if(dummy_b)
             {
                int dummy_i;
-               fread(&dummy_i,sizeof(int),1,h);
+               input.read(&dummy_i,sizeof(int),1);
                for(int pl=0;pl<len(pool);pl++)
                   if(pool[pl]->id==dummy_i)
                      squad[sq]->squad[pos]=pool[pl];
             }
          }
 
-         fread(&dummy,sizeof(int),1,h);
-         squad[sq]->loot.resize(dummy);
+         input.read(&dummy,sizeof(int),1);
+         squad[sq]->loot.resize(input.count(dummy));
          for(int l2=0;l2<len(squad[sq]->loot);l2++)
          {
-            int itemLen;
-            fread(&itemLen, sizeof(int), 1, h);
-            vector<char> vec = vector<char>(itemLen + 1);
-            fread(&vec[0], itemLen, 1, h);
-            vec[itemLen] = '\0';
+            auto vec = input.xml();
 
             Item* it = create_item(&vec[0]);
-            //if(it!=NULL) //Assume save file is correct? -XML
-               squad[sq]->loot[l2] = it;
-            /*else
-               squad[sq]->loot.erase(loot.begin()+l2--);*/
+            if (!it) save_failure("Unknown item in saved squad inventory.");
+            squad[sq]->loot[l2] = it;
          }
          //Remove items of unknown type.
          for(int l2=len(squad[sq]->loot)-1; l2>=0; l2--)
@@ -876,11 +921,11 @@ char load()
       }
 
       activesquad=NULL;
-      fread(&dummy_b,sizeof(bool),1,h);
+      input.read(&dummy_b,sizeof(bool),1);
       if(dummy_b)
       {
          int dummy_i;
-         fread(&dummy_i,sizeof(int),1,h);
+         input.read(&dummy_i,sizeof(int),1);
          for(int sq=0;sq<len(squad);sq++)
             if(squad[sq]->id==dummy_i)
             {
@@ -890,25 +935,21 @@ char load()
       }
 
       //DATES
-      fread(&dummy,sizeof(int),1,h);
-      date.resize(dummy);
+      input.read(&dummy,sizeof(int),1);
+      date.resize(input.count(dummy));
       for(int dt=0;dt<len(date);dt++)
       {
          date[dt]=new datest;
 
-         fread(&date[dt]->mac_id,sizeof(long),1,h);
-         fread(&date[dt]->timeleft,sizeof(short),1,h);
-         fread(&date[dt]->city,sizeof(int),1,h);
+         input.read(&date[dt]->mac_id,sizeof(long),1);
+         input.read(&date[dt]->timeleft,sizeof(short),1);
+         input.read(&date[dt]->city,sizeof(int),1);
 
-         fread(&dummy,sizeof(int),1,h);
-         date[dt]->date.resize(dummy);
+         input.read(&dummy,sizeof(int),1);
+         date[dt]->date.resize(input.count(dummy));
          for(int dt2=0;dt2<len(date[dt]->date);dt2++)
          {
-            int creatureLen;
-            fread (&creatureLen, sizeof(int), 1, h);
-            vector<char> vec = vector<char> (creatureLen + 1);
-            fread (&vec[0], creatureLen, 1, h);
-            vec[creatureLen] = '\0';
+            auto vec = input.xml();
             date[dt]->date[dt2] = new Creature(&vec[0]);
 
             //date[dt]->date[dt2]=new Creature;
@@ -917,59 +958,55 @@ char load()
       }
 
       //RECRUITS
-      fread(&dummy,sizeof(int),1,h);
-      recruit.resize(dummy);
+      input.read(&dummy,sizeof(int),1);
+      recruit.resize(input.count(dummy));
       for(int rt=0;rt<len(recruit);rt++)
       {
          recruit[rt]=new recruitst;
-         fread(&recruit[rt]->recruiter_id,sizeof(long),1,h);
-         fread(&recruit[rt]->timeleft,sizeof(short),1,h);
-         fread(&recruit[rt]->level,sizeof(char),1,h);
-         fread(&recruit[rt]->eagerness1,sizeof(char),1,h);
-         fread(&recruit[rt]->task,sizeof(char),1,h);
+         input.read(&recruit[rt]->recruiter_id,sizeof(long),1);
+         input.read(&recruit[rt]->timeleft,sizeof(short),1);
+         input.read(&recruit[rt]->level,sizeof(char),1);
+         input.read(&recruit[rt]->eagerness1,sizeof(char),1);
+         input.read(&recruit[rt]->task,sizeof(char),1);
 
-         int creatureLen;
-         fread (&creatureLen, sizeof(int), 1, h);
-         vector<char> vec = vector<char> (creatureLen + 1);
-         fread (&vec[0], creatureLen, 1, h);
-         vec[creatureLen] = '\0';
+         auto vec = input.xml();
          recruit[rt]->recruit = new Creature(&vec[0]);
          //recruit[rt]->recruit = new Creature;
          //fread(recruit[rt]->recruit,sizeof(Creature),1,h);
       }
 
       //NEWS STORIES
-      fread(&dummy,sizeof(int),1,h);
-      newsstory.resize(dummy);
+      input.read(&dummy,sizeof(int),1);
+      newsstory.resize(input.count(dummy));
       for(int ns=0;ns<len(newsstory);ns++)
       {
          newsstory[ns]=new newsstoryst;
 
-         fread(&newsstory[ns]->type,sizeof(short),1,h);
-         fread(&newsstory[ns]->view,sizeof(short),1,h);
+         input.read(&newsstory[ns]->type,sizeof(short),1);
+         input.read(&newsstory[ns]->view,sizeof(short),1);
           
-          fread(&newsstory[ns]->politics_level,sizeof(int),1,h);
-          fread(&newsstory[ns]->violence_level,sizeof(int),1,h);
-          fread(&newsstory[ns]->godeeplong,sizeof(short),1,h);
+          input.read(&newsstory[ns]->politics_level,sizeof(int),1);
+          input.read(&newsstory[ns]->violence_level,sizeof(int),1);
+          input.read(&newsstory[ns]->godeeplong,sizeof(short),1);
           
-         fread(&newsstory[ns]->loc,sizeof(long),1,h);
-         fread(&newsstory[ns]->priority,sizeof(long),1,h);
-         fread(&newsstory[ns]->page,sizeof(long),1,h);
-         fread(&newsstory[ns]->guardianpage,sizeof(long),1,h);
-         fread(&newsstory[ns]->positive,sizeof(char),1,h);
-         fread(&newsstory[ns]->siegetype,sizeof(short),1,h);
+         input.read(&newsstory[ns]->loc,sizeof(long),1);
+         input.read(&newsstory[ns]->priority,sizeof(long),1);
+         input.read(&newsstory[ns]->page,sizeof(long),1);
+         input.read(&newsstory[ns]->guardianpage,sizeof(long),1);
+         input.read(&newsstory[ns]->positive,sizeof(char),1);
+         input.read(&newsstory[ns]->siegetype,sizeof(short),1);
          
-         fread(&newsstory[ns]->deathtype, sizeof(int), 1, h);
-         fread(&newsstory[ns]->leadersex, sizeof(int), 1, h);
-          fread(&newsstory[ns]->LeaderName, sizeof(char), 100, h);
-          fread(&newsstory[ns]->AttackerArmyName, sizeof(char), 100, h);
-          fread(&newsstory[ns]->DefenderArmyName, sizeof(char), 100, h);
+         input.read(&newsstory[ns]->deathtype, sizeof(int), 1);
+         input.read(&newsstory[ns]->leadersex, sizeof(int), 1);
+          input.read(&newsstory[ns]->LeaderName, sizeof(char), 100);
+          input.read(&newsstory[ns]->AttackerArmyName, sizeof(char), 100);
+          input.read(&newsstory[ns]->DefenderArmyName, sizeof(char), 100);
 
          newsstory[ns]->cr=NULL;
-         fread(&dummy_b,sizeof(bool),1,h);
+         input.read(&dummy_b,sizeof(bool),1);
          if(dummy_b)
          {
-            fread(&dummy_l,sizeof(long),1,h);
+            input.read(&dummy_l,sizeof(long),1);
             for(int pl=0;pl<len(pool);pl++)
                if(pool[pl]->id==dummy_l)
                {
@@ -978,154 +1015,152 @@ char load()
                }
          }
 
-         fread(&dummy,sizeof(int),1,h);
-         newsstory[ns]->crime.resize(dummy);
+         input.read(&dummy,sizeof(int),1);
+         newsstory[ns]->crime.resize(input.count(dummy));
          for(int dt2=0;dt2<len(newsstory[ns]->crime);dt2++)
-            fread(&newsstory[ns]->crime[dt2],sizeof(int),1,h);
+            input.read(&newsstory[ns]->crime[dt2],sizeof(int),1);
       }
 
       // Liberal Media
-      fread(public_interest,sizeof(public_interest),1,h);
-      fread(background_liberal_influence,sizeof(background_liberal_influence),1,h);
+      input.read(public_interest,sizeof(public_interest),1);
+      input.read(background_liberal_influence,sizeof(background_liberal_influence),1);
 
       // Site mode options
-      fread(&encounterwarnings,sizeof(bool),1,h);
+      input.read(&encounterwarnings,sizeof(bool),1);
       bool musicenabled;
-      fread(&musicenabled,sizeof(bool),1,h);
+      input.read(&musicenabled,sizeof(bool),1);
       music.enableIf(musicenabled);
       
       //Children
-      fread(&dummy, sizeof(int), 1, h);
-      children.resize(dummy);
+      input.read(&dummy, sizeof(int), 1);
+      children.resize(input.count(dummy));
       for (int c = 0; c < len(children); c++)
       {
          children[c] = new Child;
          
-         fread(&children[c]->sire, sizeof(int), 1, h);
-         fread(&children[c]->bearer, sizeof(int), 1, h);
-         fread(&children[c]->gestation, sizeof(int), 1, h);
-         fread(&children[c]->birthday_day, sizeof(int), 1, h);
-         fread(&children[c]->birthday_month, sizeof(int), 1, h);
-         fread(&children[c]->age, sizeof(int), 1, h);
+         input.read(&children[c]->sire, sizeof(int), 1);
+         input.read(&children[c]->bearer, sizeof(int), 1);
+         input.read(&children[c]->gestation, sizeof(int), 1);
+         input.read(&children[c]->birthday_day, sizeof(int), 1);
+         input.read(&children[c]->birthday_month, sizeof(int), 1);
+         input.read(&children[c]->age, sizeof(int), 1);
          for (int i = 0; i < ATTNUM; i++)
-            fread(&children[c]->naturalattributes[i], sizeof(int), 1, h);
+            input.read(&children[c]->naturalattributes[i], sizeof(int), 1);
       }
       
       //Movies
-      fread(&dummy, sizeof(int), 1, h);
-      films.resize(dummy);
+      input.read(&dummy, sizeof(int), 1);
+      films.resize(input.count(dummy));
       for (int f = 0; f < len(films); f++)
       {
          films[f] = new Movie;
          
-         fread(&films[f]->identifier, sizeof(int), 1, h);
-         fread(&films[f]->releasestage, sizeof(int), 1, h);
-         fread(&films[f]->genre, sizeof(int), 1, h);
-         fread(&films[f]->protagonistview, sizeof(int), 1, h);
-         fread(&films[f]->antagonistview, sizeof(int), 1, h);
-         fread(&films[f]->initialpublicopinion, sizeof(int), 1, h);
-         fread(&films[f]->inspirationalignment, sizeof(int), 1, h);
-         fread(&films[f]->liberalscriptediting, sizeof(int), 1, h);
-         fread(&films[f]->directorid, sizeof(int), 1, h);
-         fread(&films[f]->leadid, sizeof(int), 1, h);
-         fread(&films[f]->budget, sizeof(int), 1, h);
-         fread(&films[f]->impactalignment, sizeof(int), 1, h);
-         fread(&films[f]->impactquality, sizeof(int), 1, h);
-         fread(films[f]->Origin_Description, sizeof(char), MOVIE_DESCRIPTIONLENGTH, h);
+         input.read(&films[f]->identifier, sizeof(int), 1);
+         input.read(&films[f]->releasestage, sizeof(int), 1);
+         input.read(&films[f]->genre, sizeof(int), 1);
+         input.read(&films[f]->protagonistview, sizeof(int), 1);
+         input.read(&films[f]->antagonistview, sizeof(int), 1);
+         input.read(&films[f]->initialpublicopinion, sizeof(int), 1);
+         input.read(&films[f]->inspirationalignment, sizeof(int), 1);
+         input.read(&films[f]->liberalscriptediting, sizeof(int), 1);
+         input.read(&films[f]->directorid, sizeof(int), 1);
+         input.read(&films[f]->leadid, sizeof(int), 1);
+         input.read(&films[f]->budget, sizeof(int), 1);
+         input.read(&films[f]->impactalignment, sizeof(int), 1);
+         input.read(&films[f]->impactquality, sizeof(int), 1);
+         input.read(films[f]->Origin_Description, sizeof(char), MOVIE_DESCRIPTIONLENGTH);
       }
       
       //Movie characters
-      fread(&dummy, sizeof(int), 1, h);
-      movieactors.resize(dummy);
+      input.read(&dummy, sizeof(int), 1);
+      movieactors.resize(input.count(dummy));
       for (int c = 0; c < len(movieactors); c++)
       {
          movieactors[c] = new Moviecharacter;
          
-         fread(&movieactors[c]->Name, sizeof(char), CREATURE_NAMELEN, h);
-         fread(&movieactors[c]->alignment, sizeof(int), 1, h);
-         fread(&movieactors[c]->issue, sizeof(int), 1, h);
-         fread(&movieactors[c]->gender, sizeof(int), 1, h);
-         fread(&movieactors[c]->alive, sizeof(int), 1, h);
-         fread(&movieactors[c]->preferredrole, sizeof(int), 1, h);
-         fread(&movieactors[c]->genre, sizeof(int), 1, h);
-         fread(&movieactors[c]->lover, sizeof(int), 1, h);
+         input.read(&movieactors[c]->Name, sizeof(char), CREATURE_NAMELEN);
+         input.read(&movieactors[c]->alignment, sizeof(int), 1);
+         input.read(&movieactors[c]->issue, sizeof(int), 1);
+         input.read(&movieactors[c]->gender, sizeof(int), 1);
+         input.read(&movieactors[c]->alive, sizeof(int), 1);
+         input.read(&movieactors[c]->preferredrole, sizeof(int), 1);
+         input.read(&movieactors[c]->genre, sizeof(int), 1);
+         input.read(&movieactors[c]->lover, sizeof(int), 1);
       }
       
       //Lobbies
-      fread(&dummy, sizeof(int), 1, h);
-      lobbies.resize(dummy);
+      input.read(&dummy, sizeof(int), 1);
+      lobbies.resize(input.count(dummy));
       for (int l = 0; l < len(lobbies); l++)
       {
          lobbies[l] = new Lobby;
          
-         fread(&lobbies[l]->LobbyName, sizeof(char), CREATURE_NAMELEN, h);
-         fread(&lobbies[l]->LobbyCreatures, sizeof(int), CREATURENUM, h);
-         fread(&lobbies[l]->LobbyLocations, sizeof(int), SITENUM, h);
-         fread(&lobbies[l]->LobbyLaws, sizeof(int), LAWNUM, h);
-         fread(&lobbies[l]->spectrum, sizeof(int), 1, h);
-         fread(&lobbies[l]->alignment_max_liberal, sizeof(int), 1, h);
-         fread(&lobbies[l]->alignment_max_conservative, sizeof(int), 1, h);
-         fread(&lobbies[l]->alignment_current, sizeof(int), 1, h);
-         fread(&lobbies[l]->influence, sizeof(int), 1, h);
+         input.read(&lobbies[l]->LobbyName, sizeof(char), CREATURE_NAMELEN);
+         input.read(&lobbies[l]->LobbyCreatures, sizeof(int), CREATURENUM);
+         input.read(&lobbies[l]->LobbyLocations, sizeof(int), SITENUM);
+         input.read(&lobbies[l]->LobbyLaws, sizeof(int), LAWNUM);
+         input.read(&lobbies[l]->spectrum, sizeof(int), 1);
+         input.read(&lobbies[l]->alignment_max_liberal, sizeof(int), 1);
+         input.read(&lobbies[l]->alignment_max_conservative, sizeof(int), 1);
+         input.read(&lobbies[l]->alignment_current, sizeof(int), 1);
+         input.read(&lobbies[l]->influence, sizeof(int), 1);
       }
       
        
-       fread(&global_difficulty_counter, sizeof(int), 1, h);
-       fread(&civilwarcherry, sizeof(int), 1, h);
-       fread(&global_violence_counter, sizeof(int), 1, h);
-       fread(&global_violence_threshold, sizeof(int), 1, h);
+       input.read(&global_difficulty_counter, sizeof(int), 1);
+       input.read(&civilwarcherry, sizeof(int), 1);
+       input.read(&global_violence_counter, sizeof(int), 1);
+       input.read(&global_violence_threshold, sizeof(int), 1);
        
-       fread(&dummy, sizeof(int), 1, h);
-       revolutionary_armies.resize(dummy);
+       input.read(&dummy, sizeof(int), 1);
+       revolutionary_armies.resize(input.count(dummy));
        for (int a = 0; a < len(revolutionary_armies); a++)
        {
            revolutionary_armies[a] = new RevolutionaryArmy{};
            
-           fread(&revolutionary_armies[a]->Name, sizeof(char), CREATURE_NAMELEN, h);
-           fread(&revolutionary_armies[a]->Laws, sizeof(int), LAWNUM, h);
-           fread(&revolutionary_armies[a]->Creatures, sizeof(int), CREATURENUM, h);
-           fread(&revolutionary_armies[a]->MovieViews, sizeof(int), VIEWNUM, h);
-           fread(&revolutionary_armies[a]->MissionSkills, sizeof(int), SKILLNUM, h);
+           input.read(&revolutionary_armies[a]->Name, sizeof(char), CREATURE_NAMELEN);
+           input.read(&revolutionary_armies[a]->Laws, sizeof(int), LAWNUM);
+           input.read(&revolutionary_armies[a]->Creatures, sizeof(int), CREATURENUM);
+           input.read(&revolutionary_armies[a]->MovieViews, sizeof(int), VIEWNUM);
+           input.read(&revolutionary_armies[a]->MissionSkills, sizeof(int), SKILLNUM);
            
-           fread(&dummy, sizeof(int), 1, h);
+           input.read(&dummy, sizeof(int), 1);
            bool valid = true;
            auto& army = *revolutionary_armies[a];
-           army.Lobbies.resize(dummy);
+           army.Lobbies.resize(input.count(dummy));
            for (auto& use : army.Lobbies)
            {
-               fread(&use.lobbyid, sizeof(int), 1, h);
-               fread(&use.direction, sizeof(int), 1, h);
+               input.read(&use.lobbyid, sizeof(int), 1);
+               input.read(&use.direction, sizeof(int), 1);
                valid = valid && validArmyLobby(use);
            }
            if (!valid && !recoverArmyLobbies(army))
            {
                LCSCloseFile(h);
-               addstr("Cannot recover the army lobbies. Restore the matching army data.");
-               getkey();
-               end_game(EXIT_FAILURE);
+               save_failure("Cannot recover army lobbies. Restore the matching army data.");
            }
 
-           fread(&revolutionary_armies[a]->lcs_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->ccs_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->church_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->cia_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->corp_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->firemen_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->gang_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->amradio_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->cablenews_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->ica_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->mafia_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->police_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->deathsquad_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->superhero_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->supercrook_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->supervillain_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->sportsteam_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->tv_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->murderer_alignment, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->strength, sizeof(int), 1, h);
-           fread(&revolutionary_armies[a]->mapcoverage, sizeof(int), 1, h);
+           input.read(&revolutionary_armies[a]->lcs_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->ccs_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->church_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->cia_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->corp_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->firemen_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->gang_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->amradio_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->cablenews_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->ica_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->mafia_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->police_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->deathsquad_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->superhero_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->supercrook_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->supervillain_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->sportsteam_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->tv_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->murderer_alignment, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->strength, sizeof(int), 1);
+           input.read(&revolutionary_armies[a]->mapcoverage, sizeof(int), 1);
        }
        
        
@@ -1152,5 +1187,6 @@ char load()
 void reset()
 {
     LCSDeleteFile("saveTV3.0.dat",LCSIO_PRE_HOME);
+    checkpoint_campaign();
 }
 

@@ -55,10 +55,10 @@ async function main() {
   assert.equal(loaded.last, repaired.last);
   assert.deepEqual(Buffer.from(loaded.files[file]).subarray(4,20),
     Buffer.from(repaired.files[file]).subarray(4,20), 'Repair consumed campaign randomness');
-  if (process.argv[2]) {
-    const previous = await reload({[file]:fs.readFileSync(process.argv[2])});
-    check(previous.files);
-  }
+  const captured = process.argv[2] ? fs.readFileSync(process.argv[2]) :
+    require('node:zlib').gunzipSync(fs.readFileSync(__dirname + '/fixtures/civil-war-original.dat.gz'));
+  const previous = await reload({[file]:captured});
+  check(previous.files);
   console.log('PASS',armies.length,'civil war armies. Fresh, restored and legacy associations agree.');
 }
 main().catch(e => { console.error(e); process.exitCode = 1; });

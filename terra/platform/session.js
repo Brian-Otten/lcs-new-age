@@ -10,6 +10,19 @@
 
   async function start(createTerra, files, restored, host) {
     let runtime, previous = restored, exitCode;
+    // Asyncify only resumes on a fulfilled host promise. Surface a rejected
+    // input or storage operation to the owner, leaving the failed simulation
+    // suspended so it cannot overwrite the last successful checkpoint.
+    let stop;
+    const failed = new Promise((_, reject) => { stop = reject; });
+    const suspend = task => async (...args) => {
+      try {
+        return await task(...args);
+      } catch (reason) {
+        stop(reason);
+        return new Promise(() => {});
+      }
+    };
     const commit = async () => {
       const current = {};
       let changed = false;
@@ -25,11 +38,11 @@
     };
     const tv = {
       frame: host.frame, music: host.music, volume: host.volume, poll: host.poll,
-      sleep: host.sleep, commit,
-      async read() {
+      sleep: suspend(host.sleep), commit: suspend(commit),
+      read: suspend(async () => {
         await commit();
         return await host.read(runtime.FS);
-      },
+      }),
     };
     runtime = await createTerra({
       noInitialRun: true, tv, printErr: host.log, print: host.log,
@@ -53,7 +66,8 @@
     // ccall tracks the Asyncify continuation across all blocking reads. The
     // original end_game() calls exit even on normal save and quit.
     try {
-      await runtime.ccall('main', 'number', ['number', 'number'], [0, 0], {async: true});
+      const simulation = runtime.ccall('main', 'number', ['number', 'number'], [0, 0], {async: true});
+      await Promise.race([simulation, failed]);
     } catch (reason) {
       if (reason?.name !== 'ExitStatus' || exitCode !== 0 || reason.status !== 0) throw reason;
     }
