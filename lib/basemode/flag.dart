@@ -77,25 +77,21 @@ void flagMenuDetail(
   required Color costColor,
 }) {
   const int x = 40;
-  int row = 18;
   if (flag.description.isNotEmpty) {
     setColor(darkGray);
-    addparagraph(row, x, flag.description, y2: 21, x2: CONSOLE_WIDTH - 1);
-    row = console.y + 1;
+    addparagraph(18, x, flag.description, y2: 19, x2: CONSOLE_WIDTH - 1);
   }
-  row = 20;
+  int row = 20;
   mvaddstrx(row, x, "&wIssue: &G${flag.view.label}");
   row++;
   mvaddstrc(row, x, lightGray, "Heat: ");
   var (secrecyText, secrecyColor) = flagSecrecyText(flag);
   addstrc(secrecyColor, secrecyText);
   if (difficulty != null) {
-    mvaddstrc(row, x, lightGray, "Difficulty: ");
-    addDifficultyText(row, x + 12, difficulty);
+    mvaddstrc(row, x + 13, lightGray, "Difficulty: ");
+    addDifficultyText(row, x + 25, difficulty);
   }
-  row++;
-  mvaddstrc(row, x, lightGray, "Cost: ");
-  addstrc(costColor, costLine);
+  mvaddstrc(row + 1, x, costColor, costLine);
 }
 
 Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {

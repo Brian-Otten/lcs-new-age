@@ -637,7 +637,7 @@ Future<void> _selectFlagToMake(Creature cr) async {
     renderFlagPreview(
       craftable[selected],
       difficulty: craftable[selected].makeDifficultyFor(cr),
-      costLine: "\$${craftable[selected].makePrice}",
+      costLine: "Cost: \$${craftable[selected].makePrice}",
       costColor: lightGreen,
       cancelText: "Escape - Cancel Making Flag",
     );
