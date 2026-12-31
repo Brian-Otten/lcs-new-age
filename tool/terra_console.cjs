@@ -16,7 +16,7 @@ if (variant === 'terra-checked' && typeof WebAssembly.Suspending !== 'function')
 const createTerra = require(path.join(root, 'build', variant, 'simulation.js'));
 const special = {
   Enter: 10, Esc: 27, Space: 32, Tab: 9, Backspace: 8,
-  Down: 258, Up: 259, Left: 260, Right: 261,
+  Down: 258, Up: 259, Left: 260, Right: 261, PageUp: -61, PageDown: -55,
 };
 function keys(script) {
   return (script.match(/<\w+>|[\s\S]/g) || []).map(k => {
@@ -33,16 +33,23 @@ function frameText(frame) {
   }
   return text.replace(/ +$/gm, '').trimEnd();
 }
-async function run({input, save = {}, data = path.join(root, 'terra'), persist = () => {},
+async function run({input, simulation = createTerra, save = {}, data = path.join(root, 'terra'), init, persist = () => {},
                     exit = () => {}, music = () => {}, volume = () => {},
                     poll = () => -1, fail = console.error, log = console.error,
                     sleep = () => new Promise(resolve => setImmediate(resolve))}) {
-  const files = {'init.txt': fs.readFileSync(path.join(data, 'init.txt'))};
+  const files = {'init.txt': init ?? fs.readFileSync(path.join(data, 'init.txt'))};
+  // Match the worker when testing a staged pack. A previous version of the
+  // same pack may have left unlisted map floors in the output directory.
+  const manifest = path.join(data, 'content.json');
+  const inputs = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest,'utf8')).files : null;
   for (const name of fs.readdirSync(path.join(data, 'art'), {withFileTypes: true})) {
-    if (name.isFile()) files['art/' + name.name] = fs.readFileSync(path.join(data, 'art', name.name));
+    const key = 'art/' + name.name;
+    if (name.isFile() && (!inputs || Object.hasOwn(inputs,key))) {
+      files[key] = fs.readFileSync(path.join(data, key));
+    }
   }
   let frame = new Uint8Array(6000), cursor = -1;
-  return start(createTerra, files, save, {
+  return start(simulation, files, save, {
     persist, poll, music, volume, fail, exit, sleep, log,
     frame(bytes, position) {
       assert.equal(bytes.length, 6000);

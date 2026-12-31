@@ -28,6 +28,7 @@ This file is part of Liberal Crime Squad.                                       
 
 #include <externs.h>
 #include "armylobbies.h"
+#include <unordered_map>
 
 // Save bytes are Terra Vitae's version 40705 format. Reject truncated fields
 // before constructing a partially loaded world or replacing a good browser slot.
@@ -496,7 +497,11 @@ void savegame(const char *str)
       fwrite(&moviecharacternumber, sizeof(int), 1, h); //Number of characters in the game
       for (int c = 0; c < moviecharacternumber; c++)
       {
-         fwrite(&movieactors[c]->Name, sizeof(char), CREATURE_NAMELEN, h);
+         // A movie name occupies 40 bytes. Pad its unused tail with zeros
+         // instead of persisting unrelated bytes from earlier allocations.
+         char name[CREATURE_NAMELEN];
+         strncpy(name, movieactors[c]->Name, sizeof(name));
+         fwrite(name, sizeof(char), sizeof(name), h);
          fwrite(&movieactors[c]->alignment, sizeof(int), 1, h);
          fwrite(&movieactors[c]->issue, sizeof(int), 1, h);
          fwrite(&movieactors[c]->gender, sizeof(int), 1, h);
@@ -824,6 +829,7 @@ char load()
             intr->rapport.clear();
             int size;
             input.read(&size,sizeof(int),1);
+            input.count(size);
             for(int i=0;i<size;i++)
             {
                long id;
@@ -898,6 +904,19 @@ char load()
          //fread(&uniqueCreatures,sizeof(UniqueCreatures),1,h);
       }
 
+      // Index the restored roster only after all members have loaded.
+      // Legacy saves may contain duplicate IDs. Preserve the old first
+      // match for news stories and the last match for squad membership.
+      struct Matches { Creature* first = nullptr; Creature* last = nullptr; };
+      std::unordered_map<long, Matches> members;
+      members.reserve(pool.size());
+      for (Creature* person : pool)
+      {
+         Matches& entry = members[person->id];
+         if (!entry.first) entry.first = person;
+         entry.last = person;
+      }
+
       //SQUADS
       input.read(&dummy,sizeof(int),1);
       squad.resize(input.count(dummy));
@@ -918,9 +937,9 @@ char load()
             {
                int dummy_i;
                input.read(&dummy_i,sizeof(int),1);
-               for(int pl=0;pl<len(pool);pl++)
-                  if(pool[pl]->id==dummy_i)
-                     squad[sq]->squad[pos]=pool[pl];
+               const auto member = members.find(dummy_i);
+               if (member != members.end())
+                  squad[sq]->squad[pos] = member->second.last;
             }
          }
 
@@ -1040,17 +1059,31 @@ char load()
           input.read(&newsstory[ns]->AttackerArmyName, sizeof(char), 100);
           input.read(&newsstory[ns]->DefenderArmyName, sizeof(char), 100);
 
+         // Old pending battle reports contained arbitrary data in fields
+         // unused by army_combat. Keep the outcome, territory and both names.
+         // setpriority and the newspaper assign their own pages on publication.
+         newsstoryst& story = *newsstory[ns];
+         if (story.type == NEWSSTORY_CIVILWAR_BATTLE)
+         {
+            story.view = story.godeeplong = story.siegetype = 0;
+            story.priority = story.page = story.guardianpage = 0;
+            story.deathtype = story.leadersex = 0;
+            memset(story.LeaderName, 0, sizeof(story.LeaderName));
+            for (auto name : {&story.AttackerArmyName, &story.DefenderArmyName})
+            {
+               auto end = std::find(*name, *name + sizeof(*name), '\0');
+               std::fill(end, *name + sizeof(*name), '\0');
+            }
+         }
+
          newsstory[ns]->cr=NULL;
          input.read(&dummy_b,sizeof(bool),1);
          if(dummy_b)
          {
             input.read(&dummy_l,sizeof(long),1);
-            for(int pl=0;pl<len(pool);pl++)
-               if(pool[pl]->id==dummy_l)
-               {
-                  newsstory[ns]->cr=pool[pl];
-                  break;
-               }
+            const auto member = members.find(dummy_l);
+            if (member != members.end())
+               newsstory[ns]->cr = member->second.first;
          }
 
          input.read(&dummy,sizeof(int),1);

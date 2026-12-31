@@ -12,6 +12,7 @@ async function play(options) {
   const {
     first = true, steps = 2, advanced = '', choice = 'a', war = '',
     name = 'TestFounder', data, save = {}, inspect = () => {},
+    simulation, onPrompt = () => {}, onMusic = () => {},
   } = options;
   let files = save, snapshots = 0, exited = false;
   let count = 0, days = 0, initial, last, prompt = '', repeats = 0;
@@ -20,8 +21,9 @@ async function play(options) {
   const modes = keys(advanced);
   const fire = keys(war);
   await run({
-    save, data,
+    save, data, simulation,
     music(filename) {
+      onMusic(filename);
       if (filename) tracks.add(filename);
     },
     exit(status) {
@@ -39,6 +41,7 @@ async function play(options) {
     },
     input(state) {
       const {text, cursor, memfs} = state;
+      onPrompt(state);
       assert.ok(++count < 600 + 80 * steps, 'unexpected number of prompts');
       if (text === prompt) repeats++;
       else repeats = 0;
@@ -71,11 +74,15 @@ async function play(options) {
       }
       if (text.includes(hq)) {
         const line = text.split('\n')[0];
+        // Some daily announcements leave the previous HQ footer visible.
+        // Confirm those prompts before counting another wait command.
+        const siege = text.includes('Cannot Wait until Siege Resolved');
+        if (!siege && (line === last || !text.includes('TAB - Next Squad'))) return 32;
         assert.ok(text.includes(name), 'Founder missing:\n' + text);
         if (!initial) initial = line;
         last = line;
         inspect({...state, days, files});
-        if (days === steps || text.includes('Cannot Wait until Siege Resolved')) return 120;
+        if (days === steps || siege) return 120;
         days++;
         return 119; // Wait one day.
       }

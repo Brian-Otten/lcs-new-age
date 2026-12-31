@@ -864,7 +864,10 @@ void passmonth(char &clearformess,char canseethings)
         //Every revolutionary army will be involved in at least one battle per month, unless it is defeated (having zero coverage) or randomly selects an enemy that is defeated.
         for (int a = 0; a < revolutionary_armies.size(); a++)
         {
-            if (!hasfought[a] && (revolutionary_armies[a]->mapcoverage > 0) && (revolutionary_armies[a]->strength > 0))
+            // With one army left there is no opponent to draw. Continue to the
+            // original end-of-war announcement below.
+            if (revolutionary_armies.size() > 1 && !hasfought[a] &&
+                revolutionary_armies[a]->mapcoverage > 0 && revolutionary_armies[a]->strength > 0)
             {
                 int targetarmy = a;
                 while (targetarmy == a)

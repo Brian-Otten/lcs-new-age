@@ -1178,8 +1178,7 @@ void advanceday(char &clearformess,char canseethings)
     
    
    //Lobbies
-   for (int l = 0; l < location.size(); l++)
-      daily_lobby_location(l, canseethings);
+   daily_lobby_locations();
     
      
     

@@ -911,20 +911,21 @@ enum LiberalContactDeathType
 
 struct newsstoryst
 {
-   short type,view;
-   char claimed;
-   int politics_level,violence_level;
-    short godeeplong;
-   Creature *cr;
-   int deathtype, leadersex;
-   char LeaderName[100];
-    char AttackerArmyName[100];
-    char DefenderArmyName[100];
+   // A story can be saved before the paper assigns its priority and pages.
+   // Initialize fields that only some kinds of stories fill in.
+   short type = 0, view = 0;
+   char claimed = 1;
+   int politics_level = 0, violence_level = 0;
+   short godeeplong = 0;
+   Creature *cr = nullptr;
+   int deathtype = 0, leadersex = 0;
+   char LeaderName[100] = {};
+   char AttackerArmyName[100] = {};
+   char DefenderArmyName[100] = {};
    vector<int> crime;
-   long loc,priority,page,guardianpage;
-   char positive;
-   short siegetype;
-   newsstoryst() : claimed(1),politics_level(0),violence_level(0),cr(NULL),loc(-1) { }
+   long loc = -1, priority = 0, page = 0, guardianpage = 0;
+   char positive = 0;
+   short siegetype = 0;
 };
 
 #include "news/news.h"
@@ -2376,7 +2377,7 @@ public:
 
 /* Should be in politics.cpp, but needs to be here because lobbies.h doesn't exist yet */
 /* updates lobby influence via creature types */
-void daily_lobby_location(int locationid, char canseethings);
+void daily_lobby_locations();
 /* updates lobby alignments and initializes lobby legislation */
 void monthly_update_lobby(Lobby *CurrentLobby, char canseethings);
 

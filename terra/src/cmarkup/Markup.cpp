@@ -916,8 +916,8 @@ void x_EndianSwapUTF16( unsigned short* pBuffer, int nCharLen )
 //
 struct ElemPos
 {
-	ElemPos() {};
-	ElemPos( const ElemPos& pos ) { *this = pos; };
+	ElemPos() = default;
+	ElemPos( const ElemPos& ) = default;
 	int StartTagLen() const { return nStartTagLen; };
 	void SetStartTagLen( int n ) { nStartTagLen = n; };
 	void AdjustStartTagLen( int n ) { nStartTagLen += n; };
@@ -963,7 +963,7 @@ struct ElemPosTree
 	~ElemPosTree() { Release(); };
 	enum { PA_SEGBITS = 16, PA_SEGMASK = 0xffff };
 	void ReleaseElemPosTree() { Release(); Clear(); };
-	void Release() { for (int n=0;n<SegsUsed();++n) delete[] (char*)m_pSegs[n]; if (m_pSegs) delete[] (char*)m_pSegs; };
+	void Release() { for (int n=0;n<SegsUsed();++n) delete[] m_pSegs[n]; if (m_pSegs) delete[] m_pSegs; };
 	void Clear() { m_nSegs=0; m_nSize=0; m_pSegs=NULL; };
 	int GetSize() const { return m_nSize; };
 	int SegsUsed() const { return ((m_nSize-1)>>PA_SEGBITS) + 1; };
@@ -985,13 +985,13 @@ void ElemPosTree::CopyElemPosTree( ElemPosTree* pOtherTree, int n )
 	m_nSegs = SegsUsed();
 	if ( m_nSegs )
 	{
-		m_pSegs = (ElemPos**)(new char[m_nSegs*sizeof(char*)]);
+		m_pSegs = new ElemPos*[m_nSegs];
 		int nSegSize = 1 << PA_SEGBITS;
 		for ( int nSeg=0; nSeg < m_nSegs; ++nSeg )
 		{
 			if ( nSeg + 1 == m_nSegs )
 				nSegSize = m_nSize - (nSeg << PA_SEGBITS);
-			m_pSegs[nSeg] = (ElemPos*)(new char[nSegSize*sizeof(ElemPos)]);
+			m_pSegs[nSeg] = new ElemPos[nSegSize];
 			memcpy( m_pSegs[nSeg], pOtherTree->m_pSegs[nSeg], nSegSize*sizeof(ElemPos) );
 		}
 	}
@@ -1017,12 +1017,12 @@ void ElemPosTree::GrowElemPosTree( int nNewSize )
 	if ( m_nSegs <= nNewSeg )
 	{
 		int nNewSegments = 4 + nNewSeg * 2;
-		char* pNewSegments = new char[nNewSegments*sizeof(char*)];
+		ElemPos** pNewSegments = new ElemPos*[nNewSegments];
 		if ( SegsUsed() )
-			memcpy( pNewSegments, m_pSegs, SegsUsed()*sizeof(char*) );
+			memcpy( pNewSegments, m_pSegs, SegsUsed()*sizeof(ElemPos*) );
 		if ( m_pSegs )
-			delete[] (char*)m_pSegs;
-		m_pSegs = (ElemPos**)pNewSegments;
+			delete[] m_pSegs;
+		m_pSegs = pNewSegments;
 		m_nSegs = nNewSegments;
 	}
 
@@ -1034,25 +1034,25 @@ void ElemPosTree::GrowElemPosTree( int nNewSize )
 	int nFullSegSize = 1 << PA_SEGBITS;
 	if ( nSeg < nNewSeg && nSegSize < nFullSegSize )
 	{
-		char* pNewFirstSeg = new char[ nFullSegSize * sizeof(ElemPos) ];
+		ElemPos* pNewFirstSeg = new ElemPos[nFullSegSize];
 		if ( nSegSize )
 		{
 			// Reallocate
 			memcpy( pNewFirstSeg, m_pSegs[nSeg], nSegSize * sizeof(ElemPos) );
-			delete[] (char*)m_pSegs[nSeg];
+			delete[] m_pSegs[nSeg];
 		}
-		m_pSegs[nSeg] = (ElemPos*)pNewFirstSeg;
+		m_pSegs[nSeg] = pNewFirstSeg;
 	}
 
 	// New segment
-	char* pNewSeg = new char[ nNewSegSize * sizeof(ElemPos) ];
+	ElemPos* pNewSeg = new ElemPos[nNewSegSize];
 	if ( nNewSeg == nSeg && nSegSize )
 	{
 		// Reallocate
 		memcpy( pNewSeg, m_pSegs[nSeg], nSegSize * sizeof(ElemPos) );
-		delete[] (char*)m_pSegs[nSeg];
+		delete[] m_pSegs[nSeg];
 	}
-	m_pSegs[nNewSeg] = (ElemPos*)pNewSeg;
+	m_pSegs[nNewSeg] = pNewSeg;
 	m_nSize = nNewSize;
 }
 

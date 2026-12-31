@@ -2696,71 +2696,47 @@ bool stalinview(short view,bool islaw)
 }
 
 
-void daily_lobby_location(int locationid, char canseethings)
+// Accumulate the original contributions once per day. Keep location
+// order, lobby order and the random draw even for zero influence.
+void daily_lobby_locations()
 {
-   int lobbyid = 0, locationinfluence = 0, localinfluence = 0;
-   
-   //Liberals contribute liberal influence if housed at a location, but conservative influence if in prison
-   for (int p = 0; p < pool.size(); p++)
+   vector<int> residents(location.size(), 0);
+   int leaders = 0;
+   for (const Creature* person : pool)
    {
-      if (pool[p]->location == locationid)
-      {
-         if ((location[locationid]->type == SITE_GOVERNMENT_POLICESTATION) || (location[locationid]->type == SITE_GOVERNMENT_COURTHOUSE) || (location[locationid]->type == SITE_GOVERNMENT_PRISON))
-            locationinfluence -= 1;
-         else
-            locationinfluence += 1;
-      }
+      if (person->location >= 0 && person->location < len(location))
+         ++residents[person->location];
+      if (person->type == CREATURE_TERRAVITAE_LEADER) ++leaders;
    }
-   
-   if (location[locationid]->renting == RENTING_TERRAVITAE)
+
+   for (int l = 0; l < len(location); ++l)
    {
-      //Terra Vitae exert influence depending on how TV feels about the LCS
-      for (int p = 0; p < pool.size(); p++)
+      const Location& site = *location[l];
+      const int type = site.type;
+      if (type < 0 || type >= SITENUM) continue;
+      const bool detained = type == SITE_GOVERNMENT_POLICESTATION ||
+         type == SITE_GOVERNMENT_COURTHOUSE || type == SITE_GOVERNMENT_PRISON;
+      int influence = detained ? -residents[l] : residents[l];
+
+      if (site.renting == RENTING_TERRAVITAE)
       {
-         if (pool[p]->type == CREATURE_TERRAVITAE_LEADER)
-            locationinfluence += 20;
+         influence += 20 * leaders;
+         if (engendered_terravitae) influence += 10;
+         else if (offended_terravitae) influence -= 10;
       }
-      
-      if (engendered_terravitae)
-         locationinfluence += 10;
-      else if (offended_terravitae)
-         locationinfluence -= 10;
+      else if (site.renting == RENTING_CCS)
+         influence += endgamestate == ENDGAME_CCS_DEFEATED ? 10 : -20;
+      else if (site.renting > 0) influence -= site.renting / 100;
+
+      if (site.closed) influence += 10;
+      else if (site.highsecurity) influence += 5;
+      else influence -= 2;
+
+      const int magnitude = abs(influence);
+      for (Lobby* lobby : lobbies)
+         if (lobby->LobbyLocations[type] && LCSrandom(100) < magnitude)
+            lobby->influence += influence > 0 ? 1 : -1;
    }
-   else if ((location[locationid]->renting == RENTING_CCS) && (endgamestate != ENDGAME_CCS_DEFEATED))
-            locationinfluence -= 20;
-   else if ((location[locationid]->renting == RENTING_CCS) && (endgamestate == ENDGAME_CCS_DEFEATED))
-            locationinfluence += 10;
-   else if (location[locationid]->renting > 0)
-      locationinfluence -= (location[locationid]->renting / 100);
-   
-   //Did the LCS shut this location down recently?
-   if (location[locationid]->closed)
-      locationinfluence += 10;
-   else if (location[locationid]->highsecurity)
-      locationinfluence += 5;
-   else
-      locationinfluence -= 2;
-    
-    
-    
-    
-    const int siteType = location[locationid]->type;
-    if (siteType < 0 || siteType >= SITENUM) return;
-    for (int l = 0; l < lobbies.size(); l++)
-    {
-        localinfluence = abs(locationinfluence);
-        
-        if (lobbies[l]->LobbyLocations[siteType])
-        {
-            if (LCSrandom(100) < localinfluence)
-            {
-                if (locationinfluence > 0)
-                    lobbies[l]->influence++;
-                else
-                    lobbies[l]->influence--;
-            }
-        }
-    }
 }
 
 
