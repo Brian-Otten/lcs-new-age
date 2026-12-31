@@ -301,8 +301,9 @@ Future<bool> enemyMemberAttacks(
     }
   }
 
-  // Take no action if nobody they want to attack is present
-  if (goodtarg.isEmpty) return false;
+  // An ally without a target skips only their own turn. Other actors may
+  // still need to flee, recover from a stun, or attack the squad.
+  if (goodtarg.isEmpty) return !e.isEnemy;
 
   Creature target = goodtarg.random;
 
