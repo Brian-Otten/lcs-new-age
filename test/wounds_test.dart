@@ -67,8 +67,9 @@ void main() {
         final random = Random(seed);
         if (random.nextInt(300) > 50 &&
             random.nextInt(3) != 0 &&
-            random.nextInt(10) > 0)
+            random.nextInt(10) > 0) {
           break;
+        }
         seed++;
       }
       reseedRNG(seed: seed);
