@@ -327,7 +327,7 @@ void main() {
     buyer.squad = activeSquad;
     sites.single.loot.add(Loot(LootTypeIds.cheapJewelry));
     console = _Input(['a', 'a', 'a', 'Enter']);
-    expect(await shop.fenceselect(squads.single), 75);
+    expect(await shop.fenceselect(sites.single), 75);
     expect(sites.single.loot, isEmpty);
   });
 
