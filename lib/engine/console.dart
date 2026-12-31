@@ -139,7 +139,12 @@ class Console {
     addstr(s);
   }
 
-  void addstrx(String s, {bool restoreOldColor = true, String? mouseClickKey}) {
+  void addstrx(
+    String s, {
+    bool restoreOldColor = true,
+    String? mouseClickKey,
+    ({int left, int right, int bottom})? wrap,
+  }) {
     const Color dummy = Color(0x00000000);
     bool validColorKey(int i) {
       return i < s.length - 1 && colorMap.containsKey(s[i + 1]);
@@ -157,6 +162,12 @@ class Console {
         if (newColor == dummy) newColor = oldBackground;
         setColor(currentForeground, newColor);
       } else {
+        // Split a long token only at a visible character, so color codes
+        // and their reset still belong to the same word.
+        if (wrap != null && x > wrap.right) {
+          move(y + 1, wrap.left);
+          if (y > wrap.bottom) break;
+        }
         addchar(s[i], mouseClickKey: mouseClickKey);
       }
     }
