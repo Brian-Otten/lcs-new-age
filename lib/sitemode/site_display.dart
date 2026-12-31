@@ -374,6 +374,8 @@ void drawTileContent(SiteTile tile) {
   }
 }
 
+final List<SiteTile> _visibleTiles = [];
+
 void printSiteMapSmall(int x, int y, int z) {
   // Build the frame
   // top, bottom
@@ -385,19 +387,16 @@ void printSiteMapSmall(int x, int y, int z) {
     mvaddstr(y, 79, "\u2502");
   }
 
-  // Do a preliminary Line of Sight iteration for better Line of Sight detection
-  for (var tile in levelMap.all) {
+  // Only the previous sight area can still have visibility flags set.
+  for (final tile in _visibleTiles) {
     tile.inLOS = false;
-    if (tile.x >= x - 2 &&
-        tile.x <= x + 2 &&
-        tile.y >= y - 2 &&
-        tile.y <= y + 2 &&
-        tile.z == z) {
-      if (_lineOfSight(tile.x, tile.y, z)) {
-        tile.known = true;
-        tile.inLOS = true;
-      }
-    }
+  }
+  _visibleTiles.clear();
+  for (final tile in levelMap.range(x - 2, y - 2, z, x + 3, y + 3, z + 1)) {
+    if (!_lineOfSight(tile.x, tile.y, z)) continue;
+    tile.known = true;
+    tile.inLOS = true;
+    _visibleTiles.add(tile);
   }
 
   // Calculate range of tiles to display
