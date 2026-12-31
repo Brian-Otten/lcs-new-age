@@ -20,7 +20,6 @@ import 'package:lcs_new_age/gamestate/squad.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/location.dart';
 import 'package:lcs_new_age/location/location_type.dart';
-import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/monthly/lcs_monthly.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
@@ -922,11 +921,13 @@ Future<void> assignNewBasesToTheSquadless() async {
 
   if (temppool.isEmpty) return;
 
-  List<Site> temploc = sites
-      .where((l) =>
-          l.controller == SiteController.lcs &&
-          l.siege.activeSiegeType == SiegeType.none)
-      .toList();
+  // Keep even besieged bases in the lookup for the current-base column.
+  final byId = <int, Site>{};
+  final temploc = <Site>[];
+  for (final site in sites) {
+    byId.putIfAbsent(site.id, () => site);
+    if (site.isSafehouse && !site.siege.underSiege) temploc.add(site);
+  }
   if (temploc.isEmpty) return;
 
   while (true) {
@@ -939,27 +940,28 @@ Future<void> assignNewBasesToTheSquadless() async {
     addstr("New Bases for Squadless Liberals");
     addHeader({4: "CODE NAME", 25: "CURRENT BASE", 51: "NEW BASE"});
 
+    final assignable = <Creature>{};
     int y = 2;
     for (int p = pageLib * 19;
         p < temppool.length && p < pageLib * 19 + 19;
         p++, y++) {
       Creature tempp = temppool[p];
-      // Red name if location under siege
-      if (tempp.base == tempp.location &&
-          tempp.base?.siege.underSiege == true) {
+      final base = byId[tempp.baseId];
+      final key = letterAPlus(y - 2);
+      if (base == tempp.location && base?.siege.underSiege == true) {
         setColor(red);
-      } else if (multipleCityMode &&
-          tempp.base?.city != temploc[selectedbase].city) {
+      } else if (multipleCityMode && base?.city != temploc[selectedbase].city) {
         setColor(darkGray);
       } else {
         setColor(lightGray);
+        assignable.add(tempp);
       }
-      mvaddchar(y, 0, letterAPlus(y - 2));
-      addstr(" - ${tempp.name}");
+      final name = tempp.name.substring(0, min(tempp.name.length, 20));
+      console.mvaddstr(y, 0, "$key - $name",
+          mouseClickKey: assignable.contains(tempp) ? key : null);
 
-      mvaddstr(
-          y, 25, tempp.base?.getName(short: true, includeCity: true) ?? "Away");
-      if (tempp.base?.siege.underSiege == true) {
+      mvaddstr(y, 25, base?.getName(short: true, includeCity: true) ?? "Away");
+      if (base?.siege.underSiege == true) {
         addstr(" <Under Siege>");
       }
     }
@@ -1007,14 +1009,7 @@ Future<void> assignNewBasesToTheSquadless() async {
       int p = pageLib * 19 + c - Key.a;
       if (p >= temppool.length) continue;
       Creature tempp = temppool[p];
-
-      // Assign new base, IF the selected letter is a liberal, AND the Liberal is not under siege or in a different city
-      if (!(tempp.base == tempp.location &&
-              tempp.base?.siege.underSiege == true) &&
-          !(multipleCityMode &&
-              tempp.base?.city != temploc[selectedbase].city)) {
-        tempp.base = temploc[selectedbase];
-      }
+      if (assignable.contains(tempp)) tempp.base = temploc[selectedbase];
     }
     if (c >= '1'.codePoint && c <= '9'.codePoint) {
       int p = pageLoc * 9 + c - '1'.codePoint;
