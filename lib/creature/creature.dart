@@ -57,7 +57,7 @@ Map<Crime, int> _readCrimes(Map<String, dynamic> json) =>
 Map<Skill, int> _readSkills(Map<String, dynamic> json) =>
     _readCounts(json, _skillNames);
 
-@JsonSerializable()
+@JsonSerializable(constructor: '_restore')
 class Creature {
   factory Creature() {
     return Creature._(creatureTypes.values.first);
@@ -65,7 +65,13 @@ class Creature {
   factory Creature.fromId(String typeId, {Alignment? align}) {
     return creatureBuilder(Creature._(creatureTypes[typeId]!), align: align);
   }
-  Creature._(this.type);
+  Creature._(this.type)
+    : id = gameState.nextCreatureId++,
+      birthDate = DateTime.now(),
+      gender = lcsRandom(2) == 0 ? Gender.male : Gender.female;
+
+  // Reading a roster must not allocate IDs or roll a new gender.
+  Creature._restore(this.id, this.birthDate, this.gender);
   factory Creature.fromJson(Map<String, dynamic> json) {
     final creature = _$CreatureFromJson(json);
     final oldArmor = json['equippedArmor'];
@@ -77,7 +83,7 @@ class Creature {
   }
   Map<String, dynamic> toJson() => _$CreatureToJson(this);
 
-  int id = gameState.nextCreatureId++;
+  int id;
 
   int? hireId;
   int? squadId;
@@ -159,9 +165,9 @@ class Creature {
   late Map<Crime, int> wantedForCrimes = {for (Crime c in Crime.values) c: 0};
   @JsonKey(fromJson: _readCrimes)
   late Map<Crime, int> pastConvictions = {for (Crime c in Crime.values) c: 0};
-  DateTime birthDate = DateTime.now();
+  DateTime birthDate;
 
-  Gender gender = lcsRandom(2) == 0 ? Gender.male : Gender.female;
+  Gender gender;
   late Gender genderAssignedAtBirth = gender;
   int sentence = 0;
   bool deathPenalty = false;
@@ -169,7 +175,7 @@ class Creature {
   @JsonKey(defaultValue: false)
   bool cannotDetransition = false;
 
-  Map<Attribute, int> rawAttributes = <Attribute, int>{
+  late Map<Attribute, int> rawAttributes = <Attribute, int>{
     for (Attribute a in Attribute.values) a: 10,
   };
 
@@ -180,7 +186,7 @@ class Creature {
   late Map<Skill, int> rawSkillXP = {for (Skill s in Skill.values) s: 0};
   int skillXP(Skill skill) => rawSkillXP[skill] ?? 0;
 
-  Body body = HumanoidBody();
+  late Body body = HumanoidBody();
   Weapon? equippedWeapon;
   Clothing? equippedClothing;
   Item? spareAmmo;
