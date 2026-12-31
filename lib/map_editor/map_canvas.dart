@@ -19,6 +19,15 @@ class MapCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The painter repaints the grid, but tool and preview changes also need
+    // to update the viewer's gesture settings and pointer callbacks.
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (_, _) => _buildViewer(),
+    );
+  }
+
+  Widget _buildViewer() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double maxW = constraints.maxWidth;
