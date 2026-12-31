@@ -1,5 +1,5 @@
 'use strict';
-importScripts('simulation.js', 'session.js', 'storage.js');
+importScripts('simulation.js', 'storage.js');
 
 const pending = [];
 let reader, storage, stopped = false;
@@ -47,9 +47,12 @@ async function loadFiles(manifest) {
 }
 async function main() {
   const manifest = await (await fetchFile('content.json')).json();
+  if (manifest.simulation !== 'dart' || typeof runTerra !== 'function') {
+    throw Error('Game files from different versions were loaded. Reload after the update finishes.');
+  }
   storage = await TerraStorage.open(manifest.profile);
   const [files, restored] = await Promise.all([loadFiles(manifest), storage.load()]);
-  await TerraSession.start(createTerra, files, restored, {
+  const problem = await runTerra(files, restored, {
     frame(bytes, position) {
       self.postMessage({type:'frame', bytes, position}, [bytes.buffer]);
     },
@@ -58,18 +61,16 @@ async function main() {
     poll: () => pending.shift() ?? -1,
     sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
     persist: files => storage.write(files),
-    read() {
+    async read() {
       if (pending.length) return pending.shift();
       return new Promise(resolve => { reader = resolve; });
     },
-    fail: fatal, log: message => console.warn(message),
-    exit(code) {
-      if (code !== 0) return fatal('Game exited with status ' + code);
-      stopped = true;
-      storage.close();
-      post('exit');
-      self.close();
-    },
+    log: message => console.warn(message),
   });
+  if (problem) throw Error(problem);
+  stopped = true;
+  storage.close();
+  post('exit');
+  self.close();
 }
 main().catch(fatal);

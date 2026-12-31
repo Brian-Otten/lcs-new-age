@@ -1,5 +1,5 @@
 // Isolate each installed pack. The active slot, revision and last good copy
-// move together in one IndexedDB transaction. Save bytes belong to C++.
+// move together in one IndexedDB transaction. Dart owns the save format.
 'use strict';
 (function (root) {
   const name = 'lcs_terra_vitae_302';
@@ -17,8 +17,9 @@
     const integer = offset => view.getInt32(offset, true);
     // version + 4 unsigned 32-bit RNG words + five short options
     const day = integer(30), month = integer(34), year = integer(38);
-    if (integer(0) !== 40705 || day < 1 || day > 31 || month < 1 || month > 12 ||
-        year < 2009 || year > 9999) throw Error(damage);
+    if (integer(0) !== 40705 || year < 2009 || year > 9999 ||
+        month < 1 || month > 12 || day < 1 ||
+        day > new Date(Date.UTC(year, month, 0)).getUTCDate()) throw Error(damage);
     return {day, month, year};
   }
   async function snapshot(files) {

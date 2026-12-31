@@ -76,6 +76,7 @@ def main() -> None:
             json.dumps(
                 {
                     "edition": "Terra Vitae 3.0.2 on New Age",
+                    "simulation": "Dart",
                     "commit": commit,
                     "offline": versions,
                 },
@@ -96,6 +97,10 @@ def main() -> None:
             "LICENSE",
             "AUTHORS.md",
             "lib/terra/main.dart",
+            "lib/terra/worker.dart",
+            "lib/terra/simulation.dart",
+            "lib/terra/simulation/campaign.dart",
+            "lib/terra/simulation/runtime/save.dart",
             "docs/INTEGRATION.md",
             "terra/SOURCE.json",
             "terra/src/game.cpp",
@@ -104,7 +109,7 @@ def main() -> None:
             "terra/art/licenses.txt",
             "build/terra-web/saves.html",
             "build/terra-web/terra/content.json",
-            "build/terra-web/terra/simulation.wasm",
+            "build/terra-web/terra/simulation.js",
             "build/terra-web/terra/host.js",
         ):
             archive.getinfo(f"{FOLDER}/{needed}")

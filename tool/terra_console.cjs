@@ -1,4 +1,4 @@
-// Run the actual game binary without Flutter for scripted input and save tests.
+// Run the same Dart campaign as the browser for scripted input and save tests.
 // Usage: node tool/terra_console.cjs "..."   (use <Enter>, <Up>, etc. for keys)
 'use strict';
 
@@ -13,7 +13,45 @@ const variant = process.env.TV_CHECKED === '1' ? 'terra-checked' :
 if (variant === 'terra-checked' && typeof WebAssembly.Suspending !== 'function') {
   throw Error('Run checked tests with node --experimental-wasm-jspi (Node 24).');
 }
-const createTerra = require(path.join(root, 'build', variant, 'simulation.js'));
+const useDart = variant === 'terra' && process.env.TV_REFERENCE !== '1';
+if (useDart) {
+  globalThis.self ??= globalThis;
+  require(path.join(root, 'build', 'terra-dart', 'simulation.js'));
+}
+const defaultSimulation = useDart ? globalThis.runTerra :
+  require(path.join(root, 'build', variant, 'simulation.js'));
+
+async function startDart(files, save, host) {
+  let memfs, hostError;
+  const asyncHost = run => async (...args) => {
+    try { return await run(...args); }
+    catch (error) { hostError = error; throw error; }
+  };
+  try {
+    const problem = await globalThis.runTerra(files, save, {
+      ...host,
+      read: asyncHost(() => host.read(memfs)),
+      persist: asyncHost(host.persist),
+      sleep: asyncHost(host.sleep),
+      log(message) { if (!hostError) host.log(message); },
+      inspect(read, replaceLayer) {
+        memfs = {
+          readFile(name, options) {
+            const bytes = read(name);
+            if (!bytes) throw Error('Missing file ' + name);
+            return options?.encoding ? Buffer.from(bytes).toString(options.encoding) : bytes;
+          },
+          analyzePath(name) { return {exists: read(name) != null}; },
+          writeFile(name, bytes) { replaceLayer(name, Buffer.from(bytes)); },
+        };
+      },
+    });
+    if (problem) throw hostError ?? new Error(problem);
+  } catch (error) {
+    throw hostError ?? error;
+  }
+  host.exit(0);
+}
 const special = {
   Enter: 10, Esc: 27, Space: 32, Tab: 9, Backspace: 8,
   Down: 258, Up: 259, Left: 260, Right: 261, PageUp: -61, PageDown: -55,
@@ -33,8 +71,9 @@ function frameText(frame) {
   }
   return text.replace(/ +$/gm, '').trimEnd();
 }
-async function run({input, simulation = createTerra, save = {}, data = path.join(root, 'terra'), init, persist = () => {},
-                    exit = () => {}, music = () => {}, volume = () => {},
+async function run({input, simulation = defaultSimulation, save = {}, data = path.join(root, 'terra'), init, persist = () => {},
+                    exit = () => {}, music = () => {}, volume = () => {}, seed,
+                    onFrame = () => {},
                     poll = () => -1, fail = console.error, log = console.error,
                     sleep = () => new Promise(resolve => setImmediate(resolve))}) {
   const files = {'init.txt': init ?? fs.readFileSync(path.join(data, 'init.txt'))};
@@ -49,17 +88,20 @@ async function run({input, simulation = createTerra, save = {}, data = path.join
     }
   }
   let frame = new Uint8Array(6000), cursor = -1;
-  return start(simulation, files, save, {
-    persist, poll, music, volume, fail, exit, sleep, log,
+  const host = {
+    persist, poll, music, volume, fail, exit, sleep, log, seed,
     frame(bytes, position) {
       assert.equal(bytes.length, 6000);
       frame = bytes;
       cursor = position;
+      onFrame(bytes, position);
     },
     read(memfs) {
       return input({text: frameText(frame), frame, cursor, memfs});
     },
-  });
+  };
+  if (useDart && simulation === globalThis.runTerra) return startDart(files, save, host);
+  return start(simulation, files, save, host);
 }
 module.exports = {run, keys, frameText, DATA, persistentNames};
 

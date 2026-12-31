@@ -1,7 +1,7 @@
 // Exercise a voluntary activity, a real purchase and several mapped sites.
 //
 // Every trip starts from the same unmodified in-memory day-one campaign.
-// Save checkpoints come from C++, and are reloaded in a separate module.
+// Save checkpoints come from the game and are reloaded in a new session.
 'use strict';
 const assert = require('node:assert/strict');
 const {play} = require('./terra_campaign.cjs');
@@ -38,6 +38,13 @@ async function trip(save, steps) {
 
 async function main() {
   const {files} = await play({steps:0});
+  await trip(files,[
+    [hq,'a'], [/Activate Uninvolved Liberals/,'a'],
+    [/X - Nothing for Now\s*\n\s*TestFounder will send bug reports/,'d'],
+    [/4 - Steal a Car\s*\n T - Teaching Other Liberals/,'x'],
+    [/Activate Uninvolved Liberals/,'<Enter>'], [hq,'w'],
+  ]);
+  console.log('PASS the activity description stays clear of both menu columns.');
   const income = await trip(files,[
     [hq,'a'], [/Activate Uninvolved Liberals/,'a'], [/Taking Action/,'b'],
     [/Solicit Donations/,'1'], [/ask for donations/,'<Enter>'],

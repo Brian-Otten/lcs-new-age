@@ -45,12 +45,12 @@ function Get-TerraBuildTool {
 
 Push-Location $PSScriptRoot
 try {
-    if ($terra -and $Pack -and !$Test -and !$Rebuild -and (Test-Path -LiteralPath 'build/terra-web/terra/content.json')) {
+    if ($terra -and $Pack -and !$Test -and !$Rebuild -and (Test-Path -LiteralPath 'build/terra-web/terra/content.json') -and !(Test-Path -LiteralPath 'build/terra-web/terra/simulation.wasm')) {
         # A data-only pack needs the Python standard library and an installed game.
         $localPython = Join-Path $env:USERPROFILE '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
         $python = if (Test-Path -LiteralPath $localPython) { $localPython } else { Get-TerraBuildTool 'python.exe' }
         Invoke-CheckedBuildStep $python @('tool/stage_terra.py','--reuse','--pack',$Pack)
-    } elseif ($Test -or $BuildOnly -or $Rebuild -or !(Test-Path -LiteralPath "$buildPath/main.dart.js") -or !(Test-Path -LiteralPath "$buildPath/sw.js") -or ($terra -and !(Test-Path -LiteralPath "$buildPath/terra/content.json"))) {
+    } elseif ($Test -or $BuildOnly -or $Rebuild -or !(Test-Path -LiteralPath "$buildPath/main.dart.js") -or !(Test-Path -LiteralPath "$buildPath/sw.js") -or ($terra -and (!(Test-Path -LiteralPath "$buildPath/terra/content.json") -or (Test-Path -LiteralPath "$buildPath/terra/simulation.wasm")))) {
         $sharedSetup = Join-Path (Split-Path -Parent $PSScriptRoot) 'dev.ps1'
         $sharedSdk = Join-Path (Split-Path -Parent $PSScriptRoot) 'lcs-underground-edition/.tools/flutter/bin/flutter.bat'
         if ((Test-Path -LiteralPath $sharedSetup) -and (Test-Path -LiteralPath $sharedSdk)) {
@@ -70,7 +70,8 @@ try {
         Invoke-CheckedBuildStep $dart @('run', 'build_runner', 'build')
         if (!$Preview) { $python = Get-TerraBuildTool 'python.exe' }
         if ($terra) {
-            Invoke-CheckedBuildStep $python @('tool/build_terra.py')
+            New-Item -ItemType Directory -Force -Path 'build/terra-dart' | Out-Null
+            Invoke-CheckedBuildStep $dart @('compile','js','-O2','--no-source-maps','lib/terra/worker.dart','-o','build/terra-dart/simulation.js')
         }
         if ($Test) {
             Invoke-CheckedBuildStep $dart @('analyze', 'lib', 'test', 'tool')

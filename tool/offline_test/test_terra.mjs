@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {mkdir, readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {chromium, webkit} from 'playwright';
 import {serve} from './serve.mjs';
 import {testBackups} from './terra_backups.mjs';
 
 const root = resolve(process.argv[2] ?? 'build/terra-web');
+const content = JSON.parse(await readFile(resolve(root, 'terra/content.json'), 'utf8'));
+assert.equal(content.simulation, 'dart', 'Expected the Dart campaign');
+const worker = await readFile(resolve(root, 'sw.js'), 'utf8');
+assert.ok(worker.includes('"terra/simulation.js"'));
+assert.ok(!worker.includes('"terra/simulation.wasm"'));
+assert.ok(!worker.includes('"terra/session.js"'));
 const engine = process.argv[3] ?? 'chromium';
 const base = process.argv[4] ?? '/';
 const evidence = 'build/verification/terra-' + engine;

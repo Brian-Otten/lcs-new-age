@@ -1,4 +1,4 @@
-// Real C++ entry point and real in-memory files. The only accelerated part
+// Real campaign entry point and real in-memory files. The only accelerated part
 // of these tests is the terminal's wall-clock delay between animation frames.
 'use strict';
 const assert = require('node:assert/strict');
@@ -12,7 +12,9 @@ async function play(options) {
   const {
     first = true, steps = 2, advanced = '', choice = 'a', war = '',
     name = 'TestFounder', data, save = {}, inspect = () => {},
-    simulation, onPrompt = () => {}, onMusic = () => {},
+    simulation, seed, allowEnding = false,
+    onPrompt = () => {}, onCommand = () => {}, onMusic = () => {},
+    onPersist = () => {}, onFrame, volume,
   } = options;
   let files = save, snapshots = 0, exited = false;
   let count = 0, days = 0, initial, last, prompt = '', repeats = 0;
@@ -21,7 +23,7 @@ async function play(options) {
   const modes = keys(advanced);
   const fire = keys(war);
   await run({
-    save, data, simulation,
+    save, data, simulation, seed, onFrame, volume,
     music(filename) {
       onMusic(filename);
       if (filename) tracks.add(filename);
@@ -31,6 +33,7 @@ async function play(options) {
       exited = true;
     },
     persist(current) {
+      onPersist(current);
       if (current[saveName]) {
         const bytes = Buffer.from(current[saveName]);
         assert.equal(bytes.readInt32LE(0), 40705);
@@ -40,62 +43,73 @@ async function play(options) {
       files = current;
     },
     input(state) {
-      const {text, cursor, memfs} = state;
-      onPrompt(state);
-      assert.ok(++count < 600 + 80 * steps, 'unexpected number of prompts');
-      if (text === prompt) repeats++;
-      else repeats = 0;
-      prompt = text;
-      transcript.push(text.trim().replace(/\s+/g,' ').slice(0, 90));
-      if (transcript.length > 12) transcript.shift();
-      if (process.env.TV_TRACE) console.log(count, transcript.at(-1));
-      if (repeats > 7) throw new Error('Unresponsive prompt:\n' + text);
-      if (startup) {
-        startup = false;
-        assert.ok(text.includes(title), text);
-        const xml = memfs.readFile(DATA + 'xmllog', {encoding:'utf8'});
-        assert.doesNotMatch(xml, /Failed to load/i);
-        return 32;
-      }
-      if (text.includes('Advanced Gameplay Options')) {
-        assert.ok(first, 'Expected existing campaign on reload');
-        configured = true;
-        return modes.shift() ?? 32;
-      }
-      if (text.includes('Fires of Civil War')) return fire.shift() ?? 32;
-      if (text.includes('Insight into a Revolution:')) return choice.charCodeAt(0);
-      if (text.includes('What is your name to the People?')) {
-        if (!typed) {
-          typed = true;
-          alias = keys(name + 'z<Backspace><Enter>');
-        }
-        assert.ok(cursor >= 0);
-        return alias.shift() ?? assert.fail('Alias entry did not complete');
-      }
-      if (text.includes(hq)) {
-        const line = text.split('\n')[0];
-        // Some daily announcements leave the previous HQ footer visible.
-        // Confirm those prompts before counting another wait command.
-        const siege = text.includes('Cannot Wait until Siege Resolved');
-        if (!siege && (line === last || !text.includes('TAB - Next Squad'))) return 32;
-        assert.ok(text.includes(name), 'Founder missing:\n' + text);
-        if (!initial) initial = line;
-        last = line;
-        inspect({...state, days, files});
-        if (days === steps || siege) return 120;
-        days++;
-        return 119; // Wait one day.
-      }
-      if (cursor >= 0) return 10;
-      return 32;
+      const command = respond(state);
+      onCommand(command);
+      return command;
     },
   });
+  function respond(state) {
+    const {text, cursor, memfs} = state;
+    onPrompt(state);
+    assert.ok(++count < 600 + 80 * steps, 'unexpected number of prompts');
+    if (text === prompt) repeats++;
+    else repeats = 0;
+    prompt = text;
+    transcript.push(text.trim().replace(/\s+/g,' ').slice(0, 90));
+    if (transcript.length > 12) transcript.shift();
+    if (process.env.TV_TRACE) console.log(count, transcript.at(-1));
+    if (repeats > 7) throw new Error('Unresponsive prompt:\n' + text);
+    if (startup) {
+      startup = false;
+      assert.ok(text.includes(title), text);
+      const xml = memfs.readFile(DATA + 'xmllog', {encoding:'utf8'});
+      assert.doesNotMatch(xml, /Failed to load/i);
+      return 32;
+    }
+    if (text.includes('Advanced Gameplay Options')) {
+      assert.ok(first, 'Expected existing campaign on reload');
+      configured = true;
+      return modes.shift() ?? 32;
+    }
+    if (text.includes('Fires of Civil War')) return fire.shift() ?? 32;
+    if (text.includes('Insight into a Revolution:')) return choice.charCodeAt(0);
+    if (text.includes('What is your name to the People?')) {
+      if (!typed) {
+        typed = true;
+        alias = keys(name + 'z<Backspace><Enter>');
+      }
+      assert.ok(cursor >= 0);
+      return alias.shift() ?? assert.fail('Alias entry did not complete');
+    }
+    if (text.includes("Press 'C' to watch the ratification process")) return 99;
+    if (text.includes("Press 'L' to view the high score list")) return 108;
+    if (text.includes(hq)) {
+      const line = text.split('\n')[0];
+      // Some daily announcements leave the previous HQ footer visible.
+      // Confirm those prompts before counting another wait command.
+      const siege = text.includes('Cannot Wait until Siege Resolved');
+      if (!siege && (line === last || !text.includes('TAB - Next Squad'))) return 32;
+      assert.ok(text.includes(name), 'Founder missing:\n' + text);
+      if (!initial) initial = line;
+      last = line;
+      inspect({...state, days, files});
+      if (days === steps || siege) return 120;
+      days++;
+      return 119; // Wait one day.
+    }
+    if (cursor >= 0) return 10;
+    return 32;
+  }
   assert.equal(exited, true);
   assert.equal(configured, first);
   assert.equal(typed, first);
   assert.ok(tracks.has('./art/ogg/titlemode.ogg'));
   assert.ok(last);
   assert.ok(snapshots >= 1);
+  if (allowEnding && !files[saveName]) {
+    assert.ok(files['score.dat'], 'Ended campaign did not leave high scores');
+    return {files, initial, last, days, snapshots, tracks, ended: true};
+  }
   assert.ok(files[saveName] && files['TVRecord.txt']);
   if (first) assert.ok(files['TVRecord.txt'].length > 0);
   else assert.ok(files['TVRecord.txt'].length >= (save['TVRecord.txt']?.length ?? 0));

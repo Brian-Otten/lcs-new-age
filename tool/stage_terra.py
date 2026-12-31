@@ -1,4 +1,4 @@
-"""Assemble the supplied Terra Vitae data, WebAssembly and New Age web UI."""
+"""Assemble the Terra Vitae data, compiled Dart campaign and New Age web UI."""
 
 from __future__ import annotations
 
@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TERRA = ROOT / "terra"
 PLATFORM = TERRA / "platform"
 BUILD = ROOT / "build"
+BRIDGE = ("storage.js", "host.js", "worker.js", "vorbis.js", "backups.js")
+SIMULATION = BUILD / "terra-dart" / "simulation.js"
 
 
 def write_json(path: Path, value: dict) -> None:
@@ -40,11 +42,22 @@ def install_content(dest: Path, content: Content) -> None:
         shutil.copyfile(track, dest / "art/ogg" / name)
     write_json(
         dest / "content.json",
-        {"profile": content.profile, "layers": content.layers, "files": paths},
+        {"simulation": "dart", "profile": content.profile, "layers": content.layers, "files": paths},
     )
     print(
         f"Staged Terra Vitae ({content.profile}): {len(paths)} simulation files, {len(music)} recordings."
     )
+
+
+def game_folder(web: Path) -> Path:
+    """Keep earlier campaign artifacts out of incremental and pack builds."""
+    dest = web / "terra"
+    if dest.is_symlink() or dest.resolve().parent != web.resolve():
+        raise ValueError(f"Expected a local Terra Vitae output folder: {dest}")
+    dest.mkdir(parents=True, exist_ok=True)
+    for obsolete in ("simulation.wasm", "session.js"):
+        (dest / obsolete).unlink(missing_ok=True)
+    return dest
 
 
 def stage(web: Path, profile: str = STOCK) -> None:
@@ -52,11 +65,9 @@ def stage(web: Path, profile: str = STOCK) -> None:
     if not web.is_relative_to(BUILD) or not (web / "main.dart.js").is_file():
         raise ValueError(f"Build lib/terra/main.dart into a build subdirectory first: {web}")
     content = load(profile)
-    dest = web / "terra"
-    dest.mkdir(exist_ok=True)
-    for name in ("simulation.js", "simulation.wasm"):
-        shutil.copyfile(BUILD / "terra" / name, dest / name)
-    for name in ("session.js", "storage.js", "host.js", "worker.js", "vorbis.js", "backups.js"):
+    dest = game_folder(web)
+    shutil.copyfile(SIMULATION, dest / "simulation.js")
+    for name in BRIDGE:
         shutil.copyfile(PLATFORM / name, dest / name)
     shutil.copyfile(PLATFORM / "saves.html", web / "saves.html")
     shutil.copytree(PLATFORM / "vendor", dest / "vendor", dirs_exist_ok=True)
@@ -94,7 +105,7 @@ def prepare_page(web: Path, editor: bool = False) -> None:
 
 
 def build_pack(profile: str) -> Path:
-    """Re-use a checked local binary without requiring Flutter or Emscripten."""
+    """Re-use a checked local build without requiring a compiler."""
     from package_game import resources
 
     if profile == STOCK:
@@ -105,6 +116,14 @@ def build_pack(profile: str) -> Path:
     if web.is_symlink() or web.resolve().parent != BUILD.resolve():
         raise ValueError("Expected a build folder inside the project")
     _, entries = resources(base)
+    config = json.loads((base / "terra/content.json").read_text(encoding="utf-8"))
+    if (
+        config.get("simulation") != "dart" or config.get("profile") != STOCK
+        or "terra/simulation.wasm" in entries or "terra/session.js" in entries
+        or "terra/simulation.js" not in entries
+    ):
+        raise ValueError("Rebuild the stock Dart game before installing packs")
+    dest = game_folder(web)
     worker = (base / "sw.js").read_text(encoding="utf-8")
     for name in entries:
         if name.startswith("terra/art/") or name in ("terra/content.json", "terra/init.txt"):
@@ -116,7 +135,7 @@ def build_pack(profile: str) -> Path:
             raise ValueError(f"Stock build has changed. Rebuild before copying {name}")
         target.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(source, target)
-    install_content(web / "terra", content)
+    install_content(dest, content)
     # A full map document can have fewer floors than the stock site.
     # Only cache layers listed in the new pack's simulation manifest.
     entries = {

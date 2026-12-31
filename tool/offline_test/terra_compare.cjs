@@ -1,5 +1,5 @@
-// Compare a release or instrumented build with a previously built reference.
-// Keep simulation.js beside its matching simulation.wasm in both folders.
+// Compare the Dart campaign with a previously built C++ reference.
+// Keep simulation.js beside its matching simulation.wasm in the reference folder.
 // Each comparison starts from exactly one save produced by the reference.
 'use strict';
 const assert = require('node:assert/strict');

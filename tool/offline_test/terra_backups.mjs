@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 
 // Call after a real game has saved twice. The caller deliberately disables
@@ -27,6 +28,20 @@ export async function testBackups(page, base, capture) {
   await choose({...raw,profile:'unrelated'});
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('different'));
   assert.equal(await page.locator('#review').isVisible(),false);
+  // An impossible date must fail even with a matching file checksum.
+  const invalidDate = structuredClone(raw);
+  const february = Buffer.from(invalidDate.files['saveTV3.0.dat'],'base64');
+  february.writeInt32LE(29,30);
+  february.writeInt32LE(2,34);
+  invalidDate.files['saveTV3.0.dat'] = february.toString('base64');
+  invalidDate.hashes['saveTV3.0.dat'] = createHash('sha256').update(february).digest('hex');
+  await choose(invalidDate);
+  await page.waitForFunction(() => document.getElementById('status').textContent.includes('integrity'));
+  assert.equal(await page.locator('#review').isVisible(),false);
+  assert.match(await page.locator('#summary').textContent(),/January 4, 2009/);
+  await choose(raw);
+  await page.waitForSelector('#review');
+  await page.click('#cancel');
   const damaged = structuredClone(raw);
   const corrupt = Buffer.from(damaged.files['saveTV3.0.dat'],'base64');
   corrupt[600] ^= 1;

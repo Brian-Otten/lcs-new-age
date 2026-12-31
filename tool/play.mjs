@@ -28,8 +28,9 @@ function openBrowser(origin) {
 try {
   await access(join(root, 'main.dart.js'));
   if (!editor && !preview) {
-    await access(join(root, 'terra/simulation.wasm'));
+    await access(join(root, 'terra/simulation.js'));
     const config = JSON.parse(await readFile(join(root, 'terra/content.json'), 'utf8'));
+    if (config.simulation !== 'dart') throw Error('A previous edition needs a rebuild.');
     if (config.profile !== (pack || 'stock')) throw Error('Incorrect profile.');
   }
   const worker = await readFile(join(root, 'sw.js'), 'utf8');

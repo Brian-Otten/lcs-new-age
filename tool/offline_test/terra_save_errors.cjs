@@ -1,8 +1,9 @@
-// Exercise the C++ reader as well as the browser's independent hash check.
+// Exercise the campaign reader as well as the browser's independent hash check.
 'use strict';
 const assert = require('node:assert/strict');
 const {play} = require('./terra_campaign.cjs');
 const {run} = require('../terra_console.cjs');
+require('../../terra/platform/storage.js');
 const key = 'saveTV3.0.dat';
 
 async function main() {
@@ -19,6 +20,21 @@ async function main() {
   badCount.writeInt32LE(-1, badCount.length - 22*4);
   const tests = [whole.subarray(0,2),whole.subarray(0,1000),whole.subarray(0,whole.length-1),
     whole.subarray(0,Math.floor(whole.length/2)),future,old,badCount];
+  // The backup manager must catch impossible dates before replacing a
+  // working save. The standalone Dart loader checks the same fields.
+  function dated(day, month, year) {
+    const bytes = Buffer.from(whole);
+    bytes.writeInt32LE(day, 30);
+    bytes.writeInt32LE(month, 34);
+    bytes.writeInt32LE(year, 38);
+    return bytes;
+  }
+  for (const [day,month,year] of [[0,1,2009],[29,2,2009],[31,4,2010],[1,13,2010],[29,2,2100]]) {
+    const bytes = dated(day,month,year);
+    assert.throws(() => TerraStorage.inspect(bytes), /integrity/);
+    if (globalThis.runTerra) tests.push(bytes);
+  }
+  assert.deepEqual(TerraStorage.inspect(dated(29,2,2012)),{day:29,month:2,year:2012});
   for (const data of tests) {
     let writes = 0;
     await assert.rejects(run({

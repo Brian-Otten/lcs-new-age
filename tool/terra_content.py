@@ -19,10 +19,12 @@ MODS = TERRA / "mods"
 STOCK = "stock"
 PACK_ID = re.compile(r"[a-z][a-z0-9_-]{0,47}")
 MAP = re.compile(r"mapCSV_([a-zA-Z_]+)([2-9]|10)?_(Tiles|Specials)\.csv")
+# Use the same site names as the Dart campaign, including sites where the
+# supplied game builds a procedural floor unless a pack supplies a CSV.
 MAP_NAMES = frozenset(
     re.findall(
-        r'loaded\s*=\s*readMap\("([^"]+)"',
-        (TERRA / "src/sitemode/sitemap.cpp").read_text(encoding="utf-8", errors="replace"),
+        r"""readMap\(\s*['"]([^'"]+)['"]""",
+        (ROOT / "lib/terra/simulation/sites/build_map.dart").read_text(encoding="utf-8"),
     )
 ) | {"Plaza"}
 TABLES = {
@@ -331,7 +333,7 @@ def load(profile: str = STOCK, mods: Path = MODS) -> Content:
             key = "art/" + name
             files[key] = patch_table(name, files[key], patch)
     validate_maps(files)
-    # C++ asks for City Plaza. Once a pack opts into Plaza, the lookup needs
+    # The game asks for City Plaza. Once a pack opts into Plaza, the lookup needs
     # both layers on every floor, including any inherited from the original.
     if any(key.startswith("art/mapCSV_Plaza") for key in custom_layers):
         for key in list(files):
