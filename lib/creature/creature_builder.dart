@@ -78,20 +78,28 @@ void _giveAttributes(Creature creature, CreatureType type) {
   int roll = type.extraAttributePoints.$1 +
       lcsRandom(
           type.extraAttributePoints.$2 - type.extraAttributePoints.$1 + 1);
-  int extraAttributePoints = roll + 35 - total;
-  int extraPointValue = extraAttributePoints.sign;
-  for (int i = 0; i < extraAttributePoints.abs(); i++) {
-    Iterable<Attribute> possibleAttributes = Attribute.values.where((element) {
-      int total = creature.rawAttributes[element]! + extraPointValue;
-      return total >= type.attributePoints[element]!.$1 &&
-          total <= type.attributePoints[element]!.$2;
-    });
-    if (possibleAttributes.isEmpty) break;
-    Attribute attribute = possibleAttributes.random;
-    creature.rawAttributes[attribute] =
-        creature.rawAttributes[attribute]! + extraPointValue;
+  distributeAttributePoints(creature, type, roll + 35 - total);
+}
+
+void distributeAttributePoints(Creature creature, CreatureType type, int points) {
+  if (points == 0) return;
+  final step = points.sign;
+  bool canAdjust(Attribute attribute) {
+    final next = creature.rawAttributes[attribute]! + step;
+    final (min, max) = type.attributePoints[attribute]!;
+    return next >= min && next <= max;
   }
-  total = creature.rawAttributes.values.reduce((a, b) => a + b);
+
+  // Only the chosen attribute can hit a limit. Keep the remaining candidates
+  // in enum order so a seeded roll still selects the same attribute.
+  final candidates = Attribute.values.where(canAdjust).toList();
+  while (points != 0 && candidates.isNotEmpty) {
+    final index = lcsRandom(candidates.length);
+    final attribute = candidates[index];
+    creature.adjustAttribute(attribute, step);
+    points -= step;
+    if (!canAdjust(attribute)) candidates.removeAt(index);
+  }
 }
 
 void _giveEquipment(Creature creature, CreatureType type) {
