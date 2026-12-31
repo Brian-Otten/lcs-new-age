@@ -35,11 +35,14 @@ import 'package:lcs_new_age/newspaper/news_weights.dart';
 import 'package:lcs_new_age/newspaper/site_news.dart';
 import 'package:lcs_new_age/sitemode/disguise_rules.dart';
 import 'package:lcs_new_age/sitemode/encounter_tables.dart';
+import 'package:lcs_new_age/sitemode/patient_visits.dart';
 import 'package:lcs_new_age/sitemode/pursuit_table.dart';
+import 'package:lcs_new_age/sitemode/security_posts.dart';
 import 'package:lcs_new_age/sitemode/shop.dart';
 import 'package:lcs_new_age/sitemode/shop_xml.dart';
 import 'package:lcs_new_age/sitemode/siege_units.dart';
 import 'package:lcs_new_age/sitemode/site_loot.dart';
+import 'package:lcs_new_age/sitemode/site_rewards.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
 import 'package:lcs_new_age/sitemode/xml_maps.dart';
@@ -79,6 +82,10 @@ const _content = [
   'gameplay',
   'scenarios',
   'courses',
+  'residents',
+  'patient_visits',
+  'security_posts',
+  'site_rewards',
   'pursuits',
   'crimes',
   'disguises',
@@ -291,6 +298,17 @@ class PreparedGameData {
       data.creatures.keys.toSet(),
       data.vehicles.keys.toSet(),
     );
+    data.caches = SiteRewards.read(
+      catalog.rows('siteRewards'),
+      data.items.keys.toSet(),
+      data.weapons.keys.toSet(),
+    );
+    data.checkpoints = SecurityPosts.read(
+      catalog.rows('securityPosts'),
+      data.creatures.keys.toSet(),
+    );
+    final visits = PatientVisit.read(catalog.rows('patientVisits'));
+    data.personalities = Residents.read(catalog.rows('residents'), visits);
     data.curriculum = readCourses(catalog.rows('courses'));
     data.encounterTables = EncounterTables.read(
       catalog.rows('encounters'),
@@ -378,6 +396,9 @@ class PreparedGameData {
   late final DisguiseTable dressCodes;
   late final CriminalCode penalties;
   late final PursuitTable pursuitTable;
+  late final Map<RewardSite, SiteRewards> caches;
+  late final SecurityPosts checkpoints;
+  late final Residents personalities;
   late final Curriculum curriculum;
 
   void _validateLinks() {
@@ -474,6 +495,9 @@ class PreparedGameData {
     disguises = dressCodes;
     criminalCode = penalties;
     pursuits = pursuitTable;
+    siteRewards = caches;
+    securityPosts = checkpoints;
+    residents = personalities;
     courses = curriculum;
     replace(weaponTypes, weapons);
     replace(ammoTypes, ammo);

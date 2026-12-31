@@ -422,3 +422,43 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `footSprintBonus` | 4 | 0–40 | Maximum extra speed from a sprint in a foot chase. |
 | `tankEscape` | 10 | 1–100 | One chance in this many for a tank to lose track of a faster squad. Set to one for normal pursuit checks. |
 | `largeGap` | 30 | 1–150 | Beyond this many five-foot steps, distance changes are doubled. |
+
+## Site objectives
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `cacheJuice` | 100% | 0–500 | Scale the juice earned from successful safe and armory searches. Each cache has a separate cap. |
+| `cacheCrime` | 100% | 0–500 | Scale the local crime score from successful safe and armory searches. |
+| `vaultCash` | $20000 | 0–10000000 | Cash in each pile collected from a bank vault. Zero leaves every pile empty. |
+| `vaultCrime` | 20 | 0–1000 | Local crime added for collecting a pile of cash in a bank vault. |
+| `specialDelay` | 20 | 1–1000 | Base turns of suspicion after freeing captives, defacing property or opening animal cages. |
+| `specialSpread` | 9 | 0–1000 | Maximum random extra turns added to suspicion after a site action. |
+| `equipmentNotice` | 17 | 0–40 | Stealth difficulty to avoid notice during equipment damage or smashing a display case. |
+| `equipmentJuice` | 5 | 0–1000 | Juice earned by the squad for destroying equipment or display cases. |
+| `equipmentCrime` | 2 | 0–1000 | Local crime added by equipment damage or smashing a display case. |
+| `pollutionImpact` | 2 | 0–100 | Base shift in opinion of pollution policy after destroying a polluter’s equipment. |
+| `researchImpact` | 2 | 0–100 | Base shift in opinion of animal research after destroying laboratory equipment. |
+| `lockupJuice` | 50 | 0–1000 | Juice for opening a courthouse or police station lockup. |
+| `lockupCrime` | 20 | 0–1000 | Local crime from opening the lockup. Other offenses still count separately. |
+| `prisonReleaseJuice` | 50 | 0–1000 | Juice from using a prison control room to release prisoners. |
+| `prisonReleaseCrime` | 30 | 0–1000 | Local crime from using a prison control room to release prisoners. |
+
+## Juries, care and claims
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `juryPersuasion` | 13 | 0–40 | Persuasion check required when addressing a jury at the courthouse. |
+| `juryLaw` | 11 | 0–40 | Law check required when addressing a jury at the courthouse. |
+| `juryLeaderXP` | 50 | 0–500 | Law and Persuasion experience for the member who speaks to the jury. |
+| `jurySupportXP` | 25 | 0–500 | Law and Persuasion experience for teammates who hear the argument. |
+| `juryFailureCrime` | 10 | 0–1000 | Local crime when a failed attempt to influence the jury raises the alarm. |
+| `patientEasyXP` | 2 | 0–500 | Skill experience on a visit with automatic difficulty. |
+| `patientSkillXP` | 10 | 0–500 | Skill experience on a visit above automatic difficulty. |
+| `patientJuiceCap` | 200 | 0–10000 | Maximum juice attainable from successful visits to nursing home residents. |
+| `patientOpinion` | 1 | 0–100 | Retirement policy opinion shift from a successful patient visit. |
+| `patientLikes` | 1 | 0–100 | LCS approval earned after a successful visit to a nursing home resident. |
+| `claimDifficulty` | 9 | 0–40 | Computers check to approve a denied claim. |
+| `claimXP` | 20 | 0–500 | Computers experience for attempting to approve a claim. |
+| `claimJuice` | 5 | 0–1000 | Juice earned if a previously denied claim is approved. |
+| `claimOpinion` | 1 | 0–100 | Healthcare opinion shift after successfully approving a claim. |
+| `claimLikes` | 1 | 0–100 | LCS approval earned after successfully approving a claim. |

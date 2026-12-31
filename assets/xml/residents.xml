@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<residents>
+  <personality idname="lonely">
+    <case idname="lonely" weight="10"/>
+    <case idname="lyingInSamePosition" weight="3"/>
+    <case idname="pillsLookWrong" weight="2"/>
+    <case idname="bruiseOnLeftCheek" weight="1"/>
+    <case idname="leftInSoiledClothing" weight="1"/>
+    <case idname="gladToHaveVisitor" weight="10"/>
+    <case idname="hallucinatesDeceasedRelative" weight="3"/>
+    <case idname="suspectsTheft" weight="1"/>
+    <case idname="asksForBook" weight="1"/>
+    <case idname="asksForChannelChange" weight="1"/>
+    <case idname="asksForRadio" weight="1"/>
+  </personality>
+  <personality idname="angry">
+    <case idname="lonely" weight="3"/>
+    <case idname="lyingInSamePosition" weight="3"/>
+    <case idname="pillsLookWrong" weight="2"/>
+    <case idname="bruiseOnLeftCheek" weight="3"/>
+    <case idname="leftInSoiledClothing" weight="3"/>
+    <case idname="leftInRestraints" weight="3"/>
+    <case idname="gladToHaveVisitor" weight="1"/>
+    <case idname="hallucinatesDeceasedRelative" weight="1"/>
+    <case idname="suspectsTheft" weight="3"/>
+    <case idname="swearsAtHelper" weight="6"/>
+    <case idname="inGoodSpirits" weight="1"/>
+    <case idname="asksForBook" weight="1"/>
+    <case idname="asksForChannelChange" weight="3"/>
+    <case idname="asksForRadio" weight="3"/>
+  </personality>
+  <personality idname="cheerful">
+    <case idname="lonely" weight="1"/>
+    <case idname="lyingInSamePosition" weight="3"/>
+    <case idname="pillsLookWrong" weight="2"/>
+    <case idname="leftInSoiledClothing" weight="3"/>
+    <case idname="gladToHaveVisitor" weight="10"/>
+    <case idname="hallucinatesDeceasedRelative" weight="3"/>
+    <case idname="suspectsTheft" weight="1"/>
+    <case idname="inGoodSpirits" weight="10"/>
+    <case idname="asksForBook" weight="3"/>
+    <case idname="asksForChannelChange" weight="3"/>
+    <case idname="asksForRadio" weight="3"/>
+  </personality>
+  <personality idname="depressed">
+    <case idname="lonely" weight="12"/>
+    <case idname="lyingInSamePosition" weight="6"/>
+    <case idname="pillsLookWrong" weight="2"/>
+    <case idname="leftInSoiledClothing" weight="6"/>
+    <case idname="hallucinatesDeceasedRelative" weight="6"/>
+    <case idname="suspectsTheft" weight="1"/>
+    <case idname="asksForBook" weight="1"/>
+    <case idname="asksForChannelChange" weight="6"/>
+    <case idname="asksForRadio" weight="1"/>
+  </personality>
+  <personality idname="withdrawn">
+    <case idname="lonely" weight="1"/>
+    <case idname="lyingInSamePosition" weight="3"/>
+    <case idname="pillsLookWrong" weight="2"/>
+    <case idname="leftInSoiledClothing" weight="3"/>
+    <case idname="gladToHaveVisitor" weight="1"/>
+    <case idname="hallucinatesDeceasedRelative" weight="3"/>
+    <case idname="suspectsTheft" weight="1"/>
+    <case idname="inGoodSpirits" weight="1"/>
+    <case idname="swearsAtHelper" weight="3"/>
+    <case idname="asksForBook" weight="6"/>
+    <case idname="asksForChannelChange" weight="6"/>
+    <case idname="asksForRadio" weight="6"/>
+  </personality>
+  <personality idname="basic" defaultWeight="1"/>
+</residents>

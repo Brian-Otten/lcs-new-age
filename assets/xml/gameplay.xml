@@ -313,4 +313,36 @@
   <rule idname="footSprintBonus" value="4"/>
   <rule idname="tankEscape" value="10"/>
   <rule idname="largeGap" value="30"/>
+  <!-- Site objectives -->
+  <rule idname="cacheJuice" value="100"/>
+  <rule idname="cacheCrime" value="100"/>
+  <rule idname="vaultCash" value="20000"/>
+  <rule idname="vaultCrime" value="20"/>
+  <rule idname="specialDelay" value="20"/>
+  <rule idname="specialSpread" value="9"/>
+  <rule idname="equipmentNotice" value="17"/>
+  <rule idname="equipmentJuice" value="5"/>
+  <rule idname="equipmentCrime" value="2"/>
+  <rule idname="pollutionImpact" value="2"/>
+  <rule idname="researchImpact" value="2"/>
+  <rule idname="lockupJuice" value="50"/>
+  <rule idname="lockupCrime" value="20"/>
+  <rule idname="prisonReleaseJuice" value="50"/>
+  <rule idname="prisonReleaseCrime" value="30"/>
+  <!-- Juries, care and claims -->
+  <rule idname="juryPersuasion" value="13"/>
+  <rule idname="juryLaw" value="11"/>
+  <rule idname="juryLeaderXP" value="50"/>
+  <rule idname="jurySupportXP" value="25"/>
+  <rule idname="juryFailureCrime" value="10"/>
+  <rule idname="patientEasyXP" value="2"/>
+  <rule idname="patientSkillXP" value="10"/>
+  <rule idname="patientJuiceCap" value="200"/>
+  <rule idname="patientOpinion" value="1"/>
+  <rule idname="patientLikes" value="1"/>
+  <rule idname="claimDifficulty" value="9"/>
+  <rule idname="claimXP" value="20"/>
+  <rule idname="claimJuice" value="5"/>
+  <rule idname="claimOpinion" value="1"/>
+  <rule idname="claimLikes" value="1"/>
 </gameplay>

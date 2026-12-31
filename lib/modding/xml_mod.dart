@@ -29,6 +29,10 @@ const xmlRows = {
   'gameplay': 'rule',
   'scenarios': 'scenario',
   'courses': 'course',
+  'residents': 'personality',
+  'patientVisits': 'visit',
+  'securityPosts': 'post',
+  'siteRewards': 'cache',
   'pursuits': 'pursuit',
   'crimes': 'crime',
   'disguises': 'code',
@@ -268,6 +272,8 @@ class XmlCatalog {
               'gameplay' ||
               'siegeUnits' ||
               'disguises' ||
+              'siteRewards' ||
+              'securityPosts' ||
               'variants' ||
               'encounters' ||
               'siteLoot' => 'replace',
@@ -309,17 +315,16 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
   for (final field in patch.childElements) {
     final name = field.localName;
     final old = result.findElements(name).toList();
+    final keyedByName = const {
+      'scenario',
+      'course',
+      'crime',
+      'personality',
+    }.contains(before.localName);
     if ((name == 'answer' && before.localName == 'question') ||
         (name == 'district' && before.localName == 'city') ||
-        before.localName == 'scenario' ||
-        before.localName == 'crime' ||
-        before.localName == 'course') {
-      final match =
-          before.localName == 'scenario' ||
-              before.localName == 'course' ||
-              before.localName == 'crime'
-          ? 'idname'
-          : 'id';
+        keyedByName) {
+      final match = keyedByName ? 'idname' : 'id';
       final id = field.getAttribute(match);
       if (!replaced.add('$name.$id')) {
         throw FormatException('Duplicate $name ID "$id".');
@@ -346,6 +351,8 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
     } else if (name == 'item' ||
         name == 'department' ||
         name == 'spawn' ||
+        before.localName == 'cache' ||
+        before.localName == 'post' ||
         before.localName == 'code' ||
         before.localName == 'variant') {
       result.children.add(field.copy());

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<patientVisits>
+  <visit idname="lonely" skill="psychology" difficulty="1" juice="5"
+         description="%FIRSTLAST% is lonely and feels isolated here."
+         success="%HELPER% sits and talks with %FIRST% for a while."/>
+  <visit idname="lyingInSamePosition" skill="firstAid" difficulty="7" juice="5"
+         description="%FIRSTLAST% has been lying in the same position all day."
+         success="%HELPER% repositions %FIRST% so %HE% is more comfortable."/>
+  <visit idname="pillsLookWrong" skill="firstAid" difficulty="9" juice="5"
+         description="%FIRSTLAST% says the pills don't look right."
+         success="%HELPER% checks %FIRST%'s chart and gets %HIM% the right medication."/>
+  <visit idname="bruiseOnLeftCheek" skill="psychology" difficulty="7" juice="5"
+         description="%FIRSTLAST% has a bruise on %HIS% left cheek."
+         success="%FIRST% confides in %HELPER% that one of the aides hit %HIM%."/>
+  <visit idname="leftInSoiledClothing" skill="firstAid" difficulty="1" juice="5"
+         description="%FIRSTLAST% has been left in soiled clothing."
+         success="%HELPER% helps %FIRST% get into a new set of clothes."/>
+  <visit idname="leftInRestraints" skill="security" difficulty="1" juice="5"
+         description="%FIRSTLAST% has been left in restraints as a punishment."
+         success="%HELPER% releases the restraints so %FIRST% can move."/>
+  <visit idname="gladToHaveVisitor" skill="psychology" difficulty="1" juice="5"
+         description="%FIRSTLAST% is glad to have a visitor."
+         success="%HELPER% sits and talks with %FIRST% for a while."/>
+  <visit idname="hallucinatesDeceasedRelative" skill="psychology" difficulty="7" juice="5"
+         description="%FIRSTLAST% mistakes %HELPER% for a deceased relative."
+         success="%HELPER% helps %FIRST% remember them."/>
+  <visit idname="suspectsTheft" skill="psychology" difficulty="9" juice="5"
+         description="%FIRSTLAST% asks if %HELPER% is here to steal from %HIM%."
+         success="%FIRST% confides in %HELPER% that one of the aides steals from %HIM%."/>
+  <visit idname="swearsAtHelper" skill="psychology" difficulty="9" juice="5"
+         description="%FIRSTLAST% swears bitterly at %HELPER%."
+         success="%HELPER% talks with %FIRST% and learns the aides verbally abuse %HIM%."/>
+  <visit idname="inGoodSpirits" skill="psychology" difficulty="1" juice="5"
+         description="%FIRSTLAST% seems to be in good spirits."
+         success="%HELPER% sits and talks with %FIRST%. It's nice to see %HIM% happy."/>
+  <visit idname="asksForBook" skill="writing" difficulty="1" juice="5"
+         description="%FIRSTLAST% asks %HELPER% to bring %HIM% a book."
+         success="%HELPER% hands %FIRST% a book."/>
+  <visit idname="asksForChannelChange" skill="computers" difficulty="1" juice="5"
+         description="%FIRSTLAST% asks %HELPER% to change the TV channel."
+         success="%HELPER% changes the channel."/>
+  <visit idname="asksForRadio" skill="music" difficulty="1" juice="5"
+         description="%FIRSTLAST% asks %HELPER% to turn the radio on."
+         success="%HELPER% turns on the radio."/>
+</patientVisits>

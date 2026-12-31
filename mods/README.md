@@ -276,6 +276,43 @@ Use **N → F → Pursuit and driving** or **Crashes and foot chases** to change
 - The group starts at `min` plus a random number from zero through crime severity divided by `divisor`, rounded down. The result is capped at `max` and then adjusted by the campaign setting. A pursuit has 1–10 members, up to 12 for a CCS interception.
 - The first `fleet` slot gives the car count for one pursuer, the second for two, and so on. The last slot repeats for larger groups. Use a single number or a range. There must be a driver for each car, and at most four cars. Omitted fleets use the default entry's list. `riders` is the preferred passenger count per car, excluding the driver. Spare passengers share the available cars.
 
+## Safes, armories and checkpoints
+
+[site_rewards.xml](../assets/xml/site_rewards.xml) controls named safes and the armory. Each `cache` has independent `find` rolls in order. A cache or security post replaces its row unless you specify `mode="merge"` to append entries. For example, add a one-in-four chance of a stack of three records to the corporate safe.
+
+```xml
+<siteRewards>
+  <cache idname="corporateSafe" mode="merge">
+    <find item="LOOT_CORPFILES" quantity="3" oneIn="4" message="A hidden compartment holds three more files."/>
+  </cache>
+</siteRewards>
+```
+
+- A find has a required `message` and an optional `second` line. Use an `item` ID, `cash` amount, or just a message. The latter counts as a find. `lots` multiplies cash by a random integer from one to the given number. Use `quantity` for one stack, `ammo` for spare rounds supplied with a weapon and `loaded="false"` for unloaded weapons.
+- Set `min` to repeat the drop. When `max` exceeds it, `repeatOneIn` can stop the run early. Use `site` or `except` to restrict the drop by site ID. The two campaign flags for one-time trophies are `once="deagle"` and `once="m249"`. The latter now grants the M250 in the original game data. Reuse a flag only when you want to share that reward slot.
+- A cache's `juice` and `cap` set the squad reward. Its `crime` is the local pursuit score. **N → F → Site objectives** scales these gains and controls the vault, equipment damage and detainee releases. The original safe alarms, legal charges and news events still apply.
+- [security_posts.xml](../assets/xml/security_posts.xml) controls checkpoint staff. A post uses a site ID or `default`. The two reinforcement groups `armory` and `trap` handle an armory with loot and an empty one. Add a site suffix to specialize either. Each `guard` names a creature `type`, with optional `min`, `max` and one `when` filter (`ccs`, `lcs`, `security`, `!security`, `gangUnits`, `deathSquads`). Use at most ten guards in a post.
+
+## Nursing home visits
+
+[patient_visits.xml](../assets/xml/patient_visits.xml) contains each encounter and its skill check. [residents.xml](../assets/xml/residents.xml) assigns weighted encounters to each personality. The room determines the personality. Each visit uses its current weights. This example adds a music interaction and makes it more common for lonely residents.
+
+```xml
+<mod id="music-visit">
+  <patientVisits>
+    <visit idname="singAlong" skill="music" difficulty="7" juice="8"
+           description="%FIRST% asks about the old piano."
+           success="%HELPER% joins %FIRST% in a sing-along."
+           failure="The piano is out of tune."/>
+  </patientVisits>
+  <residents>
+    <personality idname="lonely"><case idname="singAlong" weight="8"/></personality>
+  </residents>
+</mod>
+```
+
+Use `%FIRSTLAST%`, `%FIRST%`, `%HE%`, `%HIS%`, `%HIM%` or `%HELPER%` in visit text. Each line has room for 78 characters after names are filled in. A personality's `defaultWeight` applies to every visit without an explicit case. Weight zero removes a visit. Leave at least one choice. **F → Juries, care and claims** sets experience and opinion changes.
+
 ## Charges, trials and prison
 
 Use **N → F** to adjust charges and sentencing, judges and juries, courtroom defense and prison events. These settings include the heat multiplier, face covering benefit, charge cap, effect of public opinion on jurors, defense strength and skill weights, leniency, prison events, escape chances and death row timing. Set `capitalAllowed` to 0 to stop new death sentences. Existing sentences still follow the game's commutation rules.
