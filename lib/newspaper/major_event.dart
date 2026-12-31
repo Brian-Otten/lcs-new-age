@@ -145,7 +145,7 @@ MajorEventContent generateMajorEventContent(
   NewsStory ns,
 ) {
   bool zeroCensorship =
-      laws[Law.freeSpeech] == DeepAlignment.archConservative ||
+      laws[Law.freeSpeech] == DeepAlignment.eliteLiberal ||
       ns.publicationAlignment == DeepAlignment.eliteLiberal;
   bool maxCensorship = noProfanity && !zeroCensorship;
 
