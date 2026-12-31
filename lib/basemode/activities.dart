@@ -41,8 +41,7 @@ class Activity {
   FlagType? get flagType => flagTypes[idString];
   ArmorUpgrade? get armorUpgrade => clothingType?.allowedArmor.elementAtOrNull(
       int.tryParse(idString?.split(":ARMOR").lastOrNull ?? "0") ?? 0);
-  Site? get location =>
-      gameState.sites.firstWhereOrNull((e) => e.idString == idString);
+  Site? get location => idString == null ? null : siteMap[idString];
 
   String get description {
     switch (type) {
