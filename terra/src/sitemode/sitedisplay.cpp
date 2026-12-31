@@ -62,11 +62,19 @@ This file is part of Liberal Crime Squad.                                       
 
 #include <externs.h>
 
+// The five-by-five minimap overlaps the edge when the party arrives.
+// A cell beyond that edge cannot be seen, remembered or painted.
+static bool insideSite(int x, int y, int z)
+{
+   return x>=0 && x<MAPX && y>=0 && y<MAPY && z>=0 && z<MAPZ;
+}
+
 // Imperfect but quick and dirty line of sight check
 // Only works if the target point is at most two spaces
 // away in any direction
 bool LineOfSight(int x, int y, int z)
 {
+   if(!insideSite(x,y,z)) return false;
    if(levelmap[x][y][z].flag&SITEBLOCK_KNOWN) return true; // already explored
 
    if(DIFF(x,locx)>2||DIFF(y,locy)>2) return false; // too far away
@@ -212,11 +220,11 @@ void printsitemap(int x,int y,int z)
    if(encsize)
    {
       set_color(COLOR_YELLOW,COLOR_BLACK,1);
-      if(levelmap[locx][locx][locz].siegeflag & SIEGEFLAG_HEAVYUNIT)
+      if(levelmap[locx][locy][locz].siegeflag & SIEGEFLAG_HEAVYUNIT)
          mvaddstr(17,64,"ARMOR");
-      else if(levelmap[locx][locx][locz].siegeflag & SIEGEFLAG_UNIT)
+      else if(levelmap[locx][locy][locz].siegeflag & SIEGEFLAG_UNIT)
          mvaddstr(17,64,"ENEMY");
-      else if(levelmap[locx][locx][locz].siegeflag & SIEGEFLAG_UNIT_DAMAGED)
+      else if(levelmap[locx][locy][locz].siegeflag & SIEGEFLAG_UNIT_DAMAGED)
          mvaddstr(17,64,"enemy");
       else mvaddstr(17,64,"ENCTR");
 
@@ -273,70 +281,38 @@ void printwall(int x, int y, int z, int px, int py)
    if(y>0 && y<locy && x>locx && x<MAPX) visible[CORNER_DL] = true;
    if(y>0 && y<locy && x>0 && x<locx) visible[CORNER_DR] = true;
 
-   // 2) Check LOS
-   if(!LineOfSight(x-1,y,z)) visible[WALL_LEFT] = false;
-   if(!LineOfSight(x+1,y,z)) visible[WALL_RIGHT] = false;
-   if(!LineOfSight(x,y-1,z)) visible[WALL_UP] = false;
-   if(!LineOfSight(x,y+1,z)) visible[WALL_DOWN] = false;
-
-   if(!LineOfSight(x-1,y-1,z)) visible[CORNER_UL] = false;
-   if(!LineOfSight(x+1,y-1,z)) visible[CORNER_UR] = false;
-   if(!LineOfSight(x-1,y+1,z)) visible[CORNER_DL] = false;
-   if(!LineOfSight(x+1,y+1,z)) visible[CORNER_DR] = false;
-
-   // 3) Check for memory
-   if(levelmap[x-1][y][z].flag & SITEBLOCK_KNOWN) visible[WALL_LEFT] = true;
-   if(levelmap[x+1][y][z].flag & SITEBLOCK_KNOWN) visible[WALL_RIGHT] = true;
-   if(levelmap[x][y-1][z].flag & SITEBLOCK_KNOWN) visible[WALL_UP] = true;
-   if(levelmap[x][y+1][z].flag & SITEBLOCK_KNOWN) visible[WALL_DOWN] = true;
-
-   if(levelmap[x-1][y-1][z].flag & SITEBLOCK_KNOWN) visible[CORNER_UL] = true;
-   if(levelmap[x+1][y-1][z].flag & SITEBLOCK_KNOWN) visible[CORNER_UR] = true;
-   if(levelmap[x-1][y+1][z].flag & SITEBLOCK_KNOWN) visible[CORNER_DL] = true;
-   if(levelmap[x+1][y+1][z].flag & SITEBLOCK_KNOWN) visible[CORNER_DR] = true;
-
-   // 4) Check for blockages
-   if(levelmap[x-1][y][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) visible[WALL_LEFT] = false;
-   if(levelmap[x+1][y][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) visible[WALL_RIGHT] = false;
-   if(levelmap[x][y-1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) visible[WALL_UP] = false;
-   if(levelmap[x][y+1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) visible[WALL_DOWN] = false;
-
-   if(levelmap[x-1][y-1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) visible[CORNER_UL] = false;
-   if(levelmap[x+1][y-1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) visible[CORNER_UR] = false;
-   if(levelmap[x-1][y+1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) visible[CORNER_DL] = false;
-   if(levelmap[x+1][y+1][z].flag & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) visible[CORNER_DR] = false;
-
-   // Below not used for doors
-   if(levelmap[x][y][z].flag & SITEBLOCK_BLOCK)
+   // Check each side and corner once. Remembered cells override the
+   // sight test, but never a wall or door. Off-map neighbours stay hidden.
+   static const int dx[8] = {-1,1,0,0,-1,1,-1,1};
+   static const int dy[8] = {0,0,-1,1,-1,-1,1,1};
+   for (int dir=0; dir<8; ++dir)
    {
-      // Check for bloody walls
-      if(levelmap[x-1][y][z].flag & SITEBLOCK_BLOODY2) bloody[WALL_LEFT] = true;
-      if(levelmap[x+1][y][z].flag & SITEBLOCK_BLOODY2) bloody[WALL_RIGHT] = true;
-      if(levelmap[x][y-1][z].flag & SITEBLOCK_BLOODY2) bloody[WALL_UP] = true;
-      if(levelmap[x][y+1][z].flag & SITEBLOCK_BLOODY2) bloody[WALL_DOWN] = true;
+      const int nx=x+dx[dir], ny=y+dy[dir];
+      if (!insideSite(nx,ny,z))
+      {
+         visible[dir]=false;
+         continue;
+      }
+      const auto flags=levelmap[nx][ny][z].flag;
+      visible[dir] = !(flags & (SITEBLOCK_BLOCK|SITEBLOCK_DOOR)) &&
+         ((flags & SITEBLOCK_KNOWN) || (visible[dir] && LineOfSight(nx,ny,z)));
+      if (!(type & SITEBLOCK_BLOCK)) continue;
+      bloody[dir] = (flags & SITEBLOCK_BLOODY2) != 0;
+      if (dir >= 4) continue;
 
-      if(levelmap[x-1][y-1][z].flag & SITEBLOCK_BLOODY2) bloody[CORNER_UL] = true;
-      if(levelmap[x+1][y-1][z].flag & SITEBLOCK_BLOODY2) bloody[CORNER_UR] = true;
-      if(levelmap[x-1][y+1][z].flag & SITEBLOCK_BLOODY2) bloody[CORNER_DL] = true;
-      if(levelmap[x+1][y+1][z].flag & SITEBLOCK_BLOODY2) bloody[CORNER_DR] = true;
-
-      // Check for other graffiti
-      if(levelmap[x-1][y][z].flag & SITEBLOCK_GRAFFITI_OTHER) { strcpy(graffiti[WALL_LEFT],"GNG"); graffiticolor[WALL_LEFT] = COLOR_BLACK; }
-      if(levelmap[x+1][y][z].flag & SITEBLOCK_GRAFFITI_OTHER) { strcpy(graffiti[WALL_RIGHT],"GNG"); graffiticolor[WALL_RIGHT] = COLOR_BLACK; }
-      if(levelmap[x][y-1][z].flag & SITEBLOCK_GRAFFITI_OTHER) { strcpy(graffiti[WALL_UP],"GNG"); graffiticolor[WALL_UP] = COLOR_BLACK; }
-      if(levelmap[x][y+1][z].flag & SITEBLOCK_GRAFFITI_OTHER) { strcpy(graffiti[WALL_DOWN],"GNG"); graffiticolor[WALL_DOWN] = COLOR_BLACK; }
-
-      // Check for CCS graffiti
-      if(levelmap[x-1][y][z].flag & SITEBLOCK_GRAFFITI_CCS) { strcpy(graffiti[WALL_LEFT],"CCS"); graffiticolor[WALL_LEFT] = COLOR_RED; }
-      if(levelmap[x+1][y][z].flag & SITEBLOCK_GRAFFITI_CCS) { strcpy(graffiti[WALL_RIGHT],"CCS"); graffiticolor[WALL_RIGHT] = COLOR_RED; }
-      if(levelmap[x][y-1][z].flag & SITEBLOCK_GRAFFITI_CCS) { strcpy(graffiti[WALL_UP],"CCS"); graffiticolor[WALL_UP] = COLOR_RED; }
-      if(levelmap[x][y+1][z].flag & SITEBLOCK_GRAFFITI_CCS) { strcpy(graffiti[WALL_DOWN],"CCS"); graffiticolor[WALL_DOWN] = COLOR_RED; }
-
-      // Check for LCS graffiti
-      if(levelmap[x-1][y][z].flag & SITEBLOCK_GRAFFITI) { strcpy(graffiti[WALL_LEFT],"LCS"); graffiticolor[WALL_LEFT] = COLOR_GREEN; }
-      if(levelmap[x+1][y][z].flag & SITEBLOCK_GRAFFITI) { strcpy(graffiti[WALL_RIGHT],"LCS"); graffiticolor[WALL_RIGHT] = COLOR_GREEN; }
-      if(levelmap[x][y-1][z].flag & SITEBLOCK_GRAFFITI) { strcpy(graffiti[WALL_UP],"LCS"); graffiticolor[WALL_UP] = COLOR_GREEN; }
-      if(levelmap[x][y+1][z].flag & SITEBLOCK_GRAFFITI) { strcpy(graffiti[WALL_DOWN],"LCS"); graffiticolor[WALL_DOWN] = COLOR_GREEN; }
+      // Preserve the original overwrite order for overlapping marks.
+      if (flags & SITEBLOCK_GRAFFITI)
+      {
+         strcpy(graffiti[dir],"LCS");
+         graffiticolor[dir] = COLOR_GREEN;
+      }
+      else if (flags & SITEBLOCK_GRAFFITI_CCS)
+      {
+         strcpy(graffiti[dir],"CCS");
+         graffiticolor[dir] = COLOR_RED;
+      }
+      else if (flags & SITEBLOCK_GRAFFITI_OTHER)
+         strcpy(graffiti[dir],"GNG");
    }
 
    for(int dir=4;dir<8;dir++)

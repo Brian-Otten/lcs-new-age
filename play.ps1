@@ -93,6 +93,8 @@ try {
                     Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_armies.cjs')
                     Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_save_errors.cjs')
                     Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_routes.cjs', '--siege')
+                    Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_locations.cjs')
+                    Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_activity.cjs')
                 }
             }
         }
