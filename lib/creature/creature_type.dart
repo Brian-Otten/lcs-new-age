@@ -39,8 +39,23 @@ class CreatureType {
   List<Attack> socialAttacks = [];
   (int, int) age = (18, 57);
   (int, int) infiltration = (0, 30);
-  DateTime get randomBirthay =>
-      date.subtract(Duration(days: (365 * (age.rollDouble())).round()));
+  DateTime get randomBirthay {
+    // Work in calendar years, as Creature.age does. On February 29 the
+    // latest possible birthday in a non-leap year is February 28.
+    DateTime latestBirthday(int years) {
+      final birthday = DateTime.utc(date.year - years, date.month, date.day);
+      return birthday.month == date.month
+          ? birthday
+          : DateTime.utc(birthday.year, 2, 28);
+    }
+
+    final rolledAge = age.rollDouble();
+    final years = rolledAge.floor();
+    final latest = latestBirthday(years);
+    final span = latest.difference(latestBirthday(years + 1)).inDays;
+    final days = ((rolledAge - years) * span).floor();
+    return DateTime(latest.year, latest.month, latest.day - days);
+  }
   (int, int) extraAttributePoints = (0, 0);
   Map<Attribute, (int, int)> attributePoints = {
     for (Attribute a in Attribute.values) a: (1, 10)
