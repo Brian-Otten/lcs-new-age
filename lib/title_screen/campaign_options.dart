@@ -93,7 +93,11 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
     }
 
     mvaddstrc(9, 3, white, 'Campaign rules');
-    mvaddstrc(9, 42, midGray, 'Counts show changes from standard');
+    final changes = Rule.values
+        .where((r) => preset.rules[r] != r.standard)
+        .length;
+    addOptionText(9, 26, 'T', 'T - Find a rule');
+    addOptionText(9, 49, 'V', 'V - Changed rules ($changes)');
     void category(int y, int x, String key, String title, int count) {
       addOptionText(y, x, key, '$key - $title');
       if (count > 0) addstrc(lightGreen, ' ($count)');
@@ -157,6 +161,15 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
       await _editRules(preset, group);
     } else {
       switch (key) {
+        case Key.t:
+        case Key.v:
+          await _findRules(
+            preset,
+            (r) => r.group == RuleGroup.quick
+                ? choices[quick.indexOf(r)][preset.rules[r]].$1
+                : r.display(preset.rules[r]),
+            changedOnly: key == Key.v,
+          );
         case Key.f:
           int count(RuleGroup group) =>
               group.rules.where((r) => preset.rules[r] != r.standard).length;
@@ -311,20 +324,172 @@ Future<void> _editRules(CampaignPreset preset, RuleGroup group) => _list<Rule>(
   (r) => r.label,
   (r) => r.display(preset.rules[r]),
   (r) => preset.rules[r] != r.standard,
-  (r) async {
-    final result = await _number(
-      r.label,
-      r.help,
-      r.name,
-      preset.rules[r],
-      r.min,
-      r.max,
-      r.standard,
-      r.display,
-    );
-    if (result != null) preset.rules[r] = result;
-  },
+  (r) => _editRule(preset, r),
 );
+
+Future<void> _editRule(CampaignPreset preset, Rule r) async {
+  final result = await _number(
+    r.label,
+    r.help,
+    r.name,
+    preset.rules[r],
+    r.min,
+    r.max,
+    r.standard,
+    r.display,
+  );
+  if (result != null) preset.rules[r] = result;
+}
+
+/// Search the same rules used by presets and XML. Mouse targets use distinct
+/// codes so clicking a result while typing never inserts its shortcut letter.
+Future<void> _findRules(
+  CampaignPreset preset,
+  String Function(Rule) display, {
+  required bool changedOnly,
+}) async {
+  const size = 15;
+  const click = 0xe100;
+  int page = 0;
+  bool typing = !changedOnly;
+  String query = '';
+  final search = {
+    for (final r in Rule.values)
+      r: '${r.name} ${r.label} ${r.group.label} ${r.help}'.toLowerCase(),
+  };
+  while (true) {
+    final words = query.split(' ').where((s) => s.isNotEmpty).toList();
+    bool changed(Rule r) => preset.rules[r] != r.standard;
+    // Prefer exact IDs and labels over incidental matches in help text.
+    final exact = <Rule>[];
+    final named = <Rule>[];
+    final related = <Rule>[];
+    for (final r in Rule.values) {
+      if (changedOnly && !changed(r)) continue;
+      if (!words.every(search[r]!.contains)) continue;
+      if (r.name.toLowerCase() == query.trim() ||
+          r.label.toLowerCase() == query.trim()) {
+        exact.add(r);
+      } else if (words.every('${r.name} ${r.label}'.toLowerCase().contains)) {
+        named.add(r);
+      } else {
+        related.add(r);
+      }
+    }
+    final results = [...exact, ...named, ...related];
+    final pages = (results.length + size - 1) ~/ size;
+    if (page >= pages) page = pages > 0 ? pages - 1 : 0;
+    final visible = results.skip(page * size).take(size).toList();
+    erase();
+    mvaddstrc(0, 3, lightGreen, changedOnly ? 'CHANGED RULES' : 'FIND A RULE');
+    mvaddstrc(
+      0,
+      58,
+      midGray,
+      '${results.length} of ${Rule.values.length} rules',
+    );
+    mvaddstrc(2, 3, lightGray, 'Search   ');
+    addstrc(typing ? yellow : white, typing ? '${query}_' : query);
+    if (!typing) registerMouseRegion(2, 3, 68, 1, 'T');
+    mvaddstrc(
+      3,
+      3,
+      midGray,
+      typing
+          ? 'Type words or an XML rule ID. Press Enter or click a match to edit.'
+          : 'Choose a letter to edit. Green values differ from standard.',
+    );
+    if (results.isEmpty) {
+      mvaddstrc(
+        8,
+        6,
+        midGray,
+        changedOnly && query.isEmpty
+            ? 'All rules have their standard values.'
+            : 'No matches. Try fewer words or change the filter.',
+      );
+    }
+    for (int i = 0; i < visible.length; i++) {
+      final r = visible[i];
+      final key = String.fromCharCode(Key.a + i).toUpperCase();
+      mvaddstrc(5 + i, 2, typing ? midGray : blue, key);
+      mvaddstrc(5 + i, 5, lightGray, _fit(r.label, 35));
+      if (r.group != RuleGroup.quick) {
+        mvaddstrc(5 + i, 41, midGray, _fit(r.group.label, 23));
+      }
+      final value = _fit(display(r), r.group == RuleGroup.quick ? 37 : 13);
+      mvaddstrc(
+        5 + i,
+        78 - value.length,
+        changed(r) ? lightGreen : white,
+        value,
+      );
+      registerMouseRegion(5 + i, 2, 76, 1, String.fromCharCode(click + i));
+    }
+    if (pages > 1) addPageButtons(y: 21, x: 3, current: page + 1, max: pages);
+    if (typing) {
+      addOptionText(
+        23,
+        3,
+        'Enter',
+        'Enter - Select',
+        enabledWhen: results.isNotEmpty,
+      );
+      addOptionText(23, 21, 'Backspace', 'Backspace - Erase');
+    } else {
+      addOptionText(23, 3, 'T', 'T - Search');
+      addOptionText(
+        23,
+        21,
+        'R',
+        'R - Clear search',
+        enabledWhen: query.isNotEmpty,
+      );
+    }
+    addOptionText(
+      23,
+      41,
+      'Tab',
+      changedOnly ? 'Tab - All rules' : 'Tab - Changes only',
+    );
+    addOptionText(23, 65, 'Esc', 'Esc - Back');
+    final key = await getKey();
+    if (key == Key.escape) return;
+    if (key == Key.tab) {
+      changedOnly = !changedOnly;
+      page = 0;
+    } else if (isPageUp(key)) {
+      if (pages > 1) page = (page - 1) % pages;
+    } else if (isPageDown(key)) {
+      if (pages > 1) page = (page + 1) % pages;
+    } else if ((key >= click && key < click + visible.length) ||
+        (!typing && key >= Key.a && key < Key.a + visible.length)) {
+      final rule = visible[key >= click ? key - click : key - Key.a];
+      if (rule.group == RuleGroup.quick) {
+        preset.rules[rule] = (preset.rules[rule] + 1) % (rule.max + 1);
+      } else {
+        await _editRule(preset, rule);
+      }
+    } else if (typing) {
+      if (key == Key.enter && visible.isNotEmpty) {
+        typing = false;
+      } else if (key == Key.backspace && query.isNotEmpty) {
+        query = query.substring(0, query.length - 1);
+        page = 0;
+      } else if (key >= 32 && key <= 126 && query.length < 60) {
+        query += String.fromCharCode(key);
+        page = 0;
+      }
+    } else if (key == Key.t) {
+      typing = true;
+    } else if (key == Key.r) {
+      query = '';
+      page = 0;
+    } else if (isBackKey(key)) {
+      return;
+    }
+  }
+}
 
 Future<CampaignPreset?> _selectScenario(CampaignPreset draft) async {
   final list = campaignScenarios.values.toList();

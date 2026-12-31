@@ -100,7 +100,7 @@ In [creatures.xml](../assets/xml/creatures.xml), `seethroughstealth` and `seethr
 
 [disguises.xml](../assets/xml/disguises.xml) has a code for every site and siege. Replacement is the default. Use `mode="merge"` to append tests or change flags, or `base="template.public"` to inherit a code before applying your own tests. Name reusable codes `template.myName`. A code can include up to eight levels and 128 tests, including inherited tests. `private="true"` makes a whole site off limits to the public. `alarm="true"` makes a trespassing warning in a restricted room raise the alarm immediately.
 
-- The last matching test wins. A normal visit runs `default`, then the site. Sieges run only `siege.TYPE`. Both then run `overrides`, followed by `exceptions` if still trespassing. Disallowed visible armor raises an alarm rating before these tests. Clothing damage applies afterward.
+- The last matching test wins. A normal visit runs `default`, then the site. Sieges run only `siege.TYPE`. Both then run `overrides`, followed by `exceptions` if still trespassing. Clothing marked `alarming` and disallowed visible armor trigger an alarming rating before these tests. Clothing damage applies afterward.
 - Each `match` requires a `quality` of `inconspicuous`, `unusual`, `disturbing`, `authorityFigure`, `trespassing` or `alarming`. Match any space-separated `clothes` ID or any `|`-separated culture in `cultures`. Omit both to match everyone. Exclude specific items with `except`.
 - All space-separated `when` conditions must hold. Use `!` to negate a condition. Choose from `restricted`, `security` (high security), `fire`, `lcs`, `ccs`, `police` (first escalation stage), `nineteenEightyFour`, `deathSquads`, `indecent`, `unequipped`. In the special `traits` code use `tag add="POLICE"` with the same filters to grant a temporary clothing culture during the check.
 
@@ -274,6 +274,8 @@ Press **N** at the title screen. **A**, **B** and **C** cycle the original clima
 | L | Starting laws | P | Initial support for each issue |
 | S | Founder skills | G | Gear at the first safehouse |
 | Q | Childhood answers | W | Home, maps, transport and upgrades |
+
+**T** finds a rule by name, help text, group or XML ID. Type several words to narrow the results, then click a result or press **Enter** and choose its letter. **V** lists the rules you changed from standard. In the finder **Tab** switches between changes and all matching rules. The first three options cycle their values. **Esc** returns to setup.
 
 Select a row by letter or click. **[** and **]** change pages. Type a number, use **+** and **−** for single steps, or press **Left** and **Right** for steps of ten. **R** restores a value. **Enter** applies it and **Esc** cancels. In a list, **Enter** goes back. Green values and counts mark changes from the standard game. Starting laws cycle through five levels and back to the selected climate.
 

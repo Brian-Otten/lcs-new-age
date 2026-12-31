@@ -233,11 +233,7 @@ class DisguiseTable {
   DisguiseQuality quality(Creature cr) {
     final outfit = cr.clothing;
     final type = outfit.type;
-    if (!type.allowVisibleArmor &&
-        outfit.armor?.visible == true &&
-        outfit.armor?.idName != type.intrinsicArmorId) {
-      return DisguiseQuality.alarming;
-    }
+    if (outfit.alarming) return DisguiseQuality.alarming;
     Iterable<String> labels = type.culture;
     for (final trait in _codes['traits']!.rules) {
       if (trait.accepts(cr, type, labels)) labels = {...labels, trait.tag!};

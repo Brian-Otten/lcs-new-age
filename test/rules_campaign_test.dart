@@ -236,6 +236,70 @@ void main() {
     },
   );
 
+  test(
+    'find a rule by ID, edit it and reset it from the changed list',
+    () async {
+      final input = _Input([
+        (9, 28),
+        ...'classFee'.split(''),
+        'Enter',
+        'a',
+        '5',
+        '7',
+        'Enter',
+        'Escape',
+        (9, 55),
+        'a',
+        'r',
+        'Enter',
+        'Escape',
+        'Enter',
+      ]);
+      console = input;
+      final preset = (await campaignOptions())!;
+      expect(preset.rules[Rule.classFee], Rule.classFee.standard);
+      expect(
+        input.screens.any((screen) => screen.contains('Changed rules (1)')),
+        isTrue,
+      );
+      expect(
+        input.screens.any(
+          (screen) => screen.contains('All rules have their standard values.'),
+        ),
+        isTrue,
+      );
+      expect(input.keys, isEmpty);
+    },
+  );
+
+  test(
+    'finder handles paging, no results, words and clicks while typing',
+    () async {
+      final input = _Input([
+        't',
+        ']',
+        '[',
+        ...'nonsense'.split(''),
+        for (int i = 0; i < 8; i++) 'Backspace',
+        ...'stealth observer'.split(''),
+        (5, 23),
+        '4',
+        'Enter',
+        'Tab',
+        'Escape',
+        'Enter',
+      ]);
+      console = input;
+      final preset = (await campaignOptions())!;
+      expect(preset.rules[Rule.enemyStealth], 4);
+      expect(
+        input.screens.any((screen) => screen.contains('No matches.')),
+        isTrue,
+      );
+      expect(input.keys, isEmpty);
+    },
+  );
+
   test('signed detection adjustments accept typed values', () async {
     const group = RuleGroup.detection;
     final index = RuleGroup.values.indexOf(group) - 11;
