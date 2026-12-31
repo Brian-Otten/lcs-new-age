@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
@@ -19,10 +20,17 @@ Future<void> doActivityMakeClothing(Creature cr) async {
   ArmorUpgrade armor = cr.activity.armorUpgrade ?? armorUpgrades.values.first;
   int cost = clothing.makePrice + armor.makePrice;
   int dif = clothing.makeDifficultyFor(cr, armor);
-  Iterable<Item>? cloths =
-      cr.site?.loot.where((e) => e is Loot && e.type.cloth);
+  final site = cr.site;
+  final cloths = (site?.loot ?? const <Item>[])
+      .where((e) => e is Loot && e.stackSize > 0 && e.type.cloth);
+  final hasCloth = cloths.isNotEmpty;
+  // Another tailor may have used the last cloth since activities were assigned.
+  if (site?.siege.underSiege == true && !hasCloth) {
+    cr.activity = Activity.none();
+    return;
+  }
   Item? foundCloth;
-  if (cloths != null && cloths.isNotEmpty) {
+  if (hasCloth) {
     foundCloth = cloths.reduce((previousValue, element) =>
         previousValue.type.fenceValue > element.type.fenceValue
             ? element
