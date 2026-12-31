@@ -208,7 +208,25 @@ Future<void> _siteModeAux() async {
     int partysize = squad.length;
     bool partyalive = activeSquad!.livingMembers.isNotEmpty;
     int hostages = 0, encsize = 0, freeable = 0, talkers = 0;
-    bool enemy = false;
+    final enemy = encounter.any((e) => e.isEnemy);
+    bool canAddress(Creature target) =>
+        target.alive &&
+        target.type.id != CreatureTypeIds.servant &&
+        target.type.id != CreatureTypeIds.sweatshopWorker;
+
+    String? refusal(Creature target) {
+      // Alerted enemies still allow combat options such as surrender, but
+      // animals use their normal conversation even under an alarm.
+      if (!target.isWillingToTalk &&
+          (!siteAlarm || !target.isEnemy || target.type.animal)) {
+        return "${target.name} won't talk to you.";
+      }
+      if (!target.isEnemy && siteAlarm && enemy) {
+        return "You have to deal with the enemies first.";
+      }
+      return null;
+    }
+
     for (Creature p in squad) {
       if (p.prisoner != null && p.prisoner!.align != Alignment.liberal) {
         hostages++;
@@ -216,23 +234,14 @@ Future<void> _siteModeAux() async {
     }
     for (Creature e in encounter) {
       encsize++;
-      if (e.isEnemy) enemy = true;
       if (e.type.freeable ||
           ((e.name == "Prisoner") && e.align == Alignment.liberal)) {
         freeable++;
-      } else if ((e.isWillingToTalk || (e.isEnemy && siteAlarm)) &&
-          !(!e.isEnemy && siteAlarm && enemy)) {
+      } else if (canAddress(e) && refusal(e) == null) {
         talkers++;
       }
     }
 
-    //If in combat, do a second check
-    if (talkers > 0 && siteAlarm && enemy) {
-      talkers = 0;
-      for (Creature e in encounter) {
-        if (e.isEnemy && (e.isWillingToTalk || e.type.animal)) talkers++;
-      }
-    }
     int libnum = 0;
     for (Creature p in pool) {
       if (p.align == Alignment.liberal &&
@@ -613,21 +622,6 @@ Future<void> _siteModeAux() async {
           } else {
             forcesp = -2;
           }
-        }
-
-        bool canAddress(Creature target) =>
-            target.alive &&
-            target.type.id != CreatureTypeIds.servant &&
-            target.type.id != CreatureTypeIds.sweatshopWorker;
-
-        String? refusal(Creature target) {
-          if (!target.isWillingToTalk && (!siteAlarm || target.type.animal)) {
-            return "${target.name} won't talk to you.";
-          }
-          if (!target.isEnemy && siteAlarm && enemy) {
-            return "You have to deal with the enemies first.";
-          }
-          return null;
         }
 
         for (final (i, target) in encounter.indexed) {
