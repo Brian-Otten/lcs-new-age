@@ -1886,7 +1886,7 @@ Future<void> specialSecurity(bool metaldetect) async {
     // Size up the squad for entry
     for (Creature s in squad) {
       // Nudity gets blocked always
-      if (s.equippedClothing == null && s.type.animal) reject(REJECTED_NUDE);
+      if (s.indecent) reject(REJECTED_NUDE);
       if (!autoAdmit) {
         // Having an employee badge will bypass most checks even
         // if the security guard doesn't work for you
