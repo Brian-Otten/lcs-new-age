@@ -1,7 +1,7 @@
 import 'dart:js_interop';
 
 import 'package:flutter/material.dart';
-import 'package:lcs_new_age/engine/console_widget.dart';
+import 'package:lcs_new_age/terra/console_view.dart';
 import 'package:lcs_new_age/terra/terminal.dart';
 import 'package:lcs_new_age/utils/game_options.dart';
 
@@ -36,11 +36,7 @@ class _GameState extends State<_Game> {
   // dart2js disallows tear-offs of external JS members.
   // ignore: unnecessary_lambdas
   late final _terminal = TerraConsole((key, repeat) => _input(key, repeat));
-  late final _view = ConsoleWidget(
-    _terminal,
-    key: ConsoleWidget.globalKey,
-    captureTab: true,
-  );
+  late final _view = TerraConsoleView(_terminal);
   String? _message = 'Loading Terra Vitae…';
 
   @override

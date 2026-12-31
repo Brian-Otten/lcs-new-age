@@ -145,6 +145,13 @@ try {
   assert.ok(state.text.includes(hq), state.text);
   assert.match(state.text, /1 test +/);
   await capture('hq');
+  const agenda = (await press('l')).text;
+  assert.match(agenda, /Vice President/);
+  const issues = (await press('PageDown')).text;
+  assert.match(issues, /The Status of the Liberal Agenda/);
+  assert.notEqual(issues, agenda);
+  assert.equal((await press('PageUp')).text, agenda);
+  assert.match((await press('Space')).text, /Live to fight EVIL another day/);
   if (process.argv.includes('--site')) {
     assert.match((await press('f')).text, /Where will the Squad go/);
     await press('a');

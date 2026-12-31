@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cstring>
 
+extern short interface_pgup, interface_pgdn;
+
 namespace {
 constexpr int columns = 80, rows = 25;
 struct Cell { uint8_t glyph, foreground, background; };
@@ -108,10 +110,18 @@ int refresh() {
     return OK;
 }
 int nodelay(WINDOW*, bool active) { polling = active; return OK; }
-int getch() {
+static int readKey() {
     if (polling) return poll_key();
     refresh();
     return wait_key();
+}
+int getch() {
+    // Flutter sends the original page-key codes even when init.txt selects
+    // brackets or AZERTY. Keep those shortcuts and physical paging available.
+    const int key = readKey();
+    if (key == -61) return interface_pgup;
+    if (key == -55) return interface_pgdn;
+    return key;
 }
 int echo() { lineEcho = true; return OK; }
 int noecho() { lineEcho = false; return OK; }
@@ -128,7 +138,8 @@ int mvgetnstr(int y, int x, char *out, int limit) {
     int n = 0;
     out[0] = 0;
     for (;;) {
-        const int c = getch();
+        // Read raw keys here so Page Up/Down cannot type punctuation.
+        const int c = readKey();
         if (c == 10 || c == 13) break;
         if (c == 8 || c == 127 || c == 263) {
             if (n > 0) {
