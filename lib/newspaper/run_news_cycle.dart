@@ -124,11 +124,9 @@ void assignPublicationsToNewspaperStories() {
 
     // Set positive value based on publication alignment and story type
     if (ns.publicationAlignment == DeepAlignment.eliteLiberal) {
-      // Liberal publications always have liberal bias
-      ns.liberalSpin = true;
+      _applyPublicationBias(ns, liberalSpin: true);
     } else if (ns.publicationAlignment == DeepAlignment.archConservative) {
-      // Conservative publications always have conservative bias
-      ns.liberalSpin = false;
+      _applyPublicationBias(ns, liberalSpin: false);
     } else if (ns.publicationAlignment == DeepAlignment.moderate) {
       // CCS actions are generated later, when their priority is set.
       if (ns.type == NewsStories.squadSiteAction ||
@@ -137,6 +135,15 @@ void assignPublicationsToNewspaperStories() {
       }
     }
   }
+}
+
+void _applyPublicationBias(NewsStory ns, {required bool liberalSpin}) {
+  if (ns.type == NewsStories.majorEvent &&
+      ns.view != null &&
+      !majorEventAllowed(ns.view!, liberalSpin: liberalSpin)) {
+    return;
+  }
+  ns.liberalSpin = liberalSpin;
 }
 
 Future<void> generateRandomEventNewsStories() async {
