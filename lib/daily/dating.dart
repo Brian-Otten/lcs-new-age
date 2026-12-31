@@ -66,8 +66,11 @@ Future<void> doDates() async {
       if (date.timeLeft > 0) {
         p.vacationDaysLeft = --date.timeLeft;
         if (date.timeLeft <= 0) {
-          Site? hs = findSiteInSameCity(date.city, SiteType.homelessEncampment);
-          if (p.base?.siege.underSiege == false) p.base = hs;
+          final home = p.base;
+          if (home == null || home.siege.underSiege) {
+            p.base = findSiteInSameCity(
+                home?.city ?? date.city, SiteType.homelessEncampment);
+          }
           p.location = p.base;
           if (await completeVacation(date, p)) {
             datingSessions.remove(date);
