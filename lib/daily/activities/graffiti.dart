@@ -22,30 +22,31 @@ Future<void> doActivityGraffiti(List<Creature> graffiti) async {
 
   if (graffiti.isEmpty) return;
 
+  late final sprayType =
+      weaponTypes.values.firstWhereOrNull((w) => w.canGraffiti);
   for (s = 0; s < graffiti.length; s++) {
     if (!graffiti[s].weapon.type.canGraffiti) {
       // See if you can scrounge up a spray can
-      Weapon? sprayPaint = graffiti[s]
-          .base
-          ?.loot
+      final base = graffiti[s].base;
+      Weapon? sprayPaint = base?.loot
           .whereType<Weapon>()
-          .firstWhereOrNull((w) => w.type.canGraffiti);
-      WeaponType? sprayType =
-          weaponTypes.values.firstWhereOrNull((w) => w.canGraffiti);
-      if (sprayPaint != null) {
+          .firstWhereOrNull((w) => w.stackSize > 0 && w.type.canGraffiti);
+      if (base != null && sprayPaint != null) {
         await showMessage(
-            "${graffiti[s].name} grabbed a ${sprayPaint.getName()} from ${graffiti[s].base!.name}.");
-        graffiti[s].giveWeapon(sprayPaint, graffiti[s].base!.loot);
-      } else if (sprayType != null && ledger.funds >= sprayType.price) {
+            "${graffiti[s].name} grabbed a ${sprayPaint.getName()} from ${base.name}.");
+        graffiti[s].giveWeapon(sprayPaint, base.loot);
+      } else if (base != null &&
+          sprayType != null &&
+          ledger.funds >= sprayType.price) {
         ledger.subtractFunds(sprayType.price, Expense.shopping);
         await showMessage(
             "${graffiti[s].name} bought spraypaint for graffiti.");
-        graffiti[s]
-            .giveWeapon(Weapon(sprayType.idName), graffiti[s].base!.loot);
+        graffiti[s].giveWeapon(Weapon(sprayType.idName), base.loot);
       } else {
         await showMessage(
             "${graffiti[s].name} needs a spraycan equipped to do graffiti.");
         graffiti[s].activity = Activity.none();
+        continue;
       }
     }
 
