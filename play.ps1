@@ -36,12 +36,19 @@ function Invoke-CheckedBuildStep {
     if ($LASTEXITCODE) { throw "$Executable $($Arguments -join ' ') failed ($LASTEXITCODE)." }
 }
 
+function Get-TerraBuildTool {
+    param([string] $Name)
+    # A real installation and a Windows app alias can both match. Follow
+    # PATH order and pass only one executable path to the build step.
+    (Get-Command $Name -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+}
+
 Push-Location $PSScriptRoot
 try {
     if ($terra -and $Pack -and !$Test -and !$Rebuild -and (Test-Path -LiteralPath 'build/terra-web/terra/content.json')) {
         # A data-only pack needs the Python standard library and an installed game.
         $localPython = Join-Path $env:USERPROFILE '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
-        $python = if (Test-Path -LiteralPath $localPython) { $localPython } else { (Get-Command python.exe -CommandType Application).Source }
+        $python = if (Test-Path -LiteralPath $localPython) { $localPython } else { Get-TerraBuildTool 'python.exe' }
         Invoke-CheckedBuildStep $python @('tool/stage_terra.py','--reuse','--pack',$Pack)
     } elseif ($Test -or $BuildOnly -or $Rebuild -or !(Test-Path -LiteralPath "$buildPath/main.dart.js") -or !(Test-Path -LiteralPath "$buildPath/sw.js") -or ($terra -and !(Test-Path -LiteralPath "$buildPath/terra/content.json"))) {
         $sharedSetup = Join-Path (Split-Path -Parent $PSScriptRoot) 'dev.ps1'
@@ -49,7 +56,7 @@ try {
         if ((Test-Path -LiteralPath $sharedSetup) -and (Test-Path -LiteralPath $sharedSdk)) {
             . $sharedSetup
         }
-        $flutter = (Get-Command flutter.bat -CommandType Application).Source
+        $flutter = Get-TerraBuildTool 'flutter.bat'
         $env:FLUTTER_ROOT = Split-Path -Parent (Split-Path -Parent $flutter)
         $dart = Join-Path $env:FLUTTER_ROOT 'bin/cache/dart-sdk/bin/dart.exe'
         $get = @('pub', 'get', '--enforce-lockfile')
@@ -61,7 +68,7 @@ try {
         if ($Pack -and $Preview) { $check += $Pack }
         Invoke-CheckedBuildStep $dart $check
         Invoke-CheckedBuildStep $dart @('run', 'build_runner', 'build')
-        if (!$Preview) { $python = (Get-Command python.exe -CommandType Application).Source }
+        if (!$Preview) { $python = Get-TerraBuildTool 'python.exe' }
         if ($terra) {
             Invoke-CheckedBuildStep $python @('tool/build_terra.py')
         }
@@ -95,6 +102,9 @@ try {
                     Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_routes.cjs', '--siege')
                     Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_locations.cjs')
                     Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_activity.cjs')
+                    Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_paging.cjs')
+                    Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_map.cjs')
+                    Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_monthly.cjs')
                 }
             }
         }

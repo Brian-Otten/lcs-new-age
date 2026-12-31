@@ -13,6 +13,10 @@ try {
   browser = await chromium.launch();
   const page = await browser.newPage({acceptDownloads: true});
   const errors = [];
+  // Keep file chooser interception enabled. A keyboard shortcut can click
+  // the hidden input before a freshly registered listener reaches Chromium.
+  let pickerCount = 0;
+  page.on('filechooser', () => pickerCount++);
   page.on('pageerror', e => errors.push(e.message));
   if (process.env.LCS_TRACE) {
     page.on('console', message => console.log('browser',message.type(),message.text().slice(0,200)));
@@ -114,6 +118,7 @@ try {
   await key('Enter');
   const accepted = JSON.parse(await lookup(healthy.gameId));
   assert.equal(accepted.lastPlayed, valid.lastPlayed);
+  assert.equal(pickerCount, 2);
   console.log('PASS a valid import still updates the matching campaign.');
   await title();
   await key('c');

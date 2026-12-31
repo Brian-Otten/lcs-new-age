@@ -35,7 +35,7 @@ Save the manifest as `pack.json`. The optional `extends` value names one parent 
 | `init.txt` | Replace the original startup settings. Copy the file from `terra/init.txt` first. |
 | `art/NAME.xml` | Replace a complete table or shop. Use an existing filename. |
 | `patches/NAME.xml` | Replace specified fields of existing records by `idname`. |
-| `maps/NAME.zip` | Apply tiles and specials exported from the standalone map editor. |
+| `maps/NAME.zip` | Replace a complete site with the editor’s exported floors. This also removes inherited upper floors omitted from the ZIP. |
 | `art/mapCSV_*.csv` | Replace a layer or add a new map for an existing site type. |
 | `art/Lobbies.txt`, `art/Revolutionary_Armies.txt`, `art/sitemaps.txt` | Replace the corresponding rules file using Terra Vitae's original syntax. |
 | `art/ogg/NAME.ogg` | Override a recording with an Ogg Vorbis file you supply. Use the original track name. |
@@ -60,7 +60,9 @@ The validator checks names, duplicate IDs, references, map shapes and army links
 
 Launch **MapEditor.cmd**. Select a site, edit it and export its ZIP into your pack’s `maps/` directory. Keep both layers for each floor, starting at ground level. The archive uses flat filenames such as `mapCSV_Bank_Tiles.csv` and `mapCSV_Bank_Specials.csv`. The second floor uses `Bank2`. A site may have up to ten floors, each with 23 rows of 70 cells.
 
-Tiles use IDs 0–11. The editor preserves the two plain-floor encodings. Specials use 0–55, including Terra Vitae’s founder rooms, wilderness, altar, mafia, supervillain, church safe and movie studio markers. Completely empty special files are supported. For a list of the names recognized by the simulation, run `python tool/terra_content.py --maps`. The original plaza dispatch uses `City Plaza`. A Plaza override also installs that lookup name, leaving the stock installation alone.
+Tiles use IDs 0–11. The editor preserves the two plain-floor encodings. Door options match the four supported tiles. Plain doors use 5, locked doors use 6, alarmed locked doors use 9 and metal locked doors use 11. Specials use 0–55, including Terra Vitae’s founder rooms, wilderness, altar, mafia, supervillain, church safe and movie studio markers. Completely empty special files are supported.
+
+For a list of the names recognized by the simulation, run `python tool/terra_content.py --maps`. Use individual CSVs to change a single layer while inheriting the rest. A Plaza override installs both layers under the game’s `City Plaza` lookup, even when only one layer was supplied. The installer terminates the last cell of each edited row for the original CSV reader. Keep the 70 values in your source CSV separated by commas with no trailing comma. The original files and the default game stay unchanged.
 
 ## Original documentation
 

@@ -6,7 +6,7 @@ This is a local fork of New Age 1.5.6 with SlatersQuest’s Terra Vitae 3.0.2 as
 
 1. Extract the whole archive. With Node.js installed, double-click **Play.cmd** on Windows. The launcher opens [the game](http://127.0.0.1:18480/) in your default browser. Chrome and Edge are the recommended Windows browsers. Leave the local server window open.
 2. Click the console if it needs keyboard focus. At the title, **M** toggles music, **Esc** exits and **Space** starts or resumes. The supplied release labels itself v3.0 on the title screen.
-3. Follow the prompts. Press **W** to wait a day or **F** to choose a destination. **X** at headquarters saves and quits. Wait for the closed message before closing the tab. Press **Enter** on that message to reopen the game.
+3. Follow the prompts. Press **W** to wait a day or **F** to choose a destination. **Page Up** and **Page Down** work alongside the configured page shortcuts. **X** at headquarters saves and quits. Wait for the closed message before closing the tab. Press **Enter** on that message to reopen the game.
 4. To stop the local server, press **Ctrl+C** in its window.
 
 On other systems, run `node tool/play.mjs --open` from this folder. The launcher binds to the loopback address only. Use the same browser profile and port for each session. Opening the HTML file directly does not provide the storage and service worker environment the game needs.
@@ -26,7 +26,7 @@ Open **MapEditor.cmd** for the [standalone map editor](http://127.0.0.1:18477/).
 ## Development
 
 - [Build and test](docs/BUILD.md) covers the toolchain, test targets and packaging.
-- [Integration record](docs/INTEGRATION.md) lists the 100 technical PRs selected from the other New Age work session and explains which systems run in the default game.
+- [Integration record](docs/INTEGRATION.md) lists the 105 technical PRs selected from the New Age fork and explains which systems run in the default game.
 - [Runtime and verification](docs/RUNTIME.md) documents the worker protocol, save boundaries, checks and known limits.
 - [Original New Age notes](docs/NEW_AGE.md) and [comparison packs](docs/NEW_AGE_PACKS.md) cover the optional New Age comparison build.
 

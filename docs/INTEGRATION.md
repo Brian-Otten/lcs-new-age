@@ -1,8 +1,8 @@
 # Integration record
 
-This local development branch started at [New Age 1.5.6](https://github.com/Brian-Otten/lcs-new-age/commit/a1a2112). The comparison point for the other work session is [Brian-Otten’s merge of PR 193](https://github.com/Brian-Otten/lcs-new-age/commit/c8106493d3a034bde3b40e7491a5079efe1f2b31). PR numbers below refer to that fork. Later upstream PR numbers differ.
+This local development branch started at [New Age 1.5.6](https://github.com/Brian-Otten/lcs-new-age/commit/a1a2112). The comparison point for the other work session is [Brian-Otten’s merge of PR 209](https://github.com/Brian-Otten/lcs-new-age/commit/c6af182cefa7ced8aa4137eb82c483e6ebc8eede). PR numbers below refer to that fork. Later upstream PR numbers differ.
 
-The branch uses selected changes from the first 193 PRs, including storage recovery, rendering, editor tooling, performance, data integrity and fault handling. The default edition runs the supplied Terra Vitae simulation. New Age’s Dart campaign remains available separately with `-Preview`.
+The branch uses selected changes from the first 209 PRs, including storage recovery, rendering, editor tooling, performance, data integrity and fault handling. The default edition runs the supplied Terra Vitae simulation. New Age’s Dart campaign remains available separately with `-Preview`.
 
 ## What is separate
 
@@ -19,7 +19,7 @@ The shared console and editor changes below run directly in the target edition. 
 
 ## Integrated changes
 
-The table lists **100 PRs**. Git cherry-pick trailers retain full revision IDs for the imported commits. Multiple revisions are shown together when a PR needed follow-up fixes.
+The table lists **105 PRs**. The commit messages retain source revision IDs. Multiple revisions are shown together when a PR needed follow-up fixes.
 
 | PR | Change | Source | Local |
 | ---: | --- | --- | --- |
@@ -123,6 +123,11 @@ The table lists **100 PRs**. Git cherry-pick trailers retain full revision IDs f
 | [#191](https://github.com/Brian-Otten/lcs-new-age/pull/191) | Fill missing skill and crime counts when opening an old campaign | `b3035ff` | `761f56b` |
 | [#192](https://github.com/Brian-Otten/lcs-new-age/pull/192) | Handle Page Up, Page Down and numeric keypad Enter | `2d6442f` | `adc9fbc` |
 | [#193](https://github.com/Brian-Otten/lcs-new-age/pull/193) | Exclude misplaced save copies from career totals | `0db93c3` | `ebdf269` |
+| [#194](https://github.com/Brian-Otten/lcs-new-age/pull/194) | Reject fractional campaign IDs before importing a comparison save | `262b12b` `5d43eec` | `8efe80a` `f9ee88f` |
+| [#202](https://github.com/Brian-Otten/lcs-new-age/pull/202) | Document the comparison build’s base path and offline installation | `0f2e54c` | `2e13d01` |
+| [#203](https://github.com/Brian-Otten/lcs-new-age/pull/203) | Restore missing character attributes on load | `03ca3cf` | `4504f76` |
+| [#204](https://github.com/Brian-Otten/lcs-new-age/pull/204) | Check the laws once per day and find the sleeper CEO during roster upkeep | `90f4af8` | `491b315` |
+| [#205](https://github.com/Brian-Otten/lcs-new-age/pull/205) | Restore missing campaign approval scores | `2ee478d` | `737c3be` |
 
 ### Integration notes
 
@@ -133,9 +138,10 @@ The table lists **100 PRs**. Git cherry-pick trailers retain full revision IDs f
 - PR 183 retains the installation-specific preference prefix before the first frame. Terra Vitae starts its worker after mounting the console.
 - PR 189 keeps literal founder names from PR 188 and validates campaign IDs. PR 193 applies that check before PR 163 aggregates career totals.
 - PR 190 checks the final cache marker before offline testing. The Terra Vitae test also waits for the worker and reloads a real saved game offline.
+- PR 194 retains this branch’s isolated validation random stream. PR 202 applies to the [comparison build instructions](NEW_AGE.md). The four new code imports affect the optional Dart game. Terra Vitae uses its own roster lookup and lobby calculations, checked against the prior simulation in `terra_compare.cjs`.
 
 ### Held for gameplay review
 
-The remaining PRs were left out of this technical selection. They include changes to combat, resource use, laws, movement, rewards, and campaign outcomes. Review each against the original Terra Vitae behavior before considering it for the target edition.
+The remaining PRs were left out of this technical selection. They include changes to combat, resource use, laws, movement, rewards, and campaign outcomes. Review each against the original Terra Vitae behavior before considering it for the target edition. The latest review held #195–201 and #206–209 for this reason. Earlier exclusions follow.
 
 #1, #2, #3, #4, #5, #6, #14, #15, #21, #22, #30, #33, #34, #35, #36, #37, #38, #42, #46, #47, #49, #50, #51, #54, #55, #56, #57, #65, #67, #69, #71, #72, #73, #74, #77, #78, #81, #82, #83, #84, #85, #88, #94, #95, #97, #98, #99, #102, #103, #104, #105, #109, #110, #111, #115, #116, #117, #121, #122, #123, #124, #127, #128, #129, #133, #136, #137, #140, #141, #142, #143, #144, #146, #147, #150, #151, #155, #157, #158, #159, #161, #165, #166, #167, #171, #172, #173, #176, #178, #180, #181, #182, #185.

@@ -66,10 +66,21 @@ node tool/offline_test/terra_campaign.cjs 65 d a d
 node tool/offline_test/terra_armies.cjs
 node tool/offline_test/terra_save_errors.cjs
 node tool/offline_test/terra_routes.cjs --siege
+node tool/offline_test/terra_locations.cjs
+node tool/offline_test/terra_activity.cjs
+node tool/offline_test/terra_paging.cjs
+node tool/offline_test/terra_map.cjs
+node tool/offline_test/terra_monthly.cjs
 dart --packages=.dart_tool/package_config.json tool/inject_service_worker.dart build/terra-web --check
 ```
 
 The campaign driver's arguments are maximum waits, advanced menu keys, founder answer and civil war keys. An active siege naturally stops waiting. `TV_TRACE=1` prints each prompt. `TV_TEST_DATA` selects the staged data directory for the campaign driver. `node tool/terra_console.cjs " "` runs the first two screens. Set `TV_TEST_SAVE` only to a disposable directory when inspecting test files.
+
+### Checking simulation changes
+
+Before editing the game, keep the old `simulation.js` and matching `simulation.wasm` together in a separate directory such as `build/reference`. After rebuilding, run `node tool/offline_test/terra_compare.cjs build/reference 120`. This creates three campaigns in the old build, resumes each identical checkpoint in both builds, and compares every prompted frame, cursor, music event, campaign record, political state and random state. It then loads both outputs into the new build and compares the entire re-saved files. Add `--exact` to also require byte identity before reload. Historical builds can contain different unused bytes in fixed-width records.
+
+For diagnostic builds run `python tool/build_terra.py --checked`. On Node 24, set `$env:TV_CHECKED='1'` and use `node --experimental-wasm-jspi tool/offline_test/terra_map.cjs` or the other simulation tests above. Check the log for runtime diagnostics as well as the exit code. Clear the variable before testing a release. The diagnostic module is separate from the browser game.
 
 ### Browser tests
 
