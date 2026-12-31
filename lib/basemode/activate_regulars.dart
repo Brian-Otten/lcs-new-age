@@ -10,6 +10,7 @@ import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/creature/sort_creatures.dart';
 import 'package:lcs_new_age/daily/activities/fundraising.dart';
+import 'package:lcs_new_age/daily/shopsnstuff.dart' show clinictime;
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
@@ -488,7 +489,7 @@ void _medicalSubmenu(Creature c) {
   _subActivity(
     ActivityType.clinic,
     "1 - Go to the Hospital",
-    greyOut: c.blood >= c.maxBlood,
+    greyOut: clinictime(c) == 0,
   );
   //_subActivity(ActivityType.augment, "2 - Augment a Liberal");
   _y++;
@@ -499,15 +500,15 @@ void _medicalSubmenu(Creature c) {
 }
 
 void _medicalChoice(Creature c, int choice) {
-  if (choice == 1 && c.blood < c.maxBlood) {
-    c.activity = Activity(ActivityType.clinic);
+  if (choice == 1) {
+    _medicalDefault(c);
   } else if (choice == 2) {
     //c.activity = Activity(ActivityType.augment);
   }
 }
 
 void _medicalDefault(Creature c) {
-  if (c.blood < c.maxBlood) {
+  if (clinictime(c) > 0) {
     c.activity = Activity(ActivityType.clinic);
   }
 }
