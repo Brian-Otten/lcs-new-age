@@ -30,6 +30,8 @@ Future<void> equip(List<Item>? loot) async {
   String? errmsg;
 
   while (true) {
+    // Equipping, merging and stashing can all remove the last slot on a page.
+    page = min(page, (loot.length - 1) ~/ 18);
     erase();
     mvaddstrc(0, 0, lightGray, "Equip the Squad");
     printParty();
@@ -177,8 +179,6 @@ Future<void> equip(List<Item>? loot) async {
                 "Giving weapon ${loot[slot].type.name} to ${squaddie.name}");
             Weapon w = loot[slot] as Weapon;
             squaddie.giveWeapon(w, loot);
-
-            if (page * 18 >= loot.length && page != 0) page--;
           } else if (loot[slot] is Clothing) {
             debugPrint(
                 "Giving armor ${loot[slot].type.name} to ${squaddie.name}");
@@ -186,8 +186,6 @@ Future<void> equip(List<Item>? loot) async {
             squaddie.giveArmor(a, loot);
 
             if (loot[slot].stackSize == 0) loot.removeAt(slot);
-
-            if (page * 18 >= loot.length && page != 0) page--;
           } else if (squaddie.weapon.acceptableAmmo.contains(loot[slot].type) &&
               armok > 0) {
             int space = 9 * squaddie.weapon.type.ammoCapacity -
@@ -217,8 +215,6 @@ Future<void> equip(List<Item>? loot) async {
               squaddie.takeAmmo(loot[slot] as Ammo, loot, amount);
 
               if (loot[slot].stackSize < 1) loot.removeAt(slot);
-
-              if (page * 18 >= loot.length && page != 0) page--;
             }
           }
 
