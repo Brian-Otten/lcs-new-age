@@ -431,30 +431,23 @@ Future<void> sleeperSpy(Creature cr, Map<View, int> libpower) async {
   }
 }
 
-/// *******************************
-///*
-///*   SLEEPERS EMBEZZLING FUNDS
-///*
-///********************************
+Future<void> _arrestSleeper(Creature cr, Crime crime, String activity) async {
+  if (cr == uniqueCreatures.president) {
+    await showMessage("President ${cr.name} has been impeached for corruption.");
+  } else {
+    await showMessage("Sleeper ${cr.name} has been arrested while $activity.");
+  }
+  criminalize(cr, crime);
+  // Capture revokes sleeper status, which already promotes the VP if needed.
+  await captureCreature(cr);
+}
+
 Future<void> sleeperEmbezzle(Creature cr, Map<View, int> libpower) async {
   bool takingHeat = false;
   if (lcsRandom(100) > 90 * cr.infiltration) {
     cr.infiltration -= 0.2;
     if (cr.infiltration < 0) {
-      if (cr == uniqueCreatures.president) {
-        await showMessage(
-            "President ${cr.name} has been impeached for corruption.");
-        criminalize(cr, Crime.embezzlement);
-        await captureCreature(cr);
-        politics.promoteVP();
-        return;
-      } else {
-        await showMessage(
-            "Sleeper ${cr.name} has been arrested while embezzling funds.");
-        criminalize(cr, Crime.embezzlement);
-        await captureCreature(cr);
-        return;
-      }
+      return _arrestSleeper(cr, Crime.embezzlement, "embezzling funds");
     } else {
       takingHeat = true;
     }
@@ -508,20 +501,7 @@ Future<void> sleeperSteal(Creature cr, Map<View, int> libpower) async {
   if (lcsRandom(100) > 95 * cr.infiltration) {
     cr.infiltration -= 0.2;
     if (cr.infiltration < 0) {
-      if (cr == uniqueCreatures.president) {
-        await showMessage(
-            "President ${cr.name} has been impeached for corruption.");
-        criminalize(cr, Crime.theft);
-        await captureCreature(cr);
-        politics.promoteVP();
-        return;
-      } else {
-        await showMessage(
-            "Sleeper ${cr.name} has been arrested while stealing things.");
-        criminalize(cr, Crime.theft);
-        await captureCreature(cr);
-        return;
-      }
+      return _arrestSleeper(cr, Crime.theft, "stealing things");
     } else {
       takingHeat = true;
       erase();
