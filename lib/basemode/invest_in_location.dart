@@ -235,30 +235,33 @@ Future<void> investInLocation(Site loc) async {
       if (!loc.businessFront && !loc.discreet && ledger.funds >= price) {
         ledger.subtractFunds(price, Expense.compoundUpgrades);
         loc.businessFront = true;
-        do {
-          String first = lastName(), second = lastName(), third = lastName();
-          String short, long;
-          (short, long) = [
-            ("Life Ins.", "$first Life Insurance"),
-            ("Manpower", "$first Manpower, LLC"),
-            ("Holding", "$first Holding Company"),
-            ("Services", "$first Elite Services"),
-            ("Design", "$first Design Agency"),
-            ("Realty", "$first Real Estate"),
-            ("Disposal", "$first Waste Disposal"),
-            ("Accounts", "$first & $second Accounts"),
-            ("Advisory", "$first Advisory"),
-            ("Finance", "$first $second Finance"),
-            ("Legal", "$first & $second Legal"),
-            ("Software", "$first Software"),
-            ("Technic", "$first Technical"),
-            ("Global", "$first Global"),
-            ("Partners", "$first $second $third Partnership"),
-            ("Acme", "Acme LLC Co. Inc."),
-          ].random;
-          loc.frontName = long;
-          loc.shortName = short;
-        } while (sites.where((l) => l.shortName == loc.shortName).length > 1);
+        final used = {
+          for (final site in sites)
+            if (site != loc) site.getName(short: true),
+        };
+        final first = lastName(), second = lastName(), third = lastName();
+        final names = [
+          ("Life Ins.", "$first Life Insurance"),
+          ("Manpower", "$first Manpower, LLC"),
+          ("Holding", "$first Holding Company"),
+          ("Services", "$first Elite Services"),
+          ("Design", "$first Design Agency"),
+          ("Realty", "$first Real Estate"),
+          ("Disposal", "$first Waste Disposal"),
+          ("Accounts", "$first & $second Accounts"),
+          ("Advisory", "$first Advisory"),
+          ("Finance", "$first $second Finance"),
+          ("Legal", "$first & $second Legal"),
+          ("Software", "$first Software"),
+          ("Technic", "$first Technical"),
+          ("Global", "$first Global"),
+          ("Partners", "$first $second $third Partnership"),
+          ("Acme", "Acme LLC Co. Inc."),
+        ].where((name) => !used.contains(name.$1)).toList();
+        final (short, long) =
+            names.randomOrNull ?? ("Front ${loc.id}", "$first Enterprises");
+        loc.frontName = long;
+        loc.frontShortName = short;
       }
     }
   }
