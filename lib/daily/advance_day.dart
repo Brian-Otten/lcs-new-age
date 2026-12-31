@@ -560,14 +560,15 @@ Future<void> dispersalCheck() async {
             dispersalStatus[p] == DispersalTypes.abandonLCS) {
           pool.remove(p);
         } else {
-          p.location = null;
           if (!p.sleeperAgent) {
             //Sleepers end up in camp otherwise.
             p.base = findSiteInSameCity(
-              p.base!.city,
+              p.base?.city ?? p.location?.city,
               SiteType.homelessEncampment,
             );
           }
+          // Hiding breaks contact, but does not release a detainee.
+          if (!p.imprisoned) p.location = null;
           p.activity.type = ActivityType.none;
           p.hidingDaysLeft = -1; // Hide indefinitely
         }
