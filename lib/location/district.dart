@@ -7,10 +7,13 @@ import 'package:lcs_new_age/location/site.dart';
 
 part 'district.g.dart';
 
-@JsonSerializable(ignoreUnannotated: true)
+@JsonSerializable(ignoreUnannotated: true, constructor: '_restore')
 class District implements Location {
   District(this.shortName, this.name, this.cityId, {required this.area})
       : id = gameState.nextDistrictId++;
+
+  District._restore(this.id, this.shortName, this.name, this.cityId,
+      {required this.area});
   factory District.fromJson(Map<String, dynamic> json) =>
       _$DistrictFromJson(json);
   Map<String, dynamic> toJson() => _$DistrictToJson(this);
