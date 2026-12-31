@@ -103,30 +103,30 @@ Future<void> siteMode(Site loc) async {
     locy = start.y;
     locz = start.z;
 
-    //PLACE LOOT
-    int lootnum = loc.loot.length;
-    if (lootnum > 10) lootnum = 10;
-
+    // Place stashed supplies indoors first. Remove chosen tiles from the
+    // available space before placing traps, even in a very small safehouse.
     SiteTile tile;
-    for (int l = 0; l < lootnum; l++) {
-      Iterable<SiteTile> options = levelMap
-          .allOnFloor(0)
-          .where((t) => !t.wall && !t.door && !t.exit && !t.loot);
-      if (options.isEmpty) break;
-      tile = options.where((t) => !t.outdoor).randomOrNull ?? options.random;
-      tile.loot = true;
-    }
+    if (loc.loot.isNotEmpty || loc.compound.boobyTraps) {
+      final inside = <SiteTile>[];
+      final outside = <SiteTile>[];
+      for (final spot in levelMap.allOnFloor(0)) {
+        if (spot.losObstructed || spot.loot || spot.siegeTrap) continue;
+        (spot.outdoor ? outside : inside).add(spot);
+      }
 
-    //PLACE TRAPS
-    if (loc.compound.boobyTraps) {
-      int trapnum = 30;
-      for (int t = 0; t < trapnum; t++) {
-        tile = levelMap
-            .allOnFloor(0)
-            .randomWhere(
-              (tile) => !tile.wall && !tile.door && !tile.exit && !tile.loot,
-            );
-        tile.siegeTrap = true;
+      final count = min(10, loc.loot.length);
+      for (int i = 0; i < count; i++) {
+        final spots = inside.isNotEmpty ? inside : outside;
+        if (spots.isEmpty) break;
+        tile = spots.randomPop();
+        tile.loot = true;
+      }
+
+      if (loc.compound.boobyTraps) {
+        final remaining = [...inside, ...outside];
+        for (int i = 0; i < 30 && remaining.isNotEmpty; i++) {
+          remaining.randomPop().siegeTrap = true;
+        }
       }
     }
 
