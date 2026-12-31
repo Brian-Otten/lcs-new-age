@@ -23,13 +23,17 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 part 'site.g.dart';
 
+// Site construction and naming can stop at the first match. Read the live
+// district lists, including any locations added during world generation.
+Iterable<District> get _worldDistricts => cities.expand((city) => city.districts);
+
 @JsonSerializable(ignoreUnannotated: true)
 class Site extends Location {
   Site(this.type, [City? city, District? district])
     : name = type.name,
       shortName = type.shortName,
       cityId = city?.id ?? cities.firstOrNull?.id ?? -1,
-      districtId = district?.id ?? districts.firstOrNull?.id ?? -1,
+      districtId = district?.id ?? _worldDistricts.firstOrNull?.id ?? -1,
       id = gameState.nextSiteId++,
       mapseed = nextRngSeed {
     if (type == SiteType.homelessEncampment || type == SiteType.warehouse) {
@@ -113,7 +117,7 @@ class Site extends Location {
   City get city => cities.firstWhere((c) => c.id == cityId);
   @JsonKey()
   int districtId;
-  District get district => districts.firstWhere((d) => d.id == districtId);
+  District get district => _worldDistricts.firstWhere((d) => d.id == districtId);
   @JsonKey()
   Compound compound = Compound();
   @JsonKey()
@@ -226,7 +230,9 @@ class Site extends Location {
   }
 
   bool isDuplicateLocation() {
-    return sites.any((e) => e != this && e.name == name);
+    return _worldDistricts.any(
+      (district) => district.sites.any((site) => site != this && site.name == name),
+    );
   }
 
   /* add all items from a list to a location, and deal with money properly */
