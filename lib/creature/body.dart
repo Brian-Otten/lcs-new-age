@@ -147,8 +147,9 @@ class TankBody extends Body {
         );
   factory TankBody.fromJson(Map<String, dynamic> json) =>
       _$TankBodyFromJson(json);
+  // The generated writer omits the read-only type used by Body.fromJson.
   @override
-  Map<String, dynamic> toJson() => _$TankBodyToJson(this);
+  Map<String, dynamic> toJson() => _$TankBodyToJson(this)..['type'] = type.name;
   @override
   BodyType get type => BodyType.tank;
   @override
@@ -448,6 +449,9 @@ abstract class Body {
   Body(this.naturalWeapon, this.naturalArmor);
   factory Body.fromJson(Map<String, dynamic> json) {
     switch (json['type']) {
+      // Older tank bodies have no type tag. Only tanks have a turret and tracks.
+      case null
+          when json.containsKey('turretFront') && json.containsKey('leftTrack'):
       case "tank":
         return TankBody.fromJson(json);
       case "sixLeggedPig":
