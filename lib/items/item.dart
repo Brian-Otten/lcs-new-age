@@ -114,6 +114,8 @@ class Item implements Comparable<Item> {
     if (!isAmmo && other.isAmmo) return 1;
     if (isLoot && !other.isLoot) return -1;
     if (!isLoot && other.isLoot) return 1;
+    if (isFlag && !other.isFlag) return -1;
+    if (!isFlag && other.isFlag) return 1;
     return 0;
   }
 }
