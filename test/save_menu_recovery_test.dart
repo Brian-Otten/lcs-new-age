@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -59,6 +60,46 @@ void main() {
       },
     );
   }
+
+  test('the manage screen has a clickable route back to the list', () async {
+    final input = _Input(['Escape']);
+    console = input;
+    expect(await loadGame(fixture()), isFalse);
+    final row = input.buffer.singleWhere(
+      (cells) =>
+          cells.map((cell) => cell.glyph).join().contains('Enter - Back'),
+    );
+    expect(row[1].mouseClickKey?.codePoint, Key.enter);
+    expect(row[10].mouseClickKey?.codePoint, Key.enter);
+  });
+
+  test(
+    'Escape leaves the delete confirmation without touching storage',
+    () async {
+      final input = _Input(['Escape', 'n']);
+      console = input;
+      await deleteSave(fixture());
+      expect(input.keys, ['n']);
+    },
+  );
+
+  test(
+    'the import footer and the back button have separate hit targets',
+    () async {
+      console = _Input(['Enter']);
+      await pagedInterface(
+        count: 1,
+        footerPrompt: '&B+&w - Import a save',
+        footerKey: '+',
+        lineBuilder: (y, key, index) {},
+        onChoice: (index) async => true,
+      );
+      expect(console.buffer[22][0].mouseClickKey, '+');
+      expect(console.buffer[22][16].mouseClickKey, '+');
+      expect(console.buffer[22][17].mouseClickKey, isNull);
+      expect(console.buffer[23][2].mouseClickKey?.codePoint, Key.enter);
+    },
+  );
 
   test('a readable preview still opens the selected campaign', () async {
     final raw = fixture();

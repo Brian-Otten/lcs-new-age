@@ -248,6 +248,12 @@ Future<ChaseOutcome> carChaseSequence() async {
     chase.location = (chase.location as Site).district;
   }
 
+  // A designated driver can be lost inside the site. Replace them before
+  // the first maneuver or collision, without advancing another turn.
+  if (await _checkSquadDrivers() && partyalive > 0) {
+    return footChaseSequence();
+  }
+
   CarChaseObstacles? obstacle;
 
   int seed = lcsRandom(1000);
@@ -398,10 +404,7 @@ Future<ChaseOutcome> carChaseSequence() async {
         }
         if (c == Key.d) {
           chase.turn++;
-          if (await evasivedrive(chase.turn)) {
-            animation.stop();
-            return footChaseSequence();
-          }
+          await evasivedrive(chase.turn);
         } else if (c == Key.f) {
           // Get list of enemies that are in the nearest vehicle
           List<Creature> enemiesInNearestVehicle = encounter
@@ -428,10 +431,6 @@ Future<ChaseOutcome> carChaseSequence() async {
                 (chaseSequence!.enemyCarDistance[v] ?? 70) - lcsRandom(5);
           }
           chase.turn--;
-          if (await enemyCarUpdate()) {
-            animation.stop();
-            return footChaseSequence();
-          }
         }
         timePassed = true;
       }
@@ -458,7 +457,7 @@ Future<ChaseOutcome> carChaseSequence() async {
     }
 
     if (timePassed) {
-      // drivingupdate advances wounds before checking for surviving drivers.
+      // Resolve contact once, after wounds and surviving drivers are checked.
       if (await drivingupdate()) {
         if (partyalive > 0) {
           animation.stop();
@@ -623,7 +622,7 @@ Future<ChaseOutcome> footChaseSequence({
 }
 
 const drivingRandomness = 13;
-Future<bool> evasivedrive(int turn) async {
+Future<void> evasivedrive(int turn) async {
   List<int> yourRolls = [], theirRolls = [];
   List<Vehicle> theirRollsCar = [];
   List<Creature> theirRollsDriver = [];
@@ -680,7 +679,6 @@ Future<bool> evasivedrive(int turn) async {
         "${enemyCar.fullName()} distance: ${chaseSequence!.enemyCarDistance[enemyCar]} => $enemyCarDistance");
     chaseSequence!.enemyCarDistance[enemyCar] = enemyCarDistance;
   }
-  return enemyCarUpdate();
 }
 
 Future<bool> enemyCarUpdate() async {
@@ -858,6 +856,8 @@ Future<void> evasiverun() async {
 
   for (int i = encounter.length - 1; i >= 0; i--) {
     Creature e = encounter[i];
+    // A converted ally may still be in the encounter after a fight.
+    if (!e.alive || !e.isEnemy) continue;
     int chaser = e.attributeRoll(Attribute.agility);
 
     if (theirbest < chaser) theirbest = chaser;
@@ -900,10 +900,11 @@ Future<void> evasiverun() async {
   //This last loop can be used to have fast people in
   //your squad escape one by one just as the enemy
   //falls behind one by one
+  final pursuers = encounter.where((e) => e.alive && e.isEnemy).toList();
   int othersleft = 0;
   for (int i = squad.length - 1; i >= 0; i--) {
     Creature p = squad[i];
-    if (encounter.isEmpty) break;
+    if (pursuers.isEmpty) break;
     if (p.alive) {
       if (yourspeed[p]! > theirbest) {
         if (i == 0 && othersleft == 0) break;
@@ -936,7 +937,8 @@ Future<void> evasiverun() async {
       } else if (yourspeed[p]! < theirbest - 10) {
         clearMessageArea();
         String message = p.name;
-        switch (encounter[0].type.id) {
+        final captor = pursuers.first;
+        switch (captor.type.id) {
           case CreatureTypeIds.policeChief:
           case CreatureTypeIds.cop:
             message += " is seized, ";
@@ -972,9 +974,9 @@ Future<void> evasiverun() async {
 
         await captureCreature(p);
         // Most pursuers stop to make the arrest. Death squads and tanks keep up.
-        final captor = encounter.first.type;
-        if (captor.id != CreatureTypeIds.deathSquad && !captor.tank) {
-          encounter.removeAt(0);
+        if (captor.type.id != CreatureTypeIds.deathSquad && !captor.type.tank) {
+          pursuers.removeAt(0);
+          encounter.remove(captor);
         }
 
         printParty();
@@ -1004,9 +1006,7 @@ Creature chooseReplacementDriver(Iterable<Creature> candidates, Vehicle car) {
   return scores.keys.where((p) => scores[p] == best).random;
 }
 
-Future<bool> drivingupdate() async {
-  await creatureadvance();
-  //CHECK TO SEE WHICH CARS ARE BEING DRIVEN
+Future<bool> _checkSquadDrivers() async {
   for (int i = chaseSequence!.friendcar.length - 1; i >= 0; i--) {
     Vehicle v = chaseSequence!.friendcar[i];
     Iterable<Creature> potentialDriver =
@@ -1029,6 +1029,13 @@ Future<bool> drivingupdate() async {
       return true;
     }
   }
+
+  return false;
+}
+
+Future<bool> drivingupdate() async {
+  await creatureadvance();
+  if (await _checkSquadDrivers()) return true;
 
   for (int i = chaseSequence!.enemycar.length - 1; i >= 0; i--) {
     Vehicle v = chaseSequence!.enemycar[i];

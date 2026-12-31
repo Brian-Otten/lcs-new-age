@@ -20,7 +20,6 @@ import 'package:lcs_new_age/gamestate/squad.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/location.dart';
 import 'package:lcs_new_age/location/location_type.dart';
-import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/monthly/lcs_monthly.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
@@ -31,6 +30,8 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 Future<void> reviewAssetsAndFormSquads() async {
   const pageSize = 19;
   int page = 0;
+  int equipment = 0;
+  bool refreshEquipment = true;
 
   while (true) {
     // The numbered reviews and equipment follow the squads. Editing a
@@ -44,7 +45,7 @@ Future<void> reviewAssetsAndFormSquads() async {
     addHeader({4: "SQUAD NAME", 31: "LOCATION", 51: "ACTIVITY"});
 
     int active = 0, hostages = 0, hospital = 0;
-    int justice = 0, sleepers = 0, dead = 0, away = 0, equipment = 0;
+    int justice = 0, sleepers = 0, dead = 0, away = 0;
     int y = 2;
     for (Creature p in pool) {
       if (p.isActiveLiberal) active++; // Active Liberals
@@ -57,11 +58,16 @@ Future<void> reviewAssetsAndFormSquads() async {
         away++; // Away
       }
     }
-    for (Site l in sites) {
-      consolidateLoot(l.loot);
-      if (!l.siege.underSiege) {
-        equipment += l.loot.length; // Review and Move Equipment}
+    // Paging and selecting a squad leave inventories alone. Recount only
+    // after a submenu that can transfer, equip or return items to a site.
+    if (refreshEquipment) {
+      equipment = 0;
+      for (final site in sites) {
+        if (site.loot.isEmpty) continue;
+        consolidateLoot(site.loot);
+        if (!site.siege.underSiege) equipment += site.loot.length;
       }
+      refreshEquipment = false;
     }
 
     for (int p = page * pageSize;
@@ -138,6 +144,7 @@ Future<void> reviewAssetsAndFormSquads() async {
 
     setColor(lightGray);
     addOptionText(22, 0, "V", "V - Inspect Liberal finances.");
+    addBackButton(y: 22, x: 60);
     addPageButtons(y: 23, x: 0);
     move(console.y, console.x + 3);
     addInlineOptionText("U", "U - Promote Liberals.");
@@ -161,6 +168,7 @@ Future<void> reviewAssetsAndFormSquads() async {
       if (sq < squads.length && sq >= 0) {
         if (squads[sq] == activeSquad) {
           await assembleSquad(squads[sq]);
+          refreshEquipment = true;
         } else {
           activeSquad = squads[sq];
         }
@@ -168,12 +176,15 @@ Future<void> reviewAssetsAndFormSquads() async {
     }
     if (c >= '1'.codePoint && c <= '7'.codePoint) {
       await reviewMode(ReviewMode.values[c - '1'.codePoint]);
+      refreshEquipment = true;
     }
     if (c == '8'.codePoint) {
       await equipmentBaseAssign();
+      refreshEquipment = true;
     }
     if (c == Key.z) {
       await assembleSquad(null);
+      refreshEquipment = true;
       if (activeSquad == null && squads.isNotEmpty) {
         activeSquad = squads[squads.length - 1];
       }
@@ -412,6 +423,7 @@ Future<void> reviewMode(ReviewMode mode) async {
     }
     addPageButtons(y: 23, x: 0);
     addOptionText(23, 38, "T", "T - Sort Liberals");
+    addBackButton(y: 23, x: 60);
 
     int c = await getKey();
 
@@ -916,11 +928,13 @@ Future<void> assignNewBasesToTheSquadless() async {
 
   if (temppool.isEmpty) return;
 
-  List<Site> temploc = sites
-      .where((l) =>
-          l.controller == SiteController.lcs &&
-          l.siege.activeSiegeType == SiegeType.none)
-      .toList();
+  // Keep even besieged bases in the lookup for the current-base column.
+  final byId = <int, Site>{};
+  final temploc = <Site>[];
+  for (final site in sites) {
+    byId.putIfAbsent(site.id, () => site);
+    if (site.isSafehouse && !site.siege.underSiege) temploc.add(site);
+  }
   if (temploc.isEmpty) return;
 
   while (true) {
@@ -933,27 +947,28 @@ Future<void> assignNewBasesToTheSquadless() async {
     addstr("New Bases for Squadless Liberals");
     addHeader({4: "CODE NAME", 25: "CURRENT BASE", 51: "NEW BASE"});
 
+    final assignable = <Creature>{};
     int y = 2;
     for (int p = pageLib * 19;
         p < temppool.length && p < pageLib * 19 + 19;
         p++, y++) {
       Creature tempp = temppool[p];
-      // Red name if location under siege
-      if (tempp.base == tempp.location &&
-          tempp.base?.siege.underSiege == true) {
+      final base = byId[tempp.baseId];
+      final key = letterAPlus(y - 2);
+      if (base == tempp.location && base?.siege.underSiege == true) {
         setColor(red);
-      } else if (multipleCityMode &&
-          tempp.base?.city != temploc[selectedbase].city) {
+      } else if (multipleCityMode && base?.city != temploc[selectedbase].city) {
         setColor(darkGray);
       } else {
         setColor(lightGray);
+        assignable.add(tempp);
       }
-      mvaddchar(y, 0, letterAPlus(y - 2));
-      addstr(" - ${tempp.name}");
+      final name = tempp.name.substring(0, min(tempp.name.length, 20));
+      console.mvaddstr(y, 0, "$key - $name",
+          mouseClickKey: assignable.contains(tempp) ? key : null);
 
-      mvaddstr(
-          y, 25, tempp.base?.getName(short: true, includeCity: true) ?? "Away");
-      if (tempp.base?.siege.underSiege == true) {
+      mvaddstr(y, 25, base?.getName(short: true, includeCity: true) ?? "Away");
+      if (base?.siege.underSiege == true) {
         addstr(" <Under Siege>");
       }
     }
@@ -980,6 +995,7 @@ Future<void> assignNewBasesToTheSquadless() async {
     if (temploc.length > 9) {
       addOptionText(12, 51, "0", "0 - More Bases");
     }
+    addBackButton(y: 24, x: 60);
 
     int c = await getKey();
 
@@ -996,19 +1012,13 @@ Future<void> assignNewBasesToTheSquadless() async {
     //PAGE DOWN (locations)
     if (c == Key.num0 && temploc.length > 9) {
       pageLoc = (pageLoc + 1) % (temploc.length / 9).ceil();
+      selectedbase = pageLoc * 9;
     }
     if (c >= Key.a && c <= Key.s) {
       int p = pageLib * 19 + c - Key.a;
       if (p >= temppool.length) continue;
       Creature tempp = temppool[p];
-
-      // Assign new base, IF the selected letter is a liberal, AND the Liberal is not under siege or in a different city
-      if (!(tempp.base == tempp.location &&
-              tempp.base?.siege.underSiege == true) &&
-          !(multipleCityMode &&
-              tempp.base?.city != temploc[selectedbase].city)) {
-        tempp.base = temploc[selectedbase];
-      }
+      if (assignable.contains(tempp)) tempp.base = temploc[selectedbase];
     }
     if (c >= '1'.codePoint && c <= '9'.codePoint) {
       int p = pageLoc * 9 + c - '1'.codePoint;
@@ -1151,9 +1161,9 @@ Future<void> promoteliberals() async {
     addstr(
         "Enlightened Liberals follow anyone. Seduced Liberals follow only their lover.");
     if (temppool.length > pageLength) {
-      move(24, 0);
-      addstr(pageStr);
+      addPageButtons(y: 24, x: 0);
     }
+    addBackButton(y: 24, x: 60);
 
     int c = await getKey();
 

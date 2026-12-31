@@ -243,6 +243,7 @@ Future<void> dealership(Site loc) async {
 
       Vehicle v = Vehicle(availablevehicle[carchoice].idName)
         ..color = availablevehicle[carchoice].colors[colorchoice]
+        ..location = squad[buyer].base
         ..year = year;
       squad[buyer].preferredCarId = v.id;
       vehiclePool.add(v);

@@ -94,18 +94,36 @@ Future<void> migrateLegacySaves(
   if (pending.isEmpty) await prefs.setBool(completed, true);
 }
 
-Future<void> autoSaveGame() async {
-  final saveFile = SaveFile(
-    version: gameVersion,
-    saveData: {
-      ...gameState.toJson(),
-      if (xmlMods.active.isNotEmpty) 'xmlMods': modManifest(xmlMods.active),
-    },
-    gameId: gameState.uniqueGameId.toString(),
-    lastPlayed: DateTime.now(),
-  );
-  await _storage.saveGame(saveFile);
-  await _storage.updateLastGameId(saveFile.gameId);
+Future<void> autoSaveGame() => saveCampaign(gameState, _storage);
+
+Future<void> saveCampaign(GameState state, GameStorage storage) async {
+  final savedAt = DateTime.now();
+  var id = state.uniqueGameId;
+  while (true) {
+    final save = SaveFile(
+      version: gameVersion,
+      saveData: {
+        ...state.toJson(),
+        'uniqueGameId': id,
+        if (xmlMods.active.isNotEmpty) 'xmlMods': modManifest(xmlMods.active),
+      },
+      gameId: id.toString(),
+      lastPlayed: savedAt,
+    );
+    if (state.hasSaveSlot) {
+      await storage.saveGame(save);
+    } else {
+      // Check and insert atomically, even if another tab just saved a game.
+      if (!await storage.saveGameIfAbsent(save)) {
+        id++;
+        continue;
+      }
+      state.uniqueGameId = id;
+      state.hasSaveSlot = true;
+    }
+    await storage.updateLastGameId(save.gameId);
+    return;
+  }
 }
 
 @JsonSerializable()
@@ -247,8 +265,9 @@ Future<bool> loadGameMenu() async {
           50: "LAST PLAYED",
           70: "VERSION",
         },
-        footerPrompt:
-            "Plus &B+&w to Import a save.  &BEnter&w to return to main menu.",
+        footerPrompt: "&B+&w - Import a save",
+        footerKey: "+",
+        backButtonText: "Enter - Return to main menu",
         lineBuilder: (y, key, index) => drawSaveRow(y, key, saveFiles[index]),
         onChoice: (index) async {
           selectedGame = index;
@@ -318,11 +337,11 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   }
   addOptionText(y++, 1, "D", "D - Delete Save");
   addOptionText(y++, 1, "E", "E - Export Save File");
-  mvaddstr(++y, 1, "Press the key for the action you want to take.");
+  addBackButton(y: y + 1, x: 1);
   while (true) {
     int c = await getKey();
     if (c == Key.l && canLoad) {
-      return await loadGameFromSave(selectedSave);
+      return await openSavedCampaign(selectedSave);
     } else if (c == Key.d) {
       await deleteSave(selectedSave);
       return false;
@@ -332,6 +351,17 @@ Future<bool> loadGame(SaveFile selectedSave) async {
       return false;
     }
   }
+}
+
+Future<bool> openSavedCampaign(SaveFile? save) async {
+  if (save?.gameState != null && await loadGameFromSave(save!)) return true;
+  erase();
+  mvaddstrc(1, 1, orange, "This campaign could not be opened.");
+  mvaddstrc(3, 1, lightGray,
+      "If the save is listed in Load & Manage Saves, export a copy for recovery.");
+  addBackButton(y: 5, x: 1);
+  await getKey();
+  return false;
 }
 
 Future<bool> loadGameFromSave(SaveFile selectedSave) async {
@@ -344,15 +374,24 @@ Future<bool> loadGameFromSave(SaveFile selectedSave) async {
     addOptionText(12, 4, 'N', 'N - Cancel');
     if (await getKey() != Key.y) return false;
   }
-  if (selectedSave.gameState == null) {
-    debugPrint("Loading game data from ${selectedSave.version}");
-    gameState = GameState.fromJson(selectedSave.saveData);
-  } else {
-    debugPrint("Loading game from ${selectedSave.version}");
-    gameState = selectedSave.gameState!;
+  final previous = gameState;
+  try {
+    final preview = selectedSave.gameState;
+    if (preview == null) {
+      // Isolate ID allocation during direct reads, as we do for imports.
+      gameState = GameState();
+      gameState = GameState.fromJson(selectedSave.saveData);
+    } else {
+      gameState = preview;
+    }
+    // A readable preview can still lack a location needed for an upgrade.
+    applyBugFixes(selectedSave.version);
+    return true;
+  } catch (error, stack) {
+    gameState = previous;
+    debugPrint("Error opening save ${selectedSave.gameId}: $error\n$stack");
+    return false;
   }
-  applyBugFixes(selectedSave.version);
-  return true;
 }
 
 Future<void> deleteSave(SaveFile selectedSave) async {
@@ -366,7 +405,7 @@ Future<void> deleteSave(SaveFile selectedSave) async {
     if (c == Key.y) {
       await deleteSaveGameId(selectedSave.gameId);
       return;
-    } else if (c == Key.n) {
+    } else if (c == Key.n || c == Key.q || isBackKey(c)) {
       return;
     }
   }
@@ -443,7 +482,7 @@ Future<SaveFile?> importSave() async {
   if (result != null) {
     try {
       final saveFile = decodeSaveForImport(result.files.single.bytes);
-      await saveGameFile(saveFile);
+      if (!await storeImportedSave(saveFile, _storage)) return null;
       erase();
       mvaddstrc(1, 1, lightGray, "Save imported successfully.");
       addOptionText(3, 1, "Any Key", "Any Key - Continue");
@@ -465,6 +504,26 @@ Future<SaveFile?> importSave() async {
     }
   } else {
     return null;
+  }
+}
+
+Future<bool> storeImportedSave(SaveFile save, GameStorage storage) async {
+  // Check and insert together, including when a stored record is unreadable.
+  if (await storage.saveGameIfAbsent(save)) return true;
+
+  erase();
+  mvaddstrc(1, 1, white, "Replace Saved Game?");
+  mvaddstrc(3, 1, lightGray, "Campaign #${save.gameId} is already saved here.");
+  mvaddstr(4, 1, "Importing this file will replace your current progress.");
+  addOptionText(6, 1, "Y", "Y - Replace the saved game");
+  addOptionText(7, 1, "N", "N - Keep the current save");
+  while (true) {
+    final key = await getKey();
+    if (key == Key.y) {
+      await storage.saveGame(save);
+      return true;
+    }
+    if (key == Key.n || key == Key.q || isBackKey(key)) return false;
   }
 }
 
@@ -501,6 +560,7 @@ Future<List<SaveFile>> loadGameList() async {
 }
 
 Future<void> deleteSaveGame() async {
+  if (!gameState.hasSaveSlot) return;
   await deleteSaveGameId(gameState.uniqueGameId.toString());
 }
 

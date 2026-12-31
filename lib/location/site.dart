@@ -28,7 +28,7 @@ part 'site.g.dart';
 // district lists, including any locations added during world generation.
 Iterable<District> get _worldDistricts => cities.expand((city) => city.districts);
 
-@JsonSerializable(ignoreUnannotated: true)
+@JsonSerializable(ignoreUnannotated: true, constructor: '_restore')
 class Site extends Location {
   Site(this.type, [City? city, District? district])
     : name = type.name,
@@ -44,6 +44,18 @@ class Site extends Location {
     if (discreet) hidden = true;
     initSiteName(this);
   }
+
+  // Loading a save should neither allocate a live ID nor roll a new site
+  // name and map seed just to overwrite them with the stored values.
+  Site._restore({
+    required this.type,
+    required this.id,
+    required this.cityId,
+    required this.districtId,
+    required this.name,
+    required this.shortName,
+    required this.mapseed,
+  });
   factory Site.fromJson(Map<String, dynamic> json) => _$SiteFromJson(json);
   Map<String, dynamic> toJson() => _$SiteToJson(this);
   @JsonKey()

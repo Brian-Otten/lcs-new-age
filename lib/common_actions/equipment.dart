@@ -411,6 +411,7 @@ Future<void> equipmentBaseAssign() async {
     mvaddstrc(22, 0, lightGray,
         "Press a Letter to assign a base.  Press a Number to select a base.");
     mvaddstr(23, 0, "Shift and a Number will move ALL items!");
+    addBackButton(y: 23, x: 60);
     if (assignments.sortedByType) {
       addOptionText(24, 0, "T", "T - Sort by location");
     } else {
@@ -436,6 +437,7 @@ Future<void> equipmentBaseAssign() async {
     //PAGE DOWN (locations)
     if (c == Key.num0 && bases.length > 9) {
       pageLoc = (pageLoc + 1) % (bases.length / 9).ceil();
+      selectedbase = pageLoc * 9;
     }
 
     if (c == Key.t) assignments.toggleSort();

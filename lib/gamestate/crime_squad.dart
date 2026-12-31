@@ -6,16 +6,19 @@ import 'package:lcs_new_age/vehicles/vehicle.dart';
 
 part 'crime_squad.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(constructor: '_restore')
 class CrimeSquad {
-  CrimeSquad();
+  CrimeSquad() : slogan = _newSlogan();
+  CrimeSquad._restore(this.slogan);
   factory CrimeSquad.fromJson(Map<String, dynamic> json) =>
       _$CrimeSquadFromJson(json);
   Map<String, dynamic> toJson() => _$CrimeSquadToJson(this);
   List<Creature> pool = [];
   List<Squad> squads = [];
   List<Vehicle> vehiclePool = [];
-  String slogan = lcsRandomWeighted({
+  String slogan;
+
+  static String _newSlogan() => lcsRandomWeighted({
     "We need a slogan!": 10,
     "We really need a slogan!": 1,
     "This is a slogan!": 1,

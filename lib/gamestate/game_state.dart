@@ -35,14 +35,21 @@ export 'package:lcs_new_age/gamestate/game_rules.dart';
 
 part 'game_state.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(constructor: '_restore')
 class GameState {
-  GameState();
+  GameState()
+      : uniqueGameId = lcsRandom(10000000),
+        politics = Politics.newGame(),
+        lcs = CrimeSquad();
+
+  // Loading an existing campaign should not also generate a new one.
+  GameState._restore(this.uniqueGameId, this.politics, this.lcs);
+
   factory GameState.fromJson(Map<String, dynamic> json) =>
-      _$GameStateFromJson(json);
+      _$GameStateFromJson(json)..hasSaveSlot = true;
   Map<String, dynamic> toJson() => _$GameStateToJson(this);
 
-  int uniqueGameId = lcsRandom(10000000);
+  int uniqueGameId;
 
   @JsonKey(fromJson: GameRules.fromSave)
   GameRules rules = GameRules();
@@ -74,8 +81,8 @@ class GameState {
     return null;
   }
 
-  Politics politics = Politics.newGame();
-  CrimeSquad lcs = CrimeSquad();
+  Politics politics;
+  CrimeSquad lcs;
   DateTime date = DateTime(2023, DateTime.january, 1);
   int disbandTime = 0;
   bool disbanding = false;
@@ -118,6 +125,10 @@ class GameState {
   List<NewsStory> newsArchive = [];
 
   // Non-persisting variables (don't include in to/from JSON)
+  // A new campaign's random ID is only a suggestion until its first insert.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  bool hasSaveSlot = false;
+
   @JsonKey(includeFromJson: false, includeToJson: false)
   Squad? get activeSquad =>
       squads.firstWhereOrNull((squad) => squad.id == activeSquadId);

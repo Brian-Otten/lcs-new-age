@@ -6,11 +6,14 @@ import 'package:lcs_new_age/location/site.dart';
 
 part 'city.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(constructor: '_restore')
 class City extends Location {
   City(this.name, this.shortName, this.description, {int? area})
       : id = gameState.nextCityId++,
         area = area ?? gameState.nextCityId - 1;
+
+  City._restore(this.id, this.name, this.shortName, this.description, {int? area})
+      : area = area ?? id;
   factory City.fromJson(Map<String, dynamic> json) => _$CityFromJson(json);
   Map<String, dynamic> toJson() => _$CityToJson(this);
 

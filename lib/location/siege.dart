@@ -200,9 +200,9 @@ Future<void> surrenderToAuthorities(Site loc) async {
   }
 
   int y = 1;
-  final arrested = loc.type == SiteType.homelessEncampment
-      ? liberals
-      : liberals.where((p) => p.isCriminal).toList();
+  final arrested = liberals
+      .where((p) => loc.type == SiteType.homelessEncampment || p.isCriminal)
+      .toSet();
   if (rescued.length == 1) {
     mvaddstr(
       y += 2,
@@ -284,7 +284,8 @@ Future<void> surrenderToAuthorities(Site loc) async {
     } else if (p.alive) {
       p.squad?.loot.clear();
       p.dropWeaponAndAmmo();
-      if (p.isCriminal) {
+      // Camp sweeps also take the announced residents with no prior charges.
+      if (arrested.contains(p) || p.isCriminal) {
         p.squad = null;
         p.location = policeStation;
         p.activity = Activity.none();

@@ -100,6 +100,14 @@ Future<void> advanceSquads() async {
     // A ransom pickup can remove the last member before today's trips.
     // Empty squads are removed during the normal end-of-day cleanup.
     if (s.members.isEmpty) continue;
+    final visiting = s.activity.type == ActivityType.visit;
+    final site = visiting ? s.activity.location : null;
+    if (visiting && site == null) {
+      // A stale saved destination should not cancel individual orders.
+      await showMessage("${s.name} couldn't find its planned destination.");
+      s.activity = Activity.none();
+      continue;
+    }
     if (s.activity.type != ActivityType.none) {
       for (Creature c in s.members) {
         if (c.activity.type != ActivityType.none &&
@@ -111,8 +119,7 @@ Future<void> advanceSquads() async {
         c.activity = s.activity;
       }
     }
-    if (s.activity.type == ActivityType.visit) {
-      Site site = s.activity.location!;
+    if (site != null) {
       if (site.isClosed || site.siege.underSiege) {
         await showMessage(
           "${s.name} decided ${site.name} was too hot to risk.",
@@ -151,7 +158,7 @@ Future<void> advanceSquads() async {
         ledger.subtractFunds(fare, Expense.travel);
         await showMessage("${s.name} paid $fare to travel to ${site.name}.");
       }
-      await _squadDepart(s);
+      await _squadDepart(s, site);
       s.activity = Activity(ActivityType.none);
       for (Creature c in s.members) {
         c.activity = Activity(ActivityType.visit);
@@ -174,52 +181,40 @@ Future<void> _carUpSquad(Squad squad, List<Vehicle> vehiclesInUse) async {
   desiredVehicles.removeWhere((v) => vehiclesInUse.contains(v));
   if (desiredVehicles.isEmpty) return;
 
-  // Assign available cars
+  // Use the same fallback eligibility as a driver change during a chase.
+  bool canDrive(Creature c) => c.alive && !c.body.fullParalysis;
+  int score(Creature c) =>
+      c.skillRoll(Skill.driving, take10: true, healthMod: true);
+  final assigned = <Vehicle>[];
   for (Vehicle v in desiredVehicles) {
-    List<Creature> driver = [], passenger = [];
+    final riders = squad.members.where((c) => c.preferredCar == v).toList();
+    final preferred = riders.where((c) => c.preferredDriver && c.canWalk);
+    var driver = maxBy(preferred, score) ?? maxBy(riders.where(canDrive), score);
+    if (driver == null) {
+      // Try an unassigned teammate before leaving this car for another squad.
+      driver = maxBy(
+        squad.members.where(
+          (c) =>
+              c.carId == null &&
+              !desiredVehicles.contains(c.preferredCar) &&
+              canDrive(c),
+        ),
+        score,
+      );
+      if (driver == null) continue;
+      riders.add(driver);
+    }
     vehiclesInUse.add(v);
-    // Fill car with designated drivers and passengers
-    for (Creature c in squad.members.where((m) => m.preferredCar == v)) {
+    assigned.add(v);
+    for (final c in riders) {
       c.carId = v.id;
-      bool isDriver = c.preferredDriver && c.canWalk;
-      if (isDriver) {
-        driver.add(c);
-      } else {
-        passenger.add(c);
-      }
-    }
-    if (driver.isEmpty) {
-      // No driver designated; all passengers become candidates
-      driver = passenger;
-      passenger = [];
-    }
-    if (driver.length > 1) {
-      // Too many drivers; identify the best one and toss the rest
-      Creature bestDriver = driver.reduce((value, element) {
-        int vDrive = value.skillRoll(
-          Skill.driving,
-          take10: true,
-          healthMod: true,
-        );
-        int eDrive = element.skillRoll(
-          Skill.driving,
-          take10: true,
-          healthMod: true,
-        );
-        return vDrive >= eDrive ? value : element;
-      });
-      passenger.addAll(driver.where((element) => element != bestDriver));
-      driver = [bestDriver];
-    }
-    driver.first.isDriver = true;
-    for (Creature c in passenger) {
-      c.isDriver = false;
+      c.isDriver = c == driver;
     }
   }
 
   // Put people without assigned cars into random cars as passengers
   for (Creature c in squad.members.where((m) => m.carId == null)) {
-    c.carId = desiredVehicles.random.id;
+    if (assigned.isNotEmpty) c.carId = assigned.random.id;
     c.isDriver = false;
   }
 }
@@ -297,9 +292,8 @@ Future<void> advanceRosterDay() async {
   }
 }
 
-Future<void> _squadDepart(Squad s) async {
+Future<void> _squadDepart(Squad s, Site site) async {
   if (s.members.isEmpty) return;
-  Site site = s.activity.location!;
   Site? base =
       s.members.first.base ??
       s.site ??
