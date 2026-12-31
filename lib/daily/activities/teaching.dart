@@ -7,7 +7,6 @@ import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/location/city.dart';
-import 'package:lcs_new_age/location/location.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 
 Future<void> doActivityTeach(List<Creature> teachers) async {
@@ -57,16 +56,23 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
         continue;
     }
 
-    //Count potential students for this teacher to get an idea of efficiency.
-    //Much of the verbosity here is for performance reasons, to avoid iterating
-    //over the entire pool of creatures multiple times, and to avoid iterating
-    //over the entire list of sites multiple times.
+    // Students can be assigned to a city, a district or an individual site.
+    // Index those locations once, before checking the roster.
     List<Creature> students = [];
     City? city = teacher.site?.city;
-    Iterable<Location> locations = allLocations.where((l) => l.city == city);
-    Iterable<String> siteIdsInJusticeSystem =
-        sites.where((s) => s.isPartOfTheJusticeSystem).map((s) => s.idString);
-    Iterable<String> siteIds = locations.map((s) => s.idString);
+    final siteIds = <String>{};
+    final siteIdsInJusticeSystem = <String>{};
+    if (city != null) {
+      siteIds.add(city.idString);
+      for (final district in city.districts) {
+        siteIds.add(district.idString);
+        for (final site in district.sites) {
+          final id = site.idString;
+          siteIds.add(id);
+          if (site.isPartOfTheJusticeSystem) siteIdsInJusticeSystem.add(id);
+        }
+      }
+    }
     for (Creature p in pool) {
       if (p != teacher &&
           p.alive &&
