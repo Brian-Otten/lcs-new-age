@@ -726,7 +726,9 @@ class MapEditorController extends ChangeNotifier {
   void undo() {
     if (_undo.isEmpty) return;
     final List<_CellEdit> stroke = _undo.removeLast();
-    for (final _CellEdit edit in stroke) {
+    // Rotation clears the selection before writing its new contents. Undo
+    // overlapping writes in reverse so a cell returns to its very first value.
+    for (final _CellEdit edit in stroke.reversed) {
       final SiteTile tile = levelMap[edit.x][edit.y][edit.z];
       tile.flag = edit.oldFlag;
       tile.special = edit.oldSpecial;
