@@ -1530,10 +1530,14 @@ Future<void> specialInsuranceClaimsTerminal() async {
   );
   if (!approve) return;
 
-  // Best hacker in the squad works the terminal.
-  Creature hacker = squad
-      .sortedBy<num>((a) => a.skillRoll(Skill.computers))
-      .last;
+  final candidates = squad.where((member) => member.alive).toList();
+  if (candidates.isEmpty) return;
+  Creature hacker = candidates.first;
+  if (candidates.length > 1) {
+    // Roll once per candidate and keep the last member on a tie.
+    final scores = candidates.map((c) => c.skillRoll(Skill.computers)).toList();
+    hacker = candidates[scores.lastIndexOf(scores.max)];
+  }
   bool success = hacker.skillCheck(Skill.computers, Difficulty.average);
   hacker.train(Skill.computers, 20);
 
