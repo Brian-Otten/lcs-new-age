@@ -225,7 +225,9 @@ Future<void> _carUpSquad(Squad squad, List<Vehicle> vehiclesInUse) async {
 }
 
 Future<void> advanceRosterDay() async {
-  gameState.date = gameState.date.add(const Duration(days: 1));
+  // A local calendar day can last 23 or 25 hours. Repeating or skipping
+  // the first of a month also repeats or skips the monthly update.
+  gameState.date = DateTime(year, month, day + 1);
   members:
   for (Creature c in pool) {
     c.stunned = 0;
