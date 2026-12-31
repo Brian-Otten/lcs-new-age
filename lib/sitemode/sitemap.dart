@@ -415,23 +415,27 @@ Future<void> initsite(Site loc) async {
 }
 
 void floodVisitAllTiles(int startX, int startY, int startZ) {
-  List<SiteTile?> toVisit = [levelMap[startX][startY][startZ]];
+  final start = levelMap[startX][startY][startZ];
+  if (start.known) return;
+  start.known = true;
+  final toVisit = [start];
+
+  void discover(SiteTile? tile) {
+    if (tile == null || tile.known) return;
+    // Reveal the obstacle itself, but never expand through it.
+    tile.known = true;
+    if (!tile.losObstructed) toVisit.add(tile);
+  }
+
   while (toVisit.isNotEmpty) {
-    SiteTile? current = toVisit.removeLast();
-    if (current == null || current.known) continue;
-    current.known = true;
-    for (SiteTile neighbor in current.neighbors(orthogonal: false)) {
-      if (!neighbor.known && !neighbor.losObstructed) {
-        toVisit.add(neighbor);
-      } else {
-        neighbor.known = true;
-      }
+    final current = toVisit.removeLast();
+    for (final neighbor in current.neighbors(orthogonal: false)) {
+      discover(neighbor);
     }
     if (current.special == TileSpecial.stairsUp) {
-      toVisit.add(current.up);
-    }
-    if (current.special == TileSpecial.stairsDown) {
-      toVisit.add(current.down);
+      discover(levelMapTileOrNull(current.x, current.y, current.z + 1));
+    } else if (current.special == TileSpecial.stairsDown) {
+      discover(levelMapTileOrNull(current.x, current.y, current.z - 1));
     }
   }
 }
