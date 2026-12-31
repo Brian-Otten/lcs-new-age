@@ -520,9 +520,11 @@ Future<bool> _mediaBroadcast(String takeover, View mediaView, String medium,
 
 /* rescues people held at the activeparty's current location */
 Future<void> partyrescue(TileSpecial special) async {
+  bool mobile(Creature person) => person.canWalk || person.hasWheelchair;
+  bool canCarry(Creature person) => mobile(person) && person.prisoner == null;
+
   int freeslots = 6 - squad.length;
-  int hostslots =
-      activeSquad!.livingMembers.where((e) => e.prisoner == null).length;
+  int hostslots = activeSquad!.livingMembers.where(canCarry).length;
 
   List<Creature> waitingForRescue = pool
       .where((p) =>
@@ -539,7 +541,7 @@ Future<void> partyrescue(TileSpecial special) async {
       .toList();
 
   for (Creature rescue in waitingForRescue.toList()) {
-    if (freeslots > 0 && (hostslots == 0 || oneIn(2) && rescue.canWalk)) {
+    if (freeslots > 0 && (hostslots == 0 || oneIn(2)) && mobile(rescue)) {
       rescue.squad = activeSquad;
       rescue.location = null;
       rescue.base = squad[0].base;
@@ -554,7 +556,7 @@ Future<void> partyrescue(TileSpecial special) async {
       waitingForRescue.remove(rescue);
     } else if (hostslots > 0) {
       for (Creature p in activeSquad!.livingMembers) {
-        if (p.prisoner == null) {
+        if (canCarry(p)) {
           p.prisoner = rescue;
           rescue.squadId = activeSquad!.id;
           rescue.location = null;
