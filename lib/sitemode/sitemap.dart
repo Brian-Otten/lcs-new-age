@@ -8,6 +8,7 @@ import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_dame.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
+import 'package:lcs_new_age/sitemode/xml_maps.dart';
 import 'package:lcs_new_age/utils/bitmask.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
@@ -371,11 +372,8 @@ Future<void> initsite(Site loc) async {
    * Add semi-permanent changes inflicted by LCS and others
    *******************************************************/
   // Some sites need a minimum amount of graffiti
-  int graffitiquota = 0;
-  if (loc.type == SiteType.publicPark) graffitiquota = 5;
-  if (loc.type == SiteType.homelessEncampment) graffitiquota = 2;
-  if (loc.type == SiteType.drugHouse) graffitiquota = 30;
-  if (loc.type == SiteType.tenement) graffitiquota = 10;
+  final profile = loc.type.profile;
+  int graffitiquota = profile.graffiti;
   for (int i = 0; i < loc.changes.length; i++) {
     int x = loc.changes[i].x, y = loc.changes[i].y, z = loc.changes[i].z;
     switch (loc.changes[i].flag) {
@@ -389,13 +387,14 @@ Future<void> initsite(Site loc) async {
     }
     levelMap[x][y][z].flag |= loc.changes[i].flag;
   }
-  // If there isn't enough graffiti for this site type, add some
-  while (graffitiquota > 0) {
+  // A custom map may have no valid walls for tagging.
+  int attempts = MAPX * MAPY * profile.graffitiFloors * 4;
+  while (graffitiquota > 0 && attempts-- > 0) {
     int x = lcsRandom(MAPX - 2) + 1, y = lcsRandom(MAPY - 2) + 1, z = 0;
-    if (loc.type == SiteType.tenement) z = lcsRandom(6);
+    if (profile.graffitiFloors > 1) z = lcsRandom(profile.graffitiFloors);
     if (!(levelMap[x][y][z].flag & SITEBLOCK_BLOCK > 0) &&
         (!(levelMap[x][y][z].flag & SITEBLOCK_RESTRICTED > 0) ||
-            loc.type == SiteType.drugHouse) &&
+            profile.graffitiRestricted) &&
         !(levelMap[x][y][z].flag & SITEBLOCK_EXIT > 0) &&
         !(levelMap[x][y][z].flag & SITEBLOCK_GRAFFITI > 0) &&
         !(levelMap[x][y][z].flag & SITEBLOCK_GRAFFITI_OTHER > 0) &&
@@ -782,6 +781,10 @@ String dameMapNameForSiteType(SiteType type) => type.profile.map;
 
 Future<bool> tryBuildSiteFromDAME(Site loc) async {
   String mapName = dameMapNameForSiteType(loc.type);
+  if (xmlSiteMaps[mapName] case final map?) {
+    map.apply();
+    return true;
+  }
   bool loaded = false;
   if (mapName != "") loaded = await readDAMEMap(mapName);
   return loaded;
@@ -885,7 +888,7 @@ void addOldMapSpecials(Site loc) {
 }
 
 void addLoot(Site loc) {
-  //ADD LOOT
+  final profile = loc.type.profile;
   final range = levelMap.range(2, 2, 0, MAPX - 2, MAPY - 2, MAPZ);
   bool highSecurityTiles = range.any((t) => t.restricted);
   for (SiteTile tile in levelMap.range(2, 2, 0, MAPX - 2, MAPY - 2, MAPZ)) {
@@ -894,23 +897,9 @@ void addLoot(Site loc) {
         !tile.outdoor &&
         tile.special == TileSpecial.none &&
         (tile.restricted || !highSecurityTiles) &&
-        oneIn(10)) {
-      switch (loc.type) {
-        case SiteType.bank: // the valuables are in the vault
-        case SiteType.homelessEncampment:
-        case SiteType.drugHouse:
-        case SiteType.juiceBar:
-        case SiteType.barAndGrill:
-        case SiteType.latteStand:
-        case SiteType.veganCoOp:
-        case SiteType.internetCafe:
-        case SiteType.warehouse:
-        case SiteType.bunker:
-        case SiteType.bombShelter:
-          break;
-        default:
-          tile.loot = true;
-      }
+        oneIn(profile.lootOneIn) &&
+        profile.scatterLoot) {
+      tile.loot = true;
     }
   }
 }

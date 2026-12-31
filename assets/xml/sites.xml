@@ -7,11 +7,11 @@
   <site idname="oubliette" security="0" protection="15"/>
   <site idname="armsDealer" security="0" protection="15"/>
   <site idname="carDealership" security="0" protection="15"/>
-  <site idname="homelessEncampment" template="HomelessCamp" security="0" startingBase="true" reportsCrime="false" protection="3"/>
-  <site idname="tenement" template="ApartmentIndustrial" security="0" protection="30"/>
+  <site idname="homelessEncampment" graffiti="2" scatterLoot="false" template="HomelessCamp" security="0" startingBase="true" reportsCrime="false" protection="3"/>
+  <site idname="tenement" graffiti="10" graffitiFloors="6" template="ApartmentIndustrial" security="0" protection="30"/>
   <site idname="apartment" template="ApartmentUniversity" security="0" protection="60"/>
   <site idname="upscaleApartment" template="ApartmentDowntown" security="1" protection="80"/>
-  <site idname="bombShelter" map="BombShelter" security="0" ccsBase="true" upgradable="true" crimeResponse="false" reportsCrime="false" discreet="true" protection="15"/>
+  <site idname="bombShelter" scatterLoot="false" map="BombShelter" security="0" ccsBase="true" upgradable="true" crimeResponse="false" reportsCrime="false" discreet="true" protection="15"/>
   <site idname="cosmeticsLab" template="CosmeticsLab" security="1" protection="15"/>
   <site idname="geneticsLab" template="GeneticsLab" security="1" protection="15"/>
   <site idname="policeStation" template="PoliceStation" security="2" protection="15"/>
@@ -22,21 +22,21 @@
   <site idname="sweatshop" template="Sweatshop" security="1" protection="15"/>
   <site idname="dirtyIndustry" template="Factory" security="1" protection="15"/>
   <site idname="nuclearPlant" map="NuclearPlant" security="2" protection="15"/>
-  <site idname="warehouse" template="Warehouse" claimable="true" ccsCanCapture="true" security="0" startingBase="true" upgradable="true" crimeResponse="false" reportsCrime="false" protection="15"/>
+  <site idname="warehouse" scatterLoot="false" template="Warehouse" claimable="true" ccsCanCapture="true" security="0" startingBase="true" upgradable="true" crimeResponse="false" reportsCrime="false" protection="15"/>
   <site idname="corporateHQ" template="CorporateHQ" security="1" protection="15"/>
   <site idname="ceoHouse" template="CEOHouse" security="2" protection="15"/>
   <site idname="amRadioStation" template="RadioStation" security="1" protection="15"/>
   <site idname="cableNewsStation" template="CableNews" security="1" protection="15"/>
-  <site idname="drugHouse" template="CrackHouse" claimable="true" security="0" upgradable="true" crimeResponse="false" reportsCrime="false" protection="15"/>
-  <site idname="juiceBar" template="JuiceBar" security="0" protection="15"/>
-  <site idname="latteStand" template="LatteStand" security="0" protection="15"/>
-  <site idname="veganCoOp" template="VeganCoOp" security="0" protection="15"/>
-  <site idname="internetCafe" template="InternetCafe" security="0" protection="15"/>
-  <site idname="barAndGrill" map="BarAndGrill" security="1" ccsBase="true" upgradable="true" crimeResponse="false" reportsCrime="false" front="true" protection="15"/>
-  <site idname="publicPark" template="Park" security="0" protection="15"/>
-  <site idname="bunker" map="Bunker" security="0" ccsBase="true" upgradable="true" crimeResponse="false" reportsCrime="false" discreet="true" protection="15"/>
+  <site idname="drugHouse" graffiti="30" graffitiRestricted="true" scatterLoot="false" template="CrackHouse" claimable="true" security="0" upgradable="true" crimeResponse="false" reportsCrime="false" protection="15"/>
+  <site idname="juiceBar" scatterLoot="false" template="JuiceBar" security="0" protection="15"/>
+  <site idname="latteStand" scatterLoot="false" template="LatteStand" security="0" protection="15"/>
+  <site idname="veganCoOp" scatterLoot="false" template="VeganCoOp" security="0" protection="15"/>
+  <site idname="internetCafe" scatterLoot="false" template="InternetCafe" security="0" protection="15"/>
+  <site idname="barAndGrill" scatterLoot="false" map="BarAndGrill" security="1" ccsBase="true" upgradable="true" crimeResponse="false" reportsCrime="false" front="true" protection="15"/>
+  <site idname="publicPark" graffiti="5" template="Park" security="0" protection="15"/>
+  <site idname="bunker" scatterLoot="false" map="Bunker" security="0" ccsBase="true" upgradable="true" crimeResponse="false" reportsCrime="false" discreet="true" protection="15"/>
   <site idname="armyBase" template="ArmyBase" security="2" protection="15"/>
-  <site idname="bank" map="Bank" security="2" securityDecayOneIn="5" protection="15"/>
+  <site idname="bank" scatterLoot="false" map="Bank" security="2" securityDecayOneIn="5" protection="15"/>
   <site idname="insuranceOffice" security="1" protection="15"/>
   <site idname="nursingHome" security="1" protection="15"/>
   <site idname="liberalPartyHQ" security="0" protection="15"/>

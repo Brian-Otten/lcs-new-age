@@ -42,6 +42,11 @@ class SiteProfile {
     this.reopenOneIn = 2,
     this.securityDays = 60,
     this.closedDays = 7,
+    this.scatterLoot = true,
+    this.lootOneIn = 10,
+    this.graffiti = 0,
+    this.graffitiRestricted = false,
+    this.graffitiFloors = 1,
     this.startingBase = false,
     this.ccsBase = false,
     this.ccsCanCapture = false,
@@ -69,6 +74,11 @@ class SiteProfile {
       'reopenOneIn',
       'securityDays',
       'closedDays',
+      'scatterLoot',
+      'lootOneIn',
+      'graffiti',
+      'graffitiRestricted',
+      'graffitiFloors',
       'startingBase',
       'ccsBase',
       'ccsCanCapture',
@@ -112,6 +122,11 @@ class SiteProfile {
       reopenOneIn: xmlInt(row, 'reopenOneIn', 0, 1000, or: 2),
       securityDays: xmlInt(row, 'securityDays', 0, 3650, or: 60),
       closedDays: xmlInt(row, 'closedDays', 0, 3650, or: 7),
+      scatterLoot: xmlBool(row, 'scatterLoot', or: true),
+      lootOneIn: xmlInt(row, 'lootOneIn', 1, 1000, or: 10),
+      graffiti: xmlInt(row, 'graffiti', 0, 500, or: 0),
+      graffitiRestricted: xmlBool(row, 'graffitiRestricted', or: false),
+      graffitiFloors: xmlInt(row, 'graffitiFloors', 1, 10, or: 1),
       startingBase: start,
       ccsBase: ccs,
       ccsCanCapture: xmlBool(row, 'ccsCanCapture', or: false),
@@ -132,6 +147,8 @@ class SiteProfile {
   }
 
   final int security, protection, frontProtection;
+  final int lootOneIn, graffiti, graffitiFloors;
+  final bool scatterLoot, graffitiRestricted;
   final int securityDecayOneIn, reopenOneIn, securityDays, closedDays;
   final bool startingBase, ccsBase, ccsCanCapture, claimable, upgradable;
   final bool crimeResponse, reportsCrime, discreet, front, mapped;

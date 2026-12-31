@@ -63,7 +63,19 @@ Try [Rose City](rose_city.xml). Open **N → W** after applying it, cycle to Por
 - `protection` sets protection against heat from 0 to 95. `frontProtection` is the minimum for a discreet site or one with a business front. `discreet` hides a new site and `front` gives it a permanent business front.
 - `name` and `shortName` override generated labels. `mapped` starts a site with floor plans. `map` selects a bundled layout from `Bank`, `BarAndGrill`, `BombShelter`, `Bunker`, `Church`, `Courthouse`, `NuclearPlant` or `WhiteHouse`. Use `map=""` for procedural generation. Saved tile changes use coordinates from the previous layout, so change maps before starting a campaign.
 
+- `scatterLoot` controls loose loot on the floor, with `lootOneIn` setting the chance per eligible tile. The contents come from the site loot tables. `graffiti` sets a target for graffiti near walls. `graffitiFloors` controls how many floors are eligible and `graffitiRestricted` allows restricted areas. A map without enough eligible walls can have fewer tags.
+
 Existing saves keep their generated cities, locations, ownership, names and current timers. Live site properties such as protection and future security changes follow the enabled XML.
+
+## Make a map mod
+
+1. Press **O → E** at the title screen. Pick a site, edit a layout, import a previous XML map or select its CSV layers together. Use **Validate map** to find missing objectives and unreachable specials.
+2. Click the download icon and choose **Install in XML Mods**. Confirm to put the map last in the load order and enable it. Editing the same site again offers to replace the previous map mod. **M** at the title lets you disable it or change its priority.
+3. Use **Playable XML mod** to save a file for sharing, or **Copy XML to clipboard** and **M → P**. The standalone map editor also exports XML. The editor exports one map and its site binding. Keep a separate copy of other tables if you open a larger mod in the editor.
+
+The exported file contains a `maps` table and a `sites` patch. A `map` uses a unique `idname`. Set the `map` attribute on one or more site types to that ID. A custom map takes precedence over a bundled map of the same name. The optional `template` on a site is the base filename for the old CSV workflow.
+
+The optional entrance attributes `x` and `y` are zero-based interior coordinates, defaulting to 35 and 1. `floor` starts at 1. Define 1–10 `floor` elements from the ground up. Each must contain `tiles` and `specials` with 23 rows of 70 comma-separated [numeric IDs](../lib/sitemode/sitemap_from_dame.dart). Preserve line breaks. The loader checks dimensions, IDs, stairs between floors, an open entrance and a path to an exit. Passable map edges count as exits.
 
 ## Founder stories
 

@@ -119,6 +119,7 @@ void validateModFields(XmlMod mod) {
         case 'origins':
         case 'sites':
         case 'world':
+        case 'maps':
           // These have their own strict parser after cross-file resolution.
           checkContainer(row);
           continue;

@@ -166,6 +166,7 @@ Future<void> optionsMenu() async {
     addOptionText(console.y + 1, 4, "C", "C - Content and Tone Options");
     addOptionText(console.y + 1, 4, "G", "G - Gameplay Defaults for New Games");
     addOptionText(console.y + 1, 4, "M", "M - XML Mods");
+    addOptionText(console.y + 1, 4, "E", "E - Map Editor");
     addOptionText(console.y + 2, 4, "B", "B - Back to Title Screen");
 
     int c = await getKey();
@@ -179,6 +180,8 @@ Future<void> optionsMenu() async {
         await campaignOptions(editDefaults: true);
       case Key.m:
         await xmlModMenu();
+      case Key.e:
+        await mapEditor();
       case Key.b:
         return;
     }
@@ -341,8 +344,8 @@ Future<void> moddingMenu() async {
       console.y + 1,
       8,
       x2: 72,
-      "Create and edit custom maps for Liberal Crime Squad. This feature is "
-      "currently under development.",
+      "Create and edit maps. Use Export map to install a playable XML mod "
+      "or save a file for sharing.",
     );
 
     addOptionText(console.y + 1, 4, "B", "B - Back to Title Screen");

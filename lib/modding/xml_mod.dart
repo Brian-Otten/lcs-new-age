@@ -24,6 +24,7 @@ const xmlRows = {
   'origins': 'question',
   'sites': 'site',
   'world': 'city',
+  'maps': 'map',
 };
 
 typedef XmlKey = ({String table, String id});
@@ -254,6 +255,7 @@ class XmlCatalog {
               'siteNews' ||
               'newsWeights' ||
               'economy' ||
+              'maps' ||
               'encounters' ||
               'siteLoot' => 'replace',
               _ => 'merge',

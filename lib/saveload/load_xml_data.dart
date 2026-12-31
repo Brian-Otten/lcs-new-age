@@ -33,6 +33,7 @@ import 'package:lcs_new_age/sitemode/shop_xml.dart';
 import 'package:lcs_new_age/sitemode/site_loot.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
+import 'package:lcs_new_age/sitemode/xml_maps.dart';
 import 'package:lcs_new_age/title_screen/origins.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type_xml.dart';
@@ -270,7 +271,14 @@ class PreparedGameData {
       'vehicles': data.vehicles.keys.toSet(),
       'armorupgrades': data.armor.keys.toSet(),
     }).read(catalog.rows('origins'));
-    data.profiles = readSiteProfiles(catalog.rows('sites'), bundledMaps);
+    data.maps = {
+      for (final entry in catalog.rows('maps').entries)
+        entry.key: XmlSiteMap.read(entry.value),
+    };
+    data.profiles = readSiteProfiles(catalog.rows('sites'), {
+      ...bundledMaps,
+      ...data.maps.keys,
+    });
     data.layout = readWorld(catalog.rows('world'), data.profiles);
     if (packs.isNotEmpty) data._validateLinks();
     return data;
@@ -292,6 +300,7 @@ class PreparedGameData {
   late final Map<String, OriginQuestion> origins;
   late final Map<SiteType, SiteProfile> profiles;
   late final Map<String, CityPlan> layout;
+  late final Map<String, XmlSiteMap> maps;
 
   void _validateLinks() {
     void require(String owner, String target, Map<String, Object> table) {
@@ -396,5 +405,6 @@ class PreparedGameData {
     originQuestions = origins;
     siteProfiles = profiles;
     worldCities = layout;
+    xmlSiteMaps = maps;
   }
 }

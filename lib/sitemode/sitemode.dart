@@ -37,6 +37,7 @@ import 'package:lcs_new_age/sitemode/siege_movement.dart';
 import 'package:lcs_new_age/sitemode/site_display.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/stealth.dart';
+import 'package:lcs_new_age/sitemode/xml_maps.dart';
 import 'package:lcs_new_age/talk/talk.dart';
 import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/colors.dart';
@@ -63,11 +64,11 @@ Future<void> siteMode(Site loc) async {
     ccsBossConverts = 0;
 
     //Start at entrance to map
-    locx = MAPX >> 1;
-    locy = 1;
-    locz = 0;
-    // Second floor start of White House
-    if (loc.type == SiteType.whiteHouse && currentTile.wall) locz++;
+    final entrance = xmlSiteMaps[loc.type.profile.map]?.entrance ??
+        defaultEntrance(loc.type);
+    locx = entrance.x;
+    locy = entrance.y;
+    locz = entrance.z;
 
     // Visit everything that can be found from the starting location without
     // going through a wall or door
@@ -146,12 +147,11 @@ Future<void> siteMode(Site loc) async {
     if (loc.compound.boobyTraps) {
       int trapnum = 30;
       for (int t = 0; t < trapnum; t++) {
-        tile = levelMap
-            .allOnFloor(0)
-            .randomWhere(
-              (tile) => !tile.wall && !tile.door && !tile.exit && !tile.loot,
-            );
-        tile.siegeTrap = true;
+        final trap = levelMap.allOnFloor(0)
+            .where((tile) => !tile.wall && !tile.door && !tile.exit && !tile.loot)
+            .randomOrNull;
+        if (trap == null) break;
+        trap.siegeTrap = true;
       }
     }
 
@@ -159,6 +159,7 @@ Future<void> siteMode(Site loc) async {
     int unitnum = 6;
     int count = 50000;
     for (int t = 0; t < unitnum; t++) {
+      if (count <= 0) break;
       do {
         tile = levelMap[lcsRandom(11) + MAPX ~/ 2 - 5][lcsRandom(8)][0];
         count--;
@@ -170,7 +171,7 @@ Future<void> siteMode(Site loc) async {
           tile.siegeHeavyUnit ||
           tile.siegeTrap);
 
-      tile.siegeUnit = true;
+      if (count > 0) tile.siegeUnit = true;
     }
 
     if (!loc.compound.bollards &&
