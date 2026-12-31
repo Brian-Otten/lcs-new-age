@@ -29,7 +29,6 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
   addstrc(white, ":");
 
   int c = 0, hostages = 0, weaponhostage = 0;
-  bool canSurrender = false;
 
   for (Creature squaddie in activeSquad!.livingMembers) {
     if (squaddie.prisoner?.alive == true &&
@@ -40,25 +39,28 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
       }
     }
   }
-  if (target.type.canPerformArrests) {
-    canSurrender = true;
-  }
+  final canThreaten = hostages > 0;
+  final canBluff = target.isWillingToTalk;
+  final canSurrender = target.type.canPerformArrests;
 
   addOptionText(11, 1, "A", "A - Intimidate");
-  setColorConditional(hostages > 0);
-  addOptionText(12, 1, "B", "B - Threaten hostages");
-  setColorConditional(target.isWillingToTalk);
-  addOptionText(13, 1, "C", "C - Bluff");
-  setColorConditional(canSurrender);
-  addOptionText(14, 1, "D", "D - Surrender to authorities");
+  addOptionText(12, 1, "B", "B - Threaten hostages", enabledWhen: canThreaten);
+  addOptionText(13, 1, "C", "C - Bluff", enabledWhen: canBluff);
+  addOptionText(
+    14,
+    1,
+    "D",
+    "D - Surrender to authorities",
+    enabledWhen: canSurrender,
+  );
   setColor(lightGray);
   addOptionText(15, 1, "E", "E - Do nothing");
   while (true) {
     c = await getKey();
 
     if (c == 'a'.codePoint) break;
-    if (c == 'b'.codePoint && hostages > 0) break;
-    if (c == 'c'.codePoint && target.isWillingToTalk) break;
+    if (c == 'b'.codePoint && canThreaten) break;
+    if (c == 'c'.codePoint && canBluff) break;
     if (c == 'd'.codePoint && canSurrender) break;
     if (c == 'e'.codePoint) return false;
   }
