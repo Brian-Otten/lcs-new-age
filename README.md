@@ -26,7 +26,7 @@ Open **MapEditor.cmd** for the [standalone map editor](http://127.0.0.1:18477/).
 ## Development
 
 - [Build and test](docs/BUILD.md) covers the toolchain, test targets and packaging.
-- [Integration record](docs/INTEGRATION.md) lists the 63 technical PRs selected from the other New Age work session and explains which systems run in the default game.
+- [Integration record](docs/INTEGRATION.md) lists the 100 technical PRs selected from the other New Age work session and explains which systems run in the default game.
 - [Runtime and verification](docs/RUNTIME.md) documents the worker protocol, save boundaries, checks and known limits.
 - [Original New Age notes](docs/NEW_AGE.md) and [comparison packs](docs/NEW_AGE_PACKS.md) cover the optional New Age comparison build.
 

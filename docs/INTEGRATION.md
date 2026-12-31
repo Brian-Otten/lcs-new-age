@@ -1,8 +1,8 @@
 # Integration record
 
-This local development branch started at [New Age 1.5.6](https://github.com/Brian-Otten/lcs-new-age/commit/a1a2112). The comparison point for the other work session is [Brian-Otten’s merge of PR 120](https://github.com/Brian-Otten/lcs-new-age/commit/d4c40310092ca77658b33d1cfdeab0a34e2d9341). PR numbers below refer to that fork. Later upstream PR numbers differ.
+This local development branch started at [New Age 1.5.6](https://github.com/Brian-Otten/lcs-new-age/commit/a1a2112). The comparison point for the other work session is [Brian-Otten’s merge of PR 193](https://github.com/Brian-Otten/lcs-new-age/commit/c8106493d3a034bde3b40e7491a5079efe1f2b31). PR numbers below refer to that fork. Later upstream PR numbers differ.
 
-The branch uses selected changes from the first 120 PRs, including storage recovery, rendering, editor tooling, performance, data integrity and fault handling. The default edition runs the supplied Terra Vitae simulation. New Age’s Dart campaign remains available separately with `-Preview`.
+The branch uses selected changes from the first 193 PRs, including storage recovery, rendering, editor tooling, performance, data integrity and fault handling. The default edition runs the supplied Terra Vitae simulation. New Age’s Dart campaign remains available separately with `-Preview`.
 
 ## What is separate
 
@@ -19,7 +19,7 @@ The shared console and editor changes below run directly in the target edition. 
 
 ## Integrated changes
 
-The table lists **63 PRs**. Git cherry-pick trailers retain full revision IDs for the imported commits. Multiple revisions are shown together when a PR needed follow-up fixes.
+The table lists **100 PRs**. Git cherry-pick trailers retain full revision IDs for the imported commits. Multiple revisions are shown together when a PR needed follow-up fixes.
 
 | PR | Change | Source | Local |
 | ---: | --- | --- | --- |
@@ -86,15 +86,56 @@ The table lists **63 PRs**. Git cherry-pick trailers retain full revision IDs fo
 | [#118](https://github.com/Brian-Otten/lcs-new-age/pull/118) | Consolidate inventory by type before comparing individual stacks | `490b259` | `c786746` |
 | [#119](https://github.com/Brian-Otten/lcs-new-age/pull/119) | Compare damaged clothing in consistent limb order | `6d64b70` | `f11dd5a` |
 | [#120](https://github.com/Brian-Otten/lcs-new-age/pull/120) | Keep ammunition transfers within the source and capacity limits | `5832e67` | `717a8e4` |
+| [#125](https://github.com/Brian-Otten/lcs-new-age/pull/125) | Skip unavailable dates and resolve the daily schedule in one roster pass | `d211138` | `aa24c12` |
+| [#126](https://github.com/Brian-Otten/lcs-new-age/pull/126) | Restore recruitment meetings only for their actual recruiters | `fb0ab37` | `b3bd703` |
+| [#130](https://github.com/Brian-Otten/lcs-new-age/pull/130) | Restore unique character links with one roster pass | `8c76bb1` | `7440816` |
+| [#131](https://github.com/Brian-Otten/lcs-new-age/pull/131) | Give the two ammo controls their own clickable shortcuts | `da9a9b0` | `e028e07` |
+| [#132](https://github.com/Brian-Otten/lcs-new-age/pull/132) | Keep the equipment page in range after stashing items | `73492d6` `7d757ec` | `fd8f90d` `1493e83` |
+| [#134](https://github.com/Brian-Otten/lcs-new-age/pull/134) | Make inventory transfer labels and page controls clickable | `9fcfaae` | `df1d8a5` |
+| [#135](https://github.com/Brian-Otten/lcs-new-age/pull/135) | Keep the current archive page after reading an article | `7a0d213` `f1072e8` | `23768f0` `be98ac5` |
+| [#138](https://github.com/Brian-Otten/lcs-new-age/pull/138) | Keep the right weapons and ammunition when importing early saves | `5b93e51` | `af9bb9f` |
+| [#139](https://github.com/Brian-Otten/lcs-new-age/pull/139) | Restore clothing and protection from early campaign saves | `fbf0830` `b59bf67` | `13343c4` `9680af6` |
+| [#145](https://github.com/Brian-Otten/lcs-new-age/pull/145) | Skip roster searches for empty recruiter rewards | `8443788` | `0903c49` |
+| [#148](https://github.com/Brian-Otten/lcs-new-age/pull/148) | Look up available flags once per menu and skip empty stacks | `825f2af` | `be0abc0` |
+| [#149](https://github.com/Brian-Otten/lcs-new-age/pull/149) | Keep cost, heat and crafting difficulty visible on flag screens | `e962a9d` | `8957ca6` |
+| [#152](https://github.com/Brian-Otten/lcs-new-age/pull/152) | Advance by calendar day across daylight saving changes | `edf98b2` `3a30fe5` | `23152a6` `8ce3ca7` |
+| [#153](https://github.com/Brian-Otten/lcs-new-age/pull/153) | Restore site-specific characters from their saved data | `b914ab7` | `c1da2cb` |
+| [#154](https://github.com/Brian-Otten/lcs-new-age/pull/154) | Load tank bodies in new and older campaign saves | `1087dad` | `88f6356` |
+| [#156](https://github.com/Brian-Otten/lcs-new-age/pull/156) | Fill missing income and expense categories on older ledgers | `ff0c634` | `3f26fbc` |
+| [#160](https://github.com/Brian-Otten/lcs-new-age/pull/160) | Clear the selected member when changing squads | `7edb015` | `06688f1` |
+| [#162](https://github.com/Brian-Otten/lcs-new-age/pull/162) | Highlight the right campaign on the high score screen | `29d3f8c` | `a1a4983` |
+| [#163](https://github.com/Brian-Otten/lcs-new-age/pull/163) | Share campaign totals and ranking rules across score updates | `50a5562` | `d33b7c1` |
+| [#164](https://github.com/Brian-Otten/lcs-new-age/pull/164) | Keep damaged high scores from blocking the title screen | `eec6a65` `c1b76fa` | `3c613e4` `cc3d961` |
+| [#168](https://github.com/Brian-Otten/lcs-new-age/pull/168) | Fit colored paragraphs to the last available row and column | `3bd89fb` | `2f3ce94` |
+| [#169](https://github.com/Brian-Otten/lcs-new-age/pull/169) | Keep stored saves with damaged headers available for recovery | `df9c22f` | `ef05e79` |
+| [#170](https://github.com/Brian-Otten/lcs-new-age/pull/170) | Make the visible save details clickable | `970657e` | `2da0583` |
+| [#174](https://github.com/Brian-Otten/lcs-new-age/pull/174) | Keep the selected clothing visible when using arrow keys | `996c62c` | `b684859` |
+| [#175](https://github.com/Brian-Otten/lcs-new-age/pull/175) | Restore the active squad after individual equipment changes | `fb99e62` | `1c445a3` |
+| [#177](https://github.com/Brian-Otten/lcs-new-age/pull/177) | Load usable game options when one saved setting has the wrong type | `d6efaa2` | `cdfb7c5` |
+| [#179](https://github.com/Brian-Otten/lcs-new-age/pull/179) | Allow prisoner assignment by clicking the listed name | `9b9fa7b` | `badefeb` |
+| [#183](https://github.com/Brian-Otten/lcs-new-age/pull/183) | Start loading when the first console frame is ready | `bdcc4a5` | `d187f36` |
+| [#184](https://github.com/Brian-Otten/lcs-new-age/pull/184) | Index saved skills and crimes once for roster loading | `0b7be07` | `25bc4f0` |
+| [#186](https://github.com/Brian-Otten/lcs-new-age/pull/186) | Schedule chase redraws on the existing road animation clock | `de59c5f` | `cd41a33` |
+| [#187](https://github.com/Brian-Otten/lcs-new-age/pull/187) | Keep damaged migration settings from blocking startup | `261458c` | `2809bfd` |
+| [#188](https://github.com/Brian-Otten/lcs-new-age/pull/188) | Show the founder name literally in the Continue shortcut | `8a54599` | `291d2b0` |
+| [#189](https://github.com/Brian-Otten/lcs-new-age/pull/189) | Prevent loading a campaign that points to another save slot | `00eaece` | `e8e4186` |
+| [#190](https://github.com/Brian-Otten/lcs-new-age/pull/190) | Wait for the complete service worker cache before testing offline play | `4e4b161` | `8c30ce7` |
+| [#191](https://github.com/Brian-Otten/lcs-new-age/pull/191) | Fill missing skill and crime counts when opening an old campaign | `b3035ff` | `761f56b` |
+| [#192](https://github.com/Brian-Otten/lcs-new-age/pull/192) | Handle Page Up, Page Down and numeric keypad Enter | `2d6442f` | `adc9fbc` |
+| [#193](https://github.com/Brian-Otten/lcs-new-age/pull/193) | Exclude misplaced save copies from career totals | `0db93c3` | `ebdf269` |
 
 ### Integration notes
 
 - PR 58’s follow-up moved the page initializer above the temporary roster. That ordering was preserved when resolving the overlap with PR 70, which removed the old position variable.
 - PR 106’s import guarantees are implemented in the shared map reader, with ZIP support, tests for invalid files and preservation of unsaved edits, and support for blank upper floors. Its partial-grid test fixtures were adapted to complete 70 by 23 maps.
 - PR 120 keeps PR 61’s direct ammunition compatibility check. Transfers also respect the amount actually available and the existing capacity.
+- PR 132 uses the ammunition compatibility check from PR 61 while keeping its page correction. PR 175 restores individual equipment context. Its optional shop call site belongs to PR 121 and remains outside this selection.
+- PR 183 retains the installation-specific preference prefix before the first frame. Terra Vitae starts its worker after mounting the console.
+- PR 189 keeps literal founder names from PR 188 and validates campaign IDs. PR 193 applies that check before PR 163 aggregates career totals.
+- PR 190 checks the final cache marker before offline testing. The Terra Vitae test also waits for the worker and reloads a real saved game offline.
 
 ### Held for gameplay review
 
 The remaining PRs were left out of this technical selection. They include changes to combat, resource use, laws, movement, rewards, and campaign outcomes. Review each against the original Terra Vitae behavior before considering it for the target edition.
 
-#1, #2, #3, #4, #5, #6, #14, #15, #21, #22, #30, #33, #34, #35, #36, #37, #38, #42, #46, #47, #49, #50, #51, #54, #55, #56, #57, #65, #67, #69, #71, #72, #73, #74, #77, #78, #81, #82, #83, #84, #85, #88, #94, #95, #97, #98, #99, #102, #103, #104, #105, #109, #110, #111, #115, #116, #117.
+#1, #2, #3, #4, #5, #6, #14, #15, #21, #22, #30, #33, #34, #35, #36, #37, #38, #42, #46, #47, #49, #50, #51, #54, #55, #56, #57, #65, #67, #69, #71, #72, #73, #74, #77, #78, #81, #82, #83, #84, #85, #88, #94, #95, #97, #98, #99, #102, #103, #104, #105, #109, #110, #111, #115, #116, #117, #121, #122, #123, #124, #127, #128, #129, #133, #136, #137, #140, #141, #142, #143, #144, #146, #147, #150, #151, #155, #157, #158, #159, #161, #165, #166, #167, #171, #172, #173, #176, #178, #180, #181, #182, #185.
