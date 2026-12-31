@@ -583,6 +583,17 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   // Lets the author pick exported mapCSV_*.csv files and load them. Floors are
   // inferred from the filename suffix (e.g. WhiteHouse2 -> floor 2).
   Future<void> _import() async {
+    try {
+      await _pickMapFiles();
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not import map: ${error.message}')),
+      );
+    }
+  }
+
+  Future<void> _pickMapFiles() async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final FilePickerResult? result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
@@ -603,16 +614,21 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       if (bytes == null) continue;
       final Match? match = pattern.firstMatch(file.name);
       if (match == null) continue;
-      base = match.group(1)!;
       final String suffix = match.group(2)!;
-      final int z = suffix.isEmpty ? 0 : (int.tryParse(suffix) ?? 1) - 1;
-      if (z < 0 || z >= MAPZ) continue;
-      final String content = utf8.decode(bytes);
-      if (match.group(3)!.toLowerCase() == 'tiles') {
-        tiles[z] = content;
-      } else {
-        specials[z] = content;
+      final int z = suffix.isEmpty ? 0 : (int.tryParse(suffix) ?? 0) - 1;
+      if (z < 0 || z >= MAPZ) {
+        throw const FormatException('Floor is outside the supported range.');
       }
+      final name = match.group(1)!;
+      if (base.isNotEmpty && name.toLowerCase() != base.toLowerCase()) {
+        throw const FormatException('Choose files from a single map.');
+      }
+      base = name;
+      final files = match.group(3)!.toLowerCase() == 'tiles' ? tiles : specials;
+      if (files.containsKey(z)) {
+        throw FormatException('Duplicate map layer for floor ${z + 1}.');
+      }
+      files[z] = utf8.decode(bytes);
     }
     if (!mounted) return;
     if (tiles.isEmpty) {
