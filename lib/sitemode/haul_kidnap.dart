@@ -374,7 +374,6 @@ Future<void> freehostage(Creature cr, FreeHostageMessage situation) async {
   } else {
     if (prisoner.align == Alignment.liberal) {
       prisoner.squad = null;
-      prisoner.die();
       prisoner.location = null;
     }
   }
@@ -428,7 +427,6 @@ Future<void> squadHaulImmobileAllies(bool dead) async {
             //DROP LOOT
             makeLoot(p, groundLoot);
 
-            p.die();
             p.location = null;
           } else {
             clearMessageArea();

@@ -265,6 +265,7 @@ Future<void> advancecreature(Creature cr) async {
     if (cr.blood <= 0) {
       // Blame LCS for fire deaths
       await creatureDie(cr, true);
+      return;
     } else if (burndamage > 0) {
       setColor(darkRed);
       move(9, 1);
