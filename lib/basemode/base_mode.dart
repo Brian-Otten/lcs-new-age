@@ -98,7 +98,9 @@ Future<bool> baseMode() async {
         // select next safehouse
         List<Site> safehouses = sites.where((l) => l.isSafehouse).toList();
         if (safehouses.isNotEmpty) {
-          int index = safehouses.indexOf(activeSafehouse ?? safehouses[0]);
+          final index = safehouses.indexWhere(
+            (site) => site.id == gameState.activeSafehouseId,
+          );
           activeSquad = null;
           activeSafehouse = safehouses[(index + 1) % safehouses.length];
         }
@@ -339,7 +341,7 @@ void baseModeOptionsDisplay(Site? loc) {
   int squadSize = activeSquad?.members.length ?? 0;
   Site? site = loc;
   bool sieged = site?.siege.underSiege ?? false;
-  int safehouseCount = sites.where((l) => l.isSafehouse).length;
+  final hasSafehouse = sites.any((site) => site.isSafehouse);
   bool cannotWait = pool.any((p) => p.site?.siege.underAttack ?? false);
 
   mvaddstrc(18, 10, lightGray, "=== ACTIVISM ===");
@@ -396,7 +398,7 @@ void baseModeOptionsDisplay(Site? loc) {
     62,
     "z",
     "Z - Next Location",
-    enabledWhen: safehouseCount > 0,
+    enabledWhen: hasSafehouse,
   );
   addOptionText(21, 40, "l", "L - The Status of the Liberal Agenda");
   addOptionText(
