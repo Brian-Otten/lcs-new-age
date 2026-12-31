@@ -897,23 +897,7 @@ Future<void> assembleSquad(Squad? cursquad) async {
       if (c2 >= Key.a && c2 <= Key.s) {
         int p = page * 19 + c2 - Key.a;
         if (p < temppool.length) {
-          Creature tempp = temppool[p];
-          //Create a temporary squad from which to view this character - even if they already have a squad.
-          Squad? oldactiveSquad = activeSquad;
-          Squad? oldSquad = tempp.squad;
-          if (tempp.squadId == cursquad.id) {
-            oldSquad = cursquad;
-            oldSquad.members.remove(tempp);
-          }
-          //create a temp squad containing just this liberal
-          Squad tempSquad = Squad()..name = "Temporary Squad";
-          squads.add(tempSquad);
-          activeSquad = tempSquad;
-          tempp.squad = activeSquad;
-          await fullCreatureInfoScreen(tempp);
-          tempp.squad = oldSquad;
-          activeSquad = oldactiveSquad;
-          squads.remove(tempSquad);
+          await fullCreatureInfoScreen(temppool[p], browseSquad: false);
         }
       }
     }
