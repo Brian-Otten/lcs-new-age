@@ -175,7 +175,7 @@ MajorEventContent generateMajorEventContent(
         }
         FullName doctor = generateFullName(Gender.female);
         FullName perpetrator = generateFullName(Gender.male);
-        String abortions = switch (laws[Law.genderEquality]) {
+        String abortions = switch (laws[Law.abortion]) {
           DeepAlignment.archConservative => "illegal abortion-murders",
           DeepAlignment.conservative => "illegal abortions",
           DeepAlignment.moderate => "semi-legal abortions",
