@@ -15,6 +15,7 @@ import 'package:lcs_new_age/modding/mod_save.dart';
 import 'package:lcs_new_age/modding/xml_mod.dart';
 import 'package:lcs_new_age/saveload/load_xml_data.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
+import 'package:lcs_new_age/saveload/storage/game_storage.dart';
 import 'package:lcs_new_age/title_screen/xml_mod_menu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,6 +53,26 @@ class _XmlPicker extends FilePicker {
         ),
     ]);
   }
+}
+
+class _Slots extends Fake implements GameStorage {
+  final slots = {'12': 'existing campaign'};
+  String? latest;
+
+  @override
+  Future<bool> saveGameIfAbsent(SaveFile file) async {
+    if (slots.containsKey(file.gameId)) return false;
+    await saveGame(file);
+    return true;
+  }
+
+  @override
+  Future<void> saveGame(SaveFile file) async {
+    slots[file.gameId] = jsonEncode(file);
+  }
+
+  @override
+  Future<void> updateLastGameId(String id) async => latest = id;
 }
 
 class _Input extends Console {
@@ -321,6 +342,56 @@ void main() {
       expect(economy.mask, 4);
       await second.restore();
       expect(second.active.single.id, 'cheap');
+    },
+  );
+
+  test(
+    'modded saves use a free slot and preserve the original on cancelled reload',
+    () async {
+      final slots = _Slots();
+      final draft = ModDraft([])..install([XmlMod.parse('vinyl.xml', gear)]);
+      await xmlMods.apply(draft);
+      final baseline = SaveFile.fromJson(
+        jsonDecode(File('test/saves/moe_1_5.json').readAsStringSync()),
+      );
+      gameState = GameState.fromJson(baseline.saveData)..hasSaveSlot = false;
+      gameState.uniqueGameId = 12;
+      gameState.rules[Rule.classFee] = 45;
+      await saveCampaign(gameState, slots);
+      expect(slots.latest, '13');
+      expect(slots.slots['12'], 'existing campaign');
+      final save = SaveFile.fromJson(jsonDecode(slots.slots['13']!));
+      expect(save.hasMatchingId, isTrue);
+      expect(save.saveData['xmlMods'], modManifest(xmlMods.active));
+      expect(save.modStatus.changed, isFalse);
+      await xmlMods.apply(ModDraft([]));
+      expect(save.modStatus.changed, isTrue);
+      final previous = gameState = GameState();
+      console = _Input(['n']);
+      expect(await loadGameFromSave(save), isFalse);
+      expect(gameState, same(previous));
+      final incomplete = SaveFile(
+        saveData: {
+          ...jsonDecode(jsonEncode(previous)) as Map<String, dynamic>,
+          'xmlMods': save.saveData['xmlMods'],
+        },
+        gameId: previous.uniqueGameId.toString(),
+        version: save.version,
+        lastPlayed: save.lastPlayed,
+      );
+      console = _Input(['y']);
+      expect(await loadGameFromSave(incomplete), isFalse);
+      expect(gameState, same(previous));
+      console = _Input(['y']);
+      expect(await loadGameFromSave(save), isTrue);
+      expect(gameState.rules[Rule.classFee], 45);
+      await saveCampaign(gameState, slots);
+      expect(slots.slots.keys, ['12', '13']);
+      expect(slots.slots['12'], 'existing campaign');
+      expect(
+        SaveFile.fromJson(jsonDecode(slots.slots['13']!)).saveData,
+        isNot(contains('xmlMods')),
+      );
     },
   );
 
