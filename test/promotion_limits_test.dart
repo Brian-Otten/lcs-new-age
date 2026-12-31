@@ -62,7 +62,7 @@ void main() {
     () async {
       final founder = member()..alive = false;
       member(boss: founder, juice: 99);
-      member(boss: founder, juice: 200)..brainwashed = true;
+      member(boss: founder, juice: 200).brainwashed = true;
       expect(await promoteSubordinates(founder), isNull);
       member(boss: founder, juice: 100);
       final first = member(boss: founder, juice: 120);
