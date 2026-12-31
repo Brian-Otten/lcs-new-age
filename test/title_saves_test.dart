@@ -25,8 +25,12 @@ void main() {
       );
 
       // Storage is intentionally unopened. Even an empty list is authoritative.
-      final first = GameState()..stats.recruits = 3;
-      final second = GameState()..stats.recruits = 2;
+      final first = GameState()
+        ..uniqueGameId = 1
+        ..stats.recruits = 3;
+      final second = GameState()
+        ..uniqueGameId = 3
+        ..stats.recruits = 2;
       final saves = [save('1', first), save('2', null), save('3', second)];
       final populated = await loadHighScores(savedGames: saves);
       expect(populated.universalRecruits, 12);
