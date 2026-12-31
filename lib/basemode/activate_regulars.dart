@@ -394,8 +394,7 @@ void _illegalSubmenu(Creature c) {
   _subActivity(
     ActivityType.ccfraud,
     "3 - Credit Card Fraud$needHackerDen",
-    greyOut:
-        c.rawSkill[Skill.computers] == 0 || c.site?.compound.hackerDen != true,
+    greyOut: !BulkActivity.ccfraud.isEnabledFor(c),
   );
 }
 
@@ -404,9 +403,7 @@ void _illegalChoice(Creature c, int choice) {
   if (choice == 2 && c.age >= 18) {
     c.activity = Activity(ActivityType.prostitution);
   }
-  if (choice == 3 &&
-      c.rawSkill[Skill.computers] != 0 &&
-      c.site?.compound.hackerDen == true) {
+  if (choice == 3 && BulkActivity.ccfraud.isEnabledFor(c)) {
     c.activity = Activity(ActivityType.ccfraud);
   }
 }
@@ -1036,6 +1033,9 @@ enum BulkActivity {
   final int? minAge;
 
   bool isEnabledFor(Creature creature) {
+    if (this == ccfraud && creature.skill(Skill.computers) == 0) {
+      return false;
+    }
     if (requiresHackerDen && creature.site?.compound.hackerDen != true) {
       return false;
     }
