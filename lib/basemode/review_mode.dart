@@ -30,9 +30,14 @@ import 'package:lcs_new_age/utils/interface_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Future<void> reviewAssetsAndFormSquads() async {
+  const pageSize = 19;
   int page = 0;
 
   while (true) {
+    // The numbered reviews and equipment follow the squads. Editing a
+    // squad can remove the last row on the current page.
+    final rowCount = squads.length + ReviewMode.values.length + 1;
+    page = min(page, (rowCount - 1) ~/ pageSize);
     erase();
 
     setColor(lightGray);
@@ -60,8 +65,8 @@ Future<void> reviewAssetsAndFormSquads() async {
       }
     }
 
-    for (int p = page * 19;
-        p < squads.length + 7 + 1 && p < page * 19 + 19;
+    for (int p = page * pageSize;
+        p < rowCount && p < (page + 1) * pageSize;
         p++, y++) {
       if (p < squads.length) {
         bool active = activeSquad == squads[p];
@@ -142,18 +147,18 @@ Future<void> reviewAssetsAndFormSquads() async {
 
     int c = await getKey();
 
-    if ((isPageDown(c) || c == Key.upArrow || c == Key.leftArrow) && page > 0) {
+    if ((isPageUp(c) || c == Key.upArrow || c == Key.leftArrow) && page > 0) {
       page--;
     }
-    if ((isPageUp(c) || c == Key.downArrow || c == Key.rightArrow) &&
-        (page + 1) * 19 < squads.length + 7) {
+    if ((isPageDown(c) || c == Key.downArrow || c == Key.rightArrow) &&
+        (page + 1) * pageSize < rowCount) {
       page++;
     }
 
     if (isBackKey(c)) return;
 
-    if (c >= Key.a && c <= Key.s) {
-      int sq = page * 19 + c - Key.a;
+    if (c >= Key.a && c < Key.a + pageSize) {
+      int sq = page * pageSize + c - Key.a;
       if (sq < squads.length && sq >= 0) {
         if (squads[sq] == activeSquad) {
           await assembleSquad(squads[sq]);
