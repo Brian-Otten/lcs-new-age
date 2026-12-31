@@ -10,7 +10,7 @@ import 'package:web/web.dart' as web;
 Future<String?> readGameplayIni() async {
   final url = Uri.parse(web.document.baseURI).resolve('gameplay.ini');
   final controller = web.AbortController();
-  final timeout = Timer(const Duration(seconds: 5), controller.abort);
+  final timeout = Timer(const Duration(seconds: 5), () => controller.abort());
   try {
     final response = await web.window
         .fetch(
