@@ -90,34 +90,35 @@ List<String> _issueEventStrings = [
   "a documentary on life under corporate culture",
 ];
 
+// A recruiter can leave the roster between arranging and attending a meeting.
+// The saved ID is authoritative even when the old object is still reachable.
+void resolveRecruiters() {
+  if (recruitmentSessions.isEmpty) return;
+  final members = {for (final member in pool) member.id: member};
+  recruitmentSessions.removeWhere((session) {
+    final recruiter = members[session.recruiterId];
+    if (recruiter == null) return true;
+    session.recruiter = recruiter;
+    return false;
+  });
+}
+
 Future<void> meetWithPotentialRecruits() async {
   for (int i = pool.length - 1; i >= 0; i--) {
     pool[i].meetings = 0;
   }
   if (!disbanding) {
+    resolveRecruiters();
     for (int r = recruitmentSessions.length - 1; r >= 0; r--) {
       RecruitmentSession session = recruitmentSessions[r];
       Creature p = session.recruiter;
-      // Stand up recruits if 1) recruiter does not exist,
-      // 2) recruiter was not able to return to a safehouse today,
-      // or 3) recruiter is dead.
-      if (p.site?.controller == SiteController.lcs && p.alive) {
-        //MEET WITH RECRUIT
-        //TERMINATE NULL RECRUIT MEETINGS
-        if (p.site?.siege.underSiege == true) {
-          recruitmentSessions.remove(session);
-          continue;
-        }
-        //DO MEETING
-        else {
-          if (await completeRecruitMeeting(recruitmentSessions[r], p)) {
-            recruitmentSessions.remove(session);
-            continue;
-          }
-        }
-      } else {
-        recruitmentSessions.remove(session);
-        continue;
+      final site = p.site;
+      if (!p.alive ||
+          site == null ||
+          site.controller != SiteController.lcs ||
+          site.siege.underSiege ||
+          await completeRecruitMeeting(session, p)) {
+        recruitmentSessions.removeAt(r);
       }
     }
   }
@@ -239,7 +240,6 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
       await sleeperizePrompt(r.recruit, p, 6);
 
       p.train(Skill.persuasion, 25);
-      recruitmentSessions.remove(r);
       stats.recruits++;
       return true;
     }
