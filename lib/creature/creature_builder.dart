@@ -18,24 +18,30 @@ import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Creature creatureBuilder(Creature creature, {Alignment? align}) {
-  CreatureType type = creature.type;
-  creature.name = type.randomEncounterName;
+  final encounterType = creature.type;
+  final prisoner = encounterType.id == CreatureTypeIds.prisoner;
+  if (prisoner) creature.type = prisonerBackground();
+  final type = creature.type;
+  creature.name = encounterType.randomEncounterName;
 
   creature.location = activeSite;
   giveWorkLocation(creature, type);
 
   creature.align = align ?? type.randomAlignment;
   creature.birthDate = type.randomBirthay;
-  creature.juice = type.juice.roll();
+  creature.juice = encounterType.juice.roll();
 
-  _giveEquipment(creature, type);
+  _giveEquipment(creature, encounterType);
   _giveAttributes(creature, type);
   _giveSkills(creature, type);
-  _giveGender(creature, type);
+  _giveGender(creature, encounterType);
 
   creature.infiltration = type.infiltration.rollDouble() / 100;
 
   applyHardcodedCreatureTypeStuff(creature, type);
+  if (prisoner && creature.align == Alignment.conservative) {
+    creature.align = nonConservativeAlignment();
+  }
 
   // Convert to Conservative if alienated
   if (mode == GameMode.site) {

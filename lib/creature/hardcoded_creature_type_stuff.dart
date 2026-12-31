@@ -41,6 +41,22 @@ void giveCivilianWeapon(Creature cr) {
   }
 }
 
+// A prison uniform and the encounter label mask a recruitable background.
+// Choose it before assigning skills, without rolling a second character.
+CreatureType prisonerBackground() {
+  final id = oneIn(10)
+      ? CreatureTypeIds.thief
+      : const [
+          CreatureTypeIds.bum,
+          CreatureTypeIds.gangMember,
+          CreatureTypeIds.crackhead,
+          CreatureTypeIds.sexWorker,
+          CreatureTypeIds.teenager,
+          CreatureTypeIds.highschoolDropout,
+        ].random;
+  return creatureTypes[id]!;
+}
+
 void applyHardcodedCreatureTypeStuff(Creature cr, CreatureType type) {
   switch (type.id) {
     case CreatureTypeIds.bouncer:
@@ -224,32 +240,6 @@ void applyHardcodedCreatureTypeStuff(Creature cr, CreatureType type) {
       if (!animalsArePeopleToo) {
         cr.money = 0;
         cr.equippedWeapon = null;
-      }
-    case CreatureTypeIds.prisoner:
-      // Prisoners should not be "prisoners" after recruiting them,
-      // they should be some brand of criminal
-      if (oneIn(10)) {
-        // Thief
-        cr = Creature.fromId(CreatureTypeIds.thief);
-      } else {
-        cr = Creature.fromId([
-          CreatureTypeIds.bum,
-          CreatureTypeIds.gangMember,
-          CreatureTypeIds.crackhead,
-          CreatureTypeIds.sexWorker,
-          CreatureTypeIds.teenager,
-          CreatureTypeIds.highschoolDropout,
-        ].random);
-      }
-
-      CreatureType crtype = creatureTypes[CreatureTypeIds.prisoner]!;
-      crtype.randomWeaponFor(cr);
-      cr.giveClothingType(crtype.randomArmor?.idName ?? "");
-      cr.money = crtype.money.roll();
-      cr.juice = crtype.juice.roll();
-      cr.name = crtype.randomEncounterName;
-      if (cr.align == Alignment.conservative) {
-        cr.align = nonConservativeAlignment();
       }
     case CreatureTypeIds.gangMember:
       if (oneIn(2)) {
