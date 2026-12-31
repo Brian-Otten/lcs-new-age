@@ -115,13 +115,19 @@ class Weapon extends Item {
           ammo > 0) {
         continue;
       }
-      if (attack.usesAmmo) {
-        //attack = attack.();
-        attack.damage = loadedAmmoType?.damage ?? attack.damage;
-      }
       return attack;
     }
     return null;
+  }
+
+  // Attack definitions are shared by every weapon of this type. Resolve the
+  // cartridge locally, including when a hit consumes the last round.
+  int damageFor(Attack attack) {
+    final loaded = loadedAmmoType;
+    if (loaded != null && loaded.cartridge == attack.cartridge) {
+      return loaded.damage;
+    }
+    return attack.damage;
   }
 
   @override

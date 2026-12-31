@@ -82,7 +82,8 @@ Future<void> squadMemberAttacks(
               e.type.majorEnemy)) {
         if (e.type.tank && e.stunned == 0) {
           superEnemies.add(e);
-        } else if ((e.attack.socialDamage || e.attack.damage > 20) &&
+        } else if ((e.attack.socialDamage ||
+                e.weapon.damageFor(e.attack) > 20) &&
             e.blood >= e.maxBlood * 0.4 &&
             e.stunned == 0) {
           dangerousEnemies.add(e);
@@ -753,7 +754,7 @@ Future<bool> attack(
   }
 
   if (aroll + bonus > droll &&
-      attackUsed.damage > t.blood &&
+      a.weapon.damageFor(attackUsed) > t.blood &&
       targetIsLeader &&
       mode != GameMode.carChase) {
     // If the attack has a high chance of killing the target, and the target
@@ -1050,8 +1051,9 @@ Future<void> hit(
 
   severtype = attackUsed.severType;
   if (addNastyOff) severtype = SeverType.nasty;
-  int random = (attackUsed.damage * 0.8).round();
-  int fixed = (attackUsed.damage * 0.2).round();
+  final damage = a.weapon.damageFor(attackUsed);
+  int random = (damage * 0.8).round();
+  int fixed = (damage * 0.2).round();
   if (sneakAttack) fixed += 100;
   //debugPrint("Random: $random, fixed: $fixed, hits: $bursthits");
   //debugPrint("Initial damage roll: $damamount");
