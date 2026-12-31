@@ -398,10 +398,7 @@ Future<ChaseOutcome> carChaseSequence() async {
         }
         if (c == Key.d) {
           chase.turn++;
-          if (await evasivedrive(chase.turn)) {
-            animation.stop();
-            return footChaseSequence();
-          }
+          await evasivedrive(chase.turn);
         } else if (c == Key.f) {
           // Get list of enemies that are in the nearest vehicle
           List<Creature> enemiesInNearestVehicle = encounter
@@ -428,10 +425,6 @@ Future<ChaseOutcome> carChaseSequence() async {
                 (chaseSequence!.enemyCarDistance[v] ?? 70) - lcsRandom(5);
           }
           chase.turn--;
-          if (await enemyCarUpdate()) {
-            animation.stop();
-            return footChaseSequence();
-          }
         }
         timePassed = true;
       }
@@ -458,7 +451,7 @@ Future<ChaseOutcome> carChaseSequence() async {
     }
 
     if (timePassed) {
-      // drivingupdate advances wounds before checking for surviving drivers.
+      // Resolve contact once, after wounds and surviving drivers are checked.
       if (await drivingupdate()) {
         if (partyalive > 0) {
           animation.stop();
@@ -623,7 +616,7 @@ Future<ChaseOutcome> footChaseSequence({
 }
 
 const drivingRandomness = 13;
-Future<bool> evasivedrive(int turn) async {
+Future<void> evasivedrive(int turn) async {
   List<int> yourRolls = [], theirRolls = [];
   List<Vehicle> theirRollsCar = [];
   List<Creature> theirRollsDriver = [];
@@ -680,7 +673,6 @@ Future<bool> evasivedrive(int turn) async {
         "${enemyCar.fullName()} distance: ${chaseSequence!.enemyCarDistance[enemyCar]} => $enemyCarDistance");
     chaseSequence!.enemyCarDistance[enemyCar] = enemyCarDistance;
   }
-  return enemyCarUpdate();
 }
 
 Future<bool> enemyCarUpdate() async {
