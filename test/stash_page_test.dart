@@ -51,7 +51,7 @@ void main() {
       cities.add(city);
       city.addDistrict('Center', '').addSites([SiteType.warehouse]);
       activeSite = city.sites.single;
-      team.loot.addAll(weaponTypes.keys.take(19).map((id) => Weapon(id)));
+      team.loot.addAll(weaponTypes.keys.take(19).map(Weapon.new));
       final input = _Input(['Right', 'z', 'Right', 'a', 'Enter', 'Enter']);
       console = input;
       await equip(team.loot);
@@ -72,7 +72,7 @@ void main() {
       cities.add(city);
       city.addDistrict('Center', '').addSites([SiteType.warehouse]);
       activeSite = city.sites.single;
-      team.loot.addAll(weaponTypes.keys.take(20).map((id) => Weapon(id)));
+      team.loot.addAll(weaponTypes.keys.take(20).map(Weapon.new));
       final input = _Input(['Right', 'z', 'Right', 'a', 'Enter', 'Enter']);
       console = input;
       await equip(team.loot);
