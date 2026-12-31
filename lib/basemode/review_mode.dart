@@ -30,6 +30,8 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 Future<void> reviewAssetsAndFormSquads() async {
   const pageSize = 19;
   int page = 0;
+  int equipment = 0;
+  bool refreshEquipment = true;
 
   while (true) {
     // The numbered reviews and equipment follow the squads. Editing a
@@ -43,7 +45,7 @@ Future<void> reviewAssetsAndFormSquads() async {
     addHeader({4: "SQUAD NAME", 31: "LOCATION", 51: "ACTIVITY"});
 
     int active = 0, hostages = 0, hospital = 0;
-    int justice = 0, sleepers = 0, dead = 0, away = 0, equipment = 0;
+    int justice = 0, sleepers = 0, dead = 0, away = 0;
     int y = 2;
     for (Creature p in pool) {
       if (p.isActiveLiberal) active++; // Active Liberals
@@ -56,11 +58,16 @@ Future<void> reviewAssetsAndFormSquads() async {
         away++; // Away
       }
     }
-    for (Site l in sites) {
-      consolidateLoot(l.loot);
-      if (!l.siege.underSiege) {
-        equipment += l.loot.length; // Review and Move Equipment}
+    // Paging and selecting a squad leave inventories alone. Recount only
+    // after a submenu that can transfer, equip or return items to a site.
+    if (refreshEquipment) {
+      equipment = 0;
+      for (final site in sites) {
+        if (site.loot.isEmpty) continue;
+        consolidateLoot(site.loot);
+        if (!site.siege.underSiege) equipment += site.loot.length;
       }
+      refreshEquipment = false;
     }
 
     for (int p = page * pageSize;
@@ -161,6 +168,7 @@ Future<void> reviewAssetsAndFormSquads() async {
       if (sq < squads.length && sq >= 0) {
         if (squads[sq] == activeSquad) {
           await assembleSquad(squads[sq]);
+          refreshEquipment = true;
         } else {
           activeSquad = squads[sq];
         }
@@ -168,12 +176,15 @@ Future<void> reviewAssetsAndFormSquads() async {
     }
     if (c >= '1'.codePoint && c <= '7'.codePoint) {
       await reviewMode(ReviewMode.values[c - '1'.codePoint]);
+      refreshEquipment = true;
     }
     if (c == '8'.codePoint) {
       await equipmentBaseAssign();
+      refreshEquipment = true;
     }
     if (c == Key.z) {
       await assembleSquad(null);
+      refreshEquipment = true;
       if (activeSquad == null && squads.isNotEmpty) {
         activeSquad = squads[squads.length - 1];
       }
