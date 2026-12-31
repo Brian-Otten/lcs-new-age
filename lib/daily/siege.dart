@@ -1490,7 +1490,7 @@ Future<SallyForthResult> sallyForthPart3(Site loc) async {
           loc.type,
           true,
           addToExisting: true,
-          num: encounter.length - ENCMAX,
+          num: ENCMAX - encounter.length,
         );
       }
       for (int e = 6; e < encounter.length; e++) {
