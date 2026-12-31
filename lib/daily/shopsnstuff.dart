@@ -126,6 +126,13 @@ Future<void> shop(Site loc, String shopType) async {
   await shopTypes[shopType]!.enter(activeSquad!);
 }
 
+Vehicle? dealershipCarForSale(Creature buyer) {
+  final id = buyer.carId;
+  if (id == null) return null;
+  // Only owned vehicles can be sold, even if a chase is in progress.
+  return vehiclePool.firstWhereOrNull((vehicle) => vehicle.id == id);
+}
+
 /* active squad visits the car dealership */
 Future<void> dealership(Site loc) async {
   int buyer = 0;
@@ -137,20 +144,8 @@ Future<void> dealership(Site loc) async {
     locHeader();
     printParty();
 
-    Creature? sleepercarsalesman = pool.firstWhereOrNull((p) =>
-        p.alive &&
-        p.sleeperAgent &&
-        p.type.id == CreatureTypeIds.carSalesman &&
-        p.site?.city == loc.city);
-
-    Vehicle? carToSell;
+    final carToSell = dealershipCarForSale(squad[buyer]);
     int price = 0;
-
-    for (Vehicle v in vehiclePool) {
-      if (v == squad[buyer].car) {
-        carToSell = v;
-      }
-    }
 
     addOptionText(10, 1, "G", "G - Get a Liberal car",
         enabledWhen: carToSell == null);
@@ -198,6 +193,11 @@ Future<void> dealership(Site loc) async {
     // Get a car
     if (c == Key.g && carToSell == null) {
       int carchoice;
+      final hasSalesman = pool.any((p) =>
+          p.alive &&
+          p.sleeperAgent &&
+          p.type.id == CreatureTypeIds.carSalesman &&
+          p.site?.city == loc.city);
 
       List<VehicleType> availablevehicle = [];
       List<String> vehicleoption = [];
@@ -205,7 +205,7 @@ Future<void> dealership(Site loc) async {
       for (VehicleType vt
           in vehicleTypes.values.where((vt) => vt.availableAtDealership)) {
         availablevehicle.add(vt);
-        int price = sleepercarsalesman != null ? vt.sleeperprice : vt.price;
+        int price = hasSalesman ? vt.sleeperprice : vt.price;
         vehicleprice.add(price);
         vehicleoption.add("${vt.longName} (\$$price)");
       }
