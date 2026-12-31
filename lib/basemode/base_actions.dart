@@ -28,8 +28,9 @@ Future<void> setVehicles() async {
     }
 
     mvaddstr(18, 1,
-        "Press a letter to specify passengers for that Liberal vehicle.");
-    mvaddstr(19, 1, "Capitalize the letter to select a driver.");
+        "Type a lowercase letter or click a vehicle name to add a passenger.");
+    mvaddstr(19, 1,
+        "Type a capital letter or click the letter to choose a driver.");
     mvaddstr(
         20, 1, "Press a number to remove that squad member from a vehicle.");
     mvaddstr(21, 1,
@@ -107,8 +108,9 @@ void printCars(int page) {
     }
 
     String key = letterAPlus(l - (page * carsPerPage));
-    addOptionText(y, x, key, "$key - ${vehiclePool[l].fullName()}",
-        baseColorKey: colorKey);
+    addOptionText(y, x, key, "$key - ", baseColorKey: colorKey);
+    addstrx("&$colorKey${vehiclePool[l].fullName()}",
+        mouseClickKey: key.toLowerCase());
     x += 26;
     if (x > 53) {
       x = 1;
