@@ -11,6 +11,7 @@ import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
 
 Future<void> activateSleepers() async {
+  const pageSize = 9; // Two rows per sleeper.
   // Comb the pool of Liberals for sleeper agents that can work
   List<Creature> temppool = pool
       .where((p) =>
@@ -42,7 +43,7 @@ Future<void> activateSleepers() async {
     mvaddstr(1, 58, "ACTIVITY");
 
     int y = 2;
-    for (Creature tempp in temppool.skip(page * 9).take(9)) {
+    for (Creature tempp in temppool.skip(page * pageSize).take(pageSize)) {
       setColor(lightGray);
       String letter = letterAPlus((y - 2) ~/ 2);
       addOptionText(y, 0, letter, "$letter - ${tempp.name}");
@@ -93,12 +94,12 @@ Future<void> activateSleepers() async {
     }
     //PAGE DOWN
     if ((isPageDown(c) || c == Key.downArrow || c == Key.rightArrow) &&
-        (page + 1) * 9 < temppool.length) {
+        (page + 1) * pageSize < temppool.length) {
       page++;
     }
 
-    if (c >= Key.a && c <= Key.s) {
-      int p = page * 9 + c - Key.a;
+    if (c >= Key.a && c < Key.a + pageSize) {
+      int p = page * pageSize + c - Key.a;
       if (p < temppool.length) {
         await activateSleeper(temppool.elementAt(p));
       }
@@ -381,7 +382,7 @@ Future<void> activateSleepersBulk() async {
         }
       }
     }
-    if (c >= Key.num1 && c <= Key.num8) {
+    if (c >= Key.num1 && c <= Key.num7) {
       selectedactivity = c - Key.num1;
     }
 
