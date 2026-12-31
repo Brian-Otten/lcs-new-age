@@ -10,9 +10,11 @@ import 'package:lcs_new_age/creature/gender.dart';
 import 'package:lcs_new_age/creature/name.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
+import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/newspaper/ads.dart';
 import 'package:lcs_new_age/newspaper/filler.dart';
+import 'package:lcs_new_age/newspaper/guardian.dart';
 import 'package:lcs_new_age/newspaper/headline.dart';
 import 'package:lcs_new_age/newspaper/layout.dart';
 import 'package:lcs_new_age/newspaper/major_event.dart';
@@ -985,6 +987,15 @@ void displayNewsStory(
     }
     drawLine(line.join(' '), isCentered);
   }
+}
+
+void publishDailyStory(NewsStory ns) {
+  // A provisional Guardian story can be suppressed or picked up by TV.
+  if (ns.publication == Publication.liberalGuardian && noProfanity) {
+    criminalizeAll(guardianPublishers(), Crime.unlawfulSpeech);
+  }
+  ns.unread = false;
+  archiveNewsStory(ns);
 }
 
 void archiveNewsStory(NewsStory ns) {
