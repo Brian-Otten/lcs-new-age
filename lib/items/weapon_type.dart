@@ -63,6 +63,7 @@ class WeaponType extends ItemType {
 
   int ammoCapacity = 1;
   bool canKeepOneInTheChamber = false;
+  bool foundLoaded = false;
 
   bool get isAGun {
     return attacks.any((a) => a.ranged && a.cartridge != null);

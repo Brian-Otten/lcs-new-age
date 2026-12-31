@@ -36,7 +36,7 @@ final _fields = <String, Set<String>>{
     'difficulty_to_find juice extra_heat sense_alarm_chance touch_alarm_chance',
   ),
   'weapontype': _words(
-    'name name_future name_large_subtype name_small_subtype name_large_subtype_future name_small_subtype_future shortname shortname_future description looks_dangerous suspicious can_take_hostages threatening can_threaten_hostages protects_against_kidnapping instrument graffiti banned_at_gun_control price fencevalue auto_break_locks size attack magazine_size ammo_plus_one',
+    'name name_future name_large_subtype name_small_subtype name_large_subtype_future name_small_subtype_future shortname shortname_future description looks_dangerous suspicious can_take_hostages threatening can_threaten_hostages protects_against_kidnapping instrument graffiti banned_at_gun_control price fencevalue auto_break_locks size attack magazine_size ammo_plus_one found_loaded',
   ),
   'attack': _words(
     'priority ranged thrown cartridge initiative attack_description hit_description always_describe_hit hit_punctuation skill accuracy_bonus can_backstab number_attacks successive_attacks_difficulty strentgh_min strength_min strength_max damage bruises tears cuts burns shoots bleeding stuns alignment_restriction severtype social_damage no_damage_reduction_for_limbs_chance fire',
@@ -56,7 +56,7 @@ final _fields = <String, Set<String>>{
 Set<String> _words(String list) => list.split(' ').toSet();
 
 final _flags = _words(
-  'visible restricted fireprotection deathsquad_legality lawenforcement can_get_bloody can_get_damaged alarming upgradable allow_visible_armor start_at_current_year add_random_up_to_current_year display_color available_at_dealership looks_dangerous suspicious can_take_hostages threatening can_threaten_hostages protects_against_kidnapping instrument graffiti auto_break_locks ammo_plus_one ranged thrown always_describe_hit can_backstab bruises tears cuts burns shoots bleeding stuns social_damage talkreceptive kidnap_resistant reports_to_police intimidation_resistant can_perform_arrests bodyguard animal dog edgelord only_sell_legal_items allow_selling increase_prices_with_illegality',
+  'visible restricted fireprotection deathsquad_legality lawenforcement can_get_bloody can_get_damaged alarming upgradable allow_visible_armor start_at_current_year add_random_up_to_current_year display_color available_at_dealership looks_dangerous suspicious can_take_hostages threatening can_threaten_hostages protects_against_kidnapping instrument graffiti auto_break_locks ammo_plus_one found_loaded ranged thrown always_describe_hit can_backstab bruises tears cuts burns shoots bleeding stuns social_damage talkreceptive kidnap_resistant reports_to_police intimidation_resistant can_perform_arrests bodyguard animal dog edgelord only_sell_legal_items allow_selling increase_prices_with_illegality',
 );
 final _integers = _words(
   'damage multihit recoil boxsize boxprice make_difficulty make_price dodgepenalty accuracypenalty body head limbs stealth_value professionalism conceal_weapon_size durability basepower assaultbonus drugbonus assault_bonus drug_bonus drivebonus price sleeperprice start_at_year add_random add difficulty_to_find extra_heat sense_alarm_chance touch_alarm_chance size magazine_size priority initiative accuracy_bonus number_attacks successive_attacks_difficulty strentgh_min strength_min strength_max no_damage_reduction_for_limbs_chance chance chance_causes_debris seethroughdisguise seethroughstealth seeThroughDisguise recruit_activity_difficulty',
@@ -114,6 +114,11 @@ void validateModFields(XmlMod mod) {
           });
         case 'newsWeights':
           checkAttributes(row, const {'idname', 'mode', 'points', 'limit'});
+        case 'encounters':
+        case 'siteLoot':
+          // These have their own strict parser after cross-file resolution.
+          checkContainer(row);
+          continue;
         default:
           checkAttributes(
             row,

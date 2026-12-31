@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mod id="street-music" name="Street Music" version="1.0">
+  <creatures>
+    <creaturetype idname="CREATURE_BUSKER">
+      <type_name>Busker</type_name>
+      <encounter_name>Street Musician</encounter_name>
+      <age>22-60</age>
+      <skills><music>6-11</music><streetSmarts>2-5</streetSmarts></skills>
+      <armor>CLOTHING_CLOTHES</armor>
+      <weapon>WEAPON_GUITAR</weapon>
+      <money>12-65</money>
+      <talkreceptive>true</talkreceptive>
+    </creaturetype>
+  </creatures>
+  <loot>
+    <loottype idname="LOOT_FLYER">
+      <name>Local Concert Flyer</name>
+      <stackable>true</stackable>
+      <fencevalue>1</fencevalue>
+    </loottype>
+  </loot>
+  <encounters>
+    <pool idname="publicPark" mode="merge">
+      <spawn type="CREATURE_BUSKER" weight="60" when="!alarm"/>
+    </pool>
+  </encounters>
+  <siteLoot>
+    <table idname="publicPark">
+      <drop item="LOOT_FLYER" quantity="3"/>
+    </table>
+  </siteLoot>
+</mod>

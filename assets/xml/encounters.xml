@@ -1,0 +1,891 @@
+<encounters>
+  <!-- Ordered relative weights. Later matching rows override the same creature. -->
+  <!-- securityWeight applies at high security sites. Conditions separated by spaces must all match. -->
+  <pool idname="alarm.default">
+    <spawn type="CREATURE_CCS_VIGILANTE" weight="1000" when="ccsControlled"/>
+    <spawn type="CREATURE_DEATHSQUAD" weight="1000" when="!ccsControlled deathSquadsActive"/>
+    <spawn type="CREATURE_SWAT" weight="1000" when="!ccsControlled !deathSquadsActive"/>
+  </pool>
+  <pool idname="alarm.armyBase">
+    <spawn type="CREATURE_SOLDIER" weight="1000"/>
+    <spawn type="CREATURE_MILITARYPOLICE" weight="300"/>
+    <spawn type="CREATURE_SEAL" weight="150"/>
+    <spawn type="CREATURE_GUARDDOG" weight="100"/>
+    <spawn type="CREATURE_TANK" weight="100"/>
+  </pool>
+  <pool idname="alarm.whiteHouse">
+    <spawn type="CREATURE_SECRET_SERVICE" weight="1000"/>
+  </pool>
+  <pool idname="alarm.intelligenceHQ">
+    <spawn type="CREATURE_AGENT" weight="1000"/>
+    <spawn type="CREATURE_GUARDDOG" weight="50"/>
+  </pool>
+  <pool idname="alarm.corporateHQ">
+    <spawn type="CREATURE_MERC" weight="1000"/>
+  </pool>
+  <pool idname="alarm.ceoHouse" base="alarm.corporateHQ"/>
+  <pool idname="alarm.amRadioStation">
+    <spawn type="CREATURE_HICK" weight="1000"/>
+  </pool>
+  <pool idname="alarm.cableNewsStation" base="alarm.amRadioStation"/>
+  <pool idname="alarm.policeStation">
+    <spawn type="CREATURE_DEATHSQUAD" weight="1000" when="deathSquadsActive"/>
+    <spawn type="CREATURE_SWAT" weight="1000" when="!deathSquadsActive"/>
+  </pool>
+  <pool idname="alarm.drugHouse">
+    <spawn type="CREATURE_GANGMEMBER" weight="1000"/>
+  </pool>
+  <pool idname="fireResponse">
+    <spawn type="CREATURE_FIREFIGHTER" weight="1000" add="true"/>
+  </pool>
+  <pool idname="ccsBase" max="6">
+    <spawn type="CREATURE_CCS_VIGILANTE" weight="50"/>
+    <spawn type="CREATURE_SEXWORKER" weight="5"/>
+    <spawn type="CREATURE_CRACKHEAD" weight="5"/>
+    <spawn type="CREATURE_PRIEST" weight="5"/>
+    <spawn type="CREATURE_RADIOPERSONALITY" weight="1"/>
+    <spawn type="CREATURE_TELEVANGELIST" weight="1"/>
+    <spawn type="CREATURE_NEONAZI" weight="5"/>
+  </pool>
+  <pool idname="drugHouse">
+    <spawn type="CREATURE_GANGMEMBER" weight="200" when="!lcs"/>
+    <spawn type="CREATURE_SEXWORKER" weight="200" when="!lcs"/>
+    <spawn type="CREATURE_CCS_VIGILANTE" weight="50" when="!lcs localCCS"/>
+    <spawn type="CREATURE_CRACKHEAD" weight="200" when="!lcs"/>
+    <spawn type="CREATURE_MUTANT" weight="2" when="!lcs mutantsPossible"/>
+    <spawn type="CREATURE_MUTANT" weight="50" when="!lcs mutantsCommon"/>
+    <spawn type="CREATURE_PUNK" weight="10" when="!lcs"/>
+    <spawn type="CREATURE_BIKER" weight="10" when="!lcs"/>
+    <spawn type="CREATURE_PAINTER" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_MUSICIAN" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_THIEF" weight="3" when="!lcs"/>
+    <spawn type="CREATURE_ACTOR" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_JOURNALIST" weight="2" when="!lcs"/>
+    <spawn type="CREATURE_HSDROPOUT" weight="30" when="!lcs"/>
+    <spawn type="CREATURE_TEENAGER" weight="50" when="!lcs"/>
+    <spawn type="CREATURE_BUM" weight="100" when="!lcs"/>
+  </pool>
+  <pool idname="juiceBar">
+    <spawn type="CREATURE_TEENAGER" weight="10"/>
+    <spawn type="CREATURE_JUDGE_LIBERAL" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="10"/>
+    <spawn type="CREATURE_MUSICIAN" weight="2"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1"/>
+    <spawn type="CREATURE_TEACHER" weight="1"/>
+    <spawn type="CREATURE_HSDROPOUT" weight="1"/>
+    <spawn type="CREATURE_ENGINEER" weight="1"/>
+    <spawn type="CREATURE_FASTFOODWORKER" weight="1"/>
+    <spawn type="CREATURE_BAKER" weight="1"/>
+    <spawn type="CREATURE_BARISTA" weight="1"/>
+    <spawn type="CREATURE_BARTENDER" weight="1"/>
+    <spawn type="CREATURE_TELEMARKETER" weight="1"/>
+    <spawn type="CREATURE_CARSALESMAN" weight="1"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="1"/>
+    <spawn type="CREATURE_MAILMAN" weight="1"/>
+    <spawn type="CREATURE_CHEF" weight="1"/>
+    <spawn type="CREATURE_NURSE" weight="1"/>
+    <spawn type="CREATURE_AMATEURMAGICIAN" weight="1"/>
+    <spawn type="CREATURE_HIPPIE" weight="6"/>
+    <spawn type="CREATURE_PUNK" weight="1"/>
+    <spawn type="CREATURE_EMO" weight="2"/>
+    <spawn type="CREATURE_GOTH" weight="1"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1"/>
+    <spawn type="CREATURE_AUTHOR" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_SOCIALITE" weight="2"/>
+    <spawn type="CREATURE_PROGRAMMER" weight="1"/>
+    <spawn type="CREATURE_RETIREE" weight="1"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="1"/>
+    <spawn type="CREATURE_HAIRSTYLIST" weight="1"/>
+    <spawn type="CREATURE_FASHIONDESIGNER" weight="1"/>
+    <spawn type="CREATURE_CLERK" weight="1"/>
+    <spawn type="CREATURE_THIEF" weight="1"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_YOGAINSTRUCTOR" weight="1"/>
+    <spawn type="CREATURE_MARTIALARTIST" weight="1"/>
+    <spawn type="CREATURE_ATHLETE" weight="2"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="1"/>
+  </pool>
+  <pool idname="barAndGrill">
+    <spawn type="CREATURE_BOUNCER" weight="100" securityWeight="100" when="guarded" add="true"/>
+    <spawn type="CREATURE_BOUNCER" weight="10" when="!guarded" add="true"/>
+    <spawn type="CREATURE_SCIENTIST_EMINENT" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="30" when="!lcs"/>
+    <spawn type="CREATURE_COP" weight="5" when="!lcs"/>
+    <spawn type="CREATURE_DEATHSQUAD" weight="2" when="!lcs deathSquadsActive"/>
+    <spawn type="CREATURE_GANGUNIT" weight="2" when="!lcs gangUnitsActive"/>
+    <spawn type="CREATURE_JUDGE_CONSERVATIVE" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_RADIOPERSONALITY" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_NEWSANCHOR" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_TELEVANGELIST" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_NEONAZI" weight="10" when="!lcs"/>
+    <spawn type="CREATURE_NAZIPUNK" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_FIREFIGHTER" weight="1" when="!lcs"/>
+    <spawn type="CREATURE_PUNK" weight="5" when="lcs"/>
+    <spawn type="CREATURE_GOTH" weight="5" when="lcs"/>
+    <spawn type="CREATURE_EMO" weight="5" when="lcs"/>
+    <spawn type="CREATURE_HIPPIE" weight="5" when="lcs"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="5" when="lcs"/>
+    <spawn type="CREATURE_CCS_VIGILANTE" weight="50" when="ccs"/>
+    <spawn type="CREATURE_GUARDDOG" weight="25" when="ccs security"/>
+    <spawn type="CREATURE_BOUNCER" weight="15" when="!lcs !ccs security"/>
+    <spawn type="CREATURE_LAWYER" weight="15"/>
+    <spawn type="CREATURE_DOCTOR" weight="10"/>
+    <spawn type="CREATURE_PSYCHOLOGIST" weight="1"/>
+    <spawn type="CREATURE_MUSICIAN" weight="1"/>
+    <spawn type="CREATURE_ENGINEER" weight="10"/>
+    <spawn type="CREATURE_BARTENDER" weight="10"/>
+    <spawn type="CREATURE_FOOTBALLCOACH" weight="1"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1"/>
+    <spawn type="CREATURE_AUTHOR" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_SOCIALITE" weight="2"/>
+    <spawn type="CREATURE_RETIREE" weight="1"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_FASHIONDESIGNER" weight="1"/>
+    <spawn type="CREATURE_THIEF" weight="1"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_ATHLETE" weight="1"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="1"/>
+    <spawn type="CREATURE_SEXWORKER" weight="2"/>
+  </pool>
+  <pool idname="whiteHouse">
+    <spawn type="CREATURE_SCIENTIST_EMINENT" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="2"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="2"/>
+    <spawn type="CREATURE_TEENAGER" weight="1"/>
+    <spawn type="CREATURE_JUDGE_LIBERAL" weight="1"/>
+    <spawn type="CREATURE_JUDGE_CONSERVATIVE" weight="1"/>
+    <spawn type="CREATURE_AGENT" weight="2"/>
+    <spawn type="CREATURE_SECRET_SERVICE" weight="5" securityWeight="100"/>
+    <spawn type="CREATURE_LAWYER" weight="3"/>
+    <spawn type="CREATURE_DOCTOR" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="1"/>
+    <spawn type="CREATURE_TEACHER" weight="1"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="5"/>
+    <spawn type="CREATURE_FOOTBALLCOACH" weight="1"/>
+    <spawn type="CREATURE_CHEF" weight="1"/>
+    <spawn type="CREATURE_VETERAN" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="2"/>
+    <spawn type="CREATURE_SOCIALITE" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="2"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="1"/>
+    <spawn type="CREATURE_HAIRSTYLIST" weight="1"/>
+    <spawn type="CREATURE_CLERK" weight="5"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_ATHLETE" weight="1"/>
+  </pool>
+  <pool idname="publicPark">
+    <spawn type="CREATURE_SECURITYGUARD" weight="5"/>
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="10"/>
+    <spawn type="CREATURE_SCIENTIST_EMINENT" weight="1"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="10"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="5"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="5" when="nonUnionWorkers"/>
+    <spawn type="CREATURE_WORKER_FACTORY_UNION" weight="5" when="unionWorkers"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="15"/>
+    <spawn type="CREATURE_TEENAGER" weight="5"/>
+    <spawn type="CREATURE_COP" weight="5"/>
+    <spawn type="CREATURE_DEATHSQUAD" weight="2" when="deathSquadsActive"/>
+    <spawn type="CREATURE_GANGUNIT" weight="2" when="gangUnitsActive"/>
+    <spawn type="CREATURE_JUDGE_LIBERAL" weight="1"/>
+    <spawn type="CREATURE_JUDGE_CONSERVATIVE" weight="1"/>
+    <spawn type="CREATURE_AGENT" weight="1"/>
+    <spawn type="CREATURE_CCS_VIGILANTE" weight="40" when="ccsActive"/>
+    <spawn type="CREATURE_RADIOPERSONALITY" weight="1"/>
+    <spawn type="CREATURE_NEWSANCHOR" weight="1"/>
+    <spawn type="CREATURE_LAWYER" weight="5"/>
+    <spawn type="CREATURE_DOCTOR" weight="5"/>
+    <spawn type="CREATURE_PSYCHOLOGIST" weight="1"/>
+    <spawn type="CREATURE_NURSE" weight="5"/>
+    <spawn type="CREATURE_SEWERWORKER" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="30"/>
+    <spawn type="CREATURE_MUSICIAN" weight="5"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="5"/>
+    <spawn type="CREATURE_TEACHER" weight="5"/>
+    <spawn type="CREATURE_HSDROPOUT" weight="1"/>
+    <spawn type="CREATURE_BUM" weight="1"/>
+    <spawn type="CREATURE_MUTANT" weight="1" when="mutantsPossible"/>
+    <spawn type="CREATURE_MUTANT" weight="10" when="mutantsCommon"/>
+    <spawn type="CREATURE_GANGMEMBER" weight="5"/>
+    <spawn type="CREATURE_CRACKHEAD" weight="1"/>
+    <spawn type="CREATURE_PRIEST" weight="1"/>
+    <spawn type="CREATURE_ENGINEER" weight="5"/>
+    <spawn type="CREATURE_FASTFOODWORKER" weight="5"/>
+    <spawn type="CREATURE_BAKER" weight="1"/>
+    <spawn type="CREATURE_BARISTA" weight="10"/>
+    <spawn type="CREATURE_BARTENDER" weight="1"/>
+    <spawn type="CREATURE_TELEMARKETER" weight="5"/>
+    <spawn type="CREATURE_CARSALESMAN" weight="3"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="10"/>
+    <spawn type="CREATURE_FOOTBALLCOACH" weight="1"/>
+    <spawn type="CREATURE_CHEERLEADER" weight="1"/>
+    <spawn type="CREATURE_SEXWORKER" weight="1"/>
+    <spawn type="CREATURE_MAILMAN" weight="1"/>
+    <spawn type="CREATURE_GARBAGEMAN" weight="1"/>
+    <spawn type="CREATURE_PLUMBER" weight="1"/>
+    <spawn type="CREATURE_CHEF" weight="1"/>
+    <spawn type="CREATURE_CONSTRUCTIONWORKER" weight="3"/>
+    <spawn type="CREATURE_AMATEURMAGICIAN" weight="1"/>
+    <spawn type="CREATURE_HICK" weight="1"/>
+    <spawn type="CREATURE_SOLDIER" weight="1"/>
+    <spawn type="CREATURE_VETERAN" weight="3"/>
+    <spawn type="CREATURE_EDUCATOR" weight="1" when="nineteenEightyFour"/>
+    <spawn type="CREATURE_PRISONGUARD" weight="1" when="!nineteenEightyFour"/>
+    <spawn type="CREATURE_HIPPIE" weight="1"/>
+    <spawn type="CREATURE_PUNK" weight="2"/>
+    <spawn type="CREATURE_EMO" weight="2"/>
+    <spawn type="CREATURE_GOTH" weight="1"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1"/>
+    <spawn type="CREATURE_AUTHOR" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_SOCIALITE" weight="1"/>
+    <spawn type="CREATURE_BIKER" weight="1"/>
+    <spawn type="CREATURE_TRUCKER" weight="1"/>
+    <spawn type="CREATURE_TAXIDRIVER" weight="1"/>
+    <spawn type="CREATURE_PROGRAMMER" weight="5"/>
+    <spawn type="CREATURE_RETIREE" weight="3"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="1"/>
+    <spawn type="CREATURE_HAIRSTYLIST" weight="1"/>
+    <spawn type="CREATURE_FASHIONDESIGNER" weight="1"/>
+    <spawn type="CREATURE_CLERK" weight="1"/>
+    <spawn type="CREATURE_THIEF" weight="1"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_YOGAINSTRUCTOR" weight="1"/>
+    <spawn type="CREATURE_MARTIALARTIST" weight="1"/>
+    <spawn type="CREATURE_ATHLETE" weight="1"/>
+    <spawn type="CREATURE_FIREFIGHTER" weight="1"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="1"/>
+  </pool>
+  <pool idname="latteStand" base="publicPark"/>
+  <pool idname="veganCoOp">
+    <spawn type="CREATURE_TEENAGER" weight="5"/>
+    <spawn type="CREATURE_JUDGE_LIBERAL" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="50"/>
+    <spawn type="CREATURE_MUSICIAN" weight="20"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1"/>
+    <spawn type="CREATURE_TEACHER" weight="1"/>
+    <spawn type="CREATURE_HSDROPOUT" weight="10"/>
+    <spawn type="CREATURE_BUM" weight="1"/>
+    <spawn type="CREATURE_MUTANT" weight="1" when="mutantsPossible"/>
+    <spawn type="CREATURE_MUTANT" weight="10" when="mutantsCommon"/>
+    <spawn type="CREATURE_HIPPIE" weight="50"/>
+    <spawn type="CREATURE_PUNK" weight="10"/>
+    <spawn type="CREATURE_EMO" weight="10"/>
+    <spawn type="CREATURE_GOTH" weight="5"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1"/>
+    <spawn type="CREATURE_AUTHOR" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_RETIREE" weight="1"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_YOGAINSTRUCTOR" weight="2"/>
+    <spawn type="CREATURE_CHEERLEADER" weight="1"/>
+  </pool>
+  <pool idname="internetCafe">
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="5"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="3"/>
+    <spawn type="CREATURE_TEENAGER" weight="15"/>
+    <spawn type="CREATURE_LAWYER" weight="3"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="25"/>
+    <spawn type="CREATURE_MUSICIAN" weight="2"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1"/>
+    <spawn type="CREATURE_TEACHER" weight="5"/>
+    <spawn type="CREATURE_ENGINEER" weight="5"/>
+    <spawn type="CREATURE_DOCTOR" weight="1"/>
+    <spawn type="CREATURE_BARISTA" weight="10"/>
+    <spawn type="CREATURE_CARSALESMAN" weight="2"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="15"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="5"/>
+    <spawn type="CREATURE_HIPPIE" weight="1"/>
+    <spawn type="CREATURE_PUNK" weight="3"/>
+    <spawn type="CREATURE_EMO" weight="3"/>
+    <spawn type="CREATURE_GOTH" weight="3"/>
+    <spawn type="CREATURE_PROGRAMMER" weight="15"/>
+    <spawn type="CREATURE_RETIREE" weight="5"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="1"/>
+    <spawn type="CREATURE_CLERK" weight="1"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="1"/>
+  </pool>
+  <pool idname="tenement" max="1" publicMax="3">
+    <spawn type="CREATURE_SECURITYGUARD" weight="1"/>
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="3"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="1" when="nonUnionWorkers"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="2"/>
+    <spawn type="CREATURE_WORKER_FACTORY_UNION" weight="1" when="unionWorkers"/>
+    <spawn type="CREATURE_TEENAGER" weight="5"/>
+    <spawn type="CREATURE_SEWERWORKER" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="1"/>
+    <spawn type="CREATURE_MUSICIAN" weight="1"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1"/>
+    <spawn type="CREATURE_TEACHER" weight="1"/>
+    <spawn type="CREATURE_HSDROPOUT" weight="3"/>
+    <spawn type="CREATURE_BUM" weight="3"/>
+    <spawn type="CREATURE_MUTANT" weight="2" when="mutantsPossible"/>
+    <spawn type="CREATURE_MUTANT" weight="5" when="mutantsCommon"/>
+    <spawn type="CREATURE_GANGMEMBER" weight="3"/>
+    <spawn type="CREATURE_CRACKHEAD" weight="3"/>
+    <spawn type="CREATURE_PUNK" weight="1"/>
+    <spawn type="CREATURE_FASTFOODWORKER" weight="1"/>
+    <spawn type="CREATURE_BARISTA" weight="1"/>
+    <spawn type="CREATURE_BARTENDER" weight="1"/>
+    <spawn type="CREATURE_TELEMARKETER" weight="1"/>
+    <spawn type="CREATURE_CARSALESMAN" weight="1"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="1"/>
+    <spawn type="CREATURE_SEXWORKER" weight="3"/>
+    <spawn type="CREATURE_MAILMAN" weight="1"/>
+    <spawn type="CREATURE_GARBAGEMAN" weight="1"/>
+    <spawn type="CREATURE_CONSTRUCTIONWORKER" weight="1"/>
+    <spawn type="CREATURE_AMATEURMAGICIAN" weight="1"/>
+    <spawn type="CREATURE_HICK" weight="1"/>
+    <spawn type="CREATURE_SOLDIER" weight="1"/>
+    <spawn type="CREATURE_VETERAN" weight="2"/>
+    <spawn type="CREATURE_EDUCATOR" weight="1" when="nineteenEightyFour"/>
+    <spawn type="CREATURE_PRISONGUARD" weight="1" when="!nineteenEightyFour"/>
+    <spawn type="CREATURE_HIPPIE" weight="1"/>
+    <spawn type="CREATURE_BIKER" weight="1"/>
+    <spawn type="CREATURE_TAXIDRIVER" weight="1"/>
+    <spawn type="CREATURE_RETIREE" weight="1"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_HAIRSTYLIST" weight="1"/>
+    <spawn type="CREATURE_CLERK" weight="1"/>
+    <spawn type="CREATURE_THIEF" weight="1"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_FIREFIGHTER" weight="1"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="1"/>
+  </pool>
+  <pool idname="apartment" max="1" publicMax="3">
+    <spawn type="CREATURE_SECURITYGUARD" weight="1"/>
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="1"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="1"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="1" when="nonUnionWorkers"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="1"/>
+    <spawn type="CREATURE_WORKER_FACTORY_UNION" weight="1" when="unionWorkers"/>
+    <spawn type="CREATURE_TEENAGER" weight="3"/>
+    <spawn type="CREATURE_COP" weight="1"/>
+    <spawn type="CREATURE_DEATHSQUAD" weight="1" when="deathSquadsActive"/>
+    <spawn type="CREATURE_GANGUNIT" weight="1" when="gangUnitsActive"/>
+    <spawn type="CREATURE_LAWYER" weight="1"/>
+    <spawn type="CREATURE_SEWERWORKER" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="1"/>
+    <spawn type="CREATURE_MUSICIAN" weight="1"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1"/>
+    <spawn type="CREATURE_TEACHER" weight="1"/>
+    <spawn type="CREATURE_PRIEST" weight="1"/>
+    <spawn type="CREATURE_ENGINEER" weight="1"/>
+    <spawn type="CREATURE_FASTFOODWORKER" weight="1"/>
+    <spawn type="CREATURE_BAKER" weight="1"/>
+    <spawn type="CREATURE_BARISTA" weight="1"/>
+    <spawn type="CREATURE_BARTENDER" weight="1"/>
+    <spawn type="CREATURE_TELEMARKETER" weight="1"/>
+    <spawn type="CREATURE_CARSALESMAN" weight="1"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="1"/>
+    <spawn type="CREATURE_FOOTBALLCOACH" weight="1"/>
+    <spawn type="CREATURE_CHEERLEADER" weight="1"/>
+    <spawn type="CREATURE_MAILMAN" weight="1"/>
+    <spawn type="CREATURE_DOCTOR" weight="1"/>
+    <spawn type="CREATURE_PSYCHOLOGIST" weight="1"/>
+    <spawn type="CREATURE_NURSE" weight="1"/>
+    <spawn type="CREATURE_GARBAGEMAN" weight="1"/>
+    <spawn type="CREATURE_PLUMBER" weight="1"/>
+    <spawn type="CREATURE_CHEF" weight="1"/>
+    <spawn type="CREATURE_CONSTRUCTIONWORKER" weight="1"/>
+    <spawn type="CREATURE_AMATEURMAGICIAN" weight="1"/>
+    <spawn type="CREATURE_SOLDIER" weight="1"/>
+    <spawn type="CREATURE_VETERAN" weight="2"/>
+    <spawn type="CREATURE_EDUCATOR" weight="1" when="nineteenEightyFour"/>
+    <spawn type="CREATURE_PRISONGUARD" weight="1" when="!nineteenEightyFour"/>
+    <spawn type="CREATURE_HIPPIE" weight="1"/>
+    <spawn type="CREATURE_PUNK" weight="1"/>
+    <spawn type="CREATURE_EMO" weight="1"/>
+    <spawn type="CREATURE_GOTH" weight="1"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1"/>
+    <spawn type="CREATURE_AUTHOR" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_TAXIDRIVER" weight="1"/>
+    <spawn type="CREATURE_PROGRAMMER" weight="1"/>
+    <spawn type="CREATURE_RETIREE" weight="1"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="1"/>
+    <spawn type="CREATURE_HAIRSTYLIST" weight="1"/>
+    <spawn type="CREATURE_CLERK" weight="1"/>
+    <spawn type="CREATURE_THIEF" weight="1"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_YOGAINSTRUCTOR" weight="1"/>
+    <spawn type="CREATURE_MARTIALARTIST" weight="1"/>
+    <spawn type="CREATURE_ATHLETE" weight="1"/>
+    <spawn type="CREATURE_FIREFIGHTER" weight="1"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="1"/>
+  </pool>
+  <pool idname="bank" publicMax="5">
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="1" when="public"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="1" when="public nonUnionWorkers"/>
+    <spawn type="CREATURE_WORKER_FACTORY_UNION" weight="1" when="public unionWorkers"/>
+    <spawn type="CREATURE_TEENAGER" weight="3" when="public"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="1" when="public"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="1" when="public"/>
+    <spawn type="CREATURE_COP" weight="1" when="public"/>
+    <spawn type="CREATURE_DEATHSQUAD" weight="1" when="public deathSquadsActive"/>
+    <spawn type="CREATURE_GANGUNIT" weight="1" when="public gangUnitsActive"/>
+    <spawn type="CREATURE_LAWYER" weight="1" when="public"/>
+    <spawn type="CREATURE_SEWERWORKER" weight="1" when="public"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="1" when="public"/>
+    <spawn type="CREATURE_MUSICIAN" weight="1" when="public"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1" when="public"/>
+    <spawn type="CREATURE_TEACHER" weight="1" when="public"/>
+    <spawn type="CREATURE_PRIEST" weight="1" when="public"/>
+    <spawn type="CREATURE_ENGINEER" weight="1" when="public"/>
+    <spawn type="CREATURE_FASTFOODWORKER" weight="1" when="public"/>
+    <spawn type="CREATURE_BAKER" weight="1" when="public"/>
+    <spawn type="CREATURE_BARISTA" weight="1" when="public"/>
+    <spawn type="CREATURE_BARTENDER" weight="1" when="public"/>
+    <spawn type="CREATURE_TELEMARKETER" weight="1" when="public"/>
+    <spawn type="CREATURE_CARSALESMAN" weight="1" when="public"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="1" when="public"/>
+    <spawn type="CREATURE_FOOTBALLCOACH" weight="1" when="public"/>
+    <spawn type="CREATURE_MAILMAN" weight="1" when="public"/>
+    <spawn type="CREATURE_DOCTOR" weight="1" when="public"/>
+    <spawn type="CREATURE_PSYCHOLOGIST" weight="1" when="public"/>
+    <spawn type="CREATURE_NURSE" weight="1" when="public"/>
+    <spawn type="CREATURE_GARBAGEMAN" weight="1" when="public"/>
+    <spawn type="CREATURE_PLUMBER" weight="1" when="public"/>
+    <spawn type="CREATURE_CHEF" weight="1" when="public"/>
+    <spawn type="CREATURE_CONSTRUCTIONWORKER" weight="1" when="public"/>
+    <spawn type="CREATURE_AMATEURMAGICIAN" weight="1" when="public"/>
+    <spawn type="CREATURE_SOLDIER" weight="1" when="public"/>
+    <spawn type="CREATURE_VETERAN" weight="2" when="public"/>
+    <spawn type="CREATURE_EDUCATOR" weight="1" when="public nineteenEightyFour"/>
+    <spawn type="CREATURE_PRISONGUARD" weight="1" when="public !nineteenEightyFour"/>
+    <spawn type="CREATURE_HIPPIE" weight="1" when="public"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1" when="public"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1" when="public"/>
+    <spawn type="CREATURE_AUTHOR" weight="1" when="public"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1" when="public"/>
+    <spawn type="CREATURE_TAXIDRIVER" weight="1" when="public"/>
+    <spawn type="CREATURE_PROGRAMMER" weight="1" when="public"/>
+    <spawn type="CREATURE_RETIREE" weight="1" when="public"/>
+    <spawn type="CREATURE_PAINTER" weight="1" when="public"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1" when="public"/>
+    <spawn type="CREATURE_DANCER" weight="1" when="public"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1" when="public"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="1" when="public"/>
+    <spawn type="CREATURE_HAIRSTYLIST" weight="1" when="public"/>
+    <spawn type="CREATURE_CLERK" weight="1" when="public"/>
+    <spawn type="CREATURE_THIEF" weight="1" when="public"/>
+    <spawn type="CREATURE_ACTOR" weight="1" when="public"/>
+    <spawn type="CREATURE_YOGAINSTRUCTOR" weight="1" when="public"/>
+    <spawn type="CREATURE_MARTIALARTIST" weight="1" when="public"/>
+    <spawn type="CREATURE_ATHLETE" weight="1" when="public"/>
+    <spawn type="CREATURE_FIREFIGHTER" weight="1" when="public"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="1" when="public"/>
+    <spawn type="CREATURE_MERC" weight="2000" when="!public security"/>
+    <spawn type="CREATURE_SECURITYGUARD" weight="1000" when="!public !security"/>
+    <spawn type="CREATURE_BANK_MANAGER" weight="200" when="!public"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="100" when="!public"/>
+    <spawn type="CREATURE_THIEF" weight="5" when="!public"/>
+  </pool>
+  <pool idname="upscaleApartment" max="1" publicMax="3">
+    <spawn type="CREATURE_MERC" weight="2000" when="public security" add="true"/>
+    <spawn type="CREATURE_SECURITYGUARD" weight="100" when="public !security" add="true"/>
+    <spawn type="CREATURE_GUARDDOG" weight="50" when="public security" add="true"/>
+    <spawn type="CREATURE_SCIENTIST_EMINENT" weight="1"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="5"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="5"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="1"/>
+    <spawn type="CREATURE_TEENAGER" weight="3"/>
+    <spawn type="CREATURE_JUDGE_LIBERAL" weight="1"/>
+    <spawn type="CREATURE_JUDGE_CONSERVATIVE" weight="1"/>
+    <spawn type="CREATURE_RADIOPERSONALITY" weight="1"/>
+    <spawn type="CREATURE_NEWSANCHOR" weight="1"/>
+    <spawn type="CREATURE_LAWYER" weight="5"/>
+    <spawn type="CREATURE_DOCTOR" weight="5"/>
+    <spawn type="CREATURE_PSYCHOLOGIST" weight="1"/>
+    <spawn type="CREATURE_NURSE" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="1"/>
+    <spawn type="CREATURE_MUSICIAN" weight="1"/>
+    <spawn type="CREATURE_SEXWORKER" weight="3"/>
+    <spawn type="CREATURE_MAILMAN" weight="1"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1"/>
+    <spawn type="CREATURE_AUTHOR" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_SOCIALITE" weight="2"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_FASHIONDESIGNER" weight="1"/>
+    <spawn type="CREATURE_THIEF" weight="1"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_ATHLETE" weight="1"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="1"/>
+  </pool>
+  <pool idname="cosmeticsLab">
+    <spawn type="CREATURE_SECURITYGUARD" weight="3" securityWeight="100"/>
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="10"/>
+    <spawn type="CREATURE_SCIENTIST_EMINENT" weight="1"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="10"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="10"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="10"/>
+  </pool>
+  <pool idname="nuclearPlant">
+    <spawn type="CREATURE_SECURITYGUARD" weight="10" securityWeight="100"/>
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="10"/>
+    <spawn type="CREATURE_SCIENTIST_EMINENT" weight="1"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="10"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="10"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="10"/>
+  </pool>
+  <pool idname="geneticsLab">
+    <spawn type="CREATURE_GUARDDOG" weight="25" when="security"/>
+    <spawn type="CREATURE_SECURITYGUARD" weight="3" securityWeight="100"/>
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="10"/>
+    <spawn type="CREATURE_SCIENTIST_EMINENT" weight="1"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="1"/>
+    <spawn type="CREATURE_DOCTOR" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="10"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="10"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="10"/>
+  </pool>
+  <pool idname="policeStation">
+    <spawn type="CREATURE_POLICE_CHIEF" weight="20"/>
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="1"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="50"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="1" when="nonUnionWorkers"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="1"/>
+    <spawn type="CREATURE_WORKER_FACTORY_UNION" weight="1" when="unionWorkers"/>
+    <spawn type="CREATURE_TEENAGER" weight="5"/>
+    <spawn type="CREATURE_COP" weight="500" securityWeight="1000"/>
+    <spawn type="CREATURE_DEATHSQUAD" weight="400" when="deathSquadsActive"/>
+    <spawn type="CREATURE_GANGUNIT" weight="400" when="gangUnitsActive"/>
+    <spawn type="CREATURE_JUDGE_LIBERAL" weight="1"/>
+    <spawn type="CREATURE_JUDGE_CONSERVATIVE" weight="1"/>
+    <spawn type="CREATURE_AGENT" weight="1"/>
+    <spawn type="CREATURE_RADIOPERSONALITY" weight="1"/>
+    <spawn type="CREATURE_NEWSANCHOR" weight="1"/>
+    <spawn type="CREATURE_LAWYER" weight="1"/>
+    <spawn type="CREATURE_DOCTOR" weight="1"/>
+    <spawn type="CREATURE_PSYCHOLOGIST" weight="1"/>
+    <spawn type="CREATURE_NURSE" weight="1"/>
+    <spawn type="CREATURE_SEWERWORKER" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="1"/>
+    <spawn type="CREATURE_MUSICIAN" weight="1"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1"/>
+    <spawn type="CREATURE_TEACHER" weight="1"/>
+    <spawn type="CREATURE_HSDROPOUT" weight="10"/>
+    <spawn type="CREATURE_BUM" weight="10"/>
+    <spawn type="CREATURE_MUTANT" weight="2" when="mutantsPossible"/>
+    <spawn type="CREATURE_MUTANT" weight="5" when="mutantsCommon"/>
+    <spawn type="CREATURE_GANGMEMBER" weight="10"/>
+    <spawn type="CREATURE_CRACKHEAD" weight="10"/>
+    <spawn type="CREATURE_CHEERLEADER" weight="1"/>
+    <spawn type="CREATURE_PUNK" weight="5"/>
+    <spawn type="CREATURE_GOTH" weight="2"/>
+    <spawn type="CREATURE_EMO" weight="2"/>
+    <spawn type="CREATURE_PRIEST" weight="5"/>
+    <spawn type="CREATURE_ENGINEER" weight="1"/>
+    <spawn type="CREATURE_FASTFOODWORKER" weight="1"/>
+    <spawn type="CREATURE_BAKER" weight="1"/>
+    <spawn type="CREATURE_BARISTA" weight="1"/>
+    <spawn type="CREATURE_BARTENDER" weight="1"/>
+    <spawn type="CREATURE_TELEMARKETER" weight="1"/>
+    <spawn type="CREATURE_CARSALESMAN" weight="1"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="1"/>
+    <spawn type="CREATURE_FOOTBALLCOACH" weight="1"/>
+    <spawn type="CREATURE_SEXWORKER" weight="10"/>
+    <spawn type="CREATURE_MAILMAN" weight="1"/>
+    <spawn type="CREATURE_GARBAGEMAN" weight="1"/>
+    <spawn type="CREATURE_PLUMBER" weight="1"/>
+    <spawn type="CREATURE_CHEF" weight="1"/>
+    <spawn type="CREATURE_CONSTRUCTIONWORKER" weight="1"/>
+    <spawn type="CREATURE_AMATEURMAGICIAN" weight="1"/>
+    <spawn type="CREATURE_HICK" weight="1"/>
+    <spawn type="CREATURE_SOLDIER" weight="1"/>
+    <spawn type="CREATURE_VETERAN" weight="2"/>
+    <spawn type="CREATURE_EDUCATOR" weight="1" when="nineteenEightyFour"/>
+    <spawn type="CREATURE_PRISONGUARD" weight="1" when="!nineteenEightyFour"/>
+    <spawn type="CREATURE_HIPPIE" weight="1"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1"/>
+    <spawn type="CREATURE_AUTHOR" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_SOCIALITE" weight="1"/>
+    <spawn type="CREATURE_BIKER" weight="5"/>
+    <spawn type="CREATURE_TRUCKER" weight="1"/>
+    <spawn type="CREATURE_TAXIDRIVER" weight="1"/>
+    <spawn type="CREATURE_PROGRAMMER" weight="1"/>
+    <spawn type="CREATURE_NUN" weight="1"/>
+    <spawn type="CREATURE_RETIREE" weight="1"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="1"/>
+    <spawn type="CREATURE_HAIRSTYLIST" weight="1"/>
+    <spawn type="CREATURE_FASHIONDESIGNER" weight="1"/>
+    <spawn type="CREATURE_CLERK" weight="1"/>
+    <spawn type="CREATURE_THIEF" weight="10"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_YOGAINSTRUCTOR" weight="1"/>
+    <spawn type="CREATURE_MARTIALARTIST" weight="1"/>
+    <spawn type="CREATURE_ATHLETE" weight="1"/>
+    <spawn type="CREATURE_FIREFIGHTER" weight="1"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="5"/>
+  </pool>
+  <pool idname="courthouse">
+    <spawn type="CREATURE_COP" weight="200" securityWeight="2000"/>
+    <spawn type="CREATURE_SCIENTIST_LABTECH" weight="1"/>
+    <spawn type="CREATURE_SCIENTIST_EMINENT" weight="1"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="50"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="1" when="nonUnionWorkers"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="50"/>
+    <spawn type="CREATURE_WORKER_FACTORY_UNION" weight="1" when="unionWorkers"/>
+    <spawn type="CREATURE_TEENAGER" weight="1"/>
+    <spawn type="CREATURE_DEATHSQUAD" weight="80" when="deathSquadsActive"/>
+    <spawn type="CREATURE_GANGUNIT" weight="80" when="gangUnitsActive"/>
+    <spawn type="CREATURE_JUDGE_LIBERAL" weight="20"/>
+    <spawn type="CREATURE_JUDGE_CONSERVATIVE" weight="20"/>
+    <spawn type="CREATURE_AGENT" weight="1"/>
+    <spawn type="CREATURE_RADIOPERSONALITY" weight="1"/>
+    <spawn type="CREATURE_NEWSANCHOR" weight="1"/>
+    <spawn type="CREATURE_LAWYER" weight="200"/>
+    <spawn type="CREATURE_PSYCHOLOGIST" weight="20"/>
+    <spawn type="CREATURE_SEWERWORKER" weight="1"/>
+    <spawn type="CREATURE_COLLEGESTUDENT" weight="1"/>
+    <spawn type="CREATURE_MUSICIAN" weight="1"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1"/>
+    <spawn type="CREATURE_TEACHER" weight="1"/>
+    <spawn type="CREATURE_HSDROPOUT" weight="1"/>
+    <spawn type="CREATURE_BUM" weight="1"/>
+    <spawn type="CREATURE_MUTANT" weight="1" when="mutantsPossible"/>
+    <spawn type="CREATURE_MUTANT" weight="2" when="mutantsCommon"/>
+    <spawn type="CREATURE_GANGMEMBER" weight="1"/>
+    <spawn type="CREATURE_CRACKHEAD" weight="1"/>
+    <spawn type="CREATURE_CHEERLEADER" weight="1"/>
+    <spawn type="CREATURE_PUNK" weight="1"/>
+    <spawn type="CREATURE_GOTH" weight="1"/>
+    <spawn type="CREATURE_EMO" weight="1"/>
+    <spawn type="CREATURE_PRIEST" weight="1"/>
+    <spawn type="CREATURE_ENGINEER" weight="1"/>
+    <spawn type="CREATURE_FASTFOODWORKER" weight="1"/>
+    <spawn type="CREATURE_BAKER" weight="1"/>
+    <spawn type="CREATURE_BARISTA" weight="1"/>
+    <spawn type="CREATURE_BARTENDER" weight="1"/>
+    <spawn type="CREATURE_TELEMARKETER" weight="1"/>
+    <spawn type="CREATURE_CARSALESMAN" weight="2"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="50"/>
+    <spawn type="CREATURE_FOOTBALLCOACH" weight="1"/>
+    <spawn type="CREATURE_SEXWORKER" weight="1"/>
+    <spawn type="CREATURE_MAILMAN" weight="1"/>
+    <spawn type="CREATURE_GARBAGEMAN" weight="1"/>
+    <spawn type="CREATURE_PLUMBER" weight="1"/>
+    <spawn type="CREATURE_CHEF" weight="1"/>
+    <spawn type="CREATURE_CONSTRUCTIONWORKER" weight="1"/>
+    <spawn type="CREATURE_AMATEURMAGICIAN" weight="1"/>
+    <spawn type="CREATURE_HICK" weight="1"/>
+    <spawn type="CREATURE_SOLDIER" weight="1"/>
+    <spawn type="CREATURE_VETERAN" weight="2"/>
+    <spawn type="CREATURE_EDUCATOR" weight="1" when="nineteenEightyFour"/>
+    <spawn type="CREATURE_PRISONGUARD" weight="1" when="!nineteenEightyFour"/>
+    <spawn type="CREATURE_HIPPIE" weight="1"/>
+    <spawn type="CREATURE_CRITIC_ART" weight="1"/>
+    <spawn type="CREATURE_CRITIC_MUSIC" weight="1"/>
+    <spawn type="CREATURE_AUTHOR" weight="1"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_SOCIALITE" weight="1"/>
+    <spawn type="CREATURE_BIKER" weight="1"/>
+    <spawn type="CREATURE_TRUCKER" weight="1"/>
+    <spawn type="CREATURE_TAXIDRIVER" weight="1"/>
+    <spawn type="CREATURE_PROGRAMMER" weight="1"/>
+    <spawn type="CREATURE_NUN" weight="1"/>
+    <spawn type="CREATURE_RETIREE" weight="1"/>
+    <spawn type="CREATURE_PAINTER" weight="1"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1"/>
+    <spawn type="CREATURE_DANCER" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="1"/>
+    <spawn type="CREATURE_HAIRSTYLIST" weight="1"/>
+    <spawn type="CREATURE_FASHIONDESIGNER" weight="1"/>
+    <spawn type="CREATURE_CLERK" weight="1"/>
+    <spawn type="CREATURE_THIEF" weight="3"/>
+    <spawn type="CREATURE_ACTOR" weight="1"/>
+    <spawn type="CREATURE_YOGAINSTRUCTOR" weight="1"/>
+    <spawn type="CREATURE_MARTIALARTIST" weight="1"/>
+    <spawn type="CREATURE_ATHLETE" weight="1"/>
+    <spawn type="CREATURE_FIREFIGHTER" weight="1"/>
+    <spawn type="CREATURE_LOCKSMITH" weight="5"/>
+  </pool>
+  <pool idname="fireStation">
+    <spawn type="CREATURE_WORKER_JANITOR" weight="5"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="2"/>
+    <spawn type="CREATURE_COP" weight="50" when="security !deathSquadsActive !gangUnitsActive"/>
+    <spawn type="CREATURE_DEATHSQUAD" weight="50" when="security deathSquadsActive"/>
+    <spawn type="CREATURE_GANGUNIT" weight="50" when="security gangUnitsActive"/>
+    <spawn type="CREATURE_NURSE" weight="2"/>
+    <spawn type="CREATURE_PRIEST" weight="5"/>
+    <spawn type="CREATURE_JOURNALIST" weight="1"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1"/>
+    <spawn type="CREATURE_FIREFIGHTER" weight="100"/>
+  </pool>
+  <pool idname="prison">
+    <spawn type="CREATURE_PRISONER" weight="8" when="restricted" add="true"/>
+    <spawn type="CREATURE_EDUCATOR" weight="2" securityWeight="3" when="nineteenEightyFour" add="true"/>
+    <spawn type="CREATURE_PRISONGUARD" weight="2" securityWeight="3" when="!nineteenEightyFour" add="true"/>
+  </pool>
+  <pool idname="intelligenceHQ">
+    <spawn type="CREATURE_AGENT" weight="100" securityWeight="1000"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="50"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="50"/>
+    <spawn type="CREATURE_EDUCATOR" weight="50" when="nineteenEightyFour"/>
+    <spawn type="CREATURE_GUARDDOG" weight="450" when="security"/>
+    <spawn type="CREATURE_GUARDDOG" weight="50"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="5"/>
+    <spawn type="CREATURE_PROGRAMMER" weight="5"/>
+  </pool>
+  <pool idname="armyBase">
+    <spawn type="CREATURE_SOLDIER" weight="750"/>
+    <spawn type="CREATURE_GUARDDOG" weight="230" when="security"/>
+    <spawn type="CREATURE_GUARDDOG" weight="20"/>
+    <spawn type="CREATURE_MILITARYPOLICE" weight="100"/>
+    <spawn type="CREATURE_MILITARYPOLICE" weight="100" when="security"/>
+    <spawn type="CREATURE_SEAL" weight="20"/>
+  </pool>
+  <pool idname="sweatshop">
+    <spawn type="CREATURE_SECURITYGUARD" weight="100" securityWeight="1000"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="5"/>
+    <spawn type="CREATURE_WORKER_SWEATSHOP" weight="800"/>
+  </pool>
+  <pool idname="dirtyIndustry">
+    <spawn type="CREATURE_SECURITYGUARD" weight="100" when="security"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="1"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="10"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="10"/>
+    <spawn type="CREATURE_ENGINEER" weight="10"/>
+    <spawn type="CREATURE_WORKER_FACTORY_CHILD" weight="160" when="labor.archConservative"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="160" when="labor.conservative"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="80" when="labor.moderate"/>
+    <spawn type="CREATURE_WORKER_FACTORY_NONUNION" weight="50" when="labor.liberal"/>
+    <spawn type="CREATURE_WORKER_FACTORY_UNION" weight="110" when="labor.liberal"/>
+    <spawn type="CREATURE_WORKER_FACTORY_UNION" weight="160" when="labor.eliteLiberal"/>
+  </pool>
+  <pool idname="corporateHQ">
+    <spawn type="CREATURE_GUARDDOG" weight="100" when="security"/>
+    <spawn type="CREATURE_SECURITYGUARD" weight="40" securityWeight="400"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="20"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="20"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="40"/>
+    <spawn type="CREATURE_JUDGE_CONSERVATIVE" weight="1"/>
+    <spawn type="CREATURE_LAWYER" weight="20"/>
+    <spawn type="CREATURE_PRIEST" weight="1"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="80"/>
+    <spawn type="CREATURE_SEXWORKER" weight="1"/>
+  </pool>
+  <pool idname="ceoHouse">
+    <spawn type="CREATURE_MERC" weight="100" when="security"/>
+    <spawn type="CREATURE_GUARDDOG" weight="5" securityWeight="50"/>
+    <spawn type="CREATURE_WORKER_SERVANT" weight="30"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="5"/>
+    <spawn type="CREATURE_TEENAGER" weight="5"/>
+    <spawn type="CREATURE_GENETIC" weight="1"/>
+    <spawn type="CREATURE_LAWYER" weight="5"/>
+    <spawn type="CREATURE_PRIEST" weight="1"/>
+    <spawn type="CREATURE_SEXWORKER" weight="1"/>
+  </pool>
+  <pool idname="amRadioStation">
+    <spawn type="CREATURE_SECURITYGUARD" weight="10" securityWeight="100"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="2"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="10"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="10"/>
+    <spawn type="CREATURE_RADIOPERSONALITY" weight="2"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="40"/>
+  </pool>
+  <pool idname="cableNewsStation">
+    <spawn type="CREATURE_SECURITYGUARD" weight="10" securityWeight="100"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="5"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="20"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="20"/>
+    <spawn type="CREATURE_NEWSANCHOR" weight="2"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="40"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="5"/>
+    <spawn type="CREATURE_CAMERAMAN" weight="5"/>
+  </pool>
+  <pool idname="nursingHome">
+    <spawn type="CREATURE_SECURITYGUARD" weight="15" when="security" add="true"/>
+    <spawn type="CREATURE_NURSING_HOME_ATTENDANT" weight="15"/>
+    <spawn type="CREATURE_NURSE" weight="2"/>
+    <spawn type="CREATURE_DIETICIAN" weight="1"/>
+    <spawn type="CREATURE_PHYSICAL_THERAPIST" weight="1"/>
+    <spawn type="CREATURE_SOCIAL_WORKER" weight="1"/>
+  </pool>
+  <pool idname="insuranceOffice">
+    <spawn type="CREATURE_SECURITYGUARD" weight="10" securityWeight="100"/>
+    <spawn type="CREATURE_OFFICEWORKER" weight="40"/>
+    <spawn type="CREATURE_WORKER_SECRETARY" weight="20"/>
+    <spawn type="CREATURE_CORPORATE_MANAGER" weight="5"/>
+    <spawn type="CREATURE_WORKER_JANITOR" weight="5"/>
+    <spawn type="CREATURE_ACTUARY" weight="5"/>
+    <spawn type="CREATURE_AUDITOR" weight="1"/>
+    <spawn type="CREATURE_DOCTOR" weight="1"/>
+  </pool>
+  <pool idname="default">
+    <spawn type="CREATURE_WORKER_JANITOR" weight="5" when="outsideBase"/>
+    <spawn type="CREATURE_TEENAGER" weight="20" when="outsideBase"/>
+    <spawn type="CREATURE_MUSICIAN" weight="3" when="outsideBase"/>
+    <spawn type="CREATURE_MATHEMATICIAN" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_BUM" weight="200" when="outsideBase"/>
+    <spawn type="CREATURE_MUTANT" weight="2" when="outsideBase mutantsPossible"/>
+    <spawn type="CREATURE_MUTANT" weight="50" when="outsideBase mutantsCommon"/>
+    <spawn type="CREATURE_GANGMEMBER" weight="5" when="outsideBase"/>
+    <spawn type="CREATURE_CRACKHEAD" weight="50" when="outsideBase"/>
+    <spawn type="CREATURE_SEXWORKER" weight="10" when="outsideBase"/>
+    <spawn type="CREATURE_AMATEURMAGICIAN" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_HIPPIE" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_PUNK" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_GOTH" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_EMO" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_NURSE" weight="5" when="outsideBase"/>
+    <spawn type="CREATURE_BIKER" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_PAINTER" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_SCULPTOR" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_DANCER" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_PHOTOGRAPHER" weight="1" when="outsideBase"/>
+    <spawn type="CREATURE_THIEF" weight="5" when="outsideBase"/>
+    <spawn type="CREATURE_ACTOR" weight="1" when="outsideBase"/>
+  </pool>
+</encounters>

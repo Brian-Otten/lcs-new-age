@@ -25,8 +25,10 @@ import 'package:lcs_new_age/modding/xml_validation.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/newspaper/news_weights.dart';
 import 'package:lcs_new_age/newspaper/site_news.dart';
+import 'package:lcs_new_age/sitemode/encounter_tables.dart';
 import 'package:lcs_new_age/sitemode/shop.dart';
 import 'package:lcs_new_age/sitemode/shop_xml.dart';
+import 'package:lcs_new_age/sitemode/site_loot.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type.dart';
@@ -53,6 +55,8 @@ const _content = [
   'deptstore',
   'armsdealer',
   'pawnshop',
+  'encounters',
+  'site_loot',
 ];
 const _rules = {
   'economy': 'economy',
@@ -239,6 +243,14 @@ class PreparedGameData {
         data.items[entry.key] = entry.value;
       }
     }
+    data.encounterTables = EncounterTables.read(
+      catalog.rows('encounters'),
+      data.creatures.keys.toSet(),
+    );
+    data.drops = SiteLoot.read(
+      catalog.rows('siteLoot'),
+      data.items.keys.toSet(),
+    );
     if (packs.isNotEmpty) data._validateLinks();
     return data;
   }
@@ -254,6 +266,8 @@ class PreparedGameData {
   final vehicles = <String, VehicleType>{};
   final shops = <String, Shop>{};
   final items = <String, ItemType>{};
+  late final EncounterTables encounterTables;
+  late final SiteLoot drops;
 
   void _validateLinks() {
     void require(String owner, String target, Map<String, Object> table) {
@@ -353,5 +367,7 @@ class PreparedGameData {
       itemTypes[Money.typeId] = cash;
     }
     _rules.publish();
+    encounters = encounterTables;
+    siteLoot = drops;
   }
 }

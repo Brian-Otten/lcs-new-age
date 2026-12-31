@@ -57,6 +57,8 @@ enum SiteType {
   outOfTown("Rural", "Rural Areas");
 
   const SiteType(this.shortName, this.name);
+  /// The stable enum identifier used by XML, distinct from the in-game label.
+  String get xmlId => EnumName(this).name;
   final String name;
   final String shortName;
 }

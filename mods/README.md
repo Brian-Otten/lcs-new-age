@@ -40,6 +40,17 @@ Most rows match by `idname`. Shop roots match by `name` and ranks match by `leve
 
 You can import related files together. For example, a store can sell an item defined by another enabled mod. If the resulting tables are invalid, the game keeps the previous setup and returns to your draft. Fix the file and reimport it, or disable dependent files together.
 
+## Encounters and site loot
+
+[Street Music](street_music.xml) introduces a busker and concert flyers, then puts both in public parks. Defining a new creature or item makes it available. To make it appear during play, give it a place in an encounter, a store, an origin or a loot table.
+
+- [encounters.xml](../assets/xml/encounters.xml) has a pool per site, plus `default`, `alarm.default`, individual `alarm.SITE` pools, `fireResponse` and `ccsBase`. Look up [site IDs](../lib/location/location_type.dart) by the enum key. Use `mode="merge"` to append rules to a pool. Omitting the mode replaces that pool.
+- Each `spawn` names a creature `type` and a relative `weight`. An optional `securityWeight` applies at high security. Later matches override the same creature. Zero removes it. Use `add="true"` to increase its weight instead. `base` inherits a pool. Set `min`, `max` or `publicMax` from 1 to 10 for group size.
+- In `when`, separate conditions with spaces. All must match. Prefix a condition with `!` to invert it. Supported names include `public`, `restricted`, `security`, `alarm`, `guarded`, `fire`, `lcs`, `ccsControlled`, `ccs`, `ccsActive`, `localCCS`, `outsideBase`, `mutantsPossible`, `mutantsCommon`, `unionWorkers`, `nonUnionWorkers`, `nineteenEightyFour`, `deathSquadsActive` and `gangUnitsActive`. Match a law and stance with a dot, for example `labor.liberal`.
+- [site_loot.xml](../assets/xml/site_loot.xml) rolls each `drop` in order. `oneIn="4"` is a 25% chance if earlier rolls failed. Omit it for a guaranteed find. Use `item` for a single ID or `choose` for a space-separated list. Repeating an ID increases its odds. `quantity` defaults to 1. `mode="merge"` puts new drops first. The default replaces the matching table.
+- A loot table can fall back to another table with `base`. For a shared die roll, set `draw` on the table and `slot` on each conditional drop. `independent="true"` gives a special find priority while still rolling the usual find. `trimByGunLaw="true"` removes up to four entries from the end of a list as gun control increases.
+- For clothing and weapons, `damagedOneIn` and `loadedOneIn` default to 3 and 2. Zero disables the roll. A weapon with `<found_loaded>true</found_loaded>` always starts loaded when found if it uses ammunition.
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.

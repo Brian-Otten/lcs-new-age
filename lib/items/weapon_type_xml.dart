@@ -78,6 +78,8 @@ void parseWeaponType(WeaponType weapon, XmlElement xml) {
       case "ammo_plus_one":
         weapon.canKeepOneInTheChamber =
             parseBool(element.innerText) ?? weapon.canKeepOneInTheChamber;
+      case "found_loaded":
+        weapon.foundLoaded = parseBool(element.innerText) ?? weapon.foundLoaded;
       default:
         debugPrint("Unknown key $key in weapon type ${weapon.name}");
     }

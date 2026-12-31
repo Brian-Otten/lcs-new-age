@@ -19,9 +19,35 @@ const xmlRows = {
   'juiceRanks': 'rank',
   'siteNews': 'site',
   'newsWeights': 'action',
+  'encounters': 'pool',
+  'siteLoot': 'table',
 };
 
 typedef XmlKey = ({String table, String id});
+
+int xmlInt(XmlElement e, String key, int min, int max, {int? or}) {
+  final raw = e.getAttribute(key);
+  if (raw == null && or != null) return or;
+  final n = int.tryParse(raw ?? '', radix: 10);
+  if (n == null || n < min || n > max) {
+    throw FormatException(
+      'Expected $key from $min to $max in <${e.localName}>.',
+    );
+  }
+  return n;
+}
+
+bool xmlBool(XmlElement e, String key, {required bool or}) {
+  final text = e.getAttribute(key);
+  if (text == null) return or;
+  final value = bool.tryParse(text);
+  if (value == null) {
+    throw FormatException(
+      'Expected true or false for $key in <${e.localName}>.',
+    );
+  }
+  return value;
+}
 
 /// One importable UTF-8 file. Keep its exact source for export and updates.
 class XmlMod {
@@ -209,7 +235,12 @@ class XmlCatalog {
         final mode =
             row.getAttribute('mode') ??
             switch (key.table) {
-              'shop' || 'siteNews' || 'newsWeights' || 'economy' => 'replace',
+              'shop' ||
+              'siteNews' ||
+              'newsWeights' ||
+              'economy' ||
+              'encounters' ||
+              'siteLoot' => 'replace',
               _ => 'merge',
             };
         if (key.table == 'shop' && previous == null) {
@@ -244,11 +275,14 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
     }
   }
   final replaced = <String>{};
+  int first = 0;
   for (final field in patch.childElements) {
     final name = field.localName;
     final old = result.findElements(name).toList();
     // In a merging shop the provided items/departments extend the inventory.
-    if (name == 'item' || name == 'department') {
+    if (name == 'drop') {
+      result.children.insert(first++, field.copy());
+    } else if (name == 'item' || name == 'department' || name == 'spawn') {
       result.children.add(field.copy());
     } else if ((_groups.contains(name) ||
             name == 'armor' && before.localName == 'armorupgrade') &&
