@@ -1,5 +1,13 @@
 import 'package:lcs_new_age/creature/attributes.dart';
 
+bool isBirthday(DateTime birthDate, DateTime today) {
+  // Creature.age increases on March 1 for leap-day births in ordinary years.
+  if (birthDate.month == DateTime.february && birthDate.day == 29) {
+    birthDate = DateTime.utc(today.year, DateTime.february, 29);
+  }
+  return birthDate.month == today.month && birthDate.day == today.day;
+}
+
 int ageModifierForAttribute(Attribute attribute, int age) {
   switch (age) {
     case < childAge:

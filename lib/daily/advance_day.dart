@@ -5,6 +5,7 @@ import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/basemode/blind_time_log.dart';
 import 'package:lcs_new_age/common_actions/common_actions.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
+import 'package:lcs_new_age/creature/aging.dart';
 import 'package:lcs_new_age/creature/body.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
@@ -55,7 +56,7 @@ Future<void> advanceDay() async {
   await collectRent();
   await meetWithPotentialRecruits();
   if (!disbanding) await doDates();
-  await _ageThings();
+  await advanceRosterDay();
   await runNewsCycle();
   cleanGoneSquads();
   await siegeTurn();
@@ -223,7 +224,7 @@ Future<void> _carUpSquad(Squad squad, List<Vehicle> vehiclesInUse) async {
   }
 }
 
-Future<void> _ageThings() async {
+Future<void> advanceRosterDay() async {
   gameState.date = gameState.date.add(const Duration(days: 1));
   for (Creature c in pool) {
     c.stunned = 0;
@@ -246,7 +247,7 @@ Future<void> _ageThings() async {
         }
       }
     }
-    if (month == c.birthDate.month && day == c.birthDate.day) {
+    if (isBirthday(c.birthDate, date)) {
       if (!disbanding && canSeeThings) {
         await showMessage("${c.name} is now ${c.age} years old.");
       }
