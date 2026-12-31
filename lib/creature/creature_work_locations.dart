@@ -5,8 +5,8 @@ import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
-bool testWorkLocation(CreatureType type, Site location) {
-  List<SiteType> okaySite = [];
+Set<SiteType> _workSiteTypes(CreatureType type) {
+  final okaySite = <SiteType>{};
   switch (type.id) {
     case CreatureTypeIds.bouncer:
       okaySite.add(SiteType.barAndGrill);
@@ -265,20 +265,23 @@ bool testWorkLocation(CreatureType type, Site location) {
       okaySite.add(SiteType.insuranceOffice);
     default:
   }
-  return okaySite.contains(location.type);
+  return okaySite;
 }
 
 void giveWorkLocation(Creature cr, CreatureType type) {
-  if (activeSite == null) return;
-  if (testWorkLocation(type, activeSite!)) {
-    cr.workLocation = activeSite!;
-  } else {
-    Iterable<Site> validWorkLocations =
-        activeSite!.city.sites.where((site) => testWorkLocation(type, site));
-    if (validWorkLocations.isNotEmpty) {
-      cr.workLocation = validWorkLocations.random;
-    } else {
-      cr.workLocation = activeSite!.district;
-    }
+  final site = activeSite;
+  if (site == null) return;
+  final types = _workSiteTypes(type);
+  if (types.contains(site.type)) {
+    cr.workLocation = site;
+    return;
   }
+
+  // Keep the city's order and give each matching site one chance to be picked.
+  final matches = <Site>[
+    if (types.isNotEmpty)
+      for (final candidate in site.city.sites)
+        if (types.contains(candidate.type)) candidate,
+  ];
+  cr.workLocation = matches.randomOrNull ?? site.district;
 }
