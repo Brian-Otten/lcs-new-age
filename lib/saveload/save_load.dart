@@ -92,15 +92,32 @@ Future<void> migrateLegacySaves(
   if (pending.isEmpty) await prefs.setBool(completed, true);
 }
 
-Future<void> autoSaveGame() async {
-  final saveFile = SaveFile(
-    version: gameVersion,
-    saveData: gameState.toJson(),
-    gameId: gameState.uniqueGameId.toString(),
-    lastPlayed: DateTime.now(),
-  );
-  await _storage.saveGame(saveFile);
-  await _storage.updateLastGameId(saveFile.gameId);
+Future<void> autoSaveGame() => saveCampaign(gameState, _storage);
+
+Future<void> saveCampaign(GameState state, GameStorage storage) async {
+  final savedAt = DateTime.now();
+  var id = state.uniqueGameId;
+  while (true) {
+    final save = SaveFile(
+      version: gameVersion,
+      saveData: state.toJson()..['uniqueGameId'] = id,
+      gameId: id.toString(),
+      lastPlayed: savedAt,
+    );
+    if (state.hasSaveSlot) {
+      await storage.saveGame(save);
+    } else {
+      // Check and insert atomically, even if another tab just saved a game.
+      if (!await storage.saveGameIfAbsent(save)) {
+        id++;
+        continue;
+      }
+      state.uniqueGameId = id;
+      state.hasSaveSlot = true;
+    }
+    await storage.updateLastGameId(save.gameId);
+    return;
+  }
 }
 
 @JsonSerializable()
@@ -496,6 +513,7 @@ Future<List<SaveFile>> loadGameList() async {
 }
 
 Future<void> deleteSaveGame() async {
+  if (!gameState.hasSaveSlot) return;
   await deleteSaveGameId(gameState.uniqueGameId.toString());
 }
 

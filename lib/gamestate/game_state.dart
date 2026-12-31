@@ -36,7 +36,7 @@ part 'game_state.g.dart';
 class GameState {
   GameState();
   factory GameState.fromJson(Map<String, dynamic> json) =>
-      _$GameStateFromJson(json);
+      _$GameStateFromJson(json)..hasSaveSlot = true;
   Map<String, dynamic> toJson() => _$GameStateToJson(this);
 
   int uniqueGameId = lcsRandom(10000000);
@@ -112,6 +112,10 @@ class GameState {
   List<NewsStory> newsArchive = [];
 
   // Non-persisting variables (don't include in to/from JSON)
+  // A new campaign's random ID is only a suggestion until its first insert.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  bool hasSaveSlot = false;
+
   @JsonKey(includeFromJson: false, includeToJson: false)
   Squad? get activeSquad =>
       squads.firstWhereOrNull((squad) => squad.id == activeSquadId);
