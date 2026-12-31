@@ -261,6 +261,8 @@ Future<HighScores> loadHighScores({List<SaveFile>? savedGames}) async {
   for (final saveFile in saveFiles) {
     if (saveFile.gameState != null) {
       final GameState gameState = saveFile.gameState!;
+      // A stale copy under a different key is only available for recovery.
+      if (gameState.uniqueGameId.toString() != saveFile.gameId) continue;
       highScores.universalRecruits += gameState.stats.recruits;
       highScores.universalMartyrs += gameState.stats.martyrs;
       highScores.universalKills += gameState.stats.kills;
