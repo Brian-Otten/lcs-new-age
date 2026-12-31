@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/engine/console.dart';
@@ -54,8 +55,13 @@ void main() {
     activeSite = sites.first;
     squads.add(Squad());
     activeSquad = squads.single;
-    officer = Creature.fromId(CreatureTypeIds.cop)
+    // Officers with 70 blood or less back off before the negotiation.
+    // A randomly generated cop can have a maximum below that threshold.
+    officer = Creature()
+      ..typeId = CreatureTypeIds.cop
       ..align = Alignment.conservative
+      ..rawAttributes[Attribute.strength] = 12
+      ..rawAttributes[Attribute.wisdom] = 12
       ..blood = 100;
     encounter.add(officer);
     Creature carrier(Creature hostage) => Creature()
@@ -67,6 +73,21 @@ void main() {
     secondHostage = Creature()..align = Alignment.conservative;
     speaker = carrier(firstHostage);
     other = carrier(secondHostage);
+  });
+
+  test('an officer at 70 blood backs off without a negotiation', () async {
+    final negotiation = _Negotiation('a');
+    console = negotiation;
+    officer.blood = 70;
+
+    await talkInCombat(speaker, officer);
+
+    expect(encounter, isEmpty);
+    expect(negotiation.keys.first, 'a');
+    expect(speaker.prisoner, same(firstHostage));
+    expect(firstHostage.alive, isTrue);
+    expect(other.prisoner, same(secondHostage));
+    expect(stats.kills, 0);
   });
 
   for (final censored in [false, true]) {
