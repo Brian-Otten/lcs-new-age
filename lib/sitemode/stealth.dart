@@ -486,11 +486,7 @@ DisguiseQuality disguiseQuality(Creature cr) {
   }
 
   DisguiseQuality uniformed = DisguiseQuality.trespassing;
-  if (!cr.clothing.type.allowVisibleArmor &&
-      cr.clothing.armor?.visible == true &&
-      cr.clothing.armor?.idName != cr.clothing.type.intrinsicArmorId) {
-    return DisguiseQuality.alarming;
-  }
+  if (cr.clothing.alarming) return DisguiseQuality.alarming;
 
   if (activeSiteUnderSiege) {
     switch (activeSite!.siege.activeSiegeType) {
