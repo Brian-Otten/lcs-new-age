@@ -63,10 +63,8 @@ void main() {
       await saveCampaign(gameState, storage);
       expect(storage.inserts, attempts);
       expect(storage.entries.length, 3);
-      expect(
-        jsonDecode(storage.entries[id]!)['saveData']['date'],
-        gameState.date.toIso8601String(),
-      );
+      final updated = SaveFile.fromJson(jsonDecode(storage.entries[id]!));
+      expect(updated.saveData['date'], gameState.date.toIso8601String());
     },
   );
 
