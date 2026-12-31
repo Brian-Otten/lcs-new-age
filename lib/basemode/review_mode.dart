@@ -2,7 +2,6 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:collection/collection.dart';
 import 'package:lcs_new_age/basemode/activate_regulars.dart';
 import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/common_actions/equipment.dart';
@@ -447,19 +446,18 @@ Future<void> reviewMode(ReviewMode mode) async {
           if (page == 1) printFullCreatureSkills(tempp);
           if (page == 2) printFullCreatureCrimes(tempp);
 
-          // Add removal of squad members member
-          move(22, 0);
-
-          if (tempp.isActiveLiberal &&
-              tempp.hireId != null) // If alive and not own boss? (suicide?)
-          {
+          final canAssign = tempp.isActiveLiberal;
+          final canRelease = canAssign && tempp.hireId != null;
+          final boss = canRelease ? tempp.boss : null;
+          final nearbyBoss =
+              boss != null && boss.location == tempp.location ? boss : null;
+          if (canRelease) {
             addOptionText(22, 0, "R", "R - Remove LCS Member");
-            Creature? boss = pool.firstWhereOrNull((p) => p.id == tempp.hireId);
-            if (boss != null && boss.location == tempp.location) {
+            if (nearbyBoss != null) {
               addOptionText(22, 26, "K", "K - Kill LCS Member");
             }
           }
-          if (tempp.isActiveLiberal) {
+          if (canAssign) {
             addOptionText(22, 52, "A", "A - Assign a Task");
           }
           addOptionText(23, 0, "N", "N - Change Name");
@@ -479,7 +477,7 @@ Future<void> reviewMode(ReviewMode mode) async {
 
           int c = await getKey();
 
-          if (c == Key.a) {
+          if (c == Key.a && canAssign) {
             await assignTask(tempp);
             continue;
           }
@@ -529,10 +527,7 @@ Future<void> reviewMode(ReviewMode mode) async {
               index = 0;
             }
             tempp.gender = genders[(index + 1) % genders.length];
-          } else if (c == Key.r &&
-              tempp.isActiveLiberal &&
-              tempp.hireId != null) // If alive and not own boss?
-          {
+          } else if (c == Key.r && canRelease) {
             eraseArea(startY: 22);
 
             move(22, 0);
@@ -555,7 +550,6 @@ Future<void> reviewMode(ReviewMode mode) async {
 
               await getKey();
 
-              Creature? boss = tempp.boss;
               // Chance of member going to police if boss has criminal record and
               // if they have low heart
               if (tempp.attribute(Attribute.heart) <
@@ -597,20 +591,13 @@ Future<void> reviewMode(ReviewMode mode) async {
               await dispersalCheck();
               return reviewMode(mode);
             }
-          } else if (c == Key.k &&
-              tempp.isActiveLiberal &&
-              tempp.hireId != null) // If alive and not own boss?
-          {
-            // Kill squad member
-            Creature boss = pool.firstWhere((p) => p.id == tempp.hireId);
-            if (boss.location != tempp.location) break;
-
+          } else if (c == Key.k && nearbyBoss != null) {
             eraseArea(startY: 22);
 
             move(22, 0);
             setColor(lightGray);
             addstr("Confirm you want to have ");
-            addstr(boss.name);
+            addstr(nearbyBoss.name);
             addstr(" kill this squad member?");
             mvaddstrx(
                 23, 0, "&RKilling your squad members is Deeply Conservative.");
@@ -626,7 +613,7 @@ Future<void> reviewMode(ReviewMode mode) async {
               stats.kills++;
 
               move(22, 0);
-              addstr(boss.name);
+              addstr(nearbyBoss.name);
               addstr(" executes ");
               addstr(tempp.name);
               addstr(" by ");
@@ -641,7 +628,7 @@ Future<void> reviewMode(ReviewMode mode) async {
 
               await getKey();
               eraseArea(startY: 22);
-              await traumatize(boss, "execution", 22);
+              await traumatize(nearbyBoss, "execution", 22);
               await dispersalCheck();
               buildTempPool();
             }
