@@ -1,93 +1,67 @@
-# Content packs
+# Terra Vitae content packs
 
-Packs are optional XML overlays for the New Age engine preview. The normal build loads the original 12 XML files in their original order. It loads no overlays. A pack is selected at build time so a campaign always opens in a known installation. Changes to a file take effect after rebuilding.
+A pack is a directory under `terra/mods/`. The original `terra/art/` files are the baseline. The packaged game can build a new pack with Python 3.11+ and Node.js. The simulation and Flutter UI are reused.
 
-## Make a pack
+## Make your first pack
 
-A minimal working example is [empty.xml](../assets/mods/empty.xml). It makes no changes. To build it from the repository root, run
-
-```powershell
-.\play.ps1 -Pack empty -Rebuild
-```
-
-For a new pack, create `assets/mods/my_pack.xml` using UTF-8. Use a lowercase letter for the first character, followed by up to 47 lowercase letters, digits, hyphens or underscores. Use the same ID for the filename, the build flag and includes. Do not include an extension in the ID.
-
-Here is a test overlay that writes the existing name back to an existing item. It can exercise the patch mechanism without changing the displayed name.
-
-```xml
-<pack format="1">
-  <include pack="empty"/>
-  <patch>
-    <loottype idname="LOOT_CHEAPJEWELRY">
-      <name>Cheap Jewelry</name>
-    </loottype>
-  </patch>
-</pack>
-```
-
-Validate and run it with the following commands after resolving dependencies.
+Run these commands in the repository root or the extracted release folder.
 
 ```powershell
-dart --packages=.dart_tool/package_config.json tool/check_content.dart my_pack
-.\play.ps1 -Pack my_pack -Rebuild
+python tool/terra_content.py my_pack --new
+python tool/terra_content.py my_pack
+python tool/stage_terra.py --reuse --pack my_pack
+node tool/play.mjs --terra my_pack --open
 ```
 
-The script also validates the selected pack before compiling it. The game uses the same loader at startup. When using Flutter directly, include `--dart-define=TV_PACK=my_pack` on the build command. Use a separate output directory per pack and regenerate its offline manifest.
+Windows users can also run `.\play.ps1 -Pack my_pack`. It builds the pack from the installed game and starts the server. Repeat after changing files. Stop an earlier pack server with Ctrl+C. To use the included no-change pack, select `example`.
 
-## Load order and keys
+The default pack server listens on [port 18481](http://127.0.0.1:18481/). The profile key is the directory name. Changing a pack's name or port starts a separate save profile. Download a backup before updating any pack used for an existing campaign. The game recognizes lower-case IDs up to 48 characters long, beginning with a letter and containing letters, digits, underscores and hyphens.
 
-1. Load the base tables in [ContentCatalog.tables](../lib/content/content_catalog.dart) order.
-2. Resolve `<include pack="…"/>` dependencies in the written order, depth first. Shared dependencies run once. Place all includes before the first change. Cycles fail with a dependency path.
-3. Apply each operation and each definition within it in document order. The key is the pair of element name and `idname`, or element name and `name` for shops. Keys are case-sensitive.
-4. Check references against the finished catalog. Later definitions can satisfy earlier references. The game then invokes its entity parsers.
+## Layering
 
-| Operation | Behavior |
+```json
+{
+  "schema": 1,
+  "name": "My pack",
+  "description": "Optional changes for a separate installation",
+  "extends": "stock"
+}
+```
+
+Save the manifest as `pack.json`. The optional `extends` value names one parent directory. Parents load first, followed by local replacement files, then local XML patches. Inheritance loops, duplicate replacements and unknown files are errors. A pack can include a `README.md`.
+
+| Path inside the pack | Effect |
 | --- | --- |
-| `add` | Append a complete definition with a new key. Duplicate keys fail. |
-| `replace` | Replace a complete existing definition in its original position. Omitted fields take engine defaults. |
-| `patch` | Replace existing direct child fields. Other fields survive. Include the whole list for a repeated field such as `attack`. Use `replace` to introduce a missing field or remove an optional one. |
+| `init.txt` | Replace the original startup settings. Copy the file from `terra/init.txt` first. |
+| `art/NAME.xml` | Replace a complete table or shop. Use an existing filename. |
+| `patches/NAME.xml` | Replace specified fields of existing records by `idname`. |
+| `maps/NAME.zip` | Apply tiles and specials exported from the standalone map editor. |
+| `art/mapCSV_*.csv` | Replace a layer or add a new map for an existing site type. |
+| `art/Lobbies.txt`, `art/Revolutionary_Armies.txt`, `art/sitemaps.txt` | Replace the corresponding rules file using Terra Vitae's original syntax. |
+| `art/ogg/NAME.ogg` | Override a recording with an Ogg Vorbis file you supply. Use the original track name. |
 
-A missing target or a misspelled patch field is an error. Reordering the base tables or deleting IDs can change random selection or break old campaigns. Keep stable keys across compatible versions.
+## Patch a table
 
-The save format stores one item ID across clothing, weapons, loot, flags and ammunition. Keep IDs unique across those tables. Clothing can inherit from a later entry with `modification_of`. The loader resolves the final patched parent and rejects inheritance cycles.
-
-| Definition | Reference file |
-| --- | --- |
-| `clothingtype` | [clothing.xml](../assets/xml/clothing.xml) |
-| `armorupgrade` | [armor_upgrades.xml](../assets/xml/armor_upgrades.xml) |
-| `loottype` | [loot.xml](../assets/xml/loot.xml) |
-| `flagtype` | [flags.xml](../assets/xml/flags.xml) |
-| `creaturetype` | [creatures.xml](../assets/xml/creatures.xml) |
-| `weapontype` | [weapons.xml](../assets/xml/weapons.xml) |
-| `ammotype` | [ammo.xml](../assets/xml/ammo.xml) |
-| `vehicletype` | [vehicles.xml](../assets/xml/vehicles.xml) |
-| `shop` | [armsdealer.xml](../assets/xml/armsdealer.xml), [deptstore.xml](../assets/xml/deptstore.xml), [oubliette.xml](../assets/xml/oubliette.xml), [pawnshop.xml](../assets/xml/pawnshop.xml) |
-
-## Add a map without replacing the original
-
-1. Run `MapEditor.cmd` or build the editor with `.\play.ps1 -Editor -Rebuild`. Open the address it prints, usually [127.0.0.1:18477](http://127.0.0.1:18477/).
-2. Select a supported site, make the edits, run **Validate map**, and try the walk-through. Use **Export all floors** to save one ZIP. The import button can reopen the ZIP or accept matching Tiles and Specials CSV files.
-3. Copy the exported ZIP to `assets/mods/` without unpacking it. Use a simple filename with letters, digits, hyphens or underscores followed by `.zip`.
-4. Reference the ZIP in the pack XML after includes. For instance, if the export is `mapCSV_Bank.zip`, a complete pack file would be
+The patch root and record tags use the same names as the table. This sample for `patches/clips.xml` restates the stock name, so it leaves the displayed name unchanged.
 
 ```xml
-<pack format="1">
-  <map archive="mapCSV_Bank.zip"/>
-</pack>
+<clips>
+  <cliptype idname="CLIP_38">
+    <name>.38 Speedloader</name>
+  </cliptype>
+</clips>
 ```
 
-5. Rebuild the named pack. The validator lists the selected site and how many floors it contains. The stock build continues to use its original maps.
+Patchable tables are `armors`, `clips`, `creatures`, `loot`, `masks`, `vehicles` and `weapons`. Each mentioned child tag replaces the complete group of that tag. To edit a creature’s possible weapons, include all its desired `weapon` entries. Unmentioned fields and record order are preserved. Shop layouts use complete replacement files.
 
-The filenames **inside** the archive determine the destination. See [the site name mapping](../lib/content/map_format.dart). The first floor has no suffix. Later floors use 2 through 10. Every floor requires a pair, for example `mapCSV_Bank2_Tiles.csv` and `mapCSV_Bank2_Specials.csv`. Each CSV has 23 rows of 70 numeric cells. An archive must describe one site. A second layer can replace a complete map supplied by a dependency, and a single layer can set a site only once.
+The validator checks names, duplicate IDs, references, map shapes and army links. It preserves inherited unresolved references and rejects newly introduced ones. It does not evaluate the balance or behavior of arbitrary changes. The creature roster is indexed by C++ constants, so keep its count and order. The existing IDs in other tables must remain available. Adding entirely new game systems, types of special event or site categories requires source changes.
 
-Map validation checks file structure, cell values and floor continuity. The editor’s **Validate map** action separately checks entrances, stairs and accessibility. Site scripts and gameplay logic still run after loading a custom map.
+## Maps
 
-The legacy Church CSVs are editable. New Age has no corresponding campaign site type, so a pack cannot register a map named Church. As in the original runtime, its two unused special codes are treated as empty cells.
+Launch **MapEditor.cmd**. Select a site, edit it and export its ZIP into your pack’s `maps/` directory. Keep both layers for each floor, starting at ground level. The archive uses flat filenames such as `mapCSV_Bank_Tiles.csv` and `mapCSV_Bank_Specials.csv`. The second floor uses `Bank2`. A site may have up to ten floors, each with 23 rows of 70 cells.
 
-## Scope and compatibility
+Tiles use IDs 0–11. The editor preserves the two plain-floor encodings. Specials use 0–55, including Terra Vitae’s founder rooms, wilderness, altar, mafia, supervillain, church safe and movie studio markers. Completely empty special files are supported. For a list of the names recognized by the simulation, run `python tool/terra_content.py --maps`. The original plaza dispatch uses `City Plaza`. A Plaza override also installs that lookup name, leaving the stock installation alone.
 
-The validator checks structure, keys, dependencies and selected references including loadouts, ammunition, outfit upgrades and shop items. It does not simulate a campaign. Some names, IDs, shops, map behavior and rules are still referenced from Dart. Defining a new entry does not guarantee it will appear in the world. Check the corresponding parser and exercise each changed path in a disposable campaign.
+## Original documentation
 
-The stock preview uses port 18474. A selected pack defaults to 18475. For multiple packs, keep a stable port per build, for example `-Port 18476`. Browsers separate data by origin, including the port. Within an origin, each pack also gets its own database and preferences. Offline caches belong to a deployment path, so avoid alternating builds at one address.
-
-A JSON backup from a named pack carries its ID. Another profile rejects that backup before writing to storage. Untagged New Age JSON can still be imported if it passes the engine checks. Matching an ID alone cannot guarantee compatibility after edits. Back up before changing packs, and choose a new ID when changing data incompatibly. Legacy Terra Vitae binary saves are outside the preview's supported formats.
+The [lobby reference](../terra/Lobby%20Documentation.rtf), [army definitions](../terra/art/Revolutionary_Armies.txt), comments in the XML tables and [CSV reader](../terra/src/configfile.cpp) describe the source formats. The [New Age comparison build](NEW_AGE_PACKS.md) uses its own XML catalog and save format.

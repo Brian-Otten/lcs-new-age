@@ -1,57 +1,37 @@
-# Terra Vitae development fork
+# Liberal Crime Squad · Terra Vitae
 
-**The playable build is a New Age engine preview.** This local fork starts from Liberal Crime Squad New Age 1.5.6 at `a1a2112`. It includes selected technical fixes, optional XML packs, isolated campaign storage and a tested browser workflow. Its campaign still uses New Age’s rules, screens and content.
+This is a local fork of New Age 1.5.6 with SlatersQuest’s Terra Vitae 3.0.2 as the default game. The original C++ simulation runs in a WebAssembly worker. New Age’s Flutter console displays its 80 × 25 screen and passes input back to the game. The same browser build works offline after its first successful installation.
 
-The Terra Vitae gameplay port is pending. No Terra Vitae campaign code, art or soundtrack is bundled. The preview does not load Terra Vitae binary saves. Keep original saves and make backups before trying any development build.
+## Play
 
-## Play on Windows
+1. Extract the whole archive. With Node.js installed, double-click **Play.cmd** on Windows. The launcher opens [the game](http://127.0.0.1:18480/) in your default browser. Chrome and Edge are the recommended Windows browsers. Leave the local server window open.
+2. Click the console if it needs keyboard focus. At the title, **M** toggles music, **Esc** exits and **Space** starts or resumes. The supplied release labels itself v3.0 on the title screen.
+3. Follow the prompts. Press **W** to wait a day or **F** to choose a destination. **X** at headquarters saves and quits. Wait for the closed message before closing the tab. Press **Enter** on that message to reopen the game.
+4. To stop the local server, press **Ctrl+C** in its window.
 
-If a built copy is present, double-click **Play.cmd** and open [127.0.0.1:18474](http://127.0.0.1:18474/) in your browser. The launcher requires Node.js. Leave the console open while playing. Use Ctrl+C to stop the server. It listens only on this computer.
+On other systems, run `node tool/play.mjs --open` from this folder. The launcher binds to the loopback address only. Use the same browser profile and port for each session. Opening the HTML file directly does not provide the storage and service worker environment the game needs.
 
-Click in the console to focus it, press N to start, and follow the on-screen prompts. At headquarters, X saves and returns to the title. C continues a saved game. For a first offline launch, let the page finish loading while the server is running.
+## Saves
 
-Launch **MapEditor.cmd** for the separate [map editor](http://127.0.0.1:18477/). The editor opens a stock map without starting a campaign. Build it from source with `.\play.ps1 -Editor -BuildOnly`.
+The game uses the original version 40705 binary layout. The browser stores its campaign, scores and Terra Vitae record together in IndexedDB. Terra Vitae controls when saves occur and when an ended campaign is removed. An automatic recovery copy is available for a damaged active campaign.
 
-Profiles use a separate IndexedDB database and preference prefix. Use the same browser and port when returning to a game. Export backups from the save menu before clearing site data or changing profiles.
+Use **ManageSaves.cmd** or [Campaign backups](http://127.0.0.1:18480/saves.html) to download a `.tvsave` backup or the plain `TVRecord.txt` file. Quit the game first. Keep a backup before clearing site data, changing browser profiles or editing a pack. The restore tool checks the profile, file list, format and file digests, then asks before replacing data. It accepts backups exported by this fork. Standalone legacy desktop saves have not been certified across native compiler layouts.
 
-## Build from source
+## Edit and extend
 
-The verified toolchain is Flutter 3.47.7 with Dart 3.13.5 and Node.js 24.15.0. The PowerShell script uses the shared workspace SDK when present, otherwise `flutter.bat` must be on PATH. It restores the process environment on exit.
+Open **MapEditor.cmd** for the [standalone map editor](http://127.0.0.1:18477/). The editor works with all 14 supplied sites, the three White House floors and the original special IDs. Exporting a ZIP leaves the original maps untouched.
 
-```powershell
-.\play.ps1 -Rebuild
-.\play.ps1 -BuildOnly -Test
-.\play.ps1 -Pack empty -Rebuild
-```
+[Modding](docs/MODDING.md) explains how to add optional XML patches, shop tables, maps, music, lobbies, armies and startup settings without compiling game code. The stock edition loads the supplied files unchanged.
 
-The first command builds and starts the stock preview. The second runs the analyzer and Flutter tests before building. The third builds a separate profile with a no-op pack. Add `-Offline` to resolve packages from an already populated cache. Use `-Port 18476` to select another stable browser origin.
+## Development
 
-For the local server, use the generated `build/web` directory. Opening `index.html` directly does not provide a web origin for storage and offline support.
+- [Build and test](docs/BUILD.md) covers the toolchain, test targets and packaging.
+- [Integration record](docs/INTEGRATION.md) lists the 63 technical PRs selected from the other New Age work session and explains which systems run in the default game.
+- [Runtime and verification](docs/RUNTIME.md) documents the worker protocol, save boundaries, checks and known limits.
+- [Original New Age notes](docs/NEW_AGE.md) and [comparison packs](docs/NEW_AGE_PACKS.md) cover the optional New Age comparison build.
 
-## Verify the browser build
+## Credits and source
 
-From the repository root, install the pinned test dependencies once. If Playwright browsers are not already available, install Chromium and WebKit in the same environment.
+The original game is by Tarn Adams and the Liberal Crime Squad community. Terra Vitae is by SlatersQuest. The supplied [3.0.2 distribution](https://dffd.bay12games.com/file.php?id=8634) is recorded in [the import manifest](terra/SOURCE.json). New Age is by Ashley S. Fox and its contributors. This local build is independent of those upstream projects.
 
-```powershell
-npm.cmd ci --prefix tool/offline_test --ignore-scripts
-.\tool\offline_test\node_modules\.bin\playwright.cmd install chromium webkit
-```
-
-Run the checks for each built profile.
-
-```powershell
-node tool/offline_test/run.mjs
-node tool/offline_test/run.mjs empty
-node tool/offline_test/run.mjs --editor
-```
-
-The runner uses temporary browser profiles. The stock checks cover offline loading, campaign creation, save and resume, day advancement, storage migration, backup and import, and keyboard focus in WebKit. The pack checks also simulate broken content before storage opens. Inspect screen captures in `build/verification`.
-
-To reproduce the local package after verifying the campaign and editor, commit the tested source and run `python tool/package_preview.py` with Python 3.10 or later. This checks both precache manifests, bundles their files with the corresponding Git source, tests the ZIP and writes a checksum in `build/exports`. The archive excludes temporary browser profiles and build logs.
-
-## Development notes
-
-- [Content packs](docs/MODDING.md) explains the XML format, identifiers, compatibility and build flags.
-- [Integration record](docs/INTEGRATION.md) identifies source PRs, upstream revisions and outstanding work.
-- [Original New Age README](docs/NEW_AGE.md) preserves the upstream project description and instructions.
-- [Authors](AUTHORS.md) and [license](LICENSE) apply to the included project. Other distributions have their own credits and terms.
+Retain the original notices and credits. Read [Terra Vitae’s authors](terra/AUTHORS), [its copying terms](terra/COPYING), [art and music credits](terra/art/licenses.txt), [New Age authors](AUTHORS.md), [its license](LICENSE), [Roboto](fonts/Roboto-LICENSE.txt) and [optional codec notices](terra/platform/vendor/README.md). The distribution page also records the author’s conditions for sharing the mod.

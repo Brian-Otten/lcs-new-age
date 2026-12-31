@@ -2,20 +2,20 @@
 
 This local development branch started at [New Age 1.5.6](https://github.com/Brian-Otten/lcs-new-age/commit/a1a2112). The comparison point for the other work session is [Brian-Otten’s merge of PR 120](https://github.com/Brian-Otten/lcs-new-age/commit/d4c40310092ca77658b33d1cfdeab0a34e2d9341). PR numbers below refer to that fork. Later upstream PR numbers differ.
 
-The branch uses selected changes from the first 120 PRs, including storage recovery, rendering, editor tooling, performance, data integrity, and fault handling. The technical preview remains a development build of New Age. Some of these fixes correct observable bugs in New Age. They do not establish how Terra Vitae should behave.
+The branch uses selected changes from the first 120 PRs, including storage recovery, rendering, editor tooling, performance, data integrity and fault handling. The default edition runs the supplied Terra Vitae simulation. New Age’s Dart campaign remains available separately with `-Preview`.
 
 ## What is separate
 
 - The workspace checkout is an independent Git repository. The development branch is `terra-vitae`. No publication or upstream merge is part of this local build.
 - The stock preview uses `lcs_terra_vitae_preview` for campaigns and a matching prefix for preferences. Named packs add a separate suffix. Offline caches include the service worker scope.
-- Optional XML and map layers run through one validator. The default profile loads no overlays. The original XML tables and bundled maps are unchanged.
+- Terra Vitae uses `lcs_terra_vitae_302` with a separate record per pack. Optional overlays go through the Terra Vitae validator. Stock XML, maps and music retain the hashes recorded by the import.
 - Windows release builds, the standalone editor and browser tests have local launchers. See [the README](../README.md) for reproduction commands and [modding](MODDING.md) for content packs.
 
-## What still needs porting
+## How the game was integrated
 
-The target reference is [SlatersQuest’s Terra Vitae 3.0.2 distribution](https://dffd.bay12games.com/file.php?id=8634). The full distribution has not been supplied for integration. It is absent from both this Git repository and the preview. The current build does not provide Terra Vitae gameplay, assets, audio, binary-save compatibility or a parity comparison.
+The user supplied [SlatersQuest’s Terra Vitae 3.0.2 distribution](https://dffd.bay12games.com/file.php?id=8634). Commit `4a94f45` imports the source and 127 assets. All 82 simulation translation units from `terra/src/Makefile.am` build together. Only the terminal, audio, time waits, filesystem boundary and selected technical fixes need platform-specific code.
 
-For a real compatibility check, use a separate reference build and fresh disposable campaigns. Compare initialization and input sequences, calendar advancement, site navigation, inventories, combat outcomes, law and election transitions, campaign endings and save/reload behavior. Keep the preview database separate from the target edition. A passing New Age test does not establish parity with the reference game.
+The shared console and editor changes below run directly in the target edition. Offline caching is shared. The save and pack designs were adapted to Terra Vitae’s binary layout and XML tables. PRs specific to the New Age Dart campaign, including changes to squad logic and inventories, remain confined to the comparison build. The number of imported PRs is not a count of fixes to the C++ simulation. See [runtime verification](RUNTIME.md) for Terra Vitae checks.
 
 ## Integrated changes
 
