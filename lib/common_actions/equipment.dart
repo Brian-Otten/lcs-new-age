@@ -23,7 +23,9 @@ import 'package:lcs_new_age/utils/interface_options.dart';
 Future<void> equip(List<Item>? loot) async {
   if (activeSquad == null || loot == null) return;
 
-  Site? site = activeSite;
+  // Only carried gear has a separate site stash. Base and shop menus pass
+  // the storage list directly, and activeSite can still name an earlier visit.
+  final site = identical(loot, activeSquad!.loot) ? activeSite : null;
   consolidateLoot(loot);
   consolidateLoot(site?.loot);
 
