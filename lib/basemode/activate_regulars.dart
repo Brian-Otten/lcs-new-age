@@ -9,6 +9,7 @@ import 'package:lcs_new_age/common_display/print_party.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/creature/sort_creatures.dart';
+import 'package:lcs_new_age/daily/activities/courses.dart';
 import 'package:lcs_new_age/daily/activities/fundraising.dart';
 import 'package:lcs_new_age/daily/activities/teaching.dart';
 import 'package:lcs_new_age/engine/engine.dart';
@@ -125,7 +126,8 @@ Future<void> assignTask(Creature c) async {
   int state = 0;
   bool canDisposeCorpses =
       c.site?.creaturesPresent.any((p) => !p.alive) == true;
-  final hostages = c.site?.creaturesPresent
+  final hostages =
+      c.site?.creaturesPresent
           .where((p) => p.alive && p.align == Alignment.conservative)
           .toList() ??
       <Creature>[];
@@ -809,7 +811,7 @@ Future<void> _selectSkillForEducation(
 ) async {
   List<Skill> skills = Skill.values;
   if (activityType == ActivityType.takeClass) {
-    skills = skills.where((s) => s.canTakeClasses).toList();
+    skills = courses[ActivityType.takeClass]!.keys.toList();
   }
   erase();
   await pagedInterface(
@@ -827,7 +829,7 @@ Future<void> _selectSkillForEducation(
         34,
         lightGray,
         activityType == ActivityType.takeClass
-            ? skill.classText
+            ? courses[ActivityType.takeClass]![skill]!
             : skill.description,
       );
     },
@@ -943,34 +945,31 @@ void _activityFooter(Creature cr) {
       mvaddstr(
         24,
         3,
-        "Classes have a maximum level and not all skills are taught.",
+        "Classes can be taken up to level ${gameState.rules[Rule.classLevelLimit]}.",
       );
     case ActivityType.teachCovert:
-      mvaddstrc(
-        22,
-        3,
-        midGray,
-        "Trains: Computers, Security, Stealth, Disguise, Tailoring, Seduction,",
-      );
-      mvaddstr(23, 3, "        Driving, and Street Smarts");
-      showTeachingCost();
     case ActivityType.teachFighting:
-      mvaddstrc(
-        22,
-        3,
-        midGray,
-        "Trains: Martial Arts, Firearms, Throwing, Heavy Weapons, Dodge,",
-      );
-      mvaddstrc(23, 3, midGray, "        and First Aid");
-      showTeachingCost();
     case ActivityType.teachLiberalArts:
-      mvaddstrc(
-        22,
-        3,
-        midGray,
-        "Trains: Writing, Persuasion, Law, Religion, Science,",
+      final subjects = courses[cr.activity.type]!.keys.map(
+        (s) => s.displayName,
       );
-      mvaddstr(23, 3, "        Business, Psychology, Music, and Art");
+      final lines = ['Trains: '];
+      for (final subject in subjects) {
+        final next = lines.last.endsWith(' ') ? subject : ', $subject';
+        if (lines.last.length + next.length > 73) {
+          if (lines.length == 2) {
+            lines.last += '...';
+            break;
+          }
+          lines.last += ',';
+          lines.add('        $subject');
+        } else {
+          lines.last += next;
+        }
+      }
+      for (int i = 0; i < lines.length; i++) {
+        mvaddstrc(22 + i, 3, midGray, lines[i]);
+      }
       showTeachingCost();
     case ActivityType.trouble:
       addstr(" hit the streets and cause trouble.");

@@ -29,6 +29,14 @@
   <rule idname="artsTeachingCost" value="2"/>
   <rule idname="covertTeachingCost" value="6"/>
   <rule idname="combatTeachingCost" value="10"/>
+  <rule idname="studyXp" value="5"/>
+  <rule idname="classLevelLimit" value="10"/>
+  <rule idname="classXp" value="50"/>
+  <rule idname="classXpLoss" value="5"/>
+  <rule idname="lessonLimit" value="10"/>
+  <rule idname="teachingBonus" value="3"/>
+  <rule idname="lessonXpLimit" value="50"/>
+  <rule idname="teacherXp" value="1"/>
   <!-- Recruitment and leadership -->
   <rule idname="founderRecruitBonus" value="6"/>
   <rule idname="recruitBonus" value="0"/>
@@ -37,6 +45,14 @@
   <rule idname="promotionJuice" value="1"/>
   <rule idname="seducedPromotionJuice" value="100"/>
   <rule idname="recruitmentSupplies" value="50"/>
+  <rule idname="meetingThreshold" value="4"/>
+  <rule idname="moderateReserve" value="2"/>
+  <rule idname="conservativeReserve" value="4"/>
+  <rule idname="extraMeetings" value="5"/>
+  <rule idname="recruitReluctance" value="5"/>
+  <rule idname="recruitMaterialsBonus" value="5"/>
+  <rule idname="meetingXp" value="25"/>
+  <rule idname="recruitXp" value="5"/>
   <!-- Health and recovery -->
   <rule idname="baseHealing" value="1"/>
   <rule idname="careHealing" value="1"/>
@@ -92,4 +108,9 @@
   <rule idname="armorWear" value="30"/>
   <rule idname="armorProtection" value="80"/>
   <rule idname="bruiseProtection" value="50"/>
+  <!-- Recruitment searches -->
+  <rule idname="recruitSearchBonus" value="0"/>
+  <rule idname="contactLimit" value="10"/>
+  <rule idname="mutantCommonDifficulty" value="2"/>
+  <rule idname="mutantRareDifficulty" value="6"/>
 </gameplay>

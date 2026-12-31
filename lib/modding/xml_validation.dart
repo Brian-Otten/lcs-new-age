@@ -123,6 +123,7 @@ void validateModFields(XmlMod mod) {
         case 'maps':
         case 'variants':
         case 'gameplay':
+        case 'courses':
         case 'scenarios':
           // These have their own strict parser after cross-file resolution.
           checkContainer(row);
@@ -225,6 +226,10 @@ bool _validValue(String parent, String field, String value) {
         range.$1 >= min &&
         range.$2 <= max &&
         range.$2 >= range.$1;
+  }
+  if (field == 'recruit_activity_difficulty') {
+    final n = int.tryParse(value, radix: 10);
+    return n != null && n >= 0 && n <= 9;
   }
   if (_integers.contains(field) || field == 'juice') {
     final n = int.tryParse(value, radix: 10);

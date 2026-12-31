@@ -4,6 +4,8 @@ import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/creature_type_xml.dart';
 import 'package:lcs_new_age/creature/creature_variants.dart';
 import 'package:lcs_new_age/creature/juice_ranks.dart';
+import 'package:lcs_new_age/daily/activities/courses.dart';
+import 'package:lcs_new_age/daily/activities/recruiting.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/items/ammo_type.dart';
@@ -70,6 +72,7 @@ const _content = [
   'variants',
   'gameplay',
   'scenarios',
+  'courses',
 ];
 const _rules = {
   'economy': 'economy',
@@ -261,6 +264,7 @@ class PreparedGameData {
         data.items[entry.key] = entry.value;
       }
     }
+    data.curriculum = readCourses(catalog.rows('courses'));
     data.encounterTables = EncounterTables.read(
       catalog.rows('encounters'),
       data.creatures.keys.toSet(),
@@ -337,6 +341,7 @@ class PreparedGameData {
   late final Map<String, CreatureEffect> variants;
   late final Map<String, CampaignScenario> scenarios;
   late final String modList;
+  late final Curriculum curriculum;
 
   void _validateLinks() {
     void require(String owner, String target, Map<String, Object> table) {
@@ -426,6 +431,8 @@ class PreparedGameData {
     replace(lootTypes, loot);
     replace(flagTypes, flags);
     replace(creatureTypes, creatures);
+    clearRecruitmentCache();
+    courses = curriculum;
     replace(weaponTypes, weapons);
     replace(ammoTypes, ammo);
     replace(vehicleTypes, vehicles);

@@ -50,6 +50,14 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `artsTeachingCost` | $2 | 0–99 | Cost per skill taught, up to ten charges. |
 | `covertTeachingCost` | $6 | 0–99 | Cost per skill taught, up to ten charges. |
 | `combatTeachingCost` | $10 | 0–99 | Cost per skill taught, up to ten charges. |
+| `studyXp` | 5 | 1–1000 | Base XP per day of free practice, before the general skill XP multiplier. |
+| `classLevelLimit` | 10 | 1–40 | Tuition stops once this level or the student's personal skill cap is reached. |
+| `classXp` | 50 | 1–1000 | Base XP per paid class at level zero. Each skill level reduces it by the class penalty. |
+| `classXpLoss` | 5 | 0–100 | XP lost per current skill level in a paid class. Students always earn at least 1 base XP. |
+| `lessonLimit` | 10 | 1–1000 | Number of student and skill pairs covered at full speed. Extra lessons slow learning without increasing cost. |
+| `teachingBonus` | 3 | 0–100 | Add this many XP per Teaching level to each student's base lesson gain. |
+| `lessonXpLimit` | 50 | 1–1000 | Maximum base XP for each skill learned from a teammate in a day. |
+| `teacherXp` | 1 | 0–1000 | Teaching XP the instructor earns for each skill taught to each student. |
 
 ## Recruitment and leadership
 
@@ -62,6 +70,14 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `promotionJuice` | 1 | 0–1000 | Minimum juice to succeed another recruiter. |
 | `seducedPromotionJuice` | 100 | 0–1000 | Additional minimum juice requirement for seduced successors. |
 | `recruitmentSupplies` | $50 | 0–999 | Cost of props and a book for recruitment. |
+| `meetingThreshold` | 4 | 0–100 | Eagerness required for a recruit to join. Political differences reduce their effective score. |
+| `moderateReserve` | 2 | 0–20 | Subtract this from a Moderate recruit's eagerness. |
+| `conservativeReserve` | 4 | 0–20 | Subtract this from a Conservative recruit's eagerness. |
+| `extraMeetings` | 5 | 0–100 | Extra meetings a recruiter can attend each day after the first before missing appointments becomes possible. |
+| `recruitReluctance` | 5 | 0–100 | Added to the contact's knowledge, wisdom and intelligence before comparing the recruiter's persuasiveness. |
+| `recruitMaterialsBonus` | 5 | 0–100 | Reduce persuasion difficulty this much for bringing props and a book. |
+| `meetingXp` | 25 | 0–1000 | Base Persuasion XP earned for discussing politics or signing up a recruit. |
+| `recruitXp` | 5 | 0–1000 | Base Street Smarts XP per day spent searching for contacts. |
 
 ## Health and recovery
 
@@ -141,3 +157,12 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `armorWear` | 30% | 0–100 | Share of incoming damage applied to armor durability. Zero disables wear. |
 | `armorProtection` | 80% | 0–100 | Share of damage within armor rating blocked against normal attacks. |
 | `bruiseProtection` | 50% | 0–100 | Share of damage within armor rating blocked against bruising attacks that do not cause bleeding. |
+
+## Recruitment searches
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `recruitSearchBonus` | 0 | 0–100 | Add to Street Smarts when calculating how many people a recruiter can locate. |
+| `contactLimit` | 10 | 1–10 | Maximum number of people a recruiter may find in one day. |
+| `mutantCommonDifficulty` | 2 | 1–9 | Search difficulty for mutants when they are common. |
+| `mutantRareDifficulty` | 6 | 1–9 | Search difficulty for mutants when possible but uncommon. |

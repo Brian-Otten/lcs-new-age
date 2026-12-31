@@ -4,66 +4,33 @@ import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
+import 'package:lcs_new_age/daily/activities/courses.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 
-const _lessonLimit = 10;
+int get _lessonLimit => gameState.rules[Rule.lessonLimit];
 
 /// One supply charge per skill per student, up to the daily limit.
 /// With no workload, quote the maximum shown on the assignment screen.
-int teachingCost(ActivityType type, {int workload = _lessonLimit}) {
+int teachingCost(ActivityType type, {int? workload}) {
   final rate = switch (type) {
     ActivityType.teachLiberalArts => Rule.artsTeachingCost,
     ActivityType.teachCovert => Rule.covertTeachingCost,
     ActivityType.teachFighting => Rule.combatTeachingCost,
     _ => throw ArgumentError.value(type, "type"),
   };
-  return gameState.rules[rate] * min(workload, _lessonLimit);
+  return gameState.rules[rate] * min(workload ?? _lessonLimit, _lessonLimit);
 }
 
 Future<void> doActivityTeach(List<Creature> teachers) async {
   for (Creature teacher in teachers) {
-    List<Skill> skills;
-    int workload = 0;
-    // Build a list of skills to train.
-    switch (teacher.activity.type) {
-      case ActivityType.teachLiberalArts:
-        skills = [
-          Skill.law,
-          Skill.persuasion,
-          Skill.writing,
-          Skill.religion,
-          Skill.business,
-          Skill.science,
-          Skill.psychology,
-          Skill.music,
-          Skill.art,
-        ];
-      case ActivityType.teachCovert:
-        skills = [
-          Skill.security,
-          Skill.computers,
-          Skill.disguise,
-          Skill.tailoring,
-          Skill.stealth,
-          Skill.seduction,
-          Skill.driving,
-          Skill.streetSmarts,
-        ];
-      case ActivityType.teachFighting:
-        skills = [
-          Skill.heavyWeapons,
-          Skill.throwing,
-          Skill.martialArts,
-          Skill.dodge,
-          Skill.firstAid,
-          Skill.firearms,
-        ];
-      default:
-        continue;
+    final skills = courses[teacher.activity.type]?.keys;
+    if (skills == null || teacher.activity.type == ActivityType.takeClass) {
+      continue;
     }
+    int workload = 0;
 
     // Students can be assigned to a city, a district or an individual site.
     // Index those locations once, before checking the roster.
@@ -108,7 +75,8 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
     final totalCost = teachingCost(teacher.activity.type, workload: workload);
     if (ledger.funds < totalCost) {
       await showMessage(
-          "${teacher.name} couldn't afford the supplies to run their class.");
+        "${teacher.name} couldn't afford the supplies to run their class.",
+      );
       continue;
     } else {
       ledger.subtractFunds(totalCost, Expense.training);
@@ -126,25 +94,24 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
         }
         // Teach based on teacher's skill in the topic plus skill in teaching, minus
         // student's skill in the topic
-        int teach = teacher.skill(skill) +
-            teacher.skill(Skill.teaching) * 3 -
+        int teach =
+            teacher.skill(skill) +
+            teacher.skill(Skill.teaching) *
+                gameState.rules[Rule.teachingBonus] -
             p.skill(skill);
         // Beyond the supply cap, extra lessons reduce teaching effectiveness.
         if (workload > _lessonLimit) {
           // 62.5% speed at double the workload.
           teach = ((teach * 3 * _lessonLimit ~/ workload) + teach) ~/ 4;
         }
-        if (teach < 1) teach = 1;
-        // Cap at 50 points per day
-        if (teach > 50) teach = 50;
-
-        p.train(skill, teach);
-        teacher.train(Skill.teaching, 1);
+        p.train(skill, teach.clamp(1, gameState.rules[Rule.lessonXpLimit]));
+        teacher.train(Skill.teaching, gameState.rules[Rule.teacherXp]);
       }
     }
     if (workload == 0) {
       await showMessage(
-          "${teacher.name} has no students and will stop ${teacher.activity.description}.");
+        "${teacher.name} has no students and will stop ${teacher.activity.description}.",
+      );
       teacher.activity = Activity(ActivityType.none);
     }
   }

@@ -57,8 +57,12 @@ class RecruitmentSession {
   @JsonKey(includeToJson: false, includeFromJson: false)
   int get eagerness {
     if (recruit.align == Alignment.liberal) return rawEagerness;
-    if (recruit.align == Alignment.moderate) return rawEagerness - 2;
-    if (recruit.align == Alignment.conservative) return rawEagerness - 4;
+    if (recruit.align == Alignment.moderate) {
+      return rawEagerness - gameState.rules[Rule.moderateReserve];
+    }
+    if (recruit.align == Alignment.conservative) {
+      return rawEagerness - gameState.rules[Rule.conservativeReserve];
+    }
     return rawEagerness;
   }
 
@@ -129,7 +133,8 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
   erase();
   setColor(white);
   move(0, 0);
-  if (p.meetings++ > 5 && lcsRandom(p.meetings - 5) > 0) {
+  final extra = gameState.rules[Rule.extraMeetings];
+  if (p.meetings++ > extra && lcsRandom(p.meetings - extra) > 0) {
     addstr(p.name);
     addstr(" accidentally missed the meeting with ");
     addstr(r.recruit.name);
@@ -170,15 +175,16 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
 
   move(10, 0);
   addstr(r.recruit.name);
-  switch (r.eagerness) {
-    case 1:
+  final interest = r.eagerness - gameState.rules[Rule.meetingThreshold];
+  switch (interest) {
+    case -3:
       addstr(" will take a lot of persuading.");
-    case 2:
+    case -2:
       addstr(" is interested in learning more.");
-    case 3:
+    case -1:
       addstr(" feels something needs to be done.");
     default:
-      if (r.eagerness >= 4) {
+      if (interest >= 0) {
         addstr(" is ready to fight for the Liberal Cause.");
       } else {
         addstr(" kind of regrets agreeing to this.");
@@ -205,7 +211,7 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
 
   bool canRecruit = false;
   String recruitmentText = "C - ";
-  if (p.subordinatesLeft > 0 && r.eagerness >= 4) {
+  if (p.subordinatesLeft > 0 && interest >= 0) {
     canRecruit = true;
     recruitmentText += "Offer to let ${r.recruit.name} join the LCS.";
   } else if (p.subordinatesLeft <= 0) {
@@ -222,7 +228,7 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
   while (true) {
     int c = await getKey();
 
-    if (c == Key.c && p.subordinatesLeft > 0 && r.eagerness >= 4) {
+    if (c == Key.c && canRecruit) {
       mvaddstr(y, 0, "${p.name} offers to let ${r.recruit.name} join the LCS.");
       await getKey();
 
@@ -240,14 +246,14 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
       erase();
       await sleeperizePrompt(r.recruit, p, 6);
 
-      p.train(Skill.persuasion, 25);
+      p.train(Skill.persuasion, gameState.rules[Rule.meetingXp]);
       stats.recruits++;
       return true;
     }
     if (c == Key.b || (c == Key.a && ledger.funds >= supplies)) {
       if (c == Key.a) ledger.subtractFunds(supplies, Expense.recruitment);
 
-      p.train(Skill.persuasion, 25);
+      p.train(Skill.persuasion, gameState.rules[Rule.meetingXp]);
       if (r.recruit.skill(Skill.science) > p.skill(Skill.science)) {
         p.train(Skill.science, r.recruit.skill(Skill.science));
       }
@@ -269,7 +275,7 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
           p.attribute(Attribute.intelligence);
 
       int recruitReluctance =
-          5 +
+          gameState.rules[Rule.recruitReluctance] +
           r.recruit.skill(Skill.business) +
           r.recruit.skill(Skill.science) +
           r.recruit.skill(Skill.religion) +
@@ -286,7 +292,7 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
       int difficulty = recruitReluctance;
 
       if (c == Key.a) {
-        difficulty -= 5;
+        difficulty -= gameState.rules[Rule.recruitMaterialsBonus];
 
         mvaddstr(y++, 0, "${p.name} shares ${_issueEventStrings.random}.");
 

@@ -28,6 +28,7 @@ const xmlRows = {
   'variants': 'variant',
   'gameplay': 'rule',
   'scenarios': 'scenario',
+  'courses': 'course',
 };
 
 typedef XmlKey = ({String table, String id});
@@ -303,8 +304,12 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
     final old = result.findElements(name).toList();
     if ((name == 'answer' && before.localName == 'question') ||
         (name == 'district' && before.localName == 'city') ||
-        before.localName == 'scenario') {
-      final match = before.localName == 'scenario' ? 'idname' : 'id';
+        before.localName == 'scenario' ||
+        before.localName == 'course') {
+      final match =
+          before.localName == 'scenario' || before.localName == 'course'
+          ? 'idname'
+          : 'id';
       final id = field.getAttribute(match);
       if (!replaced.add('$name.$id')) {
         throw FormatException('Duplicate $name ID "$id".');

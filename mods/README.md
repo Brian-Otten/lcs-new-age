@@ -171,6 +171,26 @@ With **N → Q** or **O → G → Q**, choose any answers you want to apply auto
 
 Each scenario starts from `gameplay` and adds its own fields. In this example both starts get cheaper classes. Only the default gets a van. Later files merge a scenario by ID, matching its entries by tag and `idname`. Set `mode="replace"` to discard the previous scenario definition. The field names, limits and IDs follow the [preset reference](#share-a-preset).
 
+## Classes and recruitment
+
+[courses.xml](../assets/xml/courses.xml) contains the ordered subjects for `takeClass`, `teachLiberalArts`, `teachCovert` and `teachFighting`. Add or edit a subject by skill ID. Use `mode="replace"` on a course to supply its entire list. Each course needs at least one subject. For a paid class, optional `text` replaces the skill description in the menu and can use up to 45 characters.
+
+```xml
+<courses>
+  <course idname="takeClass">
+    <skill idname="stealth" text="Move quietly and avoid attention."/>
+  </course>
+  <course idname="teachCovert" mode="replace">
+    <skill idname="stealth"/>
+    <skill idname="disguise"/>
+  </course>
+</courses>
+```
+
+The **3** menu sets teaching costs, workload, practice and class XP, and the level limit. Students with a saved assignment to a discontinued class stop taking it without paying. The **4** menu sets requirements for meetings, training gains and the effect of recruitment materials. **F** also offers search bonuses, the daily contact limit and mutant search difficulties.
+
+On a creature type, `<recruit_activity_difficulty>3</recruit_activity_difficulty>` makes that profession a recruitment target. Use 1 for the easiest search, 9 for the hardest or 0 to remove it from the list. [Street Music](street_music.xml) demonstrates this with a recruitable busker and new Street Smarts classes.
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.
@@ -182,7 +202,7 @@ Press **N** at the title screen. **A**, **B** and **C** cycle the original clima
 | 3 | XP gain, level thresholds and class costs | 8 | News, public interest, bills and the Court |
 | 4 | Recruiting capacity, juice shares and succession | 9 | CCS escalation, attacks and raids |
 | 5 | Healing, medical support, hospitalization and bills | 0 | Detection, surprise attacks, armor and damage |
-| D | Choose an editable scenario | | |
+| D | Choose an editable scenario | F | More gameplay rules |
 | L | Starting laws | P | Initial support for each issue |
 | S | Founder skills | G | Gear at the first safehouse |
 | Q | Childhood answers | W | Home, maps, transport and upgrades |

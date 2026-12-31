@@ -233,28 +233,33 @@ Future<void> helpOnActivity(ActivityType type) async {
     case ActivityType.study:
       _head("=== Practice ===");
       _body(
-          "Practicing is slower than taking classes, but it's free and has no "
-          "cap on how much you can learn. People with higher skill caps "
-          "will learn faster.");
+        "Practice is free and gives ${gameState.rules[Rule.studyXp]} base XP "
+        "per day until the student's skill reaches its personal limit.",
+      );
     case ActivityType.takeClass:
       _head("=== Take Classes ===");
-      final fee = gameState.rules[Rule.classFee];
-      _body("Classes cost \$$fee per student per day. They are faster than "
-          "practice and have a level cap. People with higher skill "
-          "caps will learn faster.");
+      final rules = gameState.rules;
+      _body(
+        "Classes cost \$${rules[Rule.classFee]} per student per day and stop "
+        "at level ${rules[Rule.classLevelLimit]} or the student's own skill cap. "
+        "Each class gives ${rules[Rule.classXp]} base XP, minus "
+        "${rules[Rule.classXpLoss]} per current skill level, with a minimum of 1.",
+      );
     case ActivityType.teachFighting:
     case ActivityType.teachCovert:
     case ActivityType.teachLiberalArts:
       _head("=== Teaching ===");
-      _body("Teaching is a way to pass on your skills to others. Every LCS "
-          "member in the city who has something to learn will attend your "
-          "class, and you will teach them all.\n\n"
-          "Expenses scale with the number of students and skills being "
-          "taught, up to a point, and then the rate of learning will slow.\n\n"
-          "The Teaching skill will greatly speed up the learning process, "
-          "and teachers more proficient in a skill will also teach it faster.  "
-          "Teachers can only teach what they know, so if you want to reach "
-          "higher levels, you'll need to improve the teacher's skills.");
+      _body(
+        "Teaching is a way to pass on your skills to others. Every LCS "
+        "member in the city who has something to learn will attend your "
+        "class, and you will teach them all.\n\n"
+        "Expenses scale with the number of students and skills being "
+        "taught, up to ${gameState.rules[Rule.lessonLimit]} lessons a day. "
+        "Larger classes cost the same but progress more slowly.\n\n"
+        "Each Teaching level adds ${gameState.rules[Rule.teachingBonus]} base XP per lesson. "
+        "Teachers can only teach what they know, so if you want to reach "
+        "higher levels, you'll need to improve the teacher's skills.",
+      );
     case ActivityType.none:
       _head("=== Laying Low ===");
       _body("Doing nothing is a safe way to avoid trouble. It is not a "

@@ -62,8 +62,9 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
 
   final choices = [gameWorldChoices, ccsChoices, initiativeChoices];
   final quick = RuleGroup.quick.rules;
-  final groups = RuleGroup.values.skip(1).toList();
   const groupKeys = '1234567890';
+  final groups = RuleGroup.values.skip(1).take(groupKeys.length).toList();
+  final extra = RuleGroup.values.skip(1 + groupKeys.length).toList();
   CampaignPreset preset;
   String? status;
   try {
@@ -107,6 +108,16 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
       category(10 + i % 5, i < 5 ? 3 : 42, groupKeys[i], group.label, count);
     }
     category(15, 3, 'D', 'Campaign scenarios', 0);
+    category(
+      15,
+      42,
+      'F',
+      'More gameplay rules',
+      extra
+          .expand((g) => g.rules)
+          .where((r) => preset.rules[r] != r.standard)
+          .length,
+    );
     category(16, 3, 'L', 'Starting laws', preset.laws.length);
     category(16, 42, 'P', 'Public opinion', preset.opinion.length);
     category(17, 3, 'S', 'Founder skills', preset.skills.length);
@@ -143,28 +154,21 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
       preset.rules[rule] = (preset.rules[rule] + 1) % (rule.max + 1);
     } else if (key >= Key.num0 && key <= Key.num9) {
       final group = groups[groupKeys.indexOf(String.fromCharCode(key))];
-      await _list<Rule>(
-        group.label,
-        group.rules,
-        (r) => r.label,
-        (r) => r.display(preset.rules[r]),
-        (r) => preset.rules[r] != r.standard,
-        (r) async {
-          final result = await _number(
-            r.label,
-            r.help,
-            r.name,
-            preset.rules[r],
-            r.min,
-            r.max,
-            r.standard,
-            r.display,
-          );
-          if (result != null) preset.rules[r] = result;
-        },
-      );
+      await _editRules(preset, group);
     } else {
       switch (key) {
+        case Key.f:
+          int count(RuleGroup group) =>
+              group.rules.where((r) => preset.rules[r] != r.standard).length;
+          await _list<RuleGroup>(
+            'More gameplay rules',
+            extra,
+            (group) => group.label,
+            (group) => '${count(group)} of ${group.rules.length} changed',
+            (group) => count(group) != 0,
+            (group) => _editRules(preset, group),
+            hint: 'Choose a category. Counts show changes from standard.',
+          );
         case Key.d:
           final selected = await _selectScenario(preset);
           if (selected != null) {
@@ -300,6 +304,27 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
     }
   }
 }
+
+Future<void> _editRules(CampaignPreset preset, RuleGroup group) => _list<Rule>(
+  group.label,
+  group.rules,
+  (r) => r.label,
+  (r) => r.display(preset.rules[r]),
+  (r) => preset.rules[r] != r.standard,
+  (r) async {
+    final result = await _number(
+      r.label,
+      r.help,
+      r.name,
+      preset.rules[r],
+      r.min,
+      r.max,
+      r.standard,
+      r.display,
+    );
+    if (result != null) preset.rules[r] = result;
+  },
+);
 
 Future<CampaignPreset?> _selectScenario(CampaignPreset draft) async {
   final list = campaignScenarios.values.toList();

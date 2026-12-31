@@ -237,7 +237,7 @@ void main() {
   );
 
   test(
-    'all ten groups and paginated overrides accept keyboard edits',
+    'all rule groups and paginated overrides accept keyboard edits',
     () async {
       final input = _Input([
         for (final key in '1234567890'.split('')) ...[
@@ -247,6 +247,16 @@ void main() {
           'Enter',
           'Enter',
         ],
+        'f',
+        for (int i = 0; i < RuleGroup.values.length - 11; i++) ...[
+          if (i > 0 && i % 15 == 0) ']',
+          String.fromCharCode('a'.codeUnitAt(0) + i % 15),
+          'a',
+          '+',
+          'Enter',
+          'Enter',
+        ],
+        'Enter',
         'l',
         ']',
         'a',
