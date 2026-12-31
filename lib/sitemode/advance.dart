@@ -199,40 +199,51 @@ Future<void> creatureadvance() async {
   }
 }
 
+Creature? _bestMedicFor(Creature patient) {
+  Creature? medic;
+  int bestSkill = 0;
+  for (final candidate in activeSquad!.livingMembers) {
+    if (candidate.id == patient.id ||
+        candidate.stunned > 0 ||
+        candidate.blood <= 40) {
+      continue;
+    }
+    final skill = candidate.skill(Skill.firstAid);
+    if (skill > bestSkill) {
+      bestSkill = skill;
+      medic = candidate;
+    }
+  }
+  return medic;
+}
+
 /* handles end of round stuff for one creature */
 Future<void> advancecreature(Creature cr) async {
   if (!cr.alive) return;
 
   await incapacitated(cr, true);
 
-  int bleed = 0, topmedicalskill = 0;
-  Creature? topmedical;
-  for (Creature c in activeSquad!.livingMembers) {
-    if (c.stunned > 0 &&
-        c.blood > 40 &&
-        c.id != cr.id &&
-        c.skill(Skill.firstAid) > topmedicalskill) {
-      topmedicalskill = (topmedical = c).skill(Skill.firstAid);
-    }
-  }
+  int bleed = 0;
+  // Only search the squad if a wound needs help, once per patient.
+  late final medic = _bestMedicFor(cr);
 
   for (BodyPart w in cr.body.parts) {
     if (w.bleeding > 0) {
       if (lcsRandom(300) < cr.attribute(Attribute.heart)) {
         w.bleeding -= 1;
       } else if (cr.squadId != null &&
-          topmedical != null &&
-          topmedical.skillCheck(Skill.firstAid, Difficulty.hard)) {
+          medic != null &&
+          medic.skillCheck(Skill.firstAid, Difficulty.hard)) {
         clearMessageArea();
         setColor(lightGreen);
         move(9, 1);
-        addstr(topmedical.name);
+        addstr(medic.name);
         addstr(" was able to slow the bleeding of");
         move(10, 1);
         addstr(cr.name);
         addstr("'s wounds.");
 
-        topmedical.train(Skill.firstAid, 50);
+        medic.train(Skill.firstAid, 50);
         w.bleeding = 0;
 
         await getKey();
