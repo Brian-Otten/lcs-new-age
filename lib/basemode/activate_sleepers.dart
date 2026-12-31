@@ -346,6 +346,7 @@ Future<void> activateSleepersBulk() async {
     mvaddstrc(22, 0, lightGray,
         "Press a Letter to Assign an Activity.  Press a Number to select an Activity.");
     addPageButtons(y: 23, x: 0);
+    addBackButton(y: 23, x: 60);
 
     int c = await getKey();
 
