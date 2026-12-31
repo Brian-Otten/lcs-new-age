@@ -82,6 +82,8 @@ The filenames **inside** the archive determine the destination. See [the site na
 
 Map validation checks file structure, cell values and floor continuity. The editor’s **Validate map** action separately checks entrances, stairs and accessibility. Site scripts and gameplay logic still run after loading a custom map.
 
+The legacy Church CSVs are editable. New Age has no corresponding campaign site type, so a pack cannot register a map named Church. As in the original runtime, its two unused special codes are treated as empty cells.
+
 ## Scope and compatibility
 
 The validator checks structure, keys, dependencies and selected references including loadouts, ammunition, outfit upgrades and shop items. It does not simulate a campaign. Some names, IDs, shops, map behavior and rules are still referenced from Dart. Defining a new entry does not guarantee it will appear in the world. Check the corresponding parser and exercise each changed path in a disposable campaign.

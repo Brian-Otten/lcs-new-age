@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {chromium} from 'playwright';
+import {PNG} from 'pngjs';
 import {serve} from './serve.mjs';
 
 const root = resolve(process.argv[2] ?? 'build/web');
 const db = process.argv[3] ?? 'lcs_terra_vitae_preview';
+const extended = process.argv.includes('--extended');
 const evidence = db === 'lcs_terra_vitae_preview' ? 'build/verification' : 'build/verification/' + db;
 await mkdir(evidence, {recursive:true});
 const {server, origin} = await serve(root);
@@ -91,13 +93,51 @@ try {
   await key('c');
   await page.waitForTimeout(600);
   await capture('continued');
-  await key('w');
-  for (let i=0; i<4; i++) await key('Enter');
+  if (extended) {
+    // Compare just the persistent keyboard shortcuts, independent of the
+    // procedurally selected founder, city, money, date and squad statistics.
+    const footer = async () => PNG.sync.read(await page.screenshot({
+      // The W label adds "(next month)" on the last day. X is constant.
+      clip:{x:635,y:593,width:307,height:19},
+    })).data;
+    const ready = await footer();
+    const atBase = async () => ready.equals(await footer());
+    const closeDialogs = async (label, max) => {
+      for (let tries=0; tries<max; tries++) {
+        if (await atBase()) return;
+        await key('Enter');
+      }
+      assert.ok(await atBase(), 'Could not return to headquarters after ' + label);
+    };
+    for (const [shortcut,name] of Object.entries({
+      e:'equipment', v:'vehicles', r:'roster', l:'laws', m:'media', a:'assignments', f:'travel',
+    })) {
+      await key(shortcut);
+      assert.ok(!(await atBase()), 'Menu did not open: ' + name);
+      await capture('menu-'+name);
+      await key('Escape');
+      await closeDialogs(name, 3);
+    }
+    console.log('PASS seven headquarters menus opened and returned offline.');
+    for (let d=1;d<=32;d++) {
+      await key('w');
+      await closeDialogs('day '+d, 25);
+      if (d%8===0) console.log('Advanced',d,'days');
+    }
+    await capture('next-month');
+  } else {
+    await key('w');
+    for (let i=0; i<4; i++) await key('Enter');
+  }
   await key('x');
   await page.waitForTimeout(950);
   const next = await saves();
   assert.equal(next.length,1);
   assert.equal(next[0].gameId,campaign.gameId);
+  if (extended) {
+    const days = (Date.parse(next[0].saveData.date) - Date.parse(campaign.saveData.date)) / 86400000;
+    assert.equal(days,32,'All 32 days should persist across month end');
+  }
   assert.ok(Date.parse(next[0].saveData.date)>Date.parse(campaign.saveData.date),
     'The resumed campaign must advance at least one day and save again');
   console.log('PASS offline reload, continue and next day:',next[0].saveData.date);

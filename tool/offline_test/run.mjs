@@ -8,13 +8,14 @@ const browsers = resolve(root, '../.local/browsers');
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(browsers)) {
   process.env.PLAYWRIGHT_BROWSERS_PATH = browsers;
 }
-const pack = process.argv[2] ?? '';
+const editor = process.argv[2] === '--editor';
+const pack = editor ? '' : (process.argv[2] ?? '');
 if (pack && !/^[a-z][a-z0-9_-]{0,47}$/.test(pack)) throw Error('Invalid pack name.');
-const output = pack ? 'build/web-' + pack : 'build/web';
+const output = editor ? 'build/map-editor' : pack ? 'build/web-' + pack : 'build/web';
 if (!existsSync(resolve(root, output, 'main.dart.js'))) {
   throw Error('Build ' + output + ' first with play.ps1 -BuildOnly.');
 }
-const checks = [
+const checks = editor ? [['offline', '/'], ['editor']] : [
   ['offline', '/'],
   ['campaign', 'lcs_terra_vitae_preview' + (pack ? '_pack_' + pack : '')],
   ...(pack ? [['broken_pack', pack]] : [

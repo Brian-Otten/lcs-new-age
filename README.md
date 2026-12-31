@@ -42,9 +42,12 @@ Run the checks for each built profile.
 ```powershell
 node tool/offline_test/run.mjs
 node tool/offline_test/run.mjs empty
+node tool/offline_test/run.mjs --editor
 ```
 
 The runner uses temporary browser profiles. The stock checks cover offline loading, campaign creation, save and resume, day advancement, storage migration, backup and import, and keyboard focus in WebKit. The pack checks also simulate broken content before storage opens. Inspect screen captures in `build/verification`.
+
+To reproduce the local package after verifying the campaign and editor, commit the tested source and run `python tool/package_preview.py` with Python 3.10 or later. This checks both precache manifests, bundles their files with the corresponding Git source, tests the ZIP and writes a checksum in `build/exports`. The archive excludes temporary browser profiles and build logs.
 
 ## Development notes
 
