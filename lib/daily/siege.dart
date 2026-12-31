@@ -42,10 +42,13 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 Future<void> siegeCheck() async {
   if (disbanding) return;
 
-  // Upkeep - even base-less should be considered.
-  // XXX - candidate to create nice function?
-  // Cleanse record on things that aren't illegal right now
+  // Group residents during upkeep. Keep references so later raids see changes
+  // to health and offenses, and rebuild the groups on the next day.
+  final residents = <String, List<Creature>>{};
   for (Creature p in pool) {
+    final id = p.locationId;
+    if (id != null) (residents[id] ??= []).add(p);
+    // Clear offenses no longer illegal, including for members without a base.
     if (laws[Law.flagBurning]! > DeepAlignment.moderate) {
       p.wantedForCrimes[Crime.flagBurning] = 0;
     }
@@ -71,24 +74,23 @@ Future<void> siegeCheck() async {
       (s) => s.type == SiteType.policeStation,
     );
     if (policeStation == null) continue;
-    bool policeChiefCompromised = pool.any(
-      (p) =>
-          p.sleeperAgent &&
-          p.locationId == policeStation.idString &&
-          p.type.id == CreatureTypeIds.policeChief,
+    final stationStaff = residents[policeStation.idString] ?? const <Creature>[];
+    bool policeChiefCompromised = stationStaff.any(
+      (p) => p.sleeperAgent && p.type.id == CreatureTypeIds.policeChief,
     );
     List<Site> safehouses = sites
         .where((s) => s.controller == SiteController.lcs)
         .toList();
     for (Site l in safehouses) {
       if (l.siege.underSiege) continue;
+      final present = residents[l.idString] ?? <Creature>[];
       if (policeChiefCompromised || policeStation.isClosed) {
         l.heat = (l.heat * 0.95).floor();
       }
       numpres = 0;
       // CHECK FOR CRIMINALS AT THIS BASE
       int crimes = 0;
-      for (Creature p in l.creaturesPresent) {
+      for (Creature p in present) {
         // Sleepers and people not at this base don't count
         if (p.sleeperAgent || p.inHiding) continue;
 
@@ -111,10 +113,11 @@ Future<void> siegeCheck() async {
 
         // Accumulate heat from liberals who have it,
         // but let them bleed it off in the process
-        if (p.heat > 0) {
-          debugPrint("Heat from ${p.name}: ${p.heat} -> ${p.heat}");
-          crimes += p.heat;
-          p.heat -= min(max(1, (p.heat * 0.04).round()), p.heat);
+        final heat = p.heat;
+        if (heat > 0) {
+          crimes += heat;
+          p.heat = heat - min(max(1, (heat * 0.04).round()), heat);
+          debugPrint("Heat from ${p.name}: $heat -> ${p.heat}");
         }
       }
 
@@ -146,7 +149,7 @@ Future<void> siegeCheck() async {
         if (l.siege.escalationState.index >=
             SiegeEscalation.nationalGuard.index) {
           huntingSpeed = 30;
-        } else if (l.creaturesPresent.any(
+        } else if (present.any(
           (p) => p.kidnapped && p.align == Alignment.conservative,
         )) {
           huntingSpeed = 30;
@@ -164,9 +167,7 @@ Future<void> siegeCheck() async {
       if (l.siege.timeUntilCops > 0) {
         l.siege.timeUntilCops = l.siege.timeUntilCops - 1;
         if (l.siege.timeUntilCops == 1) {
-          bool policeSleeperWarning = pool.any(
-            (p) => p.sleeperAgent && p.locationId == policeStation.idString,
-          );
+          bool policeSleeperWarning = stationStaff.any((p) => p.sleeperAgent);
 
           if (policeSleeperWarning) {
             erase();
@@ -355,7 +356,7 @@ Future<void> siegeCheck() async {
           await getKey();
 
           int y = 9;
-          for (Creature p in l.creaturesPresent.toList()) {
+          for (Creature p in present) {
             if (!p.alive) {
               move(y++, 1);
               addstr("${p.name}'s corpse has been recovered.");
@@ -372,6 +373,7 @@ Future<void> siegeCheck() async {
               continue;
             }
           }
+          present.removeWhere((p) => !p.alive || p.align != Alignment.liberal);
           l.loot.clear();
           if (flagSecrecyWhenFlying(l.flyingFlag) < 0) l.hasFlag = false;
           vehiclePool.removeWhere((v) => v.location == l);
@@ -380,7 +382,7 @@ Future<void> siegeCheck() async {
 
       //OTHER OFFENDABLE ENTITIES
       //CORPS
-      int targetHeatFromCorps = l.creaturesPresent.fold(
+      int targetHeatFromCorps = present.fold(
         0,
         (t, c) => t + c.offendedCorps,
       );
@@ -479,7 +481,7 @@ Future<void> siegeCheck() async {
       // on the safehouse: one point of heat for every $1000 of medical debt.
       // While healthcare law is anything short of universal (Elite Liberal),
       // the medical industry will eventually send debt collectors after the LCS.
-      int unpaidMedicalBills = l.creaturesPresent
+      int unpaidMedicalBills = present
           .where((p) => p.alive && p.align == Alignment.liberal)
           .fold(0, (t, p) => t + p.medicalBills);
       // Debt collectors only chase money they can actually get: any bills
@@ -591,9 +593,10 @@ Future<void> siegeCheck() async {
 
       //CONSERVATIVE CRIME SQUAD
       if (ccsActive) {
-        if (l.extraHeatFromCCS < l.extraHeatFromCCSTarget) {
+        final targetHeatFromCCS = l.extraHeatFromCCSTarget;
+        if (l.extraHeatFromCCS < targetHeatFromCCS) {
           l.extraHeatFromCCS++;
-        } else if (l.extraHeatFromCCS > l.extraHeatFromCCSTarget) {
+        } else if (l.extraHeatFromCCS > targetHeatFromCCS) {
           l.extraHeatFromCCS--;
         }
         if (l.heat + l.extraHeatFromCCS > l.heatProtection &&
@@ -711,7 +714,7 @@ Future<void> siegeCheck() async {
       }
 
       //CIA
-      int targetHeatFromCIA = l.creaturesPresent.fold(
+      int targetHeatFromCIA = present.fold(
         0,
         (t, c) => t + c.offendedCIA,
       );
@@ -804,7 +807,7 @@ Future<void> siegeCheck() async {
       }
 
       //RURAL MOB
-      int targetHeatFromRuralMobs = l.creaturesPresent.fold(
+      int targetHeatFromRuralMobs = present.fold(
         0,
         (t, c) => t + c.offendedAngryRuralMobs,
       );
