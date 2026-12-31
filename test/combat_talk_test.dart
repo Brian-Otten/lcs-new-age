@@ -16,8 +16,8 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 import 'test_support.dart';
 
 class _Input extends Console {
-  _Input(this.target, this.alarm);
-  final Creature target;
+  _Input(this.targets, this.alarm);
+  final List<Creature> targets;
   final bool alarm;
   int presses = 0;
   late bool talkEnabled;
@@ -29,7 +29,7 @@ class _Input extends Console {
     switch (presses++) {
       case 0:
         siteAlarm = alarm;
-        encounter.add(target);
+        encounter.addAll(targets);
         return '0';
       case 1:
         talkEnabled = buffer[24][row(24).indexOf('Talk')].foreground == blue;
@@ -48,6 +48,7 @@ void main() {
     String type, {
     bool alarm = true,
     bool willing = false,
+    bool fallenOfficer = false,
   }) async {
     final oldState = gameState;
     final oldConsole = console;
@@ -80,14 +81,21 @@ void main() {
     );
     sitestory = NewsStory.unpublished(NewsStories.squadSiteAction)
       ..loc = sites.first;
-    final input = _Input(
+    final input = _Input([
+      if (fallenOfficer)
+        Creature()
+          ..typeId = CreatureTypeIds.cop
+          ..align = Alignment.conservative
+          ..alive = false
+          ..blood = 0,
       Creature()
         ..typeId = type
-        ..name = 'Guard'
-        ..align = Alignment.conservative
+        ..name = type == CreatureTypeIds.officeWorker ? 'Worker' : 'Guard'
+        ..align = type == CreatureTypeIds.officeWorker
+            ? Alignment.moderate
+            : Alignment.conservative
         ..isWillingToTalk = willing,
-      alarm,
-    );
+    ], alarm);
     console = input;
     await expectLater(siteMode(sites.first), throwsA(same(input)));
     return input;
@@ -120,5 +128,16 @@ void main() {
     final screen = await inspect(CreatureTypeIds.guardDog, willing: true);
     expect(screen.talkEnabled, isTrue);
     expect(screen.row(9), contains('Speaker:'));
+  });
+
+  test('a fallen enemy does not block the sole living bystander', () async {
+    final screen = await inspect(
+      CreatureTypeIds.officeWorker,
+      willing: true,
+      fallenOfficer: true,
+    );
+    expect(screen.talkEnabled, isTrue);
+    expect(screen.row(9), contains('Speaker talks to Worker'));
+    expect(screen.row(11), contains('conversation about politics'));
   });
 }

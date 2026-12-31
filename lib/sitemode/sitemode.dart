@@ -208,7 +208,7 @@ Future<void> _siteModeAux() async {
     int partysize = squad.length;
     bool partyalive = activeSquad!.livingMembers.isNotEmpty;
     int hostages = 0, encsize = 0, freeable = 0, talkers = 0;
-    final enemy = encounter.any((e) => e.isEnemy);
+    final enemy = encounter.any((e) => e.alive && e.isEnemy);
     bool canAddress(Creature target) =>
         target.alive &&
         target.type.id != CreatureTypeIds.servant &&
