@@ -186,10 +186,19 @@ class MapEditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Match the White House entrance used by site mode when the ground floor
+  // is walled off. A custom one-floor layout still needs a ground entrance.
+  int get _entranceFloor =>
+      siteType == SiteType.whiteHouse &&
+          floorCount > 1 &&
+          levelMap[MAPX >> 1][1][0].wall
+      ? 1
+      : 0;
+
   // Authoring sanity checks. Returns human-readable warnings (empty == clean).
   List<String> validate() {
     final List<String> issues = <String>[];
-    final SiteTile entrance = levelMap[MAPX >> 1][1][0];
+    final SiteTile entrance = levelMap[MAPX >> 1][1][_entranceFloor];
     if (entrance.wall ||
         entrance.door ||
         entrance.chainlink ||
@@ -280,7 +289,7 @@ class MapEditorController extends ChangeNotifier {
     // `wall`. Don't treat `metal` as impassable or metal doors get sealed off.
     bool passable(SiteTile t) => !t.wall && !t.chainlink;
     final Set<(int, int, int)> visited = <(int, int, int)>{};
-    final List<(int, int, int)> queue = <(int, int, int)>[(MAPX >> 1, 1, 0)];
+    final List<(int, int, int)> queue = [(MAPX >> 1, 1, _entranceFloor)];
     while (queue.isNotEmpty) {
       final (int, int, int) p = queue.removeLast();
       if (visited.contains(p)) continue;
@@ -349,7 +358,7 @@ class MapEditorController extends ChangeNotifier {
 
   void enterPreview() {
     previewMode = true;
-    currentFloor = 0;
+    currentFloor = _entranceFloor;
     playerX = MAPX >> 1;
     playerY = 1;
     explored.clear();
