@@ -559,18 +559,20 @@ Future<void> equipmentBaseAssign() async {
 
 void consolidateLoot(List<Item>? loot, {bool sort = true}) {
   if (loot == null) return;
-  int l, l2;
 
-  //PUT THINGS TOGETHER
-  for (l = loot.length - 1; l >= 1; l--) {
-    for (l2 = l - 1; l2 >= 0; l2--) {
-      loot[l2].merge(loot[l]);
-      if (loot[l].stackSize < 1) {
-        loot.removeAt(l);
-        break;
-      }
+  // Compare only variants of the same type. Keep each first stack in place
+  // so equipping an item doesn't shuffle the remaining keyboard shortcuts.
+  final stacks = <String, List<Item>>{};
+  loot.removeWhere((item) {
+    if (item.stackSize <= 0) return true;
+    final variants = stacks[item.type.idName] ??= [];
+    for (final existing in variants) {
+      existing.merge(item);
+      if (item.stackSize == 0) return true;
     }
-  }
+    variants.add(item);
+    return false;
+  });
 
   if (sort) loot.sort();
 }
