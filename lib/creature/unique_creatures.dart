@@ -69,8 +69,9 @@ class UniqueCreatures {
     return _aceAttorneyArchRival!;
   }
 
-  @JsonKey(includeToJson: true, includeFromJson: true)
-  final Map<String, Map<String, Creature>> _siteCreatures = {};
+  // The decoder assigns the saved map. Older games may predate site NPCs.
+  @JsonKey(includeToJson: true, includeFromJson: true, defaultValue: {})
+  Map<String, Map<String, Creature>> _siteCreatures = {};
   Map<String, Creature> get currentSiteCreatures {
     Location? site = gameState.activeSite;
     if (site == null) return {};
