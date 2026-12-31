@@ -38,7 +38,7 @@ void main() {
     activeSite = sites.single;
     squads.add(Squad());
     activeSquad = squads.single;
-    Creature()..squad = activeSquad;
+    Creature().squad = activeSquad;
   });
 
   for (final allyFirst in [true, false]) {
