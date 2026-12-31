@@ -104,19 +104,38 @@ class MapEditorController extends ChangeNotifier {
     Map<int, String> tilesByFloor,
     Map<int, String> specialsByFloor,
   ) {
+    // Parse every floor before clearing unsaved edits. A malformed cell in
+    // the last file must leave the current map and undo history intact.
+    List<(int, int, int, int)> parse(Map<int, String> floors) {
+      final cells = <(int, int, int, int)>[];
+      for (final entry in floors.entries) {
+        if (entry.key < 0 || entry.key >= MAPZ) {
+          throw FormatException('Invalid floor ${entry.key + 1}');
+        }
+        applyMapCsv(entry.value, entry.key, (x, y, z, value) {
+          cells.add((x, y, z, value));
+        });
+      }
+      return cells;
+    }
+
+    final tiles = parse(tilesByFloor);
+    final specials = parse(specialsByFloor);
     for (final SiteTile tile in levelMap.all) {
       tile.flag = 0;
       tile.special = TileSpecial.none;
       tile.siegeflag = 0;
     }
-    tilesByFloor.forEach(
-      (z, content) => applyMapCsv(content, z, readMapCBTiles),
-    );
-    specialsByFloor.forEach(
-      (z, content) => applyMapCsv(content, z, readMapCBSpecials),
-    );
+    for (final (x, y, z, value) in tiles) {
+      readMapCBTiles(x, y, z, value);
+    }
+    for (final (x, y, z, value) in specials) {
+      readMapCBSpecials(x, y, z, value);
+    }
     mapBaseName = baseName.isNotEmpty ? baseName : 'CustomMap';
-    floorCount = _detectFloorCount();
+    // An explicitly imported floor may be completely blank.
+    floorCount =
+        1 + [0, ...tilesByFloor.keys, ...specialsByFloor.keys].reduce(max);
     currentFloor = 0;
     _undo.clear();
     _redo.clear();
