@@ -423,8 +423,6 @@ Future<void> trial(Creature g) async {
         trialOutcome = TrialOutcome.retrial;
 
         await getKey();
-
-        g.location = findSiteInSameCity(g.site?.city, SiteType.courthouse);
       }
       //NO RE-TRY
       else {
@@ -507,25 +505,19 @@ Future<void> trial(Creature g) async {
     await getKey();
   }
 
-  //CLEAN UP LAW FLAGS
-  for (var c in g.wantedForCrimes.entries) {
-    g.wantedForCrimes[c.key] = 0;
-  }
-  //Clean up heat, confessions
-  g.heat = 0;
-  g.confessions = 0;
-  //PLACE PRISONER
-  if (g.sentence != 0) {
-    imprison(g);
-  } else {
-    Clothing clothes = Clothing("CLOTHING_CLOTHES");
-    g.giveArmor(clothes, null);
-  }
+  finishTrial(g, trialOutcome);
+}
+
+void finishTrial(Creature g, TrialOutcome trialOutcome) {
   switch (trialOutcome) {
     case TrialOutcome.retrial:
-      (String text) {
-        if (!canSeeThings) logBlindEvent(text);
-      }("${g.name}'s trial was hung and will be re-tried.");
+      // The same case must reach the courthouse again next month, even
+      // if the defendant has an earlier sentence to serve.
+      g.location = findSiteInSameCity(g.site?.city, SiteType.courthouse);
+      if (!canSeeThings) {
+        logBlindEvent("${g.name}'s trial was hung and will be re-tried.");
+      }
+      return;
     case TrialOutcome.acquittal:
       if (g.sentence == 0) {
         logBlindEvent("${g.name} was acquitted and set free.");
@@ -552,6 +544,16 @@ Future<void> trial(Creature g) async {
           "month${g.sentence > 1 ? "s" : ""} in prison.",
         );
       }
+  }
+
+  // Only a final verdict clears the case.
+  g.wantedForCrimes.updateAll((_, _) => 0);
+  g.heat = 0;
+  g.confessions = 0;
+  if (g.sentence != 0) {
+    imprison(g);
+  } else {
+    g.giveArmor(Clothing("CLOTHING_CLOTHES"), null);
   }
 }
 
