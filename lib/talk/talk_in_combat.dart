@@ -21,6 +21,10 @@ import 'package:lcs_new_age/sitemode/stealth.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
+void _dismissLivingEnemies() {
+  encounter.removeWhere((creature) => creature.alive && creature.isEnemy);
+}
+
 Future<bool> talkInCombat(Creature liberal, Creature target) async {
   clearSceneAreas();
 
@@ -97,8 +101,6 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
 
     await getKey();
 
-    bool noretreat = false;
-
     if (weaponhostage > 0) {
       Creature? e = encounter.firstWhereOrNull(
         (e) =>
@@ -162,17 +164,11 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
         }
 
         await getKey();
-
-        noretreat = true;
       }
-      if (!noretreat || e == null) {
+      if (e == null) {
         clearMessageArea();
         mvaddstrc(9, 1, white, "The ploy works! The Conservatives back off.");
-        for (int i = encounter.length - 1; i >= 0; i--) {
-          if (encounter[i].alive && encounter[i].isEnemy) {
-            encounter.removeAt(i);
-          }
-        }
+        _dismissLivingEnemies();
         await getKey();
       } else {
         clearSceneAreas();
@@ -237,6 +233,7 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
             siteCrime += 30;
             offendedAngryRuralMobs = true;
           }
+          executer.prisoner!.die();
           makeLoot(executer.prisoner!, groundLoot);
           await getKey();
 
@@ -247,11 +244,7 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
             mvaddstrc(9, 1, white, "${e.name}: ");
             setColor(red);
             move(10, 1);
-            if (noProfanity) {
-              addstr("\"Fuck! ");
-            } else {
-              addstr("\"[No!] ");
-            }
+            addstr(noProfanity ? '"[No!] ' : '"Fuck! ');
             switch (lcsRandom(5)) {
               case 0:
                 addstr("Okay, okay, you win!\"");
@@ -265,11 +258,7 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
                 addstr("It's not worth it!\"");
             }
 
-            for (int i = encounter.length - 1; i >= 0; i--) {
-              if (encounter[i].alive && encounter[i].isEnemy) {
-                encounter.removeAt(i);
-              }
-            }
+            _dismissLivingEnemies();
 
             await getKey();
           }
@@ -334,11 +323,7 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
 
             await getKey();
 
-            for (int i = encounter.length - 1; i >= 0; i--) {
-              if (encounter[i].alive && encounter[i].isEnemy) {
-                encounter.removeAt(i);
-              }
-            }
+            _dismissLivingEnemies();
 
             clearMessageArea();
             setColor(white);
@@ -486,11 +471,7 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
       mvaddstrc(9, 1, lightGreen, "The Enemy is fooled and departs.");
       await getKey();
 
-      for (int i = encounter.length - 1; i >= 0; i--) {
-        if (encounter[i].alive && encounter[i].isEnemy) {
-          encounter.removeAt(i);
-        }
-      }
+      _dismissLivingEnemies();
     }
   } else {
     clearMessageArea();
