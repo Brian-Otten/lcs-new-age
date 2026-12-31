@@ -1,6 +1,6 @@
-import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
+import { serve } from './serve.mjs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -10,48 +10,10 @@ const TIMEOUT = 120_000;
 const FAILURE_SCREENSHOT =
   fileURLToPath(new URL('offline-test-failure.png', import.meta.url));
 const buildDir = resolve(process.argv[2] ?? join('..', '..', 'build', 'web'));
-const BASE_PATH = process.argv[3] ?? '/lcs-new-age/';
+const BASE_PATH = process.argv[3] ?? '/';
 if (!BASE_PATH.startsWith('/') || !BASE_PATH.endsWith('/')) {
   console.error(`Base path must start and end with /: ${BASE_PATH}`);
   process.exit(1);
-}
-
-const MIME = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
-  '.json': 'application/json',
-  '.wasm': 'application/wasm',
-  '.png': 'image/png',
-  '.ico': 'image/x-icon',
-  '.xml': 'application/xml',
-  '.svg': 'image/svg+xml',
-  '.css': 'text/css',
-  '.md': 'text/markdown',
-  '.txt': 'text/plain',
-  '.otf': 'font/otf',
-  '.ttf': 'font/ttf',
-};
-
-function handleRequest(req, res) {
-  const url = new URL(req.url, 'http://localhost');
-  if (!url.pathname.startsWith(BASE_PATH)) {
-    res.writeHead(404).end();
-    return;
-  }
-  let rel = decodeURIComponent(url.pathname.slice(BASE_PATH.length));
-  if (rel === 'index.html') {
-    res.writeHead(308, { Location: BASE_PATH }).end();
-    return;
-  }
-  if (rel === '') rel = 'index.html';
-  const filePath = resolve(join(buildDir, rel));
-  if (!filePath.startsWith(buildDir) || !existsSync(filePath) || !statSync(filePath).isFile()) {
-    res.writeHead(404).end();
-    return;
-  }
-  res.writeHead(200, { 'Content-Type': MIME[extname(filePath)] ?? 'application/octet-stream' });
-  res.end(readFileSync(filePath));
 }
 
 function assert(condition, message) {
@@ -65,10 +27,7 @@ async function main() {
     'sw.js still contains the unfilled manifest placeholder. ' +
     'Run tool/inject_service_worker.dart before this test.');
 
-  const server = createServer(handleRequest);
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const origin = `http://127.0.0.1:${server.address().port}`;
-
+  const {server, origin} = await serve(buildDir, BASE_PATH);
   const browser = await chromium.launch();
   const pageErrors = [];
   const failedRequests = [];
