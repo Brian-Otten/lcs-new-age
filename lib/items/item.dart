@@ -19,35 +19,36 @@ import 'package:lcs_new_age/utils/colors.dart';
 
 part 'item.g.dart';
 
+ItemType? _resolveItemType(String id) {
+  // Money is registered lazily in Dart rather than loaded from XML.
+  if (id == Money.typeId) return money;
+  return itemTypes[id] ?? itemTypes[mapOutdatedItem(id)];
+}
+
 @JsonSerializable(ignoreUnannotated: true, createFactory: false)
 class Item implements Comparable<Item> {
   factory Item(String idName, {int stackSize = 1}) {
-    ItemType type =
-        itemTypes[idName] ??
-        itemTypes[mapOutdatedItem(idName)] ??
-        itemTypes.values.first;
+    final type = _resolveItemType(idName) ?? itemTypes.values.first;
     if (type is WeaponType) {
-      return Weapon(type.idName);
+      return Weapon(type.idName, stackSize: stackSize);
     } else if (type is ClothingType) {
-      return Clothing(type.idName);
+      return Clothing(type.idName, stackSize: stackSize);
     } else if (type is AmmoType) {
-      return Ammo(type.idName);
+      return Ammo(type.idName, stackSize: stackSize);
     } else if (type.isMoney) {
-      return Money(1);
+      return Money(stackSize);
     } else if (type is LootType) {
-      return Loot(type.idName);
+      return Loot(type.idName, stackSize: stackSize);
     } else if (type is FlagType) {
-      return Flag(type.idName);
+      return Flag(type.idName, stackSize: stackSize);
     } else {
       debugPrint("Item constructor: Unknown item type: $idName");
-      return Item.superConstructor(type.idName);
+      return Item.superConstructor(type.idName, stackSize: stackSize);
     }
   }
   Item.superConstructor(this.typeName, {this.stackSize = 1});
   factory Item.fromJson(Map<String, dynamic> json) {
-    ItemType? type =
-        itemTypes[json['typeName']] ??
-        itemTypes[mapOutdatedItem(json['typeName'])];
+    final type = _resolveItemType(json['typeName'] as String);
     if (type is WeaponType) {
       return Weapon.fromJson(json);
     } else if (type is ClothingType) {
