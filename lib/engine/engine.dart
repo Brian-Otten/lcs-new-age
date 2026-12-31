@@ -287,11 +287,13 @@ extension CodePointExtension on String {
   }
 }
 
-Future<String> mvgetstr(int y, int x, {String? starting}) async {
+Future<String> mvgetstr(int y, int x,
+    {String? starting, String? escapeValue}) async {
   String s = starting ?? "";
   mvaddstr(y, x, "$s▂");
   while (true) {
     String c = await getKeyCaseSensitive();
+    if (c.codePoint == Key.escape && escapeValue != null) return escapeValue;
     if (isBackKey(c.codePoint) &&
         c.codePoint != Key.space &&
         c.codePoint != Key.x) {
