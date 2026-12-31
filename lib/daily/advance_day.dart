@@ -217,6 +217,7 @@ Future<void> _carUpSquad(Squad squad, List<Vehicle> vehiclesInUse) async {
   // Put people without assigned cars into random cars as passengers
   for (Creature c in squad.members.where((m) => m.carId == null)) {
     c.carId = desiredVehicles.random.id;
+    c.isDriver = false;
   }
 }
 
