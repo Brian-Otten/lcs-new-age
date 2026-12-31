@@ -55,7 +55,7 @@ Future<void> advanceDay() async {
   await _doRent();
   await meetWithPotentialRecruits();
   if (!disbanding) await doDates();
-  await _ageThings();
+  await advanceRosterDay();
   await runNewsCycle();
   cleanGoneSquads();
   await siegeTurn();
@@ -225,12 +225,16 @@ Future<void> _carUpSquad(Squad squad, List<Vehicle> vehiclesInUse) async {
   }
 }
 
-Future<void> _ageThings() async {
+Future<void> advanceRosterDay() async {
   gameState.date = gameState.date.add(const Duration(days: 1));
+  members:
   for (Creature c in pool) {
     c.stunned = 0;
     c.daysSinceJoined++;
-    if (!c.alive) c.daysSinceDeath++;
+    if (!c.alive) {
+      c.daysSinceDeath++;
+      continue;
+    }
     for (int i = 60; i < c.age; i += 5) {
       if (oneIn(365 * 5)) {
         if (c.health > 1) {
@@ -245,6 +249,7 @@ Future<void> _ageThings() async {
               "Their Heart finally gave out.  The Liberal will be missed.",
             );
           }
+          continue members;
         }
       }
     }
