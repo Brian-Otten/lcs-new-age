@@ -206,8 +206,12 @@ Future<void> reviewMode(ReviewMode mode) async {
   List<Creature> temppool = [];
   Creature? swap;
   int swapPos = 0;
+  int page = 0;
 
   void buildTempPool() {
+    // Dispersal can remove more than the selected member.
+    temppool.clear();
+    page = 0;
     for (Creature p in pool) {
       switch (mode) {
         case ReviewMode.liberals:
@@ -234,11 +238,7 @@ Future<void> reviewMode(ReviewMode mode) async {
 
   buildTempPool();
 
-  if (temppool.isEmpty) return;
-
-  int page = 0;
-
-  while (true) {
+  while (temppool.isNotEmpty) {
     erase();
 
     setColor(lightGray);
@@ -595,7 +595,9 @@ Future<void> reviewMode(ReviewMode mode) async {
 
               pool.remove(tempp);
               await dispersalCheck();
-              return reviewMode(mode);
+              swap = null;
+              buildTempPool();
+              break;
             }
           } else if (c == Key.k &&
               tempp.isActiveLiberal &&
@@ -643,7 +645,9 @@ Future<void> reviewMode(ReviewMode mode) async {
               eraseArea(startY: 22);
               await traumatize(boss, "execution", 22);
               await dispersalCheck();
+              swap = null;
               buildTempPool();
+              break;
             }
           } else {
             break;
