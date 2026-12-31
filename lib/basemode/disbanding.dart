@@ -4,7 +4,6 @@ import 'package:lcs_new_age/gamestate/time.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/politics.dart';
-import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
@@ -80,11 +79,7 @@ void printLaws() {
 }
 
 void printMood() {
-  int mood = 0;
-  for (View v in View.issues) {
-    mood += (publicOpinion[v] ?? 0).round();
-  }
-  mood = (78 - (mood * 77) / (View.issues.length * 100)).round();
+  final mood = (78 - politics.publicMood() * 77 / 100).round();
   DeepAlignment align;
   if (mood >= 64) {
     align = DeepAlignment.archConservative;
