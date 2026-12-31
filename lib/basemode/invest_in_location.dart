@@ -24,102 +24,54 @@ Future<void> investInLocation(Site loc) async {
     erase();
     locHeader(loc);
     printLocation(loc);
+    // Register the price and action together when drawing an enabled choice.
+    final offers = <int, (int, void Function())>{};
+    void offer(int row, String key, CompoundUpgrade upgrade, String label,
+        void Function() install) {
+      if (upgrade.isActiveOn(loc)) return;
+      final price = upgrade.price;
+      final affordable = ledger.funds >= price;
+      final amount = price >= 10000 ? "${price ~/ 1000},000" : "$price";
+      addOptionText(row, 1, key, "$key - $label (\$$amount)",
+          enabledWhen: affordable);
+      if (affordable) offers[key.codePoint] = (price, install);
+    }
+
     if (loc.upgradable) {
-      if (!loc.compound.fortified) {
-        String fortifyText = "Fortify the compound for a siege";
-        if (loc.type == SiteType.bunker) {
-          fortifyText = "Repair the bunker fortifications";
-        } else if (loc.type == SiteType.bombShelter) {
-          fortifyText = "Fortify the bomb shelter entrances";
-        }
-        addOptionText(
-          8,
-          1,
-          "W",
-          "W - $fortifyText (\$${CompoundUpgrade.fortify.price})",
-          enabledWhen: ledger.funds >= CompoundUpgrade.fortify.price,
-        );
+      final compound = loc.compound;
+      final fortifyText = switch (loc.type) {
+        SiteType.bunker => "Repair the bunker fortifications",
+        SiteType.bombShelter => "Fortify the bomb shelter entrances",
+        _ => "Fortify the compound for a siege",
+      };
+      offer(8, "W", CompoundUpgrade.fortify, fortifyText,
+          () => compound.fortified = true);
+      offer(9, "C", CompoundUpgrade.cameras,
+          "Place Security Cameras around the compound",
+          () => compound.cameras = true);
+      offer(10, "T", CompoundUpgrade.boobyTraps,
+          "Place Booby Traps throughout the compound",
+          () => compound.boobyTraps = true);
+      offer(11, "B", CompoundUpgrade.bollards,
+          "Install heavy Bollards to keep vehicles away",
+          () => compound.bollards = true);
+      offer(12, "G", CompoundUpgrade.generator,
+          "Install a backup diesel generator for the compound",
+          () => compound.generator = true);
+      if (!compound.aaGun && !compound.solarPanels) {
+        offer(13, "P", CompoundUpgrade.solarPanels,
+            "Install a battery and Solar Panel array on the roof",
+            () => compound.solarPanels = true);
+        offer(14, "A", CompoundUpgrade.aaGun,
+            laws[Law.gunControl] == DeepAlignment.archConservative
+                ? "Install a perfectly legal Anti-Aircraft gun on the roof"
+                : "Install and conceal an illegal Anti-Aircraft gun on the roof",
+            () => compound.aaGun = true);
       }
-      if (!loc.compound.cameras) {
-        addOptionText(
-          9,
-          1,
-          "C",
-          "C - Place Security Cameras around the compound (\$${CompoundUpgrade.cameras.price})",
-          enabledWhen: ledger.funds >= CompoundUpgrade.cameras.price,
-        );
-      }
-      if (!loc.compound.boobyTraps) {
-        addOptionText(
-          10,
-          1,
-          "T",
-          "T - Place Booby Traps throughout the compound (\$${CompoundUpgrade.boobyTraps.price})",
-          enabledWhen: ledger.funds >= CompoundUpgrade.boobyTraps.price,
-        );
-      }
-      if (!loc.compound.bollards) {
-        addOptionText(
-          11,
-          1,
-          "B",
-          "B - Install heavy Bollards to keep vehicles away (\$${CompoundUpgrade.bollards.price})",
-          enabledWhen: ledger.funds >= CompoundUpgrade.bollards.price,
-        );
-      }
-      if (!loc.compound.generator) {
-        addOptionText(
-          12,
-          1,
-          "G",
-          "G - Install a backup diesel generator for the compound (\$${CompoundUpgrade.generator.price})",
-          enabledWhen: ledger.funds >= CompoundUpgrade.generator.price,
-        );
-      }
-      if (!loc.compound.aaGun && !loc.compound.solarPanels) {
-        addOptionText(
-          13,
-          1,
-          "P",
-          "P - Install a battery and Solar Panel array on the roof (\$${CompoundUpgrade.solarPanels.price ~/ 1000},000)",
-          enabledWhen: ledger.funds >= CompoundUpgrade.solarPanels.price,
-        );
-        if (laws[Law.gunControl] == DeepAlignment.archConservative) {
-          addOptionText(
-            14,
-            1,
-            "A",
-            "A - Install a perfectly legal Anti-Aircraft gun on the roof (\$${CompoundUpgrade.aaGun.price ~/ 1000},000)",
-            enabledWhen: ledger.funds >= CompoundUpgrade.aaGun.price,
-          );
-        } else {
-          addOptionText(
-            14,
-            1,
-            "A",
-            "A - Install and conceal an illegal Anti-Aircraft gun on the roof (\$${CompoundUpgrade.aaGun.price ~/ 1000},000)",
-            enabledWhen: ledger.funds >= CompoundUpgrade.aaGun.price,
-          );
-        }
-      }
-      if (!loc.compound.videoRoom) {
-        addOptionText(
-          15,
-          1,
-          "V",
-          "V - Prepare a room as a Video Studio (\$${CompoundUpgrade.videoRoom.price})",
-          enabledWhen: ledger.funds >= CompoundUpgrade.videoRoom.price,
-        );
-      }
-      if (!loc.compound.hackerDen) {
-        addOptionText(
-          16,
-          1,
-          "H",
-          "H - Prepare a room as a Hacker Den (\$${CompoundUpgrade.hackerDen.price})",
-          enabledWhen: ledger.funds >= CompoundUpgrade.hackerDen.price,
-        );
-      }
+      offer(15, "V", CompoundUpgrade.videoRoom,
+          "Prepare a room as a Video Studio", () => compound.videoRoom = true);
+      offer(16, "H", CompoundUpgrade.hackerDen,
+          "Prepare a room as a Hacker Den", () => compound.hackerDen = true);
       if (!loc.businessFront && !loc.discreet) {
         addOptionText(
           17,
@@ -149,74 +101,11 @@ Future<void> investInLocation(Site loc) async {
     addOptionText(20, 1, "Enter", "Enter - Done");
     int c = await getKey();
     if (isBackKey(c)) break;
-    if (loc.upgradable) {
-      if (c == Key.w) {
-        int price = CompoundUpgrade.fortify.price;
-        if (!loc.compound.fortified && ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.fortified = true;
-        }
-      }
-      if (c == Key.c) {
-        int price = CompoundUpgrade.cameras.price;
-        if (!loc.compound.cameras && ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.cameras = true;
-        }
-      }
-      if (c == Key.t) {
-        int price = CompoundUpgrade.boobyTraps.price;
-        if (!loc.compound.boobyTraps && ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.boobyTraps = true;
-        }
-      }
-      if (c == Key.b) {
-        int price = CompoundUpgrade.bollards.price;
-        if (!loc.compound.bollards && ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.bollards = true;
-        }
-      }
-      if (c == Key.g) {
-        int price = CompoundUpgrade.generator.price;
-        if (!loc.compound.generator && ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.generator = true;
-        }
-      }
-      if (c == Key.p) {
-        int price = CompoundUpgrade.solarPanels.price;
-        if (!loc.compound.solarPanels &&
-            !loc.compound.aaGun &&
-            ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.solarPanels = true;
-        }
-      }
-      if (c == Key.a) {
-        int price = CompoundUpgrade.aaGun.price;
-        if (!loc.compound.aaGun &&
-            !loc.compound.solarPanels &&
-            ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.aaGun = true;
-        }
-      }
-      if (c == Key.v) {
-        int price = CompoundUpgrade.videoRoom.price;
-        if (!loc.compound.videoRoom && ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.videoRoom = true;
-        }
-      }
-      if (c == Key.h) {
-        int price = CompoundUpgrade.hackerDen.price;
-        if (!loc.compound.hackerDen && ledger.funds >= price) {
-          ledger.subtractFunds(price, Expense.compoundUpgrades);
-          loc.compound.hackerDen = true;
-        }
-      }
+    final purchase = offers[c];
+    if (purchase != null) {
+      final (price, install) = purchase;
+      ledger.subtractFunds(price, Expense.compoundUpgrades);
+      install();
     }
     if (c == Key.d && ledger.funds >= dieselCost) {
       if (loc.compound.generator) {
