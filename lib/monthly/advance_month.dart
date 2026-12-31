@@ -362,17 +362,7 @@ Future<void> advanceMonth() async {
     }
   }
 
-  //NUKE EXECUTION VICTIMS
-  for (int i = pool.length - 1; i >= 0; i--) {
-    Creature p = pool[i];
-
-    if (p.site?.type == SiteType.prison && !p.alive) {
-      p.squad = null;
-
-      p.die();
-      p.location = null;
-    }
-  }
+  clearDeceasedPrisoners();
 
   //MUST DO AN END OF GAME CHECK HERE BECAUSE OF EXECUTIONS
   await checkForDefeat(Ending.executed);
