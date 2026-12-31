@@ -463,6 +463,8 @@ class Creature {
   }
 
   void die() {
+    // Siege cleanup can revisit bodies left at a site by earlier events.
+    if (!alive) return;
     alive = false;
     if (blood > 0) blood = 0;
     if (id == uniqueCreatures.president.id) {
