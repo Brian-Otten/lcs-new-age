@@ -376,18 +376,21 @@ Future<void> initsite(Site loc) async {
   if (loc.type == SiteType.homelessEncampment) graffitiquota = 2;
   if (loc.type == SiteType.drugHouse) graffitiquota = 30;
   if (loc.type == SiteType.tenement) graffitiquota = 10;
-  for (int i = 0; i < loc.changes.length; i++) {
-    int x = loc.changes[i].x, y = loc.changes[i].y, z = loc.changes[i].z;
-    switch (loc.changes[i].flag) {
-      case SITEBLOCK_GRAFFITI_OTHER: // Other tags
-      case SITEBLOCK_GRAFFITI_CCS: // CCS tags
-      case SITEBLOCK_GRAFFITI: // LCS tags
+  for (final change in loc.changes) {
+    // An obsolete map coordinate must not prevent a visit or move the
+    // change onto an unrelated tile at the edge.
+    final tile = levelMapTileOrNull(change.x, change.y, change.z);
+    if (tile == null) continue;
+    switch (change.flag) {
+      case SITEBLOCK_GRAFFITI_OTHER:
+      case SITEBLOCK_GRAFFITI_CCS:
+      case SITEBLOCK_GRAFFITI:
         graffitiquota--;
-      case SITEBLOCK_DEBRIS: // Smashed walls, ash
-        levelMap[x][y][z].flag &= ~SITEBLOCK_BLOCK;
-        levelMap[x][y][z].flag &= ~SITEBLOCK_DOOR;
+      case SITEBLOCK_DEBRIS:
+        tile.wall = false;
+        tile.door = false;
     }
-    levelMap[x][y][z].flag |= loc.changes[i].flag;
+    tile.flag |= change.flag;
   }
   // If there isn't enough graffiti for this site type, add some
   while (graffitiquota > 0) {
@@ -542,7 +545,10 @@ void cleanSiteblockRestrictions() {
   // border as an input to the rules, never a target for changes.
   while (opened.isNotEmpty) {
     for (final tile in opened.removeLast().neighbors()) {
-      if (tile.x < 2 || tile.y < 2 || tile.x >= MAPX - 2 || tile.y >= MAPY - 2) {
+      if (tile.x < 2 ||
+          tile.y < 2 ||
+          tile.x >= MAPX - 2 ||
+          tile.y >= MAPY - 2) {
         continue;
       }
       update(tile);
