@@ -45,27 +45,28 @@ Future<void> siegeCheck() async {
   // Group residents during upkeep. Keep references so later raids see changes
   // to health and offenses, and rebuild the groups on the next day.
   final residents = <String, List<Creature>>{};
+  final legalNow = [
+    if (laws[Law.flagBurning]! > DeepAlignment.moderate) Crime.flagBurning,
+    if (laws[Law.drugs]! > DeepAlignment.moderate) Crime.drugDistribution,
+    if (laws[Law.immigration] == DeepAlignment.eliteLiberal) Crime.illegalEntry,
+    if (laws[Law.freeSpeech]! > DeepAlignment.archConservative)
+      Crime.unlawfulSpeech,
+  ];
+  Creature? ceoSleeper;
   for (Creature p in pool) {
     final id = p.locationId;
     if (id != null) (residents[id] ??= []).add(p);
+    if (ceoSleeper == null &&
+        p.sleeperAgent &&
+        p.type.id == CreatureTypeIds.corporateCEO) {
+      ceoSleeper = p;
+    }
     // Clear offenses no longer illegal, including for members without a base.
-    if (laws[Law.flagBurning]! > DeepAlignment.moderate) {
-      p.wantedForCrimes[Crime.flagBurning] = 0;
-    }
-    if (laws[Law.drugs]! > DeepAlignment.moderate) {
-      p.wantedForCrimes[Crime.drugDistribution] = 0;
-    }
-    if (laws[Law.immigration] == DeepAlignment.eliteLiberal) {
-      p.wantedForCrimes[Crime.illegalEntry] = 0;
-    }
-    if (laws[Law.freeSpeech]! > DeepAlignment.archConservative) {
-      p.wantedForCrimes[Crime.unlawfulSpeech] = 0;
+    for (final crime in legalNow) {
+      p.wantedForCrimes[crime] = 0;
     }
   }
 
-  Creature? ceoSleeper = pool.firstWhereOrNull(
-    (p) => p.sleeperAgent && p.type.id == CreatureTypeIds.corporateCEO,
-  );
   //FIRST, THE COPS
   int numpres;
   for (City c in cities) {
