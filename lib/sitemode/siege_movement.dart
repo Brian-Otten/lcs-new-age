@@ -1,5 +1,37 @@
+import 'package:lcs_new_age/location/siege.dart';
+import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+
+void placeSiegeUnits(Site loc) {
+  const center = MAPX ~/ 2;
+  final positions = levelMap
+      .range(center - 5, 0, 0, center + 6, 8, 1)
+      .where(
+        (tile) =>
+            tile != currentTile &&
+            !tile.losObstructed &&
+            !tile.siegeTrap &&
+            !tile.siegeUnit &&
+            !tile.siegeUnitDamaged &&
+            !tile.siegeHeavyUnit,
+      )
+      .toList();
+
+  // A tank needs a tile of its own. Prefer the usual front entrance.
+  if (!loc.compound.bollards &&
+      loc.siege.activeSiegeType == SiegeType.police &&
+      loc.siege.escalationState.index >= SiegeEscalation.tanks.index &&
+      positions.isNotEmpty) {
+    final entrance = levelMap[center][1][0];
+    final tank = positions.remove(entrance) ? entrance : positions.randomPop();
+    tank.siegeHeavyUnit = true;
+    loc.siege.tanks = 1;
+  }
+  for (int i = 0; i < 6 && positions.isNotEmpty; i++) {
+    positions.randomPop().siegeUnit = true;
+  }
+}
 
 void moveSiegeUnits(SiteTile squadTile) {
   // Snapshot in map order so a unit moving forward never gets a second turn.
