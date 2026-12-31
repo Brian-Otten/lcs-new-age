@@ -80,16 +80,23 @@ Future<void> setVehicles() async {
 }
 
 void printCars(int page) {
+  final members = squad.toSet();
+  final selected = {
+    for (final member in members)
+      if (member.alive) member.preferredCarId,
+  };
+  final others = {
+    for (final member in pool)
+      if (!members.contains(member)) member.preferredCarId,
+  };
+
   int x = 1, y = 10;
   for (int l = page * carsPerPage;
       l < vehiclePool.length && l < page * carsPerPage + carsPerPage;
       l++) {
-    bool thisSquad = activeSquad?.members
-            .any((p) => p.alive && p.preferredCarId == vehiclePool[l].id) ??
-        false;
-    bool anotherSquad = pool
-        .where((p) => !(activeSquad?.members.contains(p) ?? false))
-        .any((p) => p.preferredCarId == vehiclePool[l].id);
+    final id = vehiclePool[l].id;
+    final thisSquad = selected.contains(id);
+    final anotherSquad = others.contains(id);
     String colorKey = ColorKey.lightGray;
     if (thisSquad && anotherSquad) {
       colorKey = ColorKey.red;
