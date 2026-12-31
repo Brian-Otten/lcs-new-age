@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
@@ -62,40 +61,29 @@ void criminalize(Creature creature, Crime crime, {double heatMultiplier = 1}) {
 
 void addPotentialCrime(Iterable<Creature> creatures, Crime crime,
     {String reasonKey = ""}) {
-  CrimeData crimeData = CrimeData(
-    crime: crime,
-    perpetrators: creatures.toList(),
-    key: reasonKey,
-  );
-  if (crimeData.key != "") {
-    // Check if the crime already added to the list
-    if (gameState.potentialCrimes
-        .any((c) => c.crime == crimeData.crime && c.key == crimeData.key)) {
-      // If it exists, update the perpetrators list to include the new ones
-      List<Creature> perpetrators = gameState.potentialCrimes
-          .firstWhere(
-              (c) => c.crime == crimeData.crime && c.key == crimeData.key)
-          .perpetrators
-          .toList();
-      bool add = false;
-      for (var creature in creatures) {
-        if (!perpetrators.contains(creature)) {
-          perpetrators.add(creature);
-          add = true;
-        }
+  final pending = gameState.potentialCrimes;
+  if (reasonKey.isNotEmpty) {
+    final index = pending.indexWhere(
+      (c) => c.crime == crime && c.key == reasonKey,
+    );
+    if (index >= 0) {
+      final participants = pending[index].perpetrators;
+      final previousCount = participants.length;
+      for (final creature in creatures) {
+        if (!participants.contains(creature)) participants.add(creature);
       }
-      if (!add) return;
-      // Remove the old crime data and add the new one with updated perpetrators
-      gameState.potentialCrimes.removeWhere(
-          (c) => c.crime == crimeData.crime && c.key == crimeData.key);
-      gameState.potentialCrimes.add(CrimeData(
-          crime: crimeData.crime,
-          perpetrators: perpetrators,
-          key: crimeData.key));
+      // Preserve the order in which the game applies charges and heat.
+      if (participants.length != previousCount) {
+        pending.add(pending.removeAt(index));
+      }
       return;
     }
   }
-  gameState.potentialCrimes.add(crimeData);
+  pending.add(CrimeData(
+    crime: crime,
+    perpetrators: creatures.toList(),
+    key: reasonKey,
+  ));
 }
 
 void clearPotentialCrimes() {
@@ -103,32 +91,33 @@ void clearPotentialCrimes() {
 }
 
 void commitPotentialCrimes() {
-  // Iterate through all potential crimes and criminalize the perpetrators
-  Set<Creature> allPerpetrators = gameState.potentialCrimes
-      .expand((crimeData) => crimeData.perpetrators)
-      .sortedByCompare((c) => c.id, (a, b) => a.compareTo(b))
-      .toSet();
-  int murderCounts =
-      gameState.potentialCrimes.where((c) => c.crime == Crime.murder).length;
-  int assaultCounts =
-      gameState.potentialCrimes.where((c) => c.crime == Crime.assault).length;
-  int kidnappingCounts = gameState.potentialCrimes
-      .where((c) => c.crime == Crime.kidnapping)
-      .length;
-  int terrorismCounts =
-      gameState.potentialCrimes.where((c) => c.crime == Crime.terrorism).length;
-  int violenceScore =
-      murderCounts + (assaultCounts - murderCounts) ~/ 3 + kidnappingCounts * 2;
-  if (violenceScore > 5 && terrorismCounts < 1) {
-    // Charge with terrorism if you did a bunch of terrorizing
-    criminalizeAll(allPerpetrators, Crime.terrorism);
-  }
-  for (var crimeData in gameState.potentialCrimes) {
-    for (var creature in crimeData.perpetrators) {
-      creature.criminalize(crimeData.crime);
+  final pending = gameState.potentialCrimes;
+  int murderCounts = 0, assaultCounts = 0, kidnappingCounts = 0;
+  bool hasTerrorism = false;
+  for (final incident in pending) {
+    switch (incident.crime) {
+      case Crime.murder:
+        murderCounts++;
+      case Crime.assault:
+        assaultCounts++;
+      case Crime.kidnapping:
+        kidnappingCounts++;
+      case Crime.terrorism:
+        hasTerrorism = true;
+      default:
+        break;
     }
   }
-  gameState.potentialCrimes.clear();
+  int violenceScore =
+      murderCounts + (assaultCounts - murderCounts) ~/ 3 + kidnappingCounts * 2;
+  if (violenceScore > 5 && !hasTerrorism) {
+    final allPerpetrators = pending.expand((c) => c.perpetrators).toSet();
+    criminalizeAll(allPerpetrators, Crime.terrorism);
+  }
+  for (final incident in pending) {
+    criminalizeAll(incident.perpetrators, incident.crime);
+  }
+  pending.clear();
 }
 
 void criminalizeAll(Iterable<Creature> creatures, Crime crime,
