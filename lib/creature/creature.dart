@@ -263,7 +263,10 @@ class Creature {
   Site? get base => gameState.siteById(baseId);
   set base(Site? loc) => baseId = loc?.id;
   @JsonKey(includeFromJson: false, includeToJson: false)
-  Squad? get squad => squads.where((s) => s.id == squadId).firstOrNull;
+  Squad? get squad {
+    final id = squadId;
+    return id == null ? null : squads.firstWhereOrNull((s) => s.id == id);
+  }
   set squad(Squad? s) {
     squad?.members.removeWhere((c) => c.id == id);
     squadId = s?.id;
@@ -271,19 +274,25 @@ class Creature {
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
-  Creature? get boss => pool.where((c) => c.id == hireId).firstOrNull;
+  Creature? get boss {
+    final id = hireId;
+    return id == null ? null : pool.firstWhereOrNull((c) => c.id == id);
+  }
   set boss(Creature? c) => hireId = c?.id;
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool get hasBoss => hireId != null;
 
   @JsonKey(includeFromJson: false, includeToJson: false)
-  Vehicle? get car => vehiclePool
-      .followedBy(chaseSequence?.enemycar ?? [])
-      .firstWhereOrNull((c) => c.id == carId);
+  Vehicle? get car => _assignedCar(carId);
   @JsonKey(includeFromJson: false, includeToJson: false)
-  Vehicle? get preferredCar => vehiclePool
-      .followedBy(chaseSequence?.enemycar ?? [])
-      .firstWhereOrNull((c) => c.id == preferredCarId);
+  Vehicle? get preferredCar => _assignedCar(preferredCarId);
+
+  Vehicle? _assignedCar(int? id) {
+    if (id == null) return null;
+    return vehiclePool.firstWhereOrNull((car) => car.id == id) ??
+        chaseSequence?.enemycar.firstWhereOrNull((car) => car.id == id);
+  }
+
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool get imprisoned {
     return (site?.isPartOfTheJusticeSystem ?? false) && !sleeperAgent;
