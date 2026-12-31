@@ -221,7 +221,7 @@ Future<void> activateSleeper(Creature cr) async {
     int c = await getKey();
 
     if (c >= Key.a && c <= Key.z) state = c;
-    if ((c >= Key.a && c <= Key.z) || (c >= Key.num1 && c <= Key.num9)) {
+    if ((c >= Key.a && c <= Key.z) || (c >= Key.num1 && c <= Key.num3)) {
       choice = c;
       switch (state) {
         case Key.a:
