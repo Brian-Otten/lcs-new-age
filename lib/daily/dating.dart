@@ -380,11 +380,10 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
           !p.hospitalized &&
           p.blood == p.maxBlood) {
         ledger.subtractFunds(vacationPrice, Expense.dating);
-        for (int e2 = d.dates.length - 1; e2 >= 0; e2--) {
-          if (e2 == ei) continue;
-          d.dates.removeAt(e2);
-          ei = 0;
-        }
+        // completeVacation uses the first remaining date as the partner.
+        d.dates
+          ..clear()
+          ..add(e);
         d.timeLeft = 7;
 
         for (Skill s in talkingSkills) {
