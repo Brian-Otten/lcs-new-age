@@ -34,7 +34,7 @@ Future<void> titleScreen() async {
     SaveFile? lastSave = saveFiles.firstWhereOrNull(
       (save) => save.gameId == lastGameId.toString(),
     );
-    if (lastSave != null && lastSave.hasValidVersion && lastSave.gameState != null) {
+    if (lastSave != null && lastSave.canLoad && lastSave.gameState != null) {
       String founder =
           lastSave.gameState!.lcs.pool
               .firstWhereOrNull(
