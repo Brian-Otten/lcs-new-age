@@ -15,10 +15,7 @@ import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
-import 'package:lcs_new_age/items/ammo.dart';
 import 'package:lcs_new_age/items/clothing.dart';
-import 'package:lcs_new_age/items/item.dart';
-import 'package:lcs_new_age/items/weapon.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/location_type.dart';
@@ -110,6 +107,23 @@ const List<Skill> talkingSkills = [
   Skill.business,
   Skill.law,
 ];
+
+void printDatePreview(Creature date) {
+  // Show the date in street clothes without moving or splitting any gear.
+  final weapon = date.equippedWeapon;
+  final ammo = date.spareAmmo;
+  final clothing = date.equippedClothing;
+  try {
+    date.equippedWeapon = null;
+    date.spareAmmo = null;
+    date.equippedClothing = Clothing("CLOTHING_CLOTHES");
+    printCreatureInfo(date, showCarPrefs: ShowCarPrefs.onFoot);
+  } finally {
+    date.equippedWeapon = weapon;
+    date.spareAmmo = ammo;
+    date.equippedClothing = clothing;
+  }
+}
 
 Future<bool> completeDate(DatingSession d, Creature p) async {
   City? city = p.location?.city;
@@ -252,24 +266,8 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
     setColor(lightGray);
     printFunds();
 
-    List<Item> temp = [];
-    e.dropWeaponAndAmmo(lootPile: temp);
-    e.giveArmor(Clothing("CLOTHING_CLOTHES"), temp);
-
-    printCreatureInfo(e, showCarPrefs: ShowCarPrefs.onFoot);
+    printDatePreview(e);
     makeDelimiter();
-
-    while (temp.isNotEmpty) {
-      if (temp.last is Weapon) {
-        e.giveWeapon(temp.last as Weapon, null);
-      } //casts -XML
-      else if (temp.last is Clothing) {
-        e.giveArmor(temp.last as Clothing, null);
-      } else if (e.weapon.acceptableAmmo.contains(temp.last.type)) {
-        e.takeAmmo(temp.last as Ammo, null, temp.last.stackSize);
-      }
-      temp.removeAt(temp.length - 1);
-    }
 
     mvaddstr(10, 0, "How should ");
     addstrc(white, p.name);
