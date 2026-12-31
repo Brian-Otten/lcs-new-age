@@ -50,6 +50,22 @@ void main() {
     expect(pool.last.activity.type, ActivityType.none);
   });
 
+  test('unlisted advocacy digits preserve a selected order', () async {
+    console = _Input(['a', '2', '4', 'Enter']);
+    await activateSleeper(pool.first);
+    expect(pool.first.activity.type, ActivityType.sleeperLiberal);
+  });
+
+  test('unlisted espionage digits cannot clear or block a valid order',
+      () async {
+    console = _Input(['b', '2', '9', 'Enter']);
+    await activateSleeper(pool.first);
+    expect(pool.first.activity.type, ActivityType.sleeperEmbezzle);
+    console = _Input(['b', '2', '4', '3', 'Enter']);
+    await activateSleeper(pool.first);
+    expect(pool.first.activity.type, ActivityType.sleeperSteal);
+  });
+
   test(
     'the last visible agent and the first on the next page are selectable',
     () async {
