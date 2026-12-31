@@ -181,7 +181,7 @@ void drawSaveRow(int y, String key, SaveFile save) {
 
   final state = save.gameState;
   final played = save.lastPlayed?.toLocal();
-  final founder = state == null ? "Error - Crash Expected" : _nameOfFounder(state);
+  final founder = state == null ? "Unreadable #${save.gameId}" : _nameOfFounder(state);
   setColor(state == null ? red : lightGray);
   addOptionText(y, 0, key, "$key - ");
   void field(int x, String text) =>
@@ -248,18 +248,23 @@ Future<bool> loadGameMenu() async {
 }
 
 Future<bool> loadGame(SaveFile selectedSave) async {
-  bool broken = selectedSave.gameState == null;
-  String brokenText = broken ? "Conservatively Broken " : "";
+  final broken = selectedSave.gameState == null;
+  String brokenText = broken ? "Damaged " : "";
   erase();
   int y = 3;
-  final canLoad = selectedSave.canLoad;
+  // The manager already tried decoding this campaign for the preview.
+  // Retrying a failed decode here could take down the whole title screen.
+  final canLoad = !broken && selectedSave.canLoad;
   if (!selectedSave.hasMatchingId) {
     mvaddstrc(y++, 1, orange,
         "Campaign ID does not match this save slot. Export a copy for recovery.");
+  } else if (broken) {
+    mvaddstrc(y++, 1, orange,
+        "Cannot read this campaign. Export a copy for recovery.");
   } else if (!selectedSave.hasValidVersion) {
     mvaddstrc(y++, 1, orange,
         "Unknown save version. Export a copy to inspect or repair its metadata.");
-  } else if (!broken && compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
+  } else if (compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
     brokenText = "Outdated (${selectedSave.version}) ";
     setColor(orange);
     mvaddstr(y++, 1,
@@ -273,8 +278,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   }
   mvaddstrc(1, 1, lightGray, "Manage ${brokenText}Saved Game");
   if (canLoad) {
-    addOptionText(y++, 1, "L",
-        "L - ${selectedSave.gameState != null ? "Load Game" : "Load Game (Crash Report Expected)"}");
+    addOptionText(y++, 1, "L", "L - Load Game");
   }
   addOptionText(y++, 1, "D", "D - Delete Save");
   addOptionText(y++, 1, "E", "E - Export Save File");
@@ -297,7 +301,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
 Future<bool> loadGameFromSave(SaveFile selectedSave) async {
   if (!selectedSave.canLoad) return false;
   if (selectedSave.gameState == null) {
-    debugPrint("Generating crash report from ${selectedSave.version}");
+    debugPrint("Loading game data from ${selectedSave.version}");
     gameState = GameState.fromJson(selectedSave.saveData);
   } else {
     debugPrint("Loading game from ${selectedSave.version}");
