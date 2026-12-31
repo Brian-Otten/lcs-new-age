@@ -1,10 +1,10 @@
 import 'package:json_annotation/json_annotation.dart';
 
 class ItemType {
-  ItemType(this.idName) {
+  ItemType(this.idName, {bool register = true}) {
     name = idName;
     fenceValue = 0;
-    itemTypes[idName] = this;
+    if (register) itemTypes[idName] = this;
   }
   String name = "Buggy Item";
   String? nameFuture;

@@ -161,9 +161,9 @@ class ShopItem extends ShopOption {
 enum ShopUI { standard, fullscreen, weapons, ammo, clothes }
 
 class Shop extends ShopOption {
-  factory Shop(String id) {
+  factory Shop(String id, {bool register = true}) {
     Shop shop = Shop._()..id = id;
-    shopTypes[id] = shop;
+    if (register) shopTypes[id] = shop;
     return shop;
   }
   factory Shop.departmentOf(Shop parent) {

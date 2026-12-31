@@ -1,8 +1,8 @@
 Map<String, ArmorUpgrade> armorUpgrades = {};
 
 class ArmorUpgrade {
-  ArmorUpgrade(String id) : idName = id {
-    armorUpgrades[id] = this;
+  ArmorUpgrade(String id, {bool register = true}) : idName = id {
+    if (register) armorUpgrades[id] = this;
   }
 
   String idName = "BUGGY_CHITIN";

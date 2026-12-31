@@ -17,6 +17,8 @@ import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/district.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site.dart';
+import 'package:lcs_new_age/modding/mod_library.dart';
+import 'package:lcs_new_age/modding/mod_save.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
@@ -95,7 +97,10 @@ Future<void> migrateLegacySaves(
 Future<void> autoSaveGame() async {
   final saveFile = SaveFile(
     version: gameVersion,
-    saveData: gameState.toJson(),
+    saveData: {
+      ...gameState.toJson(),
+      if (xmlMods.active.isNotEmpty) 'xmlMods': modManifest(xmlMods.active),
+    },
     gameId: gameState.uniqueGameId.toString(),
     lastPlayed: DateTime.now(),
   );
@@ -159,7 +164,8 @@ class SaveFile {
             id.toInt().toString() == gameId);
   }
 
-  bool get canLoad => hasValidVersion && hasMatchingId;
+  ModCompatibility get modStatus => ModCompatibility.check(saveData);
+  bool get canLoad => hasValidVersion && hasMatchingId && modStatus.blocked == null;
 
   final Map<String, dynamic> saveData;
   final DateTime? lastPlayed;
@@ -181,12 +187,14 @@ void drawSaveRow(int y, String key, SaveFile save) {
 
   final state = save.gameState;
   final played = save.lastPlayed?.toLocal();
-  final founder = state == null ? "Error - Crash Expected" : _nameOfFounder(state);
+  final needsMod = save.modStatus.blocked != null;
+  final founder = needsMod ? "Requires XML mod" :
+      state == null ? "Error - Crash Expected" : _nameOfFounder(state);
   setColor(state == null ? red : lightGray);
   addOptionText(y, 0, key, "$key - ");
   void field(int x, String text) =>
       console.mvaddstr(y, x, text, mouseClickKey: key);
-  field(4, state == null ? "Error" : displayDate(state.date));
+  field(4, needsMod ? "XML Mods" : state == null ? "Error" : displayDate(state.date));
   field(20, founder);
   field(50, played == null ? "Unknown" : displayDate(played));
   if (!save.hasValidVersion) {
@@ -248,7 +256,8 @@ Future<bool> loadGameMenu() async {
 }
 
 Future<bool> loadGame(SaveFile selectedSave) async {
-  bool broken = selectedSave.gameState == null;
+  final missing = selectedSave.modStatus.blocked;
+  bool broken = selectedSave.gameState == null && missing == null;
   String brokenText = broken ? "Conservatively Broken " : "";
   erase();
   int y = 3;
@@ -259,6 +268,10 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   } else if (!selectedSave.hasValidVersion) {
     mvaddstrc(y++, 1, orange,
         "Unknown save version. Export a copy to inspect or repair its metadata.");
+  } else if (missing != null) {
+    setColor(orange);
+    addparagraph(y, 1, missing, x2: 76, y2: y + 3);
+    y += 5;
   } else if (!broken && compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
     brokenText = "Outdated (${selectedSave.version}) ";
     setColor(orange);
@@ -296,6 +309,14 @@ Future<bool> loadGame(SaveFile selectedSave) async {
 
 Future<bool> loadGameFromSave(SaveFile selectedSave) async {
   if (!selectedSave.canLoad) return false;
+  if (selectedSave.modStatus.changed) {
+    erase();
+    mvaddstrc(6, 4, yellow, "XML mods have changed since this game was saved.");
+    mvaddstrc(8, 4, lightGray, "Continuing uses the active files. Changes can affect the next autosave.");
+    addOptionText(11, 4, 'Y', 'Y - Load with the current XML mods');
+    addOptionText(12, 4, 'N', 'N - Cancel');
+    if (await getKey() != Key.y) return false;
+  }
   if (selectedSave.gameState == null) {
     debugPrint("Generating crash report from ${selectedSave.version}");
     gameState = GameState.fromJson(selectedSave.saveData);
@@ -357,6 +378,8 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
   }
   final Map<String, dynamic> data = jsonDecode(utf8.decode(bytes));
   final save = SaveFile.fromJson(data);
+  final missing = save.modStatus.blocked;
+  if (missing != null) throw FormatException(missing);
   if (save.version.split('.').any((part) => int.tryParse(part) == null)) {
     throw const FormatException('Invalid save version.');
   }
@@ -423,6 +446,7 @@ Future<void> saveGameFile(SaveFile saveFile) async {
 Future<SaveFile?> loadSaveById(String gameId) async {
   final save = await _storage.loadGame(gameId);
   if (save == null) return null;
+  if (save.modStatus.blocked != null) return save;
   try {
     return SaveFile(
       version: save.version,

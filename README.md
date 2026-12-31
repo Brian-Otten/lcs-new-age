@@ -12,7 +12,7 @@ New Age is additionally intended to be a Radical Design Departure, a Liberal Pla
 
 ## Custom campaigns
 
-Choose **N** to adjust gameplay for a single campaign or **O → G** to set defaults for future games. The [modding guide](mods/README.md) covers the menu, JSON presets, editable XML tables and a [sample campaign](mods/head_start.json).
+Press **M** at the title screen to load local XML mods without rebuilding. Try [Neighborhood Exchange](mods/neighborhood.xml) or read the [modding guide](mods/README.md). Choose **N** to adjust one campaign or **O → G** to set future defaults. You can also import [a sample campaign](mods/head_start.json).
 
 ## Contributing
 

@@ -45,8 +45,8 @@ enum FlagCategory {
 }
 
 class FlagType extends ItemType {
-  FlagType(String id) : super(id) {
-    flagTypes[id] = this;
+  FlagType(String id, {bool register = true}) : super(id, register: register) {
+    if (register) flagTypes[id] = this;
   }
 
   /// SVG file name within assets/flags/.

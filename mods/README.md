@@ -1,5 +1,45 @@
 # New Age gameplay mods
 
+## Load XML without rebuilding
+
+Press **M** at the title screen, or **O → M** in Options. **I** opens one or more local XML files. **P** reads XML text you copied to the clipboard. Press **Enter** to check all enabled files, save the list and apply it immediately. **Esc** discards your draft. Return to the title to change the files again.
+
+Try [Neighborhood Exchange](neighborhood.xml). After enabling it, a generator costs $500 and tenement rent starts at $100 with the standard campaign multipliers. Look for Used Records at the pawnshop. The new record is also available under **N → G** as starting equipment.
+
+| Key | Action |
+| --- | --- |
+| 1–9, arrows or click | Select a file. Page with **[** and **]**. |
+| T or Space | Enable or disable the selection |
+| U and D | Move it earlier or later in the list |
+| V | Check its records and see which other enabled files change them |
+| E | Export a copy of the selected XML |
+| R | Remove the installed copy |
+| B | Disable every file, keeping the library |
+| C | Clear the entire library after confirmation |
+
+The library stores up to 64 UTF-8 XML files and 2 MB of source in this browser profile and game address or this desktop installation. Keep your original files. After editing a file, import it again and confirm the update. A plain file uses its filename without the extension as its ID, normalized to lowercase. A wrapped mod uses its own ID even after renaming the file.
+
+Enabled XML applies to new and existing campaigns. The save records mod IDs and revisions. If the set changes, you can confirm a new balance before continuing. If the campaign uses a missing custom item, vehicle, armor upgrade or creature, enable the file it needs first. You can still export the save. Share the required XML alongside your save or JSON preset.
+
+## Write an XML mod
+
+You can import any standard table in [assets/xml](../assets/xml) on its own. Small files can include just the records you want to change. To combine several tables, wrap them with a unique, stable mod ID.
+
+```xml
+<mod id="local-transport" name="Local Transport" version="1">
+  <vehicles>
+    <vehicletype idname="VAN"><price>850</price></vehicletype>
+  </vehicles>
+  <economy>
+    <price idname="diesel" value="200"/>
+  </economy>
+</mod>
+```
+
+Most rows match by `idname`. Shop roots match by `name` and ranks match by `level`. Later files take precedence. Item, creature and vehicle fields merge by default. Providing a repeated field, such as a weapon's attacks, replaces that list. Use `mode="replace"` on a row to rebuild it from the type's defaults. Prices, site news, news weights and shops replace the matching row by default. Use `mode="merge"` on a shop to append departments or items. Use a bundled SVG filename for a flag. Keep XML free of document type declarations, external files and namespaces.
+
+You can import related files together. For example, a store can sell an item defined by another enabled mod. If the resulting tables are invalid, the game keeps the previous setup and returns to your draft. Fix the file and reimport it, or disable dependent files together.
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.
@@ -53,7 +93,7 @@ The four optional maps apply once. Specified laws and issue support override the
 
 ## Change the shared game data
 
-The following XML files load at startup for **all campaigns using that build**. Edit the source files, rebuild the web game, then reload. Changes to base prices apply before campaign multipliers. Existing leases and accrued medical bills keep their stored amounts.
+Use **M** to load overrides at runtime. The files below contain the shipped defaults. Changes to base prices apply before campaign multipliers. Existing leases and accrued medical bills keep their stored amounts.
 
 | File | How it works |
 | --- | --- |

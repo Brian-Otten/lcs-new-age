@@ -6,12 +6,14 @@ import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/time.dart';
 import 'package:lcs_new_age/map_editor/map_editor_screen.dart';
+import 'package:lcs_new_age/modding/mod_library.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/title_screen/campaign_options.dart';
 import 'package:lcs_new_age/title_screen/high_scores.dart';
 import 'package:lcs_new_age/title_screen/new_game.dart';
 import 'package:lcs_new_age/title_screen/world.dart';
+import 'package:lcs_new_age/title_screen/xml_mod_menu.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/debug_flags.dart';
 import 'package:lcs_new_age/utils/game_options.dart';
@@ -92,7 +94,10 @@ Future<void> titleScreen() async {
   );
   addOptionText(14, 48, "V", "V - View Changelog");
   addOptionText(15, 10, "O", "O - Gameplay Options");
-  if (debugShowMapEditor) addOptionText(15, 48, "M", "M - Mod Tools");
+  final modLabel = xmlMods.warning != null
+      ? 'XML Mods (check files)'
+      : 'XML Mods (${xmlMods.active.length} on)';
+  addOptionText(15, 48, 'M', debugShowMapEditor ? 'M - Mod Tools' : 'M - $modLabel');
 
   while (true) {
     int c = await getKey();
@@ -141,8 +146,10 @@ Future<void> titleScreen() async {
       case Key.m:
         if (debugShowMapEditor) {
           await moddingMenu();
-          return;
+        } else {
+          await xmlModMenu();
         }
+        return;
     }
   }
 }
@@ -158,6 +165,7 @@ Future<void> optionsMenu() async {
     addOptionText(8, 4, "I", "I - Interface Options");
     addOptionText(console.y + 1, 4, "C", "C - Content and Tone Options");
     addOptionText(console.y + 1, 4, "G", "G - Gameplay Defaults for New Games");
+    addOptionText(console.y + 1, 4, "M", "M - XML Mods");
     addOptionText(console.y + 2, 4, "B", "B - Back to Title Screen");
 
     int c = await getKey();
@@ -169,6 +177,8 @@ Future<void> optionsMenu() async {
         await contentAndToneOptionsMenu();
       case Key.g:
         await campaignOptions(editDefaults: true);
+      case Key.m:
+        await xmlModMenu();
       case Key.b:
         return;
     }
@@ -324,7 +334,8 @@ Future<void> moddingMenu() async {
     setColor(lightGreen);
     mvaddstrCenter(2, "MOD TOOLS");
 
-    addOptionText(4, 4, "E", "E - Map Editor");
+    addOptionText(4, 4, "M", "M - XML Mods");
+    addOptionText(6, 4, "E", "E - Map Editor");
     setColor(midGray);
     addparagraph(
       console.y + 1,
@@ -341,6 +352,8 @@ Future<void> moddingMenu() async {
     switch (c) {
       case Key.e:
         await mapEditor();
+      case Key.m:
+        await xmlModMenu();
       case Key.b:
         return;
     }

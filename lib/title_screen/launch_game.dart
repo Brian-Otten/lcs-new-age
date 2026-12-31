@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/modding/mod_library.dart';
 import 'package:lcs_new_age/saveload/load_cpc_images.dart';
 import 'package:lcs_new_age/saveload/load_xml_data.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
@@ -15,6 +16,7 @@ class EndGameException implements Exception {
 
 Future<void> launchGame() async {
   await loadXmlData();
+  await xmlMods.restore();
   await loadCpcGraphics();
   await gameOptions.load();
   await initStorage();

@@ -15,8 +15,8 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 Map<String, CreatureType> creatureTypes = {};
 
 class CreatureType {
-  CreatureType(this.id) {
-    creatureTypes[id] = this;
+  CreatureType(this.id, {bool register = true}) {
+    if (register) creatureTypes[id] = this;
   }
   final String id;
   String name = "LIVING BUG";

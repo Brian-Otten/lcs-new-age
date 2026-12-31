@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mod id="neighborhood" name="Neighborhood Exchange" version="1.0">
+  <!-- A small, reversible example. Install from M at the title screen. -->
+  <economy>
+    <price idname="generator" value="500"/>
+    <price idname="tenement" value="100"/>
+  </economy>
+  <loot>
+    <loottype idname="LOOT_RECORD">
+      <name>Used Vinyl Record</name>
+      <stackable>true</stackable>
+      <fencevalue>8</fencevalue>
+    </loottype>
+  </loot>
+  <shop name="PAWNSHOP" mode="merge">
+    <department>
+      <entry>Used Records</entry>
+      <letter>r</letter>
+      <ui>standard</ui>
+      <item>
+        <class>LOOT</class>
+        <type>LOOT_RECORD</type>
+        <price>15</price>
+        <letter>v</letter>
+      </item>
+    </department>
+  </shop>
+</mod>
