@@ -530,6 +530,7 @@ Future<void> _selectClothingToMake(Creature cr) async {
       .sorted((a, b) => a.name.compareTo(b.name))
       .sorted((a, b) => minDifficulty(a).compareTo(minDifficulty(b)));
 
+  bool confirmed = false;
   int selectedClothingIndex = -1;
   int selectedArmorIndex = 0;
   ClothingType? getSelectedClothing() {
@@ -584,6 +585,7 @@ Future<void> _selectClothingToMake(Creature cr) async {
     onOtherKey: (key) {
       ClothingType? clothing = getSelectedClothing();
       if (key == Key.enter) {
+        confirmed = clothing != null;
         return true;
       }
       if ((key == Key.rightArrow || key == Key.rightAngleBracket) &&
@@ -610,7 +612,7 @@ Future<void> _selectClothingToMake(Creature cr) async {
       return false;
     },
   );
-  if (selectedClothingIndex != -1) {
+  if (confirmed) {
     cr.activity = Activity(
       ActivityType.makeClothing,
       idString:
