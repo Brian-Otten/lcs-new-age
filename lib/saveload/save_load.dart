@@ -411,11 +411,7 @@ int compareVersionStrings(String a, String b) {
 
 void applyBugFixes(String version) {
   gameState.uniqueCreatures.syncWithPool();
-  for (RecruitmentSession recruitmentSession in gameState.recruitmentSessions) {
-    recruitmentSession.recruiter = pool.firstWhere(
-        (p) => p.id == recruitmentSession.recruiterId,
-        orElse: () => pool[0]);
-  }
+  resolveRecruiters();
   if (compareVersionStrings(version, "1.0.5") < 0) {
     // Fix for the bug where CCS safehouses don't get marked as such if you
     // play in "We Didn't Start The Fire" mode
