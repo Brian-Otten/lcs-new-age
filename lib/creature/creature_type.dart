@@ -86,8 +86,8 @@ class CreatureType {
   List<String> encounterNames = [];
   String get randomEncounterName => encounterNames.randomOrNull ?? name;
   bool talkReceptive = false;
-  int seeThroughStealth = 3;
-  int seeThroughDisguise = 3;
+  int seeThroughStealth = 5;
+  int seeThroughDisguise = 5;
   bool kidnapResistant = false;
   bool reportsToPolice = false;
   bool intimidationResistant = false;

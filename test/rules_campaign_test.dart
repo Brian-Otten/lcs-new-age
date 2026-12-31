@@ -236,6 +236,29 @@ void main() {
     },
   );
 
+  test('signed detection adjustments accept typed values', () async {
+    const group = RuleGroup.detection;
+    final index = RuleGroup.values.indexOf(group) - 11;
+    final row = group.rules.indexOf(Rule.enemyStealth);
+    final input = _Input([
+      'f',
+      for (int page = 0; page < index ~/ 15; page++) ']',
+      String.fromCharCode('a'.codeUnitAt(0) + index % 15),
+      String.fromCharCode('a'.codeUnitAt(0) + row),
+      '1',
+      '3',
+      's',
+      'Enter',
+      'Enter',
+      'Enter',
+      'Enter',
+    ]);
+    console = input;
+    final preset = (await campaignOptions())!;
+    expect(preset.rules[Rule.enemyStealth], -13);
+    expect(input.keys, isEmpty);
+  });
+
   test(
     'all rule groups and paginated overrides accept keyboard edits',
     () async {

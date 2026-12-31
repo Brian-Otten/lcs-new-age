@@ -629,6 +629,7 @@ Future<int?> _number(
     addOptionText(17, 5, 'Left', 'Left  - Subtract 10');
     addOptionText(17, 26, 'Right', 'Right - Add 10');
     addOptionText(17, 49, 'Backspace', 'Backspace - Erase');
+    if (min < 0) addOptionText(19, 5, 'S', 'S - Change sign');
     addOptionText(21, 5, 'Enter', 'Enter - Apply', enabledWhen: valid);
     addOptionText(21, 49, 'Esc', 'Esc - Cancel');
     final key = await getKey();
@@ -637,6 +638,9 @@ Future<int?> _number(
     if (key == Key.r) {
       value = standard;
       typed = null;
+    } else if (key == Key.s && min < 0) {
+      final text = typed ?? '$value';
+      typed = text.startsWith('-') ? text.substring(1) : '-$text';
     } else if (key >= Key.num0 && key <= Key.num9) {
       if ((typed?.length ?? 0) < max.toString().length + 1) {
         typed = '${typed ?? ''}${String.fromCharCode(key)}';

@@ -229,6 +229,7 @@ void parseCreatureType(CreatureType type, XmlElement xml) {
         type.name = element.innerText;
       case "talkreceptive":
         type.talkReceptive = parseBool(element.innerText) ?? type.talkReceptive;
+      case "seeThroughStealth":
       case "seethroughstealth":
         type.seeThroughStealth =
             int.tryParse(element.innerText) ?? type.seeThroughStealth;

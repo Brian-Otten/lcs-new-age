@@ -6,15 +6,17 @@ import 'package:lcs_new_age/creature/difficulty.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
-import 'package:lcs_new_age/location/location_type.dart';
-import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
+import 'package:lcs_new_age/sitemode/disguise_rules.dart';
 import 'package:lcs_new_age/sitemode/site_display.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+
+export 'package:lcs_new_age/sitemode/disguise_rules.dart'
+    show DisguiseQuality, disguiseQuality, disguisesite;
 
 /* checks if your liberal activity is noticed */
 Future<void> noticeCheck({
@@ -165,7 +167,7 @@ Future<void> disguisecheck(int timer) async {
       if (disguisesite(activeSite!.type) ||
           levelMap[locx][locy][locz].restricted) {
         for (Creature c in squad) {
-          c.train(Skill.disguise, 10);
+          c.train(Skill.disguise, rules[Rule.uniformPractice]);
         }
       }
       return;
@@ -187,45 +189,10 @@ Future<void> disguisecheck(int timer) async {
       n = noticer.random;
       noticer.remove(n);
 
-      int stealthDifficulty;
-      int disguiseDifficulty;
-
-      // Determine difficulty based on enemy type
-      switch (n.type.id) {
-        case CreatureTypeIds.swat:
-        case CreatureTypeIds.cop:
-        case CreatureTypeIds.gangUnit:
-        case CreatureTypeIds.deathSquad:
-          stealthDifficulty = Difficulty.easy;
-          disguiseDifficulty = Difficulty.easy;
-        case CreatureTypeIds.prisonGuard:
-        case CreatureTypeIds.bouncer:
-        case CreatureTypeIds.securityGuard:
-          stealthDifficulty = Difficulty.average;
-          disguiseDifficulty = Difficulty.easy;
-        case CreatureTypeIds.agent:
-          stealthDifficulty = Difficulty.average;
-          disguiseDifficulty = Difficulty.average;
-        case CreatureTypeIds.newsAnchor:
-        case CreatureTypeIds.radioPersonality:
-        case CreatureTypeIds.corporateCEO:
-        case CreatureTypeIds.conservativeJudge:
-        case CreatureTypeIds.ccsArchConservative:
-        case CreatureTypeIds.eminentScientist:
-        case CreatureTypeIds.televangelist:
-          stealthDifficulty = Difficulty.easy;
-          disguiseDifficulty = Difficulty.hard;
-        case CreatureTypeIds.guardDog:
-          stealthDifficulty = Difficulty.heroic;
-          disguiseDifficulty = Difficulty.average;
-        case CreatureTypeIds.secretService:
-        case CreatureTypeIds.policeChief:
-          stealthDifficulty = Difficulty.formidable;
-          disguiseDifficulty = Difficulty.formidable;
-        default:
-          stealthDifficulty = Difficulty.veryEasy;
-          disguiseDifficulty = Difficulty.veryEasy;
-      }
+      int stealthDifficulty =
+          n.type.seeThroughStealth + rules[Rule.enemyStealth];
+      int disguiseDifficulty =
+          n.type.seeThroughDisguise + rules[Rule.enemyDisguise];
 
       // Increase difficulty if Conservatives suspicious...
       if (siteAlarmTimer == 0) {
@@ -237,9 +204,9 @@ Future<void> disguisecheck(int timer) async {
       // Sneaking past a bloody scene with suspicious conservatives present
       // is also quite hard
       if (currentTile.megaBloody) {
-        stealthDifficulty += DifficultyModifier.moderatelyHarder;
+        stealthDifficulty += rules[Rule.megaBloodyPenalty];
       } else if (currentTile.bloody) {
-        stealthDifficulty += DifficultyModifier.aLittleHarder;
+        stealthDifficulty += rules[Rule.bloodyPenalty];
       }
 
       // Make the attempt!
@@ -247,7 +214,7 @@ Future<void> disguisecheck(int timer) async {
         // Try to sneak.
         if (!spotted) {
           int result = c.skillRoll(Skill.stealth);
-          result -= timer;
+          result -= timer * rules[Rule.loiterPenalty];
           if (result < stealthDifficulty) spotted = true;
         }
       }
@@ -262,7 +229,7 @@ Future<void> disguisecheck(int timer) async {
 
           int penalty = disguiseQuality(c).penalty;
           int result = c.skillRoll(Skill.disguise) + penalty;
-          result -= timer;
+          result -= timer * rules[Rule.loiterPenalty];
           if (result < disguiseDifficulty) blewIt = true;
           return blewIt;
         }).toList();
@@ -278,7 +245,7 @@ Future<void> disguisecheck(int timer) async {
     // Give feedback on the Liberal Performance
     if (!spotted) {
       for (Creature c in squad) {
-        c.train(Skill.stealth, 40);
+        c.train(Skill.stealth, rules[Rule.stealthPractice]);
       }
 
       if (timer == 0) {
@@ -297,7 +264,7 @@ Future<void> disguisecheck(int timer) async {
     } else {
       for (Creature p in squad) {
         if (disguiseQuality(p).penalty > -50) {
-          p.train(Skill.disguise, 50);
+          p.train(Skill.disguise, rules[Rule.disguisePractice]);
         }
       }
 
@@ -348,10 +315,7 @@ Future<void> disguisecheck(int timer) async {
         ].contains(weapon) &&
         disguise != DisguiseQuality.alarming &&
         !n.type.dog) {
-      if ((siteType == SiteType.tenement ||
-              siteType == SiteType.apartment ||
-              siteType == SiteType.upscaleApartment) &&
-          levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
+      if (disguises.immediateAlarm(siteType) && currentTile.restricted) {
         siteAlarm = true;
 
         addstr(" shouts in alarm at the squad's Liberal Trespassing!");
@@ -362,7 +326,7 @@ Future<void> disguisecheck(int timer) async {
 
         time =
             rules[Rule.suspicionTime] +
-            lcsRandom(10) -
+            lcsRandom(rules[Rule.suspicionSpread] + 1) -
             n.attribute(Attribute.intelligence) -
             n.attribute(Attribute.wisdom);
 
@@ -423,472 +387,4 @@ WeaponCheckResult weaponCheck(Creature creature, {bool metalDetector = false}) {
     }
   }
   return WeaponCheckResult.ok;
-}
-
-enum DisguiseQuality {
-  inconspicuous,
-  unusual,
-  disturbing,
-  authorityFigure,
-  trespassing,
-  alarming,
-  hidden;
-
-  bool get lowQuality {
-    switch (this) {
-      case inconspicuous:
-        return false;
-      case unusual:
-        return true;
-      case disturbing:
-        return true;
-      case authorityFigure:
-        return false;
-      case trespassing:
-        return true;
-      case alarming:
-        return true;
-      case hidden:
-        return false;
-    }
-  }
-
-  int get penalty => switch (this) {
-    DisguiseQuality.hidden => 0,
-    DisguiseQuality.inconspicuous => 0,
-    DisguiseQuality.authorityFigure => -2,
-    DisguiseQuality.unusual => -4,
-    DisguiseQuality.disturbing => -8,
-    DisguiseQuality.trespassing => -100,
-    DisguiseQuality.alarming => -100,
-  };
-}
-
-/* checks if a creature's uniform is appropriate to the location */
-DisguiseQuality disguiseQuality(Creature cr) {
-  SiteType type = activeSite?.type ?? SiteType.downtown;
-
-  bool isFarRight = cr.clothing.type.culture.any(
-    (c) => ["FAR RIGHT"].contains(c),
-  );
-  bool isPolice = cr.clothing.type.culture.any((c) => ["POLICE"].contains(c));
-  bool isMilitary = cr.clothing.type.culture.any(
-    (c) => ["MILITARY"].contains(c),
-  );
-  bool isChaos = cr.clothing.type.culture.any((c) => ["CHAOS"].contains(c));
-  bool isFormal = cr.clothing.type.culture.any((c) => ["FORMAL"].contains(c));
-  bool isReligious = cr.clothing.type.culture.any(
-    (c) => ["RELIGIOUS"].contains(c),
-  );
-  bool isJanitor = cr.clothing.type.idName == "CLOTHING_OVERALLS";
-
-  if (deathSquadsActive &&
-      cr.clothing.type.idName == "CLOTHING_DEATHSQUADUNIFORM") {
-    isPolice = true;
-  }
-
-  DisguiseQuality uniformed = DisguiseQuality.trespassing;
-  if (!cr.clothing.type.allowVisibleArmor &&
-      cr.clothing.armor?.visible == true &&
-      cr.clothing.armor?.idName != cr.clothing.type.intrinsicArmorId) {
-    return DisguiseQuality.alarming;
-  }
-
-  if (activeSiteUnderSiege) {
-    switch (activeSite!.siege.activeSiegeType) {
-      case SiegeType.cia:
-        if ([
-          "CLOTHING_BLACKSUIT",
-          "CLOTHING_BLACKDRESS",
-        ].contains(cr.clothing.type.idName)) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiegeType.corporateMercs:
-        if ([
-          "CLOTHING_MILITARY",
-          "CLOTHING_ARMYARMOR",
-          "CLOTHING_SEALSUIT",
-          "CLOTHING_TACHARNESS",
-        ].contains(cr.clothing.type.idName)) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiegeType.medicalDebtCollectors:
-        if ([
-          "CLOTHING_CHEAPSUIT",
-          "CLOTHING_EXPENSIVESUIT",
-          "CLOTHING_CHEAPDRESS",
-          "CLOTHING_EXPENSIVEDRESS",
-        ].contains(cr.clothing.type.idName)) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiegeType.angryRuralMob:
-        if (cr.clothing.type.idName == "CLOTHING_CLOTHES") {
-          uniformed = DisguiseQuality.unusual;
-        }
-        if ([
-          "CLOTHING_OVERALLS",
-          "CLOTHING_WIFEBEATER",
-        ].contains(cr.clothing.type.idName)) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiegeType.ccs:
-        uniformed = DisguiseQuality.trespassing;
-      case SiegeType.police:
-        if (activeSite!.siege.escalationState == SiegeEscalation.police) {
-          if ([
-            "CLOTHING_POLICEUNIFORM",
-            "CLOTHING_POLICEARMOR",
-            "CLOTHING_SWATARMOR",
-          ].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        } else {
-          if ([
-            "CLOTHING_MILITARY",
-            "CLOTHING_ARMYARMOR",
-            "CLOTHING_SEALSUIT",
-          ].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      default:
-    }
-  } else {
-    if (!cr.indecent && cr.clothing.type.idName != "CLOTHING_HEAVYARMOR") {
-      uniformed = DisguiseQuality.inconspicuous;
-    }
-
-    if (isChaos || isFarRight) {
-      uniformed = DisguiseQuality.unusual;
-    }
-
-    switch (type) {
-      case SiteType.liberalPartyHQ:
-      case SiteType.downtown:
-      case SiteType.commercialDistrict:
-      case SiteType.universityDistrict:
-      case SiteType.industrialDistrict:
-      case SiteType.outOfTown:
-      case SiteType.juiceBar:
-      case SiteType.latteStand:
-      case SiteType.internetCafe:
-      case SiteType.publicPark:
-      case SiteType.clinic:
-      case SiteType.universityHospital:
-      case SiteType.pawnShop:
-      case SiteType.departmentStore:
-      case SiteType.oubliette:
-      case SiteType.carDealership:
-        uniformed = DisguiseQuality.inconspicuous;
-      case SiteType.warehouse:
-      case SiteType.homelessEncampment:
-        if (isPolice || isMilitary || isFarRight) {
-          uniformed = DisguiseQuality.alarming;
-        } else if (isFormal) {
-          uniformed = DisguiseQuality.unusual;
-        } else {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiteType.cosmeticsLab:
-      case SiteType.geneticsLab:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isJanitor) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-          if ([
-            "CLOTHING_LABCOAT",
-            "CLOTHING_SCRUBS",
-          ].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-          if (["CLOTHING_SECURITYUNIFORM"].contains(cr.clothing.type.idName)) {
-            if (activeSite!.hasHighSecurity) {
-              uniformed = DisguiseQuality.inconspicuous;
-            } else {
-              uniformed = DisguiseQuality.authorityFigure;
-            }
-          }
-        }
-      case SiteType.policeStation:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isPolice) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.whiteHouse:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isMilitary || isReligious || isFormal) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.courthouse:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isPolice ||
-              isFormal ||
-              isJanitor ||
-              [
-                "CLOTHING_BLACKROBE",
-                "CLOTHING_SECURITYUNIFORM",
-              ].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.prison:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (nineteenEightyFour) {
-            if (cr.clothing.type.idName == "CLOTHING_LABCOAT") {
-              uniformed = DisguiseQuality.inconspicuous;
-            }
-          } else if (cr.clothing.type.idName == "CLOTHING_PRISONGUARD") {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-          if ([
-            "CLOTHING_PRISONER",
-            "CLOTHING_SCRUBS",
-          ].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.armyBase:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isMilitary) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.intelligenceHQ:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if ([
-            "CLOTHING_BLACKSUIT",
-            "CLOTHING_BLACKDRESS",
-          ].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.fireStation:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isReligious ||
-              [
-                "CLOTHING_BUNKERGEAR",
-                "CLOTHING_WORKCLOTHES",
-                "CLOTHING_OVERALLS",
-              ].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-          if (activeSite?.hasHighSecurity ?? false) {
-            if (isPolice) {
-              uniformed = DisguiseQuality.inconspicuous;
-            }
-          }
-        }
-      case SiteType.bank:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isFormal || isPolice) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.barAndGrill:
-        uniformed = DisguiseQuality.trespassing;
-        if (isFormal) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-        if (activeSite!.controller == SiteController.ccs && isFarRight) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiteType.sweatshop:
-        uniformed = DisguiseQuality.trespassing;
-        if (cr.equippedClothing == null) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-        if (cr.clothing.type.idName == "CLOTHING_SECURITYUNIFORM") {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiteType.dirtyIndustry:
-        uniformed = DisguiseQuality.trespassing;
-        if ([
-          "CLOTHING_WORKCLOTHES",
-          "CLOTHING_HARDHAT",
-        ].contains(cr.clothing.type.idName)) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-        if (activeSite!.hasHighSecurity &&
-            cr.clothing.type.idName == "CLOTHING_SECURITYUNIFORM") {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiteType.nuclearPlant:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if ([
-            "CLOTHING_SECURITYUNIFORM",
-            "CLOTHING_LABCOAT",
-            "CLOTHING_HARDHAT",
-            "CLOTHING_OVERALLS",
-          ].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.corporateHQ:
-        uniformed = DisguiseQuality.trespassing;
-        if (isFormal ||
-            isJanitor ||
-            cr.clothing.type.idName == "CLOTHING_SECURITYUNIFORM") {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiteType.ceoHouse:
-        uniformed = DisguiseQuality.trespassing;
-        if (isFormal) {
-          uniformed = DisguiseQuality.unusual;
-        }
-        if ([
-          "CLOTHING_SECURITYUNIFORM",
-          "CLOTHING_SERVANTUNIFORM",
-        ].contains(cr.clothing.type.idName)) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-        if (activeSite!.hasHighSecurity) {
-          if (["CLOTHING_PMC"].contains(cr.clothing.type.idName)) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.amRadioStation:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isFormal ||
-              isJanitor ||
-              cr.clothing.type.idName == "CLOTHING_SECURITYUNIFORM") {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.cableNewsStation:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isFormal ||
-              isJanitor ||
-              cr.clothing.type.idName == "CLOTHING_SECURITYUNIFORM") {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.tenement:
-        if (isFarRight) {
-          uniformed = DisguiseQuality.unusual;
-        }
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-        }
-      case SiteType.apartment:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-        }
-      case SiteType.upscaleApartment:
-        if (isFormal || isReligious || isPolice || isJanitor) {
-          uniformed = DisguiseQuality.inconspicuous;
-        } else if (!isChaos) {
-          uniformed = DisguiseQuality.unusual;
-        } else {
-          uniformed = DisguiseQuality.trespassing;
-        }
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-        }
-      case SiteType.veganCoOp:
-        uniformed = DisguiseQuality.inconspicuous;
-        if (isFarRight || isPolice || isMilitary) {
-          uniformed = DisguiseQuality.unusual;
-        }
-      case SiteType.bombShelter:
-      case SiteType.bunker:
-        uniformed = DisguiseQuality.trespassing;
-        if (isFarRight) {
-          uniformed = DisguiseQuality.inconspicuous;
-        }
-      case SiteType.armsDealer:
-      case SiteType.drugHouse:
-        if (isFarRight || isPolice || isMilitary) {
-          uniformed = DisguiseQuality.alarming;
-        }
-      case SiteType.insuranceOffice:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isFormal) {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-      case SiteType.nursingHome:
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_RESTRICTED != 0) {
-          uniformed = DisguiseQuality.trespassing;
-          if (isReligious ||
-              isFormal ||
-              cr.clothing.type.idName == "CLOTHING_SCRUBS") {
-            uniformed = DisguiseQuality.inconspicuous;
-          }
-        }
-    }
-  }
-
-  if (activeSite?.controller == SiteController.lcs) {
-    uniformed = DisguiseQuality.inconspicuous;
-  }
-
-  if (uniformed == DisguiseQuality.trespassing) {
-    if (isPolice) {
-      uniformed = DisguiseQuality.authorityFigure;
-    }
-    if (deathSquadsActive &&
-        [
-          "CLOTHING_DEATHSQUADUNIFORM",
-          "CLOTHING_DEATHSQUADBODYARMOR",
-        ].contains(cr.clothing.type.idName)) {
-      uniformed = DisguiseQuality.authorityFigure;
-    }
-    if (siteOnFire && cr.clothing.type.idName == "CLOTHING_BUNKERGEAR") {
-      uniformed = DisguiseQuality.inconspicuous;
-    }
-  }
-
-  if (uniformed != DisguiseQuality.trespassing) {
-    int qlmax = cr.clothing.type.qualityLevels;
-    int ql = cr.clothing.quality + (cr.clothing.damaged ? 1 : 0);
-    if (ql > qlmax) {
-      // Shredded clothes are obvious
-      if (uniformed == DisguiseQuality.inconspicuous ||
-          uniformed == DisguiseQuality.authorityFigure ||
-          uniformed == DisguiseQuality.unusual) {
-        uniformed = DisguiseQuality.disturbing;
-      }
-    } else if ((ql - 1) * 2 > qlmax) {
-      // poor clothes make a poor disguise
-      if (uniformed == DisguiseQuality.inconspicuous ||
-          uniformed == DisguiseQuality.authorityFigure) {
-        uniformed = DisguiseQuality.unusual;
-      }
-    }
-  }
-
-  return uniformed;
-}
-
-/* returns true if the entire site is not open to public */
-bool disguisesite(SiteType type) {
-  switch (type) {
-    case SiteType.cosmeticsLab:
-    case SiteType.geneticsLab:
-    case SiteType.prison:
-    case SiteType.intelligenceHQ:
-    case SiteType.sweatshop:
-    case SiteType.dirtyIndustry:
-    case SiteType.corporateHQ:
-    case SiteType.ceoHouse:
-    case SiteType.barAndGrill:
-      return true;
-    default:
-      return false;
-  }
 }

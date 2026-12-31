@@ -286,3 +286,23 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `mobRaidDays` | 30 | 0–10000 | Daily chance of an angry rural mob attacking an eligible site. Zero disables it. |
 | `raidDelay` | 3 | 1–365 | Corporate, medical, CCS and CIA raids arrive within one to this many days after planning. |
 | `raidWarning` | 5 | 0–10000 | Chance of a tip before a corporate or collection raid without an insider. Zero disables random tips. |
+
+## Detection and disguises
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `poorWearPercent` | 50% | 0–100 | Clothing wear past this share of its durability draws attention. Shredded clothing is always worse. |
+| `authorityPenalty` | 2 | 0–40 | Disguise penalty for dressing as an authority figure outside the usual uniform rules. |
+| `unusualPenalty` | 4 | 0–40 | Disguise penalty for an outfit that stands out. |
+| `disturbingPenalty` | 8 | 0–40 | Disguise penalty for a disturbing outfit, including shredded clothes. |
+| `trespassPenalty` | 100 | 0–100 | Disguise penalty for being somewhere the outfit does not belong. |
+| `alarmingPenalty` | 100 | 0–100 | Disguise penalty for alarming clothes or visible unauthorized armor. |
+| `bloodyPenalty` | 2 | 0–40 | Added stealth difficulty around blood. A very bloody floor uses the separate penalty below instead. |
+| `megaBloodyPenalty` | 4 | 0–40 | Added stealth difficulty on a heavily bloodstained floor. |
+| `loiterPenalty` | 1 | 0–20 | Stealth and disguise penalty per turn spent in the encounter after the first. |
+| `suspicionSpread` | 9 | 0–99 | Maximum extra turns added before observer intelligence and wisdom reduce the suspicion countdown. |
+| `stealthPractice` | 40 | 0–500 | Stealth experience for evading every observer in an encounter. |
+| `disguisePractice` | 50 | 0–500 | Disguise experience after being seen, for disguises with a penalty under 50. |
+| `uniformPractice` | 10 | 0–500 | Disguise experience on the first turn when blending in at a private site or in a restricted room. |
+| `enemyStealth` | 0 | -20–20 | Adjust how difficult it is to sneak past any hostile observer, on top of their own awareness. |
+| `enemyDisguise` | 0 | -20–20 | Adjust how difficult it is to fool any hostile observer, on top of their own awareness. |

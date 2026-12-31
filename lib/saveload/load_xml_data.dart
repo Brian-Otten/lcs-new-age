@@ -32,6 +32,7 @@ import 'package:lcs_new_age/modding/xml_validation.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/newspaper/news_weights.dart';
 import 'package:lcs_new_age/newspaper/site_news.dart';
+import 'package:lcs_new_age/sitemode/disguise_rules.dart';
 import 'package:lcs_new_age/sitemode/encounter_tables.dart';
 import 'package:lcs_new_age/sitemode/shop.dart';
 import 'package:lcs_new_age/sitemode/shop_xml.dart';
@@ -76,6 +77,7 @@ const _content = [
   'gameplay',
   'scenarios',
   'courses',
+  'disguises',
   'siege_units',
   'fundraising',
 ];
@@ -275,6 +277,10 @@ class PreparedGameData {
       }
     }
     data.jobs = Fundraiser.read(catalog.rows('fundraising'));
+    data.dressCodes = DisguiseTable.read(
+      catalog.rows('disguises'),
+      data.clothes,
+    );
     data.curriculum = readCourses(catalog.rows('courses'));
     data.encounterTables = EncounterTables.read(
       catalog.rows('encounters'),
@@ -359,6 +365,7 @@ class PreparedGameData {
   late final String modList;
   late final Map<ActivityType, Fundraiser> jobs;
   late final SiegeUnits units;
+  late final DisguiseTable dressCodes;
   late final Curriculum curriculum;
 
   void _validateLinks() {
@@ -452,6 +459,7 @@ class PreparedGameData {
     clearRecruitmentCache();
     fundraisers = jobs;
     siegeUnits = units;
+    disguises = dressCodes;
     courses = curriculum;
     replace(weaponTypes, weapons);
     replace(ammoTypes, ammo);

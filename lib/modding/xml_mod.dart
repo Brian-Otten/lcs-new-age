@@ -29,6 +29,7 @@ const xmlRows = {
   'gameplay': 'rule',
   'scenarios': 'scenario',
   'courses': 'course',
+  'disguises': 'code',
   'siegeUnits': 'unit',
   'fundraising': 'activity',
 };
@@ -264,6 +265,7 @@ class XmlCatalog {
               'maps' ||
               'gameplay' ||
               'siegeUnits' ||
+              'disguises' ||
               'variants' ||
               'encounters' ||
               'siteLoot' => 'replace',
@@ -339,6 +341,7 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
     } else if (name == 'item' ||
         name == 'department' ||
         name == 'spawn' ||
+        before.localName == 'code' ||
         before.localName == 'variant') {
       result.children.add(field.copy());
     } else if ((_groups.contains(name) ||

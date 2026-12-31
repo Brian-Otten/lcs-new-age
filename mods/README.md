@@ -79,6 +79,31 @@ Each unit replaces its group. Use `mode="merge"` to preserve existing attributes
 
 **F → Siege encounters** adjusts group scaling, injuries, starvation, blackouts, interviews, assaults and escape. **F → Raid frequency and heat** controls police pursuit, debt collection and faction raids. Turning off an interval prevents new rolls for that event. A raid already on its way still arrives.
 
+## Detection and disguises
+
+In **N → F → Detection and disguises**, change how strongly clothing condition, time, blood and different outfits affect stealth. You can also adjust the awareness of all observers and the XP earned for evading them. For a setting that accepts negative numbers, type the digits and press **S** to switch signs.
+
+In [creatures.xml](../assets/xml/creatures.xml), `seethroughstealth` and `seethroughdisguise` set each observer's base difficulty. Both accept 0–100 and default to 5. For example, this mod lets the squad wear overalls in a bank vault and makes guards easier to sneak past.
+
+```xml
+<mod id="maintenance-pass">
+  <creatures>
+    <creaturetype idname="CREATURE_SECURITYGUARD"><seethroughstealth>6</seethroughstealth></creaturetype>
+  </creatures>
+  <disguises>
+    <code idname="bank" mode="merge">
+      <match clothes="CLOTHING_OVERALLS" when="restricted" quality="inconspicuous"/>
+    </code>
+  </disguises>
+</mod>
+```
+
+[disguises.xml](../assets/xml/disguises.xml) has a code for every site and siege. Replacement is the default. Use `mode="merge"` to append tests or change flags, or `base="template.public"` to inherit a code before applying your own tests. Name reusable codes `template.myName`. A code can include up to eight levels and 128 tests, including inherited tests. `private="true"` makes a whole site off limits to the public. `alarm="true"` makes a trespassing warning in a restricted room raise the alarm immediately.
+
+- The last matching test wins. A normal visit runs `default`, then the site. Sieges run only `siege.TYPE`. Both then run `overrides`, followed by `exceptions` if still trespassing. Disallowed visible armor raises an alarm rating before these tests. Clothing damage applies afterward.
+- Each `match` requires a `quality` of `inconspicuous`, `unusual`, `disturbing`, `authorityFigure`, `trespassing` or `alarming`. Match any space-separated `clothes` ID or any `|`-separated culture in `cultures`. Omit both to match everyone. Exclude specific items with `except`.
+- All space-separated `when` conditions must hold. Use `!` to negate a condition. Choose from `restricted`, `security` (high security), `fire`, `lcs`, `ccs`, `police` (first escalation stage), `nineteenEightyFour`, `deathSquads`, `indecent`, `unequipped`. In the special `traits` code use `tag add="POLICE"` with the same filters to grant a temporary clothing culture during the check.
+
 ## Creature roles and jobs
 
 These fields go inside a `creaturetype` in [creatures.xml](../assets/xml/creatures.xml). Each field replaces its own list. Use `none` to remove a field's previous effects.

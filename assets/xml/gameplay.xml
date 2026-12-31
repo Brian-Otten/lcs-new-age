@@ -205,4 +205,20 @@
   <rule idname="mobRaidDays" value="30"/>
   <rule idname="raidDelay" value="3"/>
   <rule idname="raidWarning" value="5"/>
+  <!-- Detection and disguises -->
+  <rule idname="poorWearPercent" value="50"/>
+  <rule idname="authorityPenalty" value="2"/>
+  <rule idname="unusualPenalty" value="4"/>
+  <rule idname="disturbingPenalty" value="8"/>
+  <rule idname="trespassPenalty" value="100"/>
+  <rule idname="alarmingPenalty" value="100"/>
+  <rule idname="bloodyPenalty" value="2"/>
+  <rule idname="megaBloodyPenalty" value="4"/>
+  <rule idname="loiterPenalty" value="1"/>
+  <rule idname="suspicionSpread" value="9"/>
+  <rule idname="stealthPractice" value="40"/>
+  <rule idname="disguisePractice" value="50"/>
+  <rule idname="uniformPractice" value="10"/>
+  <rule idname="enemyStealth" value="0"/>
+  <rule idname="enemyDisguise" value="0"/>
 </gameplay>
