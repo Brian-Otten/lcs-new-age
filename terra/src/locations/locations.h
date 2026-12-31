@@ -263,16 +263,20 @@ enum SiegeTypes
 struct siegest
 {
    char siege;
+   // The 40705 format writes this record verbatim. Keep the alignment
+   // gaps and dormant fields deterministic, even on a reused allocation.
+   char reserved[3] = {};
    //Puzz:  Temporary siege thing for organizations
-   int orgID;
+   int orgID = 0;
    short siegetype;
    char underattack;
-   int attacktime;
-   short kills;
-   short tanks;
+   char reserved2 = 0;
+   int attacktime = 0;
+   short kills = 0;
+   short tanks = 0;
    short escalationstate;
-   char lights_off;
-   char cameras_off;
+   char lights_off = 0;
+   char cameras_off = 0;
    short timeuntillocated;
    short timeuntilcorps;
    short timeuntilcia;
@@ -281,7 +285,7 @@ struct siegest
    short timeuntilsuperheroes;
    short timeuntilsupercriminals;
    short timeuntilsupervillains;
-   short supervillaintypeattacking;
+   short supervillaintypeattacking = 0;
    short timeuntilmafia;
    short timeuntilgangs;
    short timeuntilterravitae;
@@ -304,6 +308,7 @@ struct siteblockst
 struct sitechangest
 {
    char x,y,z;
+   char reserved = 0;
    int flag;
    sitechangest() { }
    sitechangest(char x_, char y_, char z_, int flag_) :  x(x_), y(y_), z(z_), flag(flag_) { }
@@ -343,7 +348,7 @@ public:
    char shortname[LOCATION_NAMELEN] = {};
    char type;
    int city;
-   int area;
+   int area = 0;
    int parent;
    int id;
 
@@ -364,8 +369,8 @@ public:
    int compound_stores;
    char front_business;
     int army_controller;
-   char front_name[LOCATION_NAMELEN];
-   char front_shortname[LOCATION_SHORTNAMELEN];
+   char front_name[LOCATION_NAMELEN] = {};
+   char front_shortname[LOCATION_SHORTNAMELEN] = {};
    bool haveflag;
 
    unsigned long mapseed[RNG_SIZE];

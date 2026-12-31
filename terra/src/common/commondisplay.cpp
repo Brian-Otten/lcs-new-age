@@ -232,51 +232,26 @@ void set_activity_color(long activity_type)
 /* location and squad header */
 void locheader()
 {
-   if(activesquad!=NULL && activesquad->squad[0]->location!=-1)
-   {
-      if(location[activesquad->squad[0]->location]->siege.siege)
-      {
-         if(location[activesquad->squad[0]->location]->siege.underattack)set_color(COLOR_RED,COLOR_BLACK,1);
-         else set_color(COLOR_YELLOW,COLOR_BLACK,1);
-      }
-      else set_color(COLOR_WHITE,COLOR_BLACK,0);
-   }
-   else if(selectedsiege!=-1)
-   {
-      if(location[selectedsiege]->siege.siege)
-      {
-         if(location[selectedsiege]->siege.underattack)set_color(COLOR_RED,COLOR_BLACK,1);
-         else set_color(COLOR_YELLOW,COLOR_BLACK,1);
-      }
-      else set_color(COLOR_WHITE,COLOR_BLACK,0);
-   }
+   const int current = activesquad && activesquad->squad[0] ? activesquad->squad[0]->location : -1;
+   const int site = current == -1 ? selectedsiege : current;
+   const bool has_site = site >= 0 && site < len(location);
+   if(has_site && location[site]->siege.siege)
+      set_color(location[site]->siege.underattack ? COLOR_RED : COLOR_YELLOW,COLOR_BLACK,1);
    else set_color(COLOR_WHITE,COLOR_BLACK,0);
+
+   // Keep the entire date and balance visible in the 80-column terminal.
+   const size_t activity_column = 41;
+   const size_t funds_column = 80 - 1 - std::string("Money: ").size() - std::to_string(ledger.get_funds()).size();
+   const size_t limit = activesquad ? activity_column : funds_column;
+   const auto header_text = [](const std::string& value, size_t width) {
+      return value.size() <= width ? value : value.substr(0, width - 3) + "...";
+   };
+   const std::string date = getmonth(month,true) + " " + std::to_string(day) + ", " + std::to_string(year);
+   const size_t room = limit - date.size() - 3;
+   std::string label = has_site ? location[site]->getname(false,true) : "No Squad Selected";
+   if(label.size() > room && has_site) label = location[site]->getname(true,true);
    move(0,0);
-
-   if(activesquad!=NULL && activesquad->squad[0]->location!=-1)
-   {
-      addstr(location[activesquad->squad[0]->location]->getname(false, true));
-      addstr(", ");
-   }
-   else
-   {
-      if(selectedsiege==-1)
-      {
-         addstr("No Squad Selected");
-         addstr(", ");
-      }
-      else
-      {
-         addstr(location[selectedsiege]->getname(false, true));
-         addstr(", ");
-      }
-   }
-
-   addstr(getmonth(month,true));
-   addstr(" ");
-   addstr(day);
-   addstr(", ");
-   addstr(year);
+   addstr(header_text(label, room) + ", " + date);
 
    if(activesquad==NULL && selectedsiege==-1)
    {
@@ -313,7 +288,7 @@ void locheader()
             set_color(COLOR_WHITE,COLOR_BLACK,1);
          }
       }
-      mvaddstr(0,41,str);
+      mvaddstr(0,activity_column,header_text(str,funds_column - activity_column - 1));
    }
 }
 

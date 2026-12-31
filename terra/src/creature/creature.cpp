@@ -760,7 +760,9 @@ string Creature::showXml() const
    xml.AddElem("activity");
    xml.IntoElem();
    xml.AddElem("type",activity.type);
-   xml.AddElem("arg",activity.arg);
+   // For a living prisoner this field is the address of the separately
+   // saved interrogation record. It has no meaning in a new session.
+   xml.AddElem("arg",(align==-1 && alive) ? 0L : activity.arg);
    xml.AddElem("arg2",activity.arg2);
    xml.OutOfElem();
 

@@ -34,6 +34,8 @@ This file is part of Liberal Crime Squad.                                       
 // before constructing a partially loaded world or replacing a good browser slot.
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
+static_assert(sizeof(siegest) == 56 && sizeof(sitechangest) == 8,
+              "Preserve the 40705 record widths used by the Dart reader");
 EM_JS(void, save_failure, (const char* reason), {
    throw new Error(UTF8ToString(reason));
 });

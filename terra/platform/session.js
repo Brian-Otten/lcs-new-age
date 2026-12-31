@@ -1,5 +1,5 @@
-// Shared by the browser worker and the headless integration tests. No game
-// state is synthesized here. Only the simulation creates or removes a save.
+// Host for the optional Emscripten reference in headless comparisons.
+// The packaged browser game runs the Dart worker directly.
 'use strict';
 (function (root) {
   const HOME = '/home/web_user';
@@ -46,6 +46,9 @@
     };
     runtime = await createTerra({
       noInitialRun: true, tv, printErr: host.log, print: host.log,
+      preRun: module => {
+        if (host.seed !== undefined) module.ENV.TV_REPLAY_SEED = String(host.seed >>> 0);
+      },
       onAbort: host.fail, onExit(code) { exitCode = code; host.exit(code); },
     });
     runtime.ENV.HOME = HOME;

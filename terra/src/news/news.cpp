@@ -339,10 +339,15 @@ void handle_public_opinion_impact(const newsstoryst &ns, char canseethings)
             break;
         default: break;
     }
-    storyviolence += min_int(ns.crime[CRIME_ATTACKED_MISTAKE], 1);
-    storyviolence += min_int(ns.crime[CRIME_ATTACKED], 1);
-    storyviolence += ns.crime[CRIME_KILLEDSOMEBODY];
-    storyviolence += min_int(ns.crime[CRIME_ARSON], 1);
+    // Keep 3.0.2's positional calculation for entries that exist. A
+    // short event list must not score unrelated data past the vector.
+    const auto crime_slot = [&ns](size_t pos) {
+       return pos < ns.crime.size() ? ns.crime[pos] : 0;
+    };
+    storyviolence += min_int(crime_slot(CRIME_ATTACKED_MISTAKE), 1);
+    storyviolence += min_int(crime_slot(CRIME_ATTACKED), 1);
+    storyviolence += crime_slot(CRIME_KILLEDSOMEBODY);
+    storyviolence += min_int(crime_slot(CRIME_ARSON), 1);
     
    
    // Twice effectiveness with the Liberal Guardian

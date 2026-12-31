@@ -178,6 +178,12 @@ void fnvHash(unsigned long &fnv_hash,unsigned long num)
 // A high-quality RNG seed with multiple sources of entropy hashed together with FNV-1a hash
 unsigned long getSeed()
 {
+#ifdef __EMSCRIPTEN__
+   // The headless comparison driver can replay a new game from its first
+   // random draw. Normal games never set this module environment variable.
+   if (const char* replay = getenv("TV_REPLAY_SEED"))
+      return strtoul(replay, nullptr, 10);
+#endif
    unsigned long _seed=2166136261UL; // start out at the FNV-1a hash's 32-bit offset basis
 #ifdef GO_PORTABLE // we have access to time.h's functions as entropy sources
    fnvHash(_seed,time(NULL)); /* Seconds since 1970-01-01 00:00:00 */

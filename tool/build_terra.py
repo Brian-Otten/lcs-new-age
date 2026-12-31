@@ -1,4 +1,4 @@
-"""Build the Terra Vitae simulation from its original translation-unit list."""
+"""Build the optional C++ comparison game from its original translation units."""
 
 from __future__ import annotations
 
@@ -149,7 +149,7 @@ def run() -> None:
     if args.checked:
         # Instrumented C++ includes millions of extra instructions. Use the
         # test VM's promise integration instead of rewriting every check for
-        # Asyncify. The distributed browser build uses portable Asyncify.
+        # Asyncify. The standard C++ comparison target uses Asyncify.
         link += ["-sJSPI=1"]
     else:
         link += ["-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=2097152"]

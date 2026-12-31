@@ -878,6 +878,8 @@ void activate(Creature *cr)
             addstr("anti-biodiversity conspiracy.");
             break;
          default:
+            // Keep the description below both columns of menu commands.
+            move(22,3);
             addstr(cr->name);
             addstr(" will send bug reports to the dev team.");
             break;

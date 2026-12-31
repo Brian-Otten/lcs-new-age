@@ -502,7 +502,7 @@ enum SquadStances
 
 struct squadst
 {
-   char name[SQUAD_NAMELEN];
+   char name[SQUAD_NAMELEN] = {};
    Creature *squad[6];
    activityst activity;
    int id;
