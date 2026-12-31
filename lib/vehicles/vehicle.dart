@@ -6,12 +6,21 @@ import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 
 part 'vehicle.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(constructor: '_restore')
 class Vehicle {
   Vehicle(this.typeName, {int? id}) : id = id ?? gameState.nextVehicleId++ {
     color = type.colors.random;
     year = type.makeYear();
   }
+
+  // Reading another campaign must not roll a replacement vehicle or allocate
+  // an ID in the running game. Reject unknown models while still in preview.
+  Vehicle._restore(this.id, this.typeName, this.color, this.year) {
+    if (!vehicleTypes.containsKey(typeName)) {
+      throw FormatException('Unknown vehicle type', typeName);
+    }
+  }
+
   factory Vehicle.fromJson(Map<String, dynamic> json) =>
       _$VehicleFromJson(json);
   Map<String, dynamic> toJson() => _$VehicleToJson(this);
