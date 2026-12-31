@@ -166,7 +166,7 @@ class _TilePaletteState extends State<TilePalette> {
 
   List<Widget> _categoryBlock(SpecialCategory cat, String query) {
     final List<SpecialBrush> matches = [
-      for (final SpecialBrush b in specialBrushes)
+      for (final SpecialBrush b in [...specialBrushes, if (controller.terraVitae) ...terraBrushes])
         if (b.category == cat &&
             (query.isEmpty || b.label.toLowerCase().contains(query)))
           b,

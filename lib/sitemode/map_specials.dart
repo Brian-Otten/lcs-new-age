@@ -105,6 +105,20 @@ Future<void> useTileSpecial() async {
       await specialInsuranceSafe();
     case TileSpecial.insuranceClaimsTerminal:
       await specialInsuranceClaimsTerminal();
+    // Terra Vitae editor values are handled by the original C++ simulation.
+    case TileSpecial.tvFounderOffice:
+    case TileSpecial.tvFounderBedroom:
+    case TileSpecial.tvWildernessTree:
+    case TileSpecial.tvChurchAltar:
+    case TileSpecial.tvMafiaFiles:
+    case TileSpecial.tvMafiaDon:
+    case TileSpecial.tvSupervillain:
+    case TileSpecial.tvTrap:
+    case TileSpecial.tvChurchSafe:
+    case TileSpecial.tvMovieScript:
+    case TileSpecial.tvMovieLead:
+    case TileSpecial.tvMovieDirector:
+    case TileSpecial.tvMovieFunds:
     case TileSpecial.nursingHomeManager:
     case TileSpecial.insuranceCEO:
     case TileSpecial.ccsBoss:

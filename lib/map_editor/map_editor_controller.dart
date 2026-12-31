@@ -45,6 +45,8 @@ class MapEditorController extends ChangeNotifier {
   MapEditorController(this.siteType);
 
   SiteType siteType;
+  MapDocument? _original;
+  bool get terraVitae => _original?.terraVitae ?? false;
   String mapBaseName = '';
   int floorCount = 1;
   int currentFloor = 0;
@@ -92,6 +94,7 @@ class MapEditorController extends ChangeNotifier {
       return;
     }
     resetSiteMap();
+    _original = null;
     mapBaseName = name.isNotEmpty ? name : 'CustomMap';
     _resetDocument(1);
   }
@@ -99,8 +102,9 @@ class MapEditorController extends ChangeNotifier {
   void loadDocument(MapDocument document) {
     _pendingLoad++;
     applyMapDocument(document);
+    _original = document;
     mapBaseName = document.name;
-    siteType = siteForMap[document.name] ?? siteType;
+    siteType = siteForMap[document.name] ?? (document.terraVitae ? SiteType.downtown : siteType);
     // A blank upper floor is still part of the author's document.
     _resetDocument(document.tiles.length);
   }
@@ -133,7 +137,7 @@ class MapEditorController extends ChangeNotifier {
         utf8.encode(_floorCsv(z, specials: true)),
       ));
     }
-    return MapDocument.fromFiles(files);
+    return MapDocument.fromFiles(files, terraVitae: terraVitae);
   }
 
   String _floorCsv(int z, {required bool specials}) {
@@ -149,7 +153,15 @@ class MapEditorController extends ChangeNotifier {
       }
       buffer.writeln(row.join(','));
     }
-    return buffer.toString();
+    final csv = buffer.toString();
+    // Keep an untouched file byte-for-byte, including empty special layers
+    // and the line endings of the original DAME export.
+    final prior = specials ? _original?.specials[z] : _original?.tiles[z];
+    if (terraVitae && prior != null) {
+      if (prior.isEmpty && specials && !csv.contains(RegExp('[1-9]'))) return prior;
+      if (prior.replaceAll('\r\n', '\n').trimRight() == csv.trimRight()) return prior;
+    }
+    return csv;
   }
 
   // Clears every floor to blank floor tiles, keeping the current site type.

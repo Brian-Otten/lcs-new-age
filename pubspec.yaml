@@ -47,6 +47,39 @@ flutter:
    - assets/maps/
    - assets/art/
    - assets/changelog.md
+   # Original Terra Vitae maps for the standalone editor.
+   - terra/art/mapCSV_Bank_Specials.csv
+   - terra/art/mapCSV_Bank_Tiles.csv
+   - terra/art/mapCSV_BarAndGrill_Specials.csv
+   - terra/art/mapCSV_BarAndGrill_Tiles.csv
+   - terra/art/mapCSV_BombShelter_Specials.csv
+   - terra/art/mapCSV_BombShelter_Tiles.csv
+   - terra/art/mapCSV_Bunker_Specials.csv
+   - terra/art/mapCSV_Bunker_Tiles.csv
+   - terra/art/mapCSV_Church_Specials.csv
+   - terra/art/mapCSV_Church_Tiles.csv
+   - terra/art/mapCSV_Courthouse_Specials.csv
+   - terra/art/mapCSV_Courthouse_Tiles.csv
+   - terra/art/mapCSV_MafiaMansion_Specials.csv
+   - terra/art/mapCSV_MafiaMansion_Tiles.csv
+   - terra/art/mapCSV_Movies_Specials.csv
+   - terra/art/mapCSV_Movies_Tiles.csv
+   - terra/art/mapCSV_NuclearPlant_Specials.csv
+   - terra/art/mapCSV_NuclearPlant_Tiles.csv
+   - terra/art/mapCSV_Plaza_Specials.csv
+   - terra/art/mapCSV_Plaza_Tiles.csv
+   - terra/art/mapCSV_Reservation_Specials.csv
+   - terra/art/mapCSV_Reservation_Tiles.csv
+   - terra/art/mapCSV_TerraVitaeHouse_Specials.csv
+   - terra/art/mapCSV_TerraVitaeHouse_Tiles.csv
+   - terra/art/mapCSV_TerraVitaeOffice_Specials.csv
+   - terra/art/mapCSV_TerraVitaeOffice_Tiles.csv
+   - terra/art/mapCSV_WhiteHouse2_Specials.csv
+   - terra/art/mapCSV_WhiteHouse2_Tiles.csv
+   - terra/art/mapCSV_WhiteHouse3_Specials.csv
+   - terra/art/mapCSV_WhiteHouse3_Tiles.csv
+   - terra/art/mapCSV_WhiteHouse_Specials.csv
+   - terra/art/mapCSV_WhiteHouse_Tiles.csv
   uses-material-design: true
   fonts:
    - family: Roboto

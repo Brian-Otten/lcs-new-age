@@ -63,8 +63,18 @@ bool hasMapOverride(String name) => _overrides.containsKey(name);
 void applyMapDocument(MapDocument map) {
   resetSiteMap();
   for (int z = 0; z < map.tiles.length; z++) {
-    applyMapCsv(map.tiles[z]!, z, readMapCBTiles);
-    applyMapCsv(map.specials[z]!, z, readMapCBSpecials);
+    if (map.terraVitae) {
+      applyMapCsv(map.tiles[z]!, z, (x, y, z, value) {
+        readMapCBTiles(x, y, z, value);
+        if (value == 1) levelMap[x][y][z].flag |= legacyFloorMarker;
+      });
+      applyMapCsv(map.specials[z]!, z, (x, y, z, value) {
+        levelMap[x][y][z].special = terraSpecialCsvIds[value] ?? TileSpecial.none;
+      });
+    } else {
+      applyMapCsv(map.tiles[z]!, z, readMapCBTiles);
+      applyMapCsv(map.specials[z]!, z, readMapCBSpecials);
+    }
   }
 }
 
@@ -188,8 +198,26 @@ const Map<int, TileSpecial> specialCsvIds = {
   42: TileSpecial.ovalOfficeSE,
 };
 
+// Mirror terra/src/configfile.cpp without changing New Age's CSV semantics.
+const Map<int, TileSpecial> terraSpecialCsvIds = {
+  ...specialCsvIds,
+  43: TileSpecial.tvFounderOffice,
+  44: TileSpecial.tvFounderBedroom,
+  45: TileSpecial.tvWildernessTree,
+  46: TileSpecial.tvChurchAltar,
+  47: TileSpecial.tvMafiaFiles,
+  48: TileSpecial.tvMafiaDon,
+  49: TileSpecial.tvSupervillain,
+  50: TileSpecial.tvTrap,
+  51: TileSpecial.tvChurchSafe,
+  52: TileSpecial.tvMovieScript,
+  53: TileSpecial.tvMovieLead,
+  54: TileSpecial.tvMovieDirector,
+  55: TileSpecial.tvMovieFunds,
+};
+
 final Map<TileSpecial, int> _specialToCsvId = {
-  for (final MapEntry<int, TileSpecial> e in specialCsvIds.entries)
+  for (final MapEntry<int, TileSpecial> e in terraSpecialCsvIds.entries)
     e.value: e.key,
 };
 
@@ -249,5 +277,6 @@ int csvIdForTile(SiteTile tile) {
   if (tile.grass) return 4;
   if (tile.chainlink) return 8;
   if (tile.restricted) return 7;
+  if ((tile.flag & legacyFloorMarker) != 0) return 1;
   return 0;
 }

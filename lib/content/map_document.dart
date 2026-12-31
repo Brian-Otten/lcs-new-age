@@ -7,9 +7,9 @@ import 'package:lcs_new_age/content/map_format.dart';
 /// One site as exported by the map editor. The entire document is checked
 /// before any tile on the live grid is changed.
 class MapDocument {
-  MapDocument._(this.name, this.tiles, this.specials);
+  MapDocument._(this.name, this.tiles, this.specials, this.terraVitae);
 
-  factory MapDocument.fromZip(List<int> bytes) {
+  factory MapDocument.fromZip(List<int> bytes, {bool terraVitae = false}) {
     if (bytes.length > _maxZipBytes) {
       throw const FormatException(
         'Map ZIP exceeds the size of a complete site.',
@@ -33,7 +33,7 @@ class MapDocument {
         }
         files.add((entry.name, data));
       }
-      return MapDocument.fromFiles(files);
+      return MapDocument.fromFiles(files, terraVitae: terraVitae);
     } on FormatException {
       rethrow;
     } catch (error) {
@@ -42,7 +42,8 @@ class MapDocument {
   }
 
   /// A file picker accepts either one ZIP or the extracted CSV files.
-  factory MapDocument.fromFiles(Iterable<(String, List<int>)> files) {
+  factory MapDocument.fromFiles(Iterable<(String, List<int>)> files,
+      {bool terraVitae = false}) {
     String? base;
     final tiles = <int, String>{};
     final specials = <int, String>{};
@@ -71,7 +72,10 @@ class MapDocument {
         throw FormatException('Duplicate map layer: $name');
       }
       final data = utf8.decode(bytes);
-      _validateGrid(name, data, isTile);
+      // The supplied Plaza and Reservation have intentional empty layers.
+      if (!(terraVitae && !isTile && data.isEmpty)) {
+        _validateGrid(name, data, isTile, terraVitae);
+      }
       target[floor - 1] = data;
     }
     if (base == null || tiles.isEmpty) {
@@ -91,10 +95,12 @@ class MapDocument {
       base,
       Map.unmodifiable(tiles),
       Map.unmodifiable(specials),
+      terraVitae,
     );
   }
 
   final String name;
+  final bool terraVitae;
   final Map<int, String> tiles;
   final Map<int, String> specials;
 
@@ -105,7 +111,7 @@ class MapDocument {
   static const _maxCsvBytes = MAPX * MAPY * 16;
   static const _maxZipBytes = _maxCsvBytes * MAPZ * 2 + 65536;
 
-  static void _validateGrid(String name, String data, bool isTile) {
+  static void _validateGrid(String name, String data, bool isTile, bool terraVitae) {
     final rows = const LineSplitter().convert(data);
     if (rows.length != MAPY) {
       throw FormatException('$name needs $MAPY rows, found ${rows.length}.');
@@ -121,7 +127,7 @@ class MapDocument {
         // New Age reader treats as empty. Keep that behavior on import.
         if (value == null ||
             value < 0 ||
-            (isTile ? value > 11 : value > 42 && value != 46 && value != 51)) {
+            (isTile ? value > 11 : terraVitae ? value > 55 : value > 42 && value != 46 && value != 51)) {
           throw FormatException(
             '$name has an invalid value at row ${y + 1}, column ${x + 1}.',
           );

@@ -26,9 +26,10 @@ Future<void> mapEditor() async {
 }
 
 class MapEditorScreen extends StatefulWidget {
-  const MapEditorScreen({super.key, this.directLaunch = false});
+  const MapEditorScreen({super.key, this.directLaunch = false, this.terraMaps = const {}});
 
   final bool directLaunch;
+  final Map<String, MapDocument> terraMaps;
 
   @override
   State<MapEditorScreen> createState() => _MapEditorScreenState();
@@ -55,6 +56,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
         )
         .toList();
     controller = MapEditorController(SiteType.bank);
+    if (widget.terraMaps.isNotEmpty) {
+      controller.loadDocument(widget.terraMaps['Bank'] ?? widget.terraMaps.values.first);
+      return;
+    }
     unawaited(controller.loadSiteType(SiteType.bank));
     unawaited(_loadMapStatus());
   }
@@ -211,6 +216,34 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   }
 
   Widget _siteDropdown() {
+    if (widget.terraMaps.isNotEmpty) {
+      final name = controller.mapBaseName;
+      return SizedBox(
+        width: 300,
+        child: DropdownButton<String>(
+          value: widget.terraMaps.containsKey(name) ? name : null,
+          hint: Text('$name (imported)', style: const TextStyle(color: editorTextPrimary)),
+          isExpanded: true,
+          dropdownColor: editorPanelBg,
+          iconEnabledColor: editorTextSecondary,
+          underline: const SizedBox.shrink(),
+          style: const TextStyle(color: editorTextPrimary, fontSize: 13),
+          items: [
+            for (final entry in widget.terraMaps.entries)
+              DropdownMenuItem(
+                value: entry.key,
+                child: Text(entry.key.replaceAllMapped(RegExp(r'([a-z])([A-Z])'),
+                    (match) => '${match[1]} ${match[2]}')),
+              ),
+          ],
+          onChanged: (value) {
+            if (value == null) return;
+            controller.loadDocument(widget.terraMaps[value]!);
+            _resetView();
+          },
+        ),
+      );
+    }
     // Fixed width with isExpanded so the menu is wide enough for the longest
     // "<site name> · has map" entry instead of clipping to the button width.
     final name = controller.mapBaseName;
@@ -607,9 +640,10 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       }
       final map =
           files.length == 1 && files.single.name.toLowerCase().endsWith('.zip')
-          ? MapDocument.fromZip(files.single.bytes!)
+          ? MapDocument.fromZip(files.single.bytes!, terraVitae: widget.terraMaps.isNotEmpty)
           : MapDocument.fromFiles(
               files.map((file) => (file.name, file.bytes!)),
+              terraVitae: widget.terraMaps.isNotEmpty,
             );
       controller.loadDocument(map);
       _resetView();

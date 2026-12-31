@@ -59,7 +59,8 @@ void applyTerrain(SiteTile tile, TerrainKind kind) {
       SITEBLOCK_CHAINLINK |
       SITEBLOCK_METAL |
       SITEBLOCK_ALARMED |
-      SITEBLOCK_RESTRICTED;
+      SITEBLOCK_RESTRICTED |
+      legacyFloorMarker;
   tile.flag &= ~clearMask;
   tile.flag |= switch (kind) {
     TerrainKind.floor => 0,
@@ -284,9 +285,26 @@ const List<SpecialBrush> specialBrushes = <SpecialBrush>[
   SpecialBrush(TileSpecial.signThree, SpecialCategory.furniture, 'Sign 3', '3'),
 ];
 
+const terraBrushes = [
+  SpecialBrush(TileSpecial.tvFounderOffice, SpecialCategory.objective, 'Founder office', 'O'),
+  SpecialBrush(TileSpecial.tvFounderBedroom, SpecialCategory.objective, 'Founder bedroom', 'B'),
+  SpecialBrush(TileSpecial.tvWildernessTree, SpecialCategory.furniture, 'Tree', 'T'),
+  SpecialBrush(TileSpecial.tvChurchAltar, SpecialCategory.furniture, 'Church altar', '+'),
+  SpecialBrush(TileSpecial.tvMafiaFiles, SpecialCategory.objective, 'Mafia files', 'F'),
+  SpecialBrush(TileSpecial.tvMafiaDon, SpecialCategory.objective, 'Mafia don', 'D'),
+  SpecialBrush(TileSpecial.tvSupervillain, SpecialCategory.objective, 'Supervillain', 'V'),
+  SpecialBrush(TileSpecial.tvTrap, SpecialCategory.security, 'Trap', '!'),
+  SpecialBrush(TileSpecial.tvChurchSafe, SpecialCategory.objective, 'Church safe', 'S'),
+  SpecialBrush(TileSpecial.tvMovieScript, SpecialCategory.objective, 'Movie script', 'S'),
+  SpecialBrush(TileSpecial.tvMovieLead, SpecialCategory.objective, 'Movie lead', 'L'),
+  SpecialBrush(TileSpecial.tvMovieDirector, SpecialCategory.objective, 'Movie director', 'D'),
+  SpecialBrush(TileSpecial.tvMovieFunds, SpecialCategory.objective, 'Movie funds', r'$'),
+];
+
 final Map<TileSpecial, SpecialBrush> _specialBrushIndex =
     <TileSpecial, SpecialBrush>{
   for (final SpecialBrush b in specialBrushes) b.special: b,
+  for (final SpecialBrush b in terraBrushes) b.special: b,
 };
 
 // Marker color for any special on the map. Specials outside the curated palette

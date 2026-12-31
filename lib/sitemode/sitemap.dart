@@ -116,6 +116,9 @@ const SITEBLOCK_FIRE_END = BIT20;
 const SITEBLOCK_CHAINLINK = BIT21;
 const SITEBLOCK_ALARMED = BIT22;
 const SITEBLOCK_METAL = BIT23;
+// Preserve the two visually identical floor encodings in Terra Vitae maps.
+// The marker is editor-only and is never applied to the New Age game.
+const legacyFloorMarker = 1 << 26;
 
 const SIEGEFLAG_UNIT = BIT1;
 const SIEGEFLAG_TRAP = BIT2;
@@ -175,6 +178,19 @@ enum TileSpecial {
   insuranceFiles,
   insuranceCEO,
   insuranceClaimsTerminal,
+  tvFounderOffice,
+  tvFounderBedroom,
+  tvWildernessTree,
+  tvChurchAltar,
+  tvMafiaFiles,
+  tvMafiaDon,
+  tvSupervillain,
+  tvTrap,
+  tvChurchSafe,
+  tvMovieScript,
+  tvMovieLead,
+  tvMovieDirector,
+  tvMovieFunds,
 }
 
 class SiteTile {

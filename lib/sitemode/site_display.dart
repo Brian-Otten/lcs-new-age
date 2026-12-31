@@ -106,6 +106,19 @@ String siteSpecialLabel(TileSpecial special, {required bool smallMap}) =>
       TileSpecial.nursingHomePatientDone => smallMap ? "Patient's Room" : "",
       TileSpecial.insuranceCEO => smallMap ? "" : "CEO's Office",
       TileSpecial.insuranceClaimsTerminal => "Claims Terminal",
+      TileSpecial.tvFounderOffice => "Founder office",
+      TileSpecial.tvFounderBedroom => "Founder bedroom",
+      TileSpecial.tvWildernessTree => "Tree",
+      TileSpecial.tvChurchAltar => "Church altar",
+      TileSpecial.tvMafiaFiles => "Mafia files",
+      TileSpecial.tvMafiaDon => "Mafia don",
+      TileSpecial.tvSupervillain => "Supervillain",
+      TileSpecial.tvTrap => "Trap",
+      TileSpecial.tvChurchSafe => "Church safe",
+      TileSpecial.tvMovieScript => "Movie script",
+      TileSpecial.tvMovieLead => "Movie lead",
+      TileSpecial.tvMovieDirector => "Movie director",
+      TileSpecial.tvMovieFunds => "Movie funds",
     };
 
 // Prints the map graphics in the bottom right of the screen
@@ -345,6 +358,19 @@ void drawTileContent(SiteTile tile) {
         TileSpecial.insuranceFiles => "\$",
         TileSpecial.insuranceCEO => "O",
         TileSpecial.insuranceClaimsTerminal => "c",
+        TileSpecial.tvFounderOffice => "O",
+        TileSpecial.tvFounderBedroom => "B",
+        TileSpecial.tvWildernessTree => "T",
+        TileSpecial.tvChurchAltar => "+",
+        TileSpecial.tvMafiaFiles => "F",
+        TileSpecial.tvMafiaDon => "D",
+        TileSpecial.tvSupervillain => "V",
+        TileSpecial.tvTrap => "!",
+        TileSpecial.tvChurchSafe => "S",
+        TileSpecial.tvMovieScript => "S",
+        TileSpecial.tvMovieLead => "L",
+        TileSpecial.tvMovieDirector => "D",
+        TileSpecial.tvMovieFunds => "\$",
       });
     } else if (tile.siegeTrap) {
       setColor(yellow);
