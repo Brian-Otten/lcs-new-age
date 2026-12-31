@@ -5,6 +5,7 @@ import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/difficulty.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
@@ -180,15 +181,8 @@ Future<bool> heyIWantToRentARoom(Creature a, Creature tk) async {
     return true;
   }
 
-  int rent;
-  switch (activeSite?.type) {
-    case SiteType.apartment:
-      rent = 650;
-    case SiteType.upscaleApartment:
-      rent = 1500;
-    default:
-      rent = 200;
-  }
+  // Store the quoted rate on the lease. Monthly collection uses it as-is.
+  final rent = economy.rent(activeSite?.type);
 
   mvaddstrc(12, 1, white, tk.name);
   addstr(" responds, ");

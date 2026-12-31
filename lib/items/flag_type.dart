@@ -56,7 +56,7 @@ class FlagType extends ItemType {
   /// Flavor text shown in flag menus.
   String description = "";
 
-  /// If false, the flag cannot be bought for $20 (crafting still allowed).
+  /// If false, the flag cannot be bought (crafting still allowed).
   bool buyable = true;
 
   /// Minimum tailoring skill to craft. -1 means uncraftable.

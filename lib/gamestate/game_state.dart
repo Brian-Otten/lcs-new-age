@@ -11,6 +11,7 @@ import 'package:lcs_new_age/daily/hostages/tend_hostage.dart';
 import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/gamestate/crime_squad.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
+import 'package:lcs_new_age/gamestate/game_rules.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
 import 'package:lcs_new_age/gamestate/stats.dart';
@@ -30,6 +31,8 @@ import 'package:lcs_new_age/sitemode/chase_sequence.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 import 'package:lcs_new_age/vehicles/vehicle.dart';
 
+export 'package:lcs_new_age/gamestate/game_rules.dart';
+
 part 'game_state.g.dart';
 
 @JsonSerializable()
@@ -40,6 +43,9 @@ class GameState {
   Map<String, dynamic> toJson() => _$GameStateToJson(this);
 
   int uniqueGameId = lcsRandom(10000000);
+
+  @JsonKey(fromJson: GameRules.fromSave)
+  GameRules rules = GameRules();
 
   @JsonKey(defaultValue: false)
   bool alternatingInitiative = false;

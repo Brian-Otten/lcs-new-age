@@ -1,6 +1,7 @@
 import 'package:lcs_new_age/basemode/base_mode.dart';
 import 'package:lcs_new_age/creature/name.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/location/compound_upgrades.dart';
@@ -12,13 +13,11 @@ import 'package:lcs_new_age/utils/interface_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Future<void> investInLocation(Site loc) async {
-  int dieselCost = switch (laws[Law.pollution]!) {
-    DeepAlignment.archConservative => 300,
-    DeepAlignment.conservative => 500,
-    DeepAlignment.moderate => 750,
-    DeepAlignment.liberal => 1000,
-    DeepAlignment.eliteLiberal => 2000,
-  };
+  final rules = gameState.rules;
+  final dieselCost = economy.diesel;
+  final dieselDays = rules[Rule.dieselDays];
+  final rationPrice = rules[Rule.rationPrice];
+  final rations = rules[Rule.rationPackSize];
 
   while (true) {
     erase();
@@ -31,7 +30,9 @@ Future<void> investInLocation(Site loc) async {
       if (upgrade.isActiveOn(loc)) return;
       final price = upgrade.price;
       final affordable = ledger.funds >= price;
-      final amount = price >= 10000 ? "${price ~/ 1000},000" : "$price";
+      final amount = price >= 10000 && price < 1000000 && price % 1000 == 0
+          ? "${price ~/ 1000},000"
+          : "$price";
       addOptionText(row, 1, key, "$key - $label (\$$amount)",
           enabledWhen: affordable);
       if (affordable) offers[key.codePoint] = (price, install);
@@ -87,7 +88,7 @@ Future<void> investInLocation(Site loc) async {
         18,
         1,
         "D",
-        "D - Stockpile 5 days of diesel for the generator (\$$dieselCost)",
+        "D - Stockpile $dieselDays ${dieselDays == 1 ? 'day' : 'days'} of diesel for the generator (\$$dieselCost)",
         enabledWhen: ledger.funds >= dieselCost,
       );
     }
@@ -95,8 +96,8 @@ Future<void> investInLocation(Site loc) async {
       19,
       1,
       "R",
-      "R - Stockpile 20 daily rations of food (\$150)",
-      enabledWhen: ledger.funds >= 150,
+      "R - Stockpile $rations daily ${rations == 1 ? 'ration' : 'rations'} of food (\$$rationPrice)",
+      enabledWhen: ledger.funds >= rationPrice,
     );
     addOptionText(20, 1, "Enter", "Enter - Done");
     int c = await getKey();
@@ -110,14 +111,12 @@ Future<void> investInLocation(Site loc) async {
     if (c == Key.d && ledger.funds >= dieselCost) {
       if (loc.compound.generator) {
         ledger.subtractFunds(dieselCost, Expense.compoundUpgrades);
-        loc.compound.diesel += 5;
+        loc.compound.diesel += dieselDays;
       }
     }
-    if (c == Key.r) {
-      if (ledger.funds >= 150) {
-        ledger.subtractFunds(150, Expense.compoundUpgrades);
-        loc.compound.rations += 20;
-      }
+    if (c == Key.r && ledger.funds >= rationPrice) {
+      ledger.subtractFunds(rationPrice, Expense.compoundUpgrades);
+      loc.compound.rations += rations;
     }
     if (c == Key.f) {
       int price = CompoundUpgrade.businessFront.price;

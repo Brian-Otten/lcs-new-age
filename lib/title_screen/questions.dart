@@ -37,6 +37,10 @@ enum Recruits {
 }
 
 Future<void> characterCreationQuestions(Creature founder, bool choose) async {
+  final rules = gameState.rules;
+  final savings = rules[Rule.birthdaySavings];
+  final gangSize = rules[Rule.gangSize];
+  final manifestoJuice = rules[Rule.manifestoJuice];
   bool gay = false;
   Recruits recruits = Recruits.none;
   String makeOutWith = switch (founder.gender) {
@@ -323,10 +327,10 @@ Future<void> characterCreationQuestions(Creature founder, bool choose) async {
             lootPile: founder.base?.loot);
       }),
       _Option(
-          "I celebrated.  I'd saved a thousand bucks!", "+1 Business, \$1000",
+          "I celebrated by counting my savings!", "+1 Business, at least \$$savings",
           () {
         founder.adjustSkill(Skill.business, 1);
-        ledger.forceSetFunds(1000);
+        if (ledger.funds < savings) ledger.forceSetFunds(savings);
       }),
       _Option(
           "I started wearing a security uniform to explore major buildings downtown.",
@@ -420,7 +424,8 @@ Future<void> characterCreationQuestions(Creature founder, bool choose) async {
       }),
       _Option(
           "a violent gang leader.  Nothing can change me, or stand in my way.",
-          "+3 Agility and Strength, +3 Firearms and Martial Arts, 4 Gang Members",
+          "+3 Agility and Strength, +3 Firearms and Martial Arts, "
+          "$gangSize Gang Member${gangSize == 1 ? '' : 's'}",
           () {
         founder.adjustAttribute(Attribute.agility, 3);
         founder.adjustAttribute(Attribute.strength, 3);
@@ -448,7 +453,7 @@ Future<void> characterCreationQuestions(Creature founder, bool choose) async {
       }),
       _Option(
           "writing my manifesto and refining my image.  I'm ready to change the world.",
-          "+3 Charisma, +1 Intelligence, +2 Persuasion, +1 Law and Writing, +50 juice",
+          "+3 Charisma, +1 Int, +2 Persuasion, +1 Law and Writing, +$manifestoJuice juice",
           () {
         founder.adjustAttribute(Attribute.charisma, 3);
         founder.adjustAttribute(Attribute.intelligence, 1);
@@ -456,7 +461,7 @@ Future<void> characterCreationQuestions(Creature founder, bool choose) async {
         founder.adjustSkill(Skill.law, 1);
         founder.adjustSkill(Skill.writing, 1);
         founder.type = creatureTypes[CreatureTypeIds.politicalActivist]!;
-        founder.juice = 50;
+        founder.juice = manifestoJuice;
       }),
       _Option(
           "surviving alone, just like everyone else.  But we can't go on like this.",
@@ -512,7 +517,7 @@ Future<void> characterCreationQuestions(Creature founder, bool choose) async {
 
   switch (recruits) {
     case Recruits.gang:
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < gangSize; i++) {
         Creature recruit = Creature.fromId(CreatureTypeIds.gangMember,
             align: Alignment.liberal);
         if (recruit.weapon.type.idName == "WEAPON_AK102" ||

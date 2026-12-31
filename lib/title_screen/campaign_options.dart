@@ -1,0 +1,420 @@
+import 'dart:convert';
+import 'dart:ui' show Color;
+
+import 'package:file_picker/file_picker.dart';
+import 'package:file_saver/file_saver.dart';
+import 'package:lcs_new_age/creature/skills.dart';
+import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/game_rules.dart';
+import 'package:lcs_new_age/politics/alignment.dart';
+import 'package:lcs_new_age/politics/laws.dart';
+import 'package:lcs_new_age/politics/views.dart';
+import 'package:lcs_new_age/title_screen/campaign_preset.dart';
+import 'package:lcs_new_age/utils/colors.dart';
+import 'package:lcs_new_age/utils/interface_options.dart';
+
+String _fit(String text, int width) =>
+    text.length <= width ? text : '${text.substring(0, width - 3)}...';
+
+Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
+  final List<(String, String, Color)> gameWorldChoices = [
+    (
+      "The Times They Are a-Changin'",
+      "The country is beginning to slide into far-right authoritarianism.",
+      yellow,
+    ),
+    (
+      "The End of the World as We Know It",
+      "Liberalism is already forgotten.  Is it too late to fight back?",
+      red,
+    ),
+  ];
+  final List<(String, String, Color)> ccsChoices = [
+    ("Clear Blue Skies", "The CCS will never appear.", lightGreen),
+    (
+      "Bad Blood",
+      "A rival CCS will form eventually and grow stronger over time.",
+      yellow,
+    ),
+    (
+      "We Didn't Start The Fire",
+      "The CCS starts active and extremely strong.",
+      red,
+    ),
+  ];
+  final List<(String, String, Color)> initiativeChoices = [
+    (
+      "Power to the People",
+      "Team initiative: Your squad attacks first in each round.",
+      yellow,
+    ),
+    (
+      "Welcome to the Jungle",
+      "Zipper initiative: Teams take turns attacking one at a time.",
+      red,
+    ),
+  ];
+
+  final choices = [gameWorldChoices, ccsChoices, initiativeChoices];
+  final quick = RuleGroup.quick.rules;
+  final groups = RuleGroup.values.skip(1).toList();
+  const groupKeys = '1234567890';
+  CampaignPreset preset;
+  String? status;
+  try {
+    preset = await CampaignPreset.loadDefaults();
+  } on FormatException {
+    preset = CampaignPreset();
+    status = 'Saved defaults are invalid. Using standard rules.';
+  }
+
+  while (true) {
+    erase();
+    setColor(lightGreen);
+    mvaddstrCenter(
+      0,
+      editDefaults ? 'GAMEPLAY DEFAULTS' : 'NEW GAME   /   GAMEPLAY OPTIONS',
+    );
+    for (int i = 0; i < quick.length; i++) {
+      final rule = quick[i];
+      final key = String.fromCharCode(Key.a + i).toUpperCase();
+      final (title, description, color) = choices[i][preset.rules[rule]];
+      final y = 2 + i * 2;
+      addOptionText(y, 3, key, '$key - ${rule.label}');
+      mvaddstrc(y, 36, color, title);
+      mvaddstrc(y + 1, 7, midGray, description);
+      registerMouseRegion(y, 3, 74, 2, key);
+    }
+
+    mvaddstrc(9, 3, white, 'Campaign rules');
+    mvaddstrc(9, 42, midGray, 'Counts show changes from standard');
+    void category(int y, int x, String key, String title, int count) {
+      addOptionText(y, x, key, '$key - $title');
+      if (count > 0) addstrc(lightGreen, ' ($count)');
+      registerMouseRegion(y, x, 35, 1, key);
+    }
+
+    for (int i = 0; i < groups.length; i++) {
+      final group = groups[i];
+      final count = group.rules
+          .where((r) => preset.rules[r] != r.standard)
+          .length;
+      category(10 + i % 5, i < 5 ? 3 : 42, groupKeys[i], group.label, count);
+    }
+    category(16, 3, 'L', 'Starting laws', preset.laws.length);
+    category(16, 42, 'P', 'Public opinion', preset.opinion.length);
+    category(17, 3, 'S', 'Founder skills', preset.skills.length);
+    category(17, 42, 'G', 'Starting gear', preset.supplies.length);
+    addOptionText(19, 3, 'I', 'I - Import preset');
+    addOptionText(19, 26, 'E', 'E - Export preset');
+    addOptionText(19, 49, 'R', 'R - Reset all');
+    mvaddstrc(
+      21,
+      3,
+      status == null ? midGray : yellow,
+      _fit(
+        status ??
+            (editDefaults
+                ? 'Applies to future games only. Existing campaigns keep their own rules.'
+                : 'These choices apply to this campaign. Set defaults in Options at the title.'),
+        75,
+      ),
+    );
+    addOptionText(
+      23,
+      3,
+      'Enter',
+      editDefaults ? 'Enter - Save defaults' : 'Enter - Continue',
+    );
+    addOptionText(23, 49, 'Esc', 'Esc - Cancel');
+
+    final key = await getKey();
+    status = null;
+    if (key >= Key.a && key < Key.a + quick.length) {
+      final rule = quick[key - Key.a];
+      preset.rules[rule] = (preset.rules[rule] + 1) % (rule.max + 1);
+    } else if (key >= Key.num0 && key <= Key.num9) {
+      final group = groups[groupKeys.indexOf(String.fromCharCode(key))];
+      await _list<Rule>(
+        group.label,
+        group.rules,
+        (r) => r.label,
+        (r) => r.display(preset.rules[r]),
+        (r) => preset.rules[r] != r.standard,
+        (r) async {
+          final result = await _number(
+            r.label,
+            r.help,
+            r.name,
+            preset.rules[r],
+            r.min,
+            r.max,
+            r.standard,
+            r.display,
+          );
+          if (result != null) preset.rules[r] = result;
+        },
+      );
+    } else {
+      switch (key) {
+        case Key.l:
+          await _list<Law>(
+            'Starting laws',
+            Law.values,
+            (law) => law.label,
+            (law) => preset.laws[law]?.label ?? 'Climate',
+            preset.laws.containsKey,
+            (law) async {
+              final current = preset.laws[law];
+              if (current == DeepAlignment.values.last) {
+                preset.laws.remove(law);
+              } else {
+                preset.laws[law] =
+                    DeepAlignment.values[(current?.index ?? -1) + 1];
+              }
+            },
+            hint:
+                'Select to cycle. Climate follows your starting political climate.',
+          );
+        case Key.p:
+          await _overrides(
+            'Public opinion',
+            View.issues,
+            preset.opinion,
+            (v) => v.label,
+            (v) => v.name,
+            'Set initial public support for this issue as a percentage. Reset to follow the starting climate.',
+            100,
+            followClimate: true,
+          );
+        case Key.s:
+          await _overrides(
+            'Founder skills',
+            Skill.values,
+            preset.skills,
+            (s) => s.displayName,
+            (s) => s.name,
+            'Initial skill level before answering the childhood questions.',
+            CampaignPreset.maxSkill,
+          );
+        case Key.g:
+          final items = CampaignPreset.supplyTypes.toList()
+            ..sort(
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            );
+          final names = {for (final item in items) item.idName: item.name};
+          await _overrides(
+            'Starting gear',
+            names.keys.toList(),
+            preset.supplies,
+            (id) => names[id]!,
+            (id) => id,
+            'Quantity placed at the first safehouse. Choose ammunition separately. Zero removes the item from the preset.',
+            CampaignPreset.maxStack,
+          );
+        case Key.i:
+          try {
+            final file = await FilePicker.platform.pickFiles(
+              type: FileType.custom,
+              allowedExtensions: ['json'],
+              withData: true,
+              dialogTitle: 'Import gameplay preset',
+            );
+            if (file == null) continue;
+            final bytes = file.files.single.bytes;
+            if (bytes == null)
+              throw const FormatException('Cannot read this file.');
+            final imported = CampaignPreset.decode(utf8.decode(bytes));
+            if (await _confirm(
+              'Replace these choices with the imported preset?',
+            )) {
+              preset = imported;
+              status = 'Preset loaded. You can still change any option.';
+            }
+          } on FormatException catch (error) {
+            status = 'Import failed. ${error.message}';
+          } catch (_) {
+            status = 'Could not open the preset. Your choices are unchanged.';
+          }
+        case Key.e:
+          try {
+            await FileSaver.instance.saveFile(
+              name: 'new-age-rules.json',
+              bytes: utf8.encode(preset.encode()),
+            );
+            status = 'Exported gameplay preset.';
+          } catch (_) {
+            status = 'Could not export the preset.';
+          }
+        case Key.r:
+          if (await _confirm('Reset every choice to the standard game?')) {
+            preset = CampaignPreset();
+          }
+        case Key.escape:
+          return null;
+        case Key.enter:
+          if (!editDefaults) return preset;
+          try {
+            if (await preset.saveDefaults()) return preset;
+          } catch (_) {
+            // Keep the draft available for retry or export.
+          }
+          status = 'Could not save defaults. Retry or export your preset.';
+      }
+    }
+  }
+}
+
+Future<bool> _confirm(String question) async {
+  erase();
+  mvaddstrc(9, 6, white, question);
+  addOptionText(12, 6, 'Y', 'Y - Yes');
+  addOptionText(12, 26, 'N', 'N - Keep current settings');
+  return await getKey() == Key.y;
+}
+
+Future<void> _list<T>(
+  String title,
+  List<T> rows,
+  String Function(T) label,
+  String Function(T) value,
+  bool Function(T) changed,
+  Future<void> Function(T) edit, {
+  String hint =
+      'Select a setting to edit it. Green values differ from standard.',
+}) async {
+  const size = 15;
+  final pages = (rows.length + size - 1) ~/ size;
+  int page = 0;
+  while (true) {
+    final visible = rows.skip(page * size).take(size).toList();
+    erase();
+    mvaddstrc(1, 4, lightGreen, title);
+    mvaddstrc(3, 4, midGray, hint);
+    for (int i = 0; i < visible.length; i++) {
+      final entry = visible[i];
+      final key = String.fromCharCode(Key.a + i).toUpperCase();
+      mvaddstrc(5 + i, 4, blue, key);
+      addstrc(lightGray, ' - ${_fit(label(entry), 46)}');
+      mvaddstrc(5 + i, 56, changed(entry) ? lightGreen : white, value(entry));
+      registerMouseRegion(5 + i, 4, 73, 1, key);
+    }
+    if (pages > 1) addPageButtons(y: 21, x: 4, current: page + 1, max: pages);
+    addBackButton(y: 23, x: 4);
+    final key = await getKey();
+    if (isBackKey(key)) return;
+    if (pages > 1 && isPageUp(key)) page = (page - 1) % pages;
+    if (pages > 1 && isPageDown(key)) page = (page + 1) % pages;
+    if (key >= Key.a && key < Key.a + visible.length) {
+      await edit(visible[key - Key.a]);
+    }
+  }
+}
+
+Future<void> _overrides<T>(
+  String title,
+  List<T> rows,
+  Map<T, int> values,
+  String Function(T) label,
+  String Function(T) id,
+  String help,
+  int max, {
+  bool followClimate = false,
+}) {
+  final standard = followClimate ? -1 : 0;
+  String display(int v) => followClimate ? (v < 0 ? 'Climate' : '$v%') : '$v';
+  return _list<T>(
+    title,
+    rows,
+    label,
+    (t) => display(values[t] ?? standard),
+    values.containsKey,
+    (t) async {
+      final value = await _number(
+        label(t),
+        help,
+        id(t),
+        values[t] ?? standard,
+        0,
+        max,
+        standard,
+        display,
+      );
+      if (value == standard) {
+        values.remove(t);
+      } else if (value != null) {
+        values[t] = value;
+      }
+    },
+  );
+}
+
+Future<int?> _number(
+  String label,
+  String help,
+  String id,
+  int value,
+  int min,
+  int max,
+  int standard,
+  String Function(int) display,
+) async {
+  String? typed;
+  while (true) {
+    final current = typed == null ? value : int.tryParse(typed);
+    final valid =
+        current != null &&
+        (current == standard || (current >= min && current <= max));
+    erase();
+    mvaddstrc(2, 5, lightGreen, _fit(label, 70));
+    mvaddstrc(3, 5, midGray, _fit(id, 70));
+    setColor(lightGray);
+    addparagraph(5, 5, help, x2: 73, y2: 8);
+    mvaddstrc(10, 5, white, 'Value   ');
+    addstrc(
+      valid ? lightGreen : red,
+      typed == null ? display(value) : '${typed}_',
+    );
+    mvaddstrc(10, 33, midGray, 'Standard   ${display(standard)}');
+    mvaddstrc(
+      12,
+      5,
+      valid ? lightGray : red,
+      'Type a whole number from $min to $max.',
+    );
+    addOptionText(15, 5, '-', '-  Decrease');
+    addOptionText(15, 26, '+', '+  Increase');
+    addOptionText(15, 49, 'R', 'R - Reset value');
+    addOptionText(17, 5, 'Left', 'Left  - Subtract 10');
+    addOptionText(17, 26, 'Right', 'Right - Add 10');
+    addOptionText(17, 49, 'Backspace', 'Backspace - Erase');
+    addOptionText(21, 5, 'Enter', 'Enter - Apply', enabledWhen: valid);
+    addOptionText(21, 49, 'Esc', 'Esc - Cancel');
+    final key = await getKey();
+    if (key == Key.escape) return null;
+    if (key == Key.enter && valid) return current;
+    if (key == Key.r) {
+      value = standard;
+      typed = null;
+    } else if (key >= Key.num0 && key <= Key.num9) {
+      if ((typed?.length ?? 0) < max.toString().length + 1) {
+        typed = '${typed ?? ''}${String.fromCharCode(key)}';
+      }
+    } else if (key == Key.backspace) {
+      typed ??= value < min ? '' : '$value';
+      if (typed.isNotEmpty) typed = typed.substring(0, typed.length - 1);
+    } else {
+      final delta = switch (key) {
+        Key.minus || Key.downArrow => -1,
+        Key.plus || Key.upArrow => 1,
+        Key.leftArrow => -10,
+        Key.rightArrow => 10,
+        _ => 0,
+      };
+      if (delta != 0) {
+        value = ((current ?? min) + delta).clamp(min, max);
+        typed = null;
+      }
+    }
+  }
+}

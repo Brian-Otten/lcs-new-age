@@ -188,12 +188,13 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
   addstrc(white, p.name);
   addstrc(lightGray, " approach the situation?");
 
+  final supplies = gameState.rules[Rule.recruitmentSupplies];
   addOptionText(
     13,
     0,
     "A",
-    "A - Spend \$50 on props and a${inPerson ? " " : "n e-"}book for them to keep.",
-    enabledWhen: ledger.funds >= 50,
+    "A - Spend \$$supplies on props and a${inPerson ? " " : "n e-"}book for them to keep.",
+    enabledWhen: ledger.funds >= supplies,
   );
   addOptionText(
     14,
@@ -243,8 +244,8 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
       stats.recruits++;
       return true;
     }
-    if (c == Key.b || (c == Key.a && ledger.funds >= 50)) {
-      if (c == Key.a) ledger.subtractFunds(50, Expense.recruitment);
+    if (c == Key.b || (c == Key.a && ledger.funds >= supplies)) {
+      if (c == Key.a) ledger.subtractFunds(supplies, Expense.recruitment);
 
       p.train(Skill.persuasion, 25);
       if (r.recruit.skill(Skill.science) > p.skill(Skill.science)) {

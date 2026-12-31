@@ -9,16 +9,27 @@ import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 
+const _lessonLimit = 10;
+
+/// One supply charge per skill per student, up to the daily limit.
+/// With no workload, quote the maximum shown on the assignment screen.
+int teachingCost(ActivityType type, {int workload = _lessonLimit}) {
+  final rate = switch (type) {
+    ActivityType.teachLiberalArts => Rule.artsTeachingCost,
+    ActivityType.teachCovert => Rule.covertTeachingCost,
+    ActivityType.teachFighting => Rule.combatTeachingCost,
+    _ => throw ArgumentError.value(type, "type"),
+  };
+  return gameState.rules[rate] * min(workload, _lessonLimit);
+}
+
 Future<void> doActivityTeach(List<Creature> teachers) async {
   for (Creature teacher in teachers) {
     List<Skill> skills;
-    int cost = 0;
     int workload = 0;
-    //Build a list of skills to train and determine the cost for running
-    //a class depending on what the teacher is teaching
+    // Build a list of skills to train.
     switch (teacher.activity.type) {
       case ActivityType.teachLiberalArts:
-        cost = 2;
         skills = [
           Skill.law,
           Skill.persuasion,
@@ -31,7 +42,6 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
           Skill.art,
         ];
       case ActivityType.teachCovert:
-        cost = 6;
         skills = [
           Skill.security,
           Skill.computers,
@@ -43,7 +53,6 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
           Skill.streetSmarts,
         ];
       case ActivityType.teachFighting:
-        cost = 10;
         skills = [
           Skill.heavyWeapons,
           Skill.throwing,
@@ -96,7 +105,7 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
     }
 
     // Check funds
-    int totalCost = cost * min(workload, 10);
+    final totalCost = teachingCost(teacher.activity.type, workload: workload);
     if (ledger.funds < totalCost) {
       await showMessage(
           "${teacher.name} couldn't afford the supplies to run their class.");
@@ -120,10 +129,10 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
         int teach = teacher.skill(skill) +
             teacher.skill(Skill.teaching) * 3 -
             p.skill(skill);
-        //at ten students, cost no longer goes up, but effectiveness goes down.
-        if (workload > 10) {
-          //62.5% speed with twice as many students.
-          teach = ((teach * 30 ~/ workload) + teach) ~/ 4;
+        // Beyond the supply cap, extra lessons reduce teaching effectiveness.
+        if (workload > _lessonLimit) {
+          // 62.5% speed at double the workload.
+          teach = ((teach * 3 * _lessonLimit ~/ workload) + teach) ~/ 4;
         }
         if (teach < 1) teach = 1;
         // Cap at 50 points per day

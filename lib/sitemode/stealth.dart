@@ -131,6 +131,7 @@ Future<bool> alienationCheck(bool evenIfNoWitnesses) async {
 
 /* checks if conservatives see through your disguise */
 Future<void> disguisecheck(int timer) async {
+  final rules = gameState.rules;
   WeaponCheckResult weapon = WeaponCheckResult.ok;
   DisguiseQuality disguise = DisguiseQuality.inconspicuous;
   int partysize = squad.length;
@@ -228,11 +229,11 @@ Future<void> disguisecheck(int timer) async {
 
       // Increase difficulty if Conservatives suspicious...
       if (siteAlarmTimer == 0) {
-        stealthDifficulty += DifficultyModifier.aLotHarder;
-        disguiseDifficulty += DifficultyModifier.aLotHarder;
+        stealthDifficulty += rules[Rule.suspicionPenalty];
+        disguiseDifficulty += rules[Rule.suspicionPenalty];
       }
       // Sneaking with a party is hard
-      stealthDifficulty += partysize - 1;
+      stealthDifficulty += (partysize - 1) * rules[Rule.partyStealthPenalty];
       // Sneaking past a bloody scene with suspicious conservatives present
       // is also quite hard
       if (currentTile.megaBloody) {
@@ -360,7 +361,7 @@ Future<void> disguisecheck(int timer) async {
         int time;
 
         time =
-            20 +
+            rules[Rule.suspicionTime] +
             lcsRandom(10) -
             n.attribute(Attribute.intelligence) -
             n.attribute(Attribute.wisdom);
@@ -370,8 +371,9 @@ Future<void> disguisecheck(int timer) async {
         if (siteAlarmTimer > time || siteAlarmTimer == -1) {
           siteAlarmTimer = time;
         } else {
-          if (siteAlarmTimer > 5) siteAlarmTimer -= 5;
-          if (siteAlarmTimer <= 5) siteAlarmTimer = 0;
+          final loss = rules[Rule.suspicionLoss];
+          if (siteAlarmTimer > loss) siteAlarmTimer -= loss;
+          if (siteAlarmTimer <= loss) siteAlarmTimer = 0;
         }
       }
     } else {

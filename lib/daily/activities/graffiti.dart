@@ -24,6 +24,8 @@ Future<void> doActivityGraffiti(List<Creature> graffiti) async {
 
   late final sprayType =
       weaponTypes.values.firstWhereOrNull((w) => w.canGraffiti);
+  late final sprayPrice =
+      gameState.rules.scale(Rule.shopPricePercent, sprayType?.price ?? 0);
   for (s = 0; s < graffiti.length; s++) {
     if (!graffiti[s].weapon.type.canGraffiti) {
       // See if you can scrounge up a spray can
@@ -37,8 +39,8 @@ Future<void> doActivityGraffiti(List<Creature> graffiti) async {
         graffiti[s].giveWeapon(sprayPaint, base.loot);
       } else if (base != null &&
           sprayType != null &&
-          ledger.funds >= sprayType.price) {
-        ledger.subtractFunds(sprayType.price, Expense.shopping);
+          ledger.funds >= sprayPrice) {
+        ledger.subtractFunds(sprayPrice, Expense.shopping);
         await showMessage(
             "${graffiti[s].name} bought spraypaint for graffiti.");
         graffiti[s].giveWeapon(Weapon(sprayType.idName), base.loot);

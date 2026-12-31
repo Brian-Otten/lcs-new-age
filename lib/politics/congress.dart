@@ -72,7 +72,7 @@ Future<void> congress() async {
     mvaddstrc(0, 0, white, "Legislative Agenda $year");
   }
 
-  int cnum = lcsRandom(3) + 1;
+  final cnum = lcsRandom(gameState.rules[Rule.maxBills]) + 1;
   List<Law> bill = [for (int i = 0; i < cnum; i++) Law.elections];
   List<int> billdir = [for (int i = 0; i < cnum; i++) 0];
   List<BillStatus> billStatus = [
@@ -89,6 +89,7 @@ Future<void> congress() async {
 
   //DETERMINE BILLS
   final support = politics.pollLawSupport();
+  final publicPressure = gameState.rules[Rule.publicPressure];
   int pup, pdown;
   for (Law l in Law.values) {
     pup = 0;
@@ -122,8 +123,8 @@ Future<void> congress() async {
     for (int i = 0; i < 4; i++) {
       if (10 + 20 * i < mood) publicPosition++;
     }
-    if (laws[l]!.index < publicPosition) pup += 150;
-    if (laws[l]!.index > publicPosition) pdown += 150;
+    if (laws[l]!.index < publicPosition) pup += publicPressure;
+    if (laws[l]!.index > publicPosition) pdown += publicPressure;
 
     if (pup > pdown) {
       lawdir[l] = 1;

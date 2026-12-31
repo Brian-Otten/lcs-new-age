@@ -4,6 +4,7 @@ import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/body.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/gender.dart';
+import 'package:lcs_new_age/creature/juice_ranks.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
@@ -126,38 +127,39 @@ void printWeapon(Creature cr) {
   }
 }
 
+// XP curves are configurable, so no fixed number of XP represents a level.
+List<Skill> _rankedSkills(Creature cr) {
+  final skills = Skill.values
+      .where((s) => cr.skill(s) > 0 || cr.skillXP(s) > 0)
+      .toList();
+  skills.sort((a, b) {
+    final level = cr.skill(b).compareTo(cr.skill(a));
+    if (level != 0) return level;
+    final xp = cr.skillXP(b).compareTo(cr.skillXP(a));
+    return xp != 0 ? xp : a.index.compareTo(b.index);
+  });
+  return skills;
+}
+
+String _skillProgress(Creature cr, Skill skill, {bool round = false}) {
+  final xp = cr.skillXP(skill);
+  final needed = skillXpNeeded(cr.skill(skill));
+  if (xp >= needed) return "99+";
+  final percent = round
+      ? (xp * 100 / needed).round().clamp(0, 99)
+      : xp * 100 ~/ needed;
+  return percent.toString().padLeft(2, '0');
+}
+
 void printTopSkills(int y, int x, Creature cr, int numberToPrint,
     {int knowledge = 255}) {
-  // Get skills sorted by level and experience
-  List<MapEntry<Skill, int>> skills = List.generate(
-    Skill.values.length,
-    (i) => MapEntry<Skill, int>(
-      Skill.values[i],
-      (cr.rawSkill[Skill.values[i]] ?? 0) * 10000 +
-          (cr.rawSkillXP[Skill.values[i]] ?? 0),
-    ),
-  );
-  skills.sort((a, b) => b.value.compareTo(a.value));
-  skills = skills.where((s) => s.value > 0).take(numberToPrint).toList();
-  if (skills.isNotEmpty) {
+  final skills = _rankedSkills(cr);
+  if (skills.isNotEmpty && numberToPrint > 0) {
     mvaddstrc(y, x, lightGray, "Top Skills:");
   }
-  for (int i = 0; i < skills.length; i++) {
-    Skill s = skills[i].key;
-    int level = cr.skill(s);
-    int levelXP = (cr.skillXP(s) / skillXpNeeded(level) * 100).floor();
-    if (cr.skillCap(s) > 0 && cr.rawSkill[s]! >= cr.skillCap(s)) {
-      setColor(lightBlue);
-    } else if (levelXP >= 100 && cr.rawSkill[s]! < cr.skillCap(s)) {
-      setColor(white);
-    } else if (cr.rawSkill[s]! < 1) {
-      if (cr.rawSkillXP[s]! > 0) {
-        setColor(darkGray);
-      }
-      setColor(darkGray);
-    } else {
-      setColor(lightGray);
-    }
+  for (int i = 0; i < skills.length && i < numberToPrint; i++) {
+    final s = skills[i];
+    highlightColorForSkill(cr, s);
     move(y + i + 1, x);
     if (knowledge > i) {
       addstr(s.displayName);
@@ -166,15 +168,7 @@ void printTopSkills(int y, int x, Creature cr, int numberToPrint,
     }
     addstr(": ");
     if (knowledge > i + 2) {
-      if (levelXP < 100) {
-        addstr("$level.");
-        if (levelXP < 10) {
-          addstr("0");
-        }
-        addstr(levelXP.toString());
-      } else {
-        addstr("$level.99+");
-      }
+      addstr("${cr.skill(s)}.${_skillProgress(cr, s)}");
     } else {
       addstr("?");
     }
@@ -337,20 +331,7 @@ void printSkillValue(Creature cr, Skill skill, int y, int x,
     {bool emphasizePotential = false, bool showCap = true}) {
   move(y, x);
   addstr("{:2d}.".format(cr.skill(skill)));
-  int xpPercent =
-      ((cr.skillXP(skill) / skillXpNeeded(cr.skill(skill))) * 100).round();
-  if (xpPercent < 100) {
-    if (xpPercent != 0) {
-      if (xpPercent < 10) {
-        addstr("0");
-      }
-      addstr("$xpPercent");
-    } else {
-      addstr("00");
-    }
-  } else {
-    addstr("99+");
-  }
+  addstr(_skillProgress(cr, skill, round: true));
 
   if (showCap) {
     if (emphasizePotential) {
@@ -397,25 +378,8 @@ void printFullCreatureStats(Creature cr,
   // Add juice
   move(9, 16);
   addstr("Juice: ${cr.juice}");
-  if (cr.juice < 1000) {
-    move(10, 16);
-    addstr("Next:  ");
-    if (cr.juice < 0) {
-      addstr("0");
-    } else if (cr.juice < 10) {
-      addstr("10");
-    } else if (cr.juice < 50) {
-      addstr("50");
-    } else if (cr.juice < 100) {
-      addstr("100");
-    } else if (cr.juice < 200) {
-      addstr("200");
-    } else if (cr.juice < 500) {
-      addstr("500");
-    } else {
-      addstr("1000");
-    }
-  }
+  final next = juiceRanks.nextTarget(cr.juice);
+  if (next != null) mvaddstr(10, 16, "Next:  $next");
   // Add attributes
   move(5, 0);
   addstr("Heart: ${cr.attribute(Attribute.heart)}");
@@ -431,54 +395,21 @@ void printFullCreatureStats(Creature cr,
   addstr("Charisma: ${cr.attribute(Attribute.charisma)}");
 
   // Add highest skills
-  Map<Skill, bool> used = {for (Skill s in Skill.values) s: false};
-
-  int skillsMax = 16;
-  bool printed = true;
-
+  final skills = _rankedSkills(cr);
   move(5, 28);
   addstr("SKILL");
   move(5, 43);
   addstr("NOW   MAX");
-  for (int skillsShown = 0; skillsShown < skillsMax && printed; skillsShown++) {
-    printed = false;
-
-    int max = 0;
-    int maxs = -1;
-    for (int s = 0; s < Skill.values.length; s++) {
-      Skill skill = Skill.values[s];
-      if ((cr.skill(skill) * 10000 + cr.skillXP(skill)) > max &&
-          !used[skill]!) {
-        max = cr.skill(skill) * 10000 + cr.skill(skill);
-        maxs = s;
-      }
+  for (int i = 0; i < skills.length && i < 16; i++) {
+    final skill = skills[i];
+    highlightColorForSkill(cr, skill);
+    mvaddstr(6 + i, 28, "${skill.displayName}: ");
+    mvaddstr(6 + i, 42, "{:2d}.".format(cr.skill(skill)));
+    addstr(_skillProgress(cr, skill));
+    if (cr.skillCap(skill) == 0 || cr.skill(skill) < cr.skillCap(skill)) {
+      setColor(darkGray);
     }
-
-    if (maxs != -1) {
-      Skill skill = Skill.values[maxs];
-      used[skill] = true;
-      printed = true;
-
-      highlightColorForSkill(cr, skill);
-
-      move(6 + skillsShown, 28);
-      addstr(skill.displayName);
-      addstr(": ");
-      move(6 + skillsShown, 42);
-      addstr("{:2d}.".format(cr.skill(skill)));
-      if (cr.skillXP(skill) < 100 + (10 * cr.skill(skill))) {
-        addstr("{:02d}".format(
-            (cr.skillXP(skill) * 100) ~/ (100 + (10 * cr.skill(skill)))));
-      } else {
-        addstr("99+");
-      }
-
-      if (cr.skillCap(skill) == 0 || cr.skill(skill) < cr.skillCap(skill)) {
-        setColor(darkGray);
-      }
-      move(6 + skillsShown, 48);
-      addstr("{:2d}.00".format(cr.skillCap(skill)));
-    }
+    mvaddstr(6 + i, 48, "{:2d}.00".format(cr.skillCap(skill)));
   }
 
   // Add task
@@ -634,8 +565,7 @@ void highlightColorForSkill(Creature cr, Skill skill) {
   if (cr.skillCap(skill) != 0 && cr.skill(skill) >= cr.skillCap(skill)) {
     // Maxed skills are cyan
     setColor(lightBlue);
-  } else if (cr.skillXP(skill) >= 100 + (10 * cr.skill(skill)) &&
-      cr.skill(skill) < cr.skillCap(skill)) {
+  } else if (cr.readyToLevel(skill)) {
     // Leveling skills are white
     setColor(white);
   } else if (cr.skill(skill) < 1) {

@@ -18,6 +18,7 @@ import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/daily/shopsnstuff.dart';
 import 'package:lcs_new_age/daily/siege.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
@@ -28,7 +29,6 @@ import 'package:lcs_new_age/monthly/advance_month.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/newspaper/run_news_cycle.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
-import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemode.dart';
@@ -52,7 +52,7 @@ Future<void> advanceDay() async {
     await advanceSquads();
   }
   await soloActivities(disbanding);
-  if (!disbanding) await _dailyHealing();
+  if (!disbanding) await dailyHealing();
   await dispersalCheck();
   await collectRent();
   await meetWithPotentialRecruits();
@@ -261,7 +261,11 @@ Future<void> advanceRosterDay() async {
         c.type = creatureTypes[CreatureTypeIds.politicalActivist]!;
       }
     }
-    if (c.blood < c.maxBlood) c.blood++;
+    final blood = c.blood;
+    final maxBlood = c.maxBlood;
+    if (blood < maxBlood) {
+      c.blood = min(blood + gameState.rules[Rule.baseHealing], maxBlood);
+    }
     if (c.hidingDaysLeft > 0) {
       if (--c.hidingDaysLeft == 0) {
         if (c.base?.siege.underSiege == true) {
@@ -589,15 +593,16 @@ Future<Creature?> promoteSubordinates(Creature cr) async {
   Creature? newboss;
   final promoteToFounder = !cr.hasBoss;
   final bigboss = promoteToFounder ? null : cr.boss;
-  // Taking over the founder role requires Revolutionary rank (100+ juice).
-  final requiredJuice = promoteToFounder ? 100 : 1;
+  final requiredJuice = promoteToFounder
+      ? gameState.rules[Rule.founderSuccessionJuice]
+      : gameState.rules[Rule.promotionJuice];
   Iterable<Creature> subordinates = pool.where((p) => p.hireId == cr.id);
   Iterable<Creature> eligibleSubordinates = subordinates.where(
     (p) =>
         p.alive &&
         p.align == Alignment.liberal &&
         !p.brainwashed &&
-        (!p.seduced || p.juice >= 100),
+        (!p.seduced || p.juice >= gameState.rules[Rule.seducedPromotionJuice]),
   );
   for (Creature candidate in eligibleSubordinates) {
     if (candidate.juice >= requiredJuice &&
@@ -669,10 +674,13 @@ Future<Creature?> promoteSubordinates(Creature cr) async {
 Map<Site, int> medicalSupportBySite() {
   final medical = <Site, int>{};
   for (Site site in sites) {
-    medical[site] = 0;
-    if (site.controller != SiteController.lcs) medical[site] = 6;
-    // Hospital is equal to a skill 16 liberal
-    if (site.type == SiteType.universityHospital) medical[site] = 16;
+    if (site.type == SiteType.universityHospital) {
+      medical[site] = gameState.rules[Rule.hospitalSkill];
+    } else if (site.controller != SiteController.lcs) {
+      medical[site] = gameState.rules[Rule.outsideCareSkill];
+    } else {
+      medical[site] = 0;
+    }
   }
 
   // foodDaysLeft counts the whole roster. Check only besieged sites and
@@ -692,7 +700,7 @@ Map<Site, int> medicalSupportBySite() {
   return medical;
 }
 
-Future<void> _dailyHealing() async {
+Future<void> dailyHealing() async {
   final medical = medicalSupportBySite();
   final injuries = {for (final site in medical.keys) site: 0};
 
@@ -704,21 +712,7 @@ Future<void> _dailyHealing() async {
     } else {
       p.daysHospitalized = 0;
     }
-    int billFactor = 0;
-    if (hospital) {
-      switch (politics.laws[Law.healthcare]) {
-        case DeepAlignment.archConservative:
-          billFactor = 300;
-        case DeepAlignment.conservative:
-          billFactor = 200;
-        case DeepAlignment.moderate:
-          billFactor = 100;
-        case DeepAlignment.liberal:
-          billFactor = 25;
-        default:
-          billFactor = 0;
-      }
-    }
+    final billFactor = hospital ? economy.treatment : 0;
     if (!p.alive) continue;
     if (debugVerboseHospitalLogging && hospital) {
       Site? canonical = sites.firstWhereOrNull(
@@ -767,7 +761,9 @@ Future<void> _dailyHealing() async {
       if (p.blood < maxBlood) {
         // Add health
         if (p.site != null) {
-          int healing = 1 + medical[p.site]! ~/ 3;
+          int healing =
+              gameState.rules[Rule.careHealing] +
+              medical[p.site]! ~/ gameState.rules[Rule.firstAidPerBlood];
           healing = min(healing, maxBlood - p.blood);
           p.blood += healing;
           if (hospital) p.medicalBills += healing * billFactor ~/ 5;
@@ -924,7 +920,8 @@ Future<void> _dailyHealing() async {
     // (and this discharge) entirely -- or once they reach the maximum stay.
     if (hospital &&
         p.alive &&
-        (clinictime(p) == 0 || p.daysHospitalized >= 60)) {
+        (clinictime(p) == 0 ||
+            p.daysHospitalized >= gameState.rules[Rule.maxHospitalDays])) {
       p.daysHospitalized = 0;
       p.activity = Activity.none();
       if (p.medicalBills > 0) {

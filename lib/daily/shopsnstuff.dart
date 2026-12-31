@@ -152,7 +152,10 @@ Future<void> dealership(Site loc) async {
 
     move(11, 1);
     if (carToSell != null) {
-      price = (0.8 * carToSell.type.price).round();
+      price = gameState.rules.scale(
+        Rule.vehiclePricePercent,
+        0.8 * carToSell.type.price,
+      );
 
       if (carToSell.heat > 0) price = price ~/ 10;
       addInlineOptionText(
@@ -205,7 +208,10 @@ Future<void> dealership(Site loc) async {
       for (VehicleType vt
           in vehicleTypes.values.where((vt) => vt.availableAtDealership)) {
         availablevehicle.add(vt);
-        int price = hasSalesman ? vt.sleeperprice : vt.price;
+        final price = gameState.rules.scale(
+          Rule.vehiclePricePercent,
+          hasSalesman ? vt.sleeperprice : vt.price,
+        );
         vehicleprice.add(price);
         vehicleoption.add("${vt.longName} (\$$price)");
       }

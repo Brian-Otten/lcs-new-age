@@ -151,12 +151,13 @@ Future<void> trial(Creature g) async {
   addOptionText(y++, 1, "A", "A - Use a court-appointed attorney.");
   addOptionText(y++, 1, "B", "B - Defend self!");
   addOptionText(y++, 1, "C", "C - Plead guilty.");
+  final attorneyFee = gameState.rules[Rule.attorneyFee];
   addOptionText(
     y++,
     1,
     "D",
-    "D - Pay \$5000 to hire Elite Liberal Attorney ${uniqueCreatures.aceLiberalAttorney.name}",
-    enabledWhen: ledger.funds >= 5000,
+    "D - Pay \$$attorneyFee to hire Elite Liberal Attorney ${uniqueCreatures.aceLiberalAttorney.name}",
+    enabledWhen: ledger.funds >= attorneyFee,
   );
   if (sleeperlawyer != null) {
     addOptionText(
@@ -192,8 +193,8 @@ Future<void> trial(Creature g) async {
       defense = 2;
       break;
     }
-    if (c == Key.d && ledger.funds >= 5000) {
-      ledger.subtractFunds(5000, Expense.legalFees);
+    if (c == Key.d && ledger.funds >= attorneyFee) {
+      ledger.subtractFunds(attorneyFee, Expense.legalFees);
       defense = 3;
       attorneyname = uniqueCreatures.aceLiberalAttorney.name;
       break;
@@ -226,7 +227,7 @@ Future<void> trial(Creature g) async {
         (60 * politics.publicMood()) ~/
             100; // Political leanings of the population determine your jury
     if (sleeperjudge != null) jury -= 20;
-    if (defense == 3) // Hired $5000 ace attorney
+    if (defense == 3) // Hired ace attorney
     {
       if (!oneIn(10)) {
         addstr(

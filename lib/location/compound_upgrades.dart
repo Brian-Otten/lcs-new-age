@@ -1,7 +1,5 @@
-import 'package:lcs_new_age/gamestate/game_state.dart';
+import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/location/site.dart';
-import 'package:lcs_new_age/politics/alignment.dart';
-import 'package:lcs_new_age/politics/laws.dart';
 
 /// Single source of truth for the purchasable safehouse upgrades and their
 /// prices. Both the investment screen (`investInLocation`) and anything that
@@ -20,33 +18,7 @@ enum CompoundUpgrade {
   businessFront;
 
   /// Purchase price in dollars at the current law levels.
-  int get price {
-    switch (this) {
-      case CompoundUpgrade.fortify:
-      case CompoundUpgrade.cameras:
-      case CompoundUpgrade.videoRoom:
-        return 2000;
-      case CompoundUpgrade.boobyTraps:
-      case CompoundUpgrade.bollards:
-      case CompoundUpgrade.generator:
-      case CompoundUpgrade.businessFront:
-        return 3000;
-      case CompoundUpgrade.hackerDen:
-        return 4000;
-      case CompoundUpgrade.solarPanels:
-        return switch (laws[Law.pollution]!) {
-          DeepAlignment.archConservative => 60000,
-          DeepAlignment.conservative => 40000,
-          DeepAlignment.moderate => 30000,
-          DeepAlignment.liberal => 20000,
-          DeepAlignment.eliteLiberal => 10000,
-        };
-      case CompoundUpgrade.aaGun:
-        return laws[Law.gunControl] == DeepAlignment.archConservative
-            ? 35000
-            : 200000;
-    }
-  }
+  int get price => economy.upgrade(this);
 
   /// Whether this upgrade is currently installed at [loc].
   bool isActiveOn(Site loc) {

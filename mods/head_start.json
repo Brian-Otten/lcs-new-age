@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "rules": {
+    "startingCash": 1500,
+    "startingRations": 35,
+    "startingDiesel": 9,
+    "startingFame": 12,
+    "founderHeart": 12,
+    "gangSize": 2,
+    "skillXpPercent": 150,
+    "classFee": 10
+  },
+  "laws": { "healthcare": "liberal" },
+  "opinion": { "healthcare": 73 },
+  "skills": { "throwing": 4 },
+  "supplies": { "CLOTHING_CLOTHES": 3 }
+}

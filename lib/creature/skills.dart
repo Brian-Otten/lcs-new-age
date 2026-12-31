@@ -1,6 +1,12 @@
-import 'package:lcs_new_age/creature/attributes.dart';
+import 'dart:math';
 
-int skillXpNeeded(int skillLevel) => 100 + 10 * skillLevel;
+import 'package:lcs_new_age/creature/attributes.dart';
+import 'package:lcs_new_age/gamestate/game_state.dart';
+
+// A mod can start a character below zero. Keep the XP divisor positive.
+int skillXpNeeded(int skillLevel) =>
+    gameState.rules[Rule.skillXpBase] +
+    gameState.rules[Rule.skillXpStep] * max(0, skillLevel);
 
 enum Skill {
   art(Attribute.heart, "Art", "Create visual works of beauty.",

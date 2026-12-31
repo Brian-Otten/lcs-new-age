@@ -10,6 +10,7 @@ import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/dice.dart';
 import 'package:lcs_new_age/creature/difficulty.dart';
 import 'package:lcs_new_age/creature/gender.dart';
+import 'package:lcs_new_age/creature/juice_ranks.dart';
 import 'package:lcs_new_age/creature/level.dart';
 import 'package:lcs_new_age/creature/monster_name.dart';
 import 'package:lcs_new_age/creature/name.dart';
@@ -609,19 +610,17 @@ class Creature {
         difficulty;
   }
 
+  bool readyToLevel(Skill s) =>
+      skillXP(s) >= skillXpNeeded(skill(s)) && skill(s) < skillCap(s);
+
   void train(Skill skill, int experience) {
-    if (skillCap(skill) <= rawSkill[skill]! || experience <= 0) return;
-    double multiplier = 1; // attribute(skill.attribute) / 10
-    rawSkillXP[skill] =
-        (rawSkillXP[skill] ?? 0) + max(1, (experience * multiplier).round());
-    int toNextLevel;
-    if (skillCap(skill) <= rawSkill[skill]!) {
-      toNextLevel = 0;
-    } else {
-      toNextLevel = skillXpNeeded(rawSkill[skill]!);
-    }
-    rawSkillXP[skill] = min(rawSkillXP[skill]!, (toNextLevel * 1.5).round());
-    return;
+    final level = rawSkill[skill]!;
+    if (experience <= 0 || skillCap(skill) <= level) return;
+    final gain = gameState.rules.scale(Rule.skillXpPercent, experience);
+    rawSkillXP[skill] = min(
+      skillXP(skill) + max(1, gain),
+      (skillXpNeeded(level) * 1.5).round(),
+    );
   }
 
   void strip({List<Item>? lootPile}) {
@@ -671,18 +670,11 @@ class Creature {
   int get maxSubordinates {
     if (brainwashed) return 0;
 
-    int recruitCap = 0;
-    if (level >= 6) {
-      recruitCap = 6;
-    } else if (level >= 5) {
-      recruitCap = 5;
-    } else if (level >= 4) {
-      recruitCap = 3;
-    } else if (level >= 3) {
-      recruitCap = 1;
+    int recruitCap = juiceRanks[level].recruits;
+    if (hireId == null && align == Alignment.liberal) {
+      recruitCap += gameState.rules[Rule.founderRecruitBonus];
     }
-    if (hireId == null && align == Alignment.liberal) recruitCap += 6;
-    return recruitCap;
+    return recruitCap + gameState.rules[Rule.recruitBonus];
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)

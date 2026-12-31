@@ -259,6 +259,13 @@ Future<void> fundReport(bool disbanding) async {
       }
     }
 
+    // Keep fractional values until the report rounds each asset category.
+    final pawnRate = gameState.rules[Rule.pawnValuePercent] / 100;
+    weaponValue *= pawnRate;
+    armorValue *= pawnRate;
+    clipValue *= pawnRate;
+    lootValue *= pawnRate;
+
     void liquidAssetLine(String label, int value) {
       if (page == numpages - 1) {
         mvaddstrc(y, 0, lightGray, dotdotdot);

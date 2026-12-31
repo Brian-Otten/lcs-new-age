@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/creature_type_xml.dart';
+import 'package:lcs_new_age/creature/juice_ranks.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/items/ammo_type.dart';
 import 'package:lcs_new_age/items/ammo_type_xml.dart';
 import 'package:lcs_new_age/items/armor_upgrade.dart';
@@ -15,6 +17,8 @@ import 'package:lcs_new_age/items/loot_type.dart';
 import 'package:lcs_new_age/items/loot_type_xml.dart';
 import 'package:lcs_new_age/items/weapon_type.dart';
 import 'package:lcs_new_age/items/weapon_type_xml.dart';
+import 'package:lcs_new_age/newspaper/news_weights.dart';
+import 'package:lcs_new_age/newspaper/site_news.dart';
 import 'package:lcs_new_age/sitemode/shop.dart';
 import 'package:lcs_new_age/sitemode/shop_xml.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
@@ -30,9 +34,45 @@ void loadingFeedback(String fileName) {
   refresh();
 }
 
+Future<void> loadRuleTables(Future<String> Function(String) read) async {
+  Future<T> table<T>(String file, T Function(String) parse, T standard) async {
+    loadingFeedback(file);
+    try {
+      return parse(await read('assets/xml/$file'));
+    } on FormatException catch (error) {
+      debugPrint('Ignoring invalid $file: $error');
+    } on FlutterError catch (error) {
+      debugPrint('Could not load $file: $error');
+    }
+    return standard;
+  }
+
+  economy = await table(
+    'economy.xml',
+    (xml) => Economy.fromXml(xml, warn: debugPrint),
+    const Economy(),
+  );
+  juiceRanks = await table(
+    'juice_ranks.xml',
+    JuiceRanks.fromXml,
+    JuiceRanks.standard,
+  );
+  siteNews = await table(
+    'site_news.xml',
+    (xml) => parseSiteNews(xml, warn: debugPrint),
+    standardSiteNews,
+  );
+  newsWeights = await table(
+    'news_weights.xml',
+    (xml) => parseNewsWeights(xml, warn: debugPrint),
+    const {},
+  );
+}
+
 Future<void> loadXmlData() async {
   loadingFeedback("sitemaps.txt");
   oldMapMode = !(await readConfigFile("assets/maps/sitemaps.txt"));
+  await loadRuleTables(rootBundle.loadString);
   loadingFeedback("clothing.xml");
   _parseDocument(await rootBundle.loadString('assets/xml/clothing.xml'));
   loadingFeedback("armor_upgrades.xml");

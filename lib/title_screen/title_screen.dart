@@ -8,6 +8,7 @@ import 'package:lcs_new_age/gamestate/time.dart';
 import 'package:lcs_new_age/map_editor/map_editor_screen.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
+import 'package:lcs_new_age/title_screen/campaign_options.dart';
 import 'package:lcs_new_age/title_screen/high_scores.dart';
 import 'package:lcs_new_age/title_screen/new_game.dart';
 import 'package:lcs_new_age/title_screen/world.dart';
@@ -89,9 +90,10 @@ Future<void> titleScreen() async {
           return;
         }
       case Key.n:
-        await setupNewGame();
+        final preset = await setupNewGame();
+        if (preset == null) return;
         makeWorld();
-        await makeCharacter();
+        await makeCharacter(preset: preset);
         mode = GameMode.base;
         await baseMode();
         return;
@@ -136,6 +138,7 @@ Future<void> optionsMenu() async {
 
     addOptionText(8, 4, "I", "I - Interface Options");
     addOptionText(console.y + 1, 4, "C", "C - Content and Tone Options");
+    addOptionText(console.y + 1, 4, "G", "G - Gameplay Defaults for New Games");
     addOptionText(console.y + 2, 4, "B", "B - Back to Title Screen");
 
     int c = await getKey();
@@ -145,6 +148,8 @@ Future<void> optionsMenu() async {
         await interfaceOptionsMenu();
       case Key.c:
         await contentAndToneOptionsMenu();
+      case Key.g:
+        await campaignOptions(editDefaults: true);
       case Key.b:
         return;
     }

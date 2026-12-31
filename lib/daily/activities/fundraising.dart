@@ -147,35 +147,41 @@ double _multiplierFromBan(Law law) {
 
 /// Calculates expected daily income from soliciting donations
 int estimateDonationsIncome(Creature solicitor, {bool estimate = false}) {
-  return (_roll(solicitor, [Skill.persuasion, Skill.streetSmarts],
-              estimate: estimate) *
-          _multiplierFromPublicMood(highImpact: true) *
-          (solicitor.clothing.type.professionalism + 1) *
-          0.5)
-      .round();
+  return gameState.rules.scale(
+    Rule.donationIncomePercent,
+    _roll(solicitor, [Skill.persuasion, Skill.streetSmarts], estimate: estimate) *
+        _multiplierFromPublicMood(highImpact: true) *
+        (solicitor.clothing.type.professionalism + 1) *
+        0.5,
+  );
 }
 
 /// Calculates expected daily income from selling t-shirts
 int estimateTshirtIncome(Creature seller, {bool estimate = false}) {
-  return (_roll(seller, [Skill.tailoring, Skill.business], estimate: estimate) *
-          _multiplierFromPublicMood())
-      .round();
+  return gameState.rules.scale(
+    Rule.artsIncomePercent,
+    _roll(seller, [Skill.tailoring, Skill.business], estimate: estimate) *
+        _multiplierFromPublicMood(),
+  );
 }
 
 /// Calculates expected daily income from selling art
 int estimateArtIncome(Creature artist, {bool estimate = false}) {
-  return (_roll(artist, [Skill.art, Skill.business], estimate: estimate) *
-          _multiplierFromPublicMood())
-      .round();
+  return gameState.rules.scale(
+    Rule.artsIncomePercent,
+    _roll(artist, [Skill.art, Skill.business], estimate: estimate) *
+        _multiplierFromPublicMood(),
+  );
 }
 
 /// Calculates expected daily income from performing music
 int estimateMusicIncome(Creature musician, {bool estimate = false}) {
-  return (_roll(musician, [Skill.music, Skill.streetSmarts],
-              estimate: estimate) *
-          _multiplierFromPublicMood() *
-          (musician.weapon.type.instrument ? 1 : 0.25))
-      .round();
+  return gameState.rules.scale(
+    Rule.artsIncomePercent,
+    _roll(musician, [Skill.music, Skill.streetSmarts], estimate: estimate) *
+        _multiplierFromPublicMood() *
+        (musician.weapon.type.instrument ? 1 : 0.25),
+  );
 }
 
 /// Calculates expected daily income from selling brownies
@@ -185,7 +191,10 @@ int estimateBrownieIncome(Creature baker, {bool estimate = false}) {
     [Skill.persuasion, Skill.business, Skill.streetSmarts],
     estimate: estimate,
   );
-  return (cash * _multiplierFromBan(Law.drugs) * 3).round();
+  return gameState.rules.scale(
+    Rule.brownieIncomePercent,
+    cash * _multiplierFromBan(Law.drugs) * 3,
+  );
 }
 
 /// Calculates expected daily income from prostitution

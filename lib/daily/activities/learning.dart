@@ -6,6 +6,7 @@ import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 
 Future<void> doActivityTakeClasses(List<Creature> students) async {
+  final fee = gameState.rules[Rule.classFee];
   for (Creature student in students) {
     Skill skill = student.activity.skill ?? Skill.values.first;
     String hisHer = student.gender.hisHer;
@@ -18,8 +19,8 @@ Future<void> doActivityTakeClasses(List<Creature> students) async {
     }
 
     if (!_maxed(student, skill)) {
-      if (ledger.funds < 30) break;
-      ledger.subtractFunds(30, Expense.training);
+      if (ledger.funds < fee) break;
+      ledger.subtractFunds(fee, Expense.training);
       student.train(skill, 50 - student.skill(skill) * 5);
 
       if (student.skillXP(skill) >= skillXpNeeded(student.skill(skill))) {

@@ -10,6 +10,7 @@ import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/creature/sort_creatures.dart';
 import 'package:lcs_new_age/daily/activities/fundraising.dart';
+import 'package:lcs_new_age/daily/activities/teaching.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
@@ -458,7 +459,8 @@ void _acquisitionDefault(Creature c) {
 void _educationSubmenu(Creature c) {
   _y = 10;
   _subActivity(ActivityType.study, "1 - Practice a Skill (Free)");
-  _subActivity(ActivityType.takeClass, "2 - Take Paid Classes (\$30/day)");
+  final fee = gameState.rules[Rule.classFee];
+  _subActivity(ActivityType.takeClass, "2 - Take Classes (\$$fee/day)");
 }
 
 Future<void> _educationChoice(Creature c, int choice) async {
@@ -838,6 +840,15 @@ Future<void> _selectSkillForEducation(
 }
 
 void _activityFooter(Creature cr) {
+  void showTeachingCost() {
+    final cost = teachingCost(cr.activity.type);
+    mvaddstr(
+      24,
+      3,
+      "Classes cost up to \$$cost/day to conduct. All Liberals able will attend.",
+    );
+  }
+
   mvaddstrc(22, 3, lightGray, "${cr.name} will");
   switch (cr.activity.type) {
     case ActivityType.none:
@@ -928,7 +939,7 @@ void _activityFooter(Creature cr) {
         23,
         3,
         midGray,
-        "Quickly and safely gains experience for \$30/day.",
+        "Quickly and safely gains experience for \$${gameState.rules[Rule.classFee]}/day.",
       );
       mvaddstr(
         24,
@@ -943,11 +954,7 @@ void _activityFooter(Creature cr) {
         "Trains: Computers, Security, Stealth, Disguise, Tailoring, Seduction,",
       );
       mvaddstr(23, 3, "        Driving, and Street Smarts");
-      mvaddstr(
-        24,
-        3,
-        "Classes cost up to \$60/day to conduct. All Liberals able will attend.",
-      );
+      showTeachingCost();
     case ActivityType.teachFighting:
       mvaddstrc(
         22,
@@ -956,11 +963,7 @@ void _activityFooter(Creature cr) {
         "Trains: Martial Arts, Firearms, Throwing, Heavy Weapons, Dodge,",
       );
       mvaddstrc(23, 3, midGray, "        and First Aid");
-      mvaddstr(
-        24,
-        3,
-        "Classes cost up to \$100/day to conduct. All Liberals able will attend.",
-      );
+      showTeachingCost();
     case ActivityType.teachLiberalArts:
       mvaddstrc(
         22,
@@ -969,11 +972,7 @@ void _activityFooter(Creature cr) {
         "Trains: Writing, Persuasion, Law, Religion, Science,",
       );
       mvaddstr(23, 3, "        Business, Psychology, Music, and Art");
-      mvaddstr(
-        24,
-        3,
-        "Classes cost up to \$20/day to conduct. All Liberals able will attend.",
-      );
+      showTeachingCost();
     case ActivityType.trouble:
       addstr(" hit the streets and cause trouble.");
       mvaddstrc(

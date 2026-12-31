@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<newsWeights>
+  <!-- Points per occurrence in LCS stories, before site and fame adjustments.
+       Optional limit caps how many occurrences can score in one story.
+       Entries with zero points still count for headlines, gun use and law enforcement.
+       Removing an entry restores the standard rule for that action. -->
+  <action idname="freeRabbits" points="8" limit="10"/>
+  <action idname="freeMonsters" points="12" limit="10"/>
+  <action idname="shutDownReactor" points="100"/>
+  <action idname="carChase" points="2" limit="10"/>
+  <action idname="carCrash" points="30"/>
+  <action idname="footChase" points="2" limit="10"/>
+  <action idname="stoleSomething" points="0" limit="10"/>
+  <action idname="unlockedDoor" points="0"/>
+  <action idname="brokeDownDoor" points="0" limit="10"/>
+  <action idname="attacked" points="2" limit="10"/>
+  <action idname="killedSomebody" points="30"/>
+  <action idname="openedPoliceLockup" points="30"/>
+  <action idname="openedCourthouseLockup" points="30"/>
+  <action idname="releasedPrisoners" points="50"/>
+  <action idname="juryTampering" points="30"/>
+  <action idname="hackedIntelSupercomputer" points="100"/>
+  <action idname="brokeSweatshopEquipment" points="0"/>
+  <action idname="brokeFactoryEquipment" points="0"/>
+  <action idname="openedCEOSafe" points="100"/>
+  <action idname="stoleCorpFiles" points="100"/>
+  <action idname="arson" points="0"/>
+  <action idname="tagging" points="2" limit="10"/>
+  <action idname="openedArmory" points="100"/>
+  <action idname="vandalism" points="8" limit="10"/>
+  <action idname="bankVaultRobbery" points="100"/>
+  <action idname="bankTellerRobbery" points="30"/>
+  <action idname="bankStickup" points="100"/>
+  <action idname="hijackedBroadcast" points="30"/>
+  <action idname="legalGunUsed" points="0"/>
+  <action idname="illegalGunUsed" points="0"/>
+  <action idname="musicalRampage" points="15"/>
+  <action idname="openedNursingHomeSafe" points="30"/>
+  <action idname="openedInsuranceSafe" points="30"/>
+</newsWeights>

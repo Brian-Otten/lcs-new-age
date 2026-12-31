@@ -1,5 +1,6 @@
 import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 
 void _body(String s) {
@@ -237,8 +238,9 @@ Future<void> helpOnActivity(ActivityType type) async {
           "will learn faster.");
     case ActivityType.takeClass:
       _head("=== Take Classes ===");
-      _body("Taking a class is faster than practicing, but it costs money and "
-          "has a cap on how much you can learn. People with higher skill "
+      final fee = gameState.rules[Rule.classFee];
+      _body("Classes cost \$$fee per student per day. They are faster than "
+          "practice and have a level cap. People with higher skill "
           "caps will learn faster.");
     case ActivityType.teachFighting:
     case ActivityType.teachCovert:

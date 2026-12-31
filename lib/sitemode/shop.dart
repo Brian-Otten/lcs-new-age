@@ -8,6 +8,7 @@ import 'package:lcs_new_age/common_display/print_party.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/daily/shopsnstuff.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
@@ -29,6 +30,9 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Map<String, Shop> shopTypes = {};
 
+int _pawnPrice(Item item, int count) =>
+    gameState.rules.scale(Rule.pawnValuePercent, item.fenceValue * count);
+
 /// Sell matching stacks in one pass, leaving unsold equipment in its old order.
 int pawnAll(List<Item> inventory, int key) {
   final bool Function(Item)? matches = switch (key) {
@@ -44,7 +48,7 @@ int pawnAll(List<Item> inventory, int key) {
   inventory.removeWhere((item) {
     if (!item.isForSale || !matches(item)) return false;
     // Fractional ammo prices are rounded per stack, not per sale.
-    proceeds += item.stackFenceValue.round();
+    proceeds += _pawnPrice(item, item.stackSize);
     return true;
   });
   return proceeds;
@@ -85,7 +89,7 @@ class ShopItem extends ShopOption {
           2;
       if (scale < 1) scale = 1;
     }
-    return basePrice * scale;
+    return gameState.rules.scale(Rule.shopPricePercent, basePrice * scale);
   }
 
   final Shop parentShop;
@@ -124,9 +128,10 @@ class ShopItem extends ShopOption {
 
   @override
   Future<void> choose(Squad customers, Creature buyer, bool sleeper) async {
-    if (ledger.funds >= price(sleeper)) {
+    final cost = price(sleeper);
+    if (ledger.funds >= cost) {
       if (!isAvailable()) return;
-      ledger.subtractFunds(price(sleeper), Expense.shopping);
+      ledger.subtractFunds(cost, Expense.shopping);
       switch (itemClass) {
         case "WEAPON":
           Weapon i = Weapon(itemId);
@@ -279,8 +284,8 @@ class Shop extends ShopOption {
       if (sellMasks) {
         setColor(lightGray);
         move(y, 1 + (x - 1) * 39);
-        addInlineOptionText("M", "M - Buy a Mask (\$15)",
-            enabledWhen: ledger.funds >= 15);
+        addInlineOptionText("M", "M - Buy a Mask (\$${economy.mask})",
+            enabledWhen: ledger.funds >= economy.mask);
       }
       if (x == 2) y++;
 
@@ -317,7 +322,7 @@ class Shop extends ShopOption {
           allowSelling &&
           buyer.base?.loot.isNotEmpty == true) {
         await sellLoot(customers);
-      } else if (c == Key.m && sellMasks && ledger.funds >= 15) {
+      } else if (c == Key.m && sellMasks && ledger.funds >= economy.mask) {
         await maskselect(buyer);
       } else if (c == Key.b) {
         buyer = await chooseBuyer(buyer);
@@ -658,7 +663,7 @@ class Shop extends ShopOption {
 
         if (slot >= 0 && slot < base.loot.length) {
           if (selected[slot] > 0) {
-            ret -= (base.loot[slot].fenceValue * selected[slot]).round();
+            ret -= _pawnPrice(base.loot[slot], selected[slot]);
             selected[slot] = 0;
           } else {
             if (base.loot[slot].isForSale) {
@@ -668,7 +673,7 @@ class Shop extends ShopOption {
               } else {
                 selected[slot] = 1;
               }
-              ret += (base.loot[slot].fenceValue * selected[slot]).round();
+              ret += _pawnPrice(base.loot[slot], selected[slot]);
             }
           }
         }
@@ -754,10 +759,10 @@ class Shop extends ShopOption {
       if (isBackKey(c)) break;
     }
 
-    if (mask != null && ledger.funds >= 15) {
+    if (mask != null && ledger.funds >= economy.mask) {
       Clothing a = Clothing(mask.idName);
       buyer.giveArmor(a, buyer.base?.loot);
-      ledger.subtractFunds(15, Expense.shopping);
+      ledger.subtractFunds(economy.mask, Expense.shopping);
     }
   }
 }
