@@ -108,25 +108,17 @@ class UniqueCreatures {
   void newPresident() => _president = null;
 
   void syncWithPool() {
-    if (_ceo != null) {
-      _ceo = poolAndProspects.firstWhere(
-        (p) => p.id == _ceo!.id,
-        orElse: () => _ceo!,
-      );
+    if (_ceo == null && _president == null && _siteCreatures.isEmpty) return;
+
+    // Keep the first match so roster members take precedence over prospects.
+    final byId = <int, Creature>{};
+    for (final person in poolAndProspects) {
+      byId.putIfAbsent(person.id, () => person);
     }
-    if (_president != null) {
-      _president = poolAndProspects.firstWhere(
-        (p) => p.id == _president!.id,
-        orElse: () => _president!,
-      );
-    }
-    for (var siteCreatureList in _siteCreatures.values) {
-      for (var entry in siteCreatureList.entries) {
-        siteCreatureList[entry.key] = poolAndProspects.firstWhere(
-          (p) => p.id == entry.value.id,
-          orElse: () => entry.value,
-        );
-      }
+    _ceo = byId[_ceo?.id] ?? _ceo;
+    _president = byId[_president?.id] ?? _president;
+    for (final siteCreatures in _siteCreatures.values) {
+      siteCreatures.updateAll((_, person) => byId[person.id] ?? person);
     }
   }
 
