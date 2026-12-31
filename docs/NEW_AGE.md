@@ -25,8 +25,24 @@ Liberal Crime Squad: New Age welcomes the efforts of Liberal Freedom Fighters wh
 
 > Note: LCS:NA does not fully support hot reload. All the gameplay is handled by a thread that is designed to be written the same way LCS code has always been written, with curses-style calls to print text to the console and flush the console and blocking calls to get input and so on. Meanwhile, the actual UI state is only an emulated console widget that has no knowledge of what is happening in the game.
 
-6) Create a release build
-    -  For website builds (change or remove --base-href to suit your hosting choices)\
-`flutter build web --source-maps --base-href /lcs-new-age`\
-    -  For a windows build\
-    `flutter build windows`
+6) These instructions build the optional New Age comparison game. For Terra Vitae and its editor use [the Terra Vitae build guide](BUILD.md).
+
+    For a comparison site hosted at `/lcs-new-age/`, run both commands from the repository root. Regenerate the offline manifest after every web build.
+
+    ```sh
+    flutter build web --source-maps --base-href /lcs-new-age/
+    dart tool/inject_service_worker.dart
+    ```
+
+    Use a leading and trailing slash for a different hosting path. Omit the base path option for a site at the domain root.
+
+    To check a cold launch offline, install the browser test dependencies in `tool/offline_test` and run the test with the same base path.
+
+    ```sh
+    cd tool/offline_test
+    npm ci
+    npx playwright install chromium
+    node test_offline.mjs ../../build/web /lcs-new-age/
+    ```
+
+    Use `/` as the last argument for a root deployment.
