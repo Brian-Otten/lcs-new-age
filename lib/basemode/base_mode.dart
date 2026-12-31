@@ -466,7 +466,7 @@ void baseModeOptionsDisplay(Site? loc) {
     } else {
       addOptionText(23, 1, "w", "W - Wait a day");
     }
-    if (date.add(const Duration(days: 1)).month != month) {
+    if (DateTime(year, month, day + 1).month != month) {
       addstrc(lightGray, " (next month)");
     }
   }
