@@ -288,7 +288,7 @@ Future<bool> loadGameMenu() async {
   }
 }
 
-Future<bool> loadGame(SaveFile selectedSave) async {
+bool _drawSaveActions(SaveFile selectedSave) {
   final broken = selectedSave.gameState == null;
   String brokenText = broken ? "Damaged " : "";
   erase();
@@ -324,7 +324,15 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   addOptionText(y++, 1, "D", "D - Delete Save");
   addOptionText(y++, 1, "E", "E - Export Save File");
   addBackButton(y: y + 1, x: 1);
+  return canLoad;
+}
+
+Future<bool> loadGame(
+  SaveFile selectedSave, {
+  Future<void> Function(SaveFile) exportSave = backupSave,
+}) async {
   while (true) {
+    final canLoad = _drawSaveActions(selectedSave);
     int c = await getKey();
     if (c == Key.l && canLoad) {
       return await openSavedCampaign(selectedSave);
@@ -332,7 +340,11 @@ Future<bool> loadGame(SaveFile selectedSave) async {
       await deleteSave(selectedSave);
       return false;
     } else if (c == Key.e) {
-      await backupSave(selectedSave);
+      try {
+        await exportSave(selectedSave);
+      } catch (error) {
+        await _showFileError('exporting', error);
+      }
     } else if (c == Key.q || isBackKey(c)) {
       return false;
     }
@@ -448,37 +460,44 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
   return save;
 }
 
-Future<SaveFile?> importSave() async {
-  FilePickerResult? result = await FilePicker.platform.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: ["json"],
-    withData: true,
-    dialogTitle: "Select an LCS: New Age Save File",
-  );
-  if (result != null) {
-    try {
-      final saveFile = decodeSaveForImport(result.files.single.bytes);
-      if (!await storeImportedSave(saveFile, _storage)) return null;
-      erase();
-      mvaddstrc(1, 1, lightGray, "Save imported successfully.");
-      addOptionText(3, 1, "Any Key", "Any Key - Continue");
-      await getKey();
-      return saveFile;
-    } catch (e) {
-      erase();
-      mvaddstrc(1, 1, lightGray, "Error importing save: $e");
-      if (e is Error) {
-        addOptionText(3, 1, "R", "R - Generate a Crash Report");
-        addOptionText(4, 1, "Any Other Key",
-            "Any Other Key - Return to the title screen");
-      } else {
-        addOptionText(3, 1, "Any Key", "Any Key - Return to the title screen");
-      }
-      int c = await getKey();
-      if (c == Key.r && e is Error) await errorScreen(e);
-      return null;
-    }
+Future<void> _showFileError(String action, Object error) async {
+  final detail = error.toString().replaceAll(RegExp(r'\s+'), ' ');
+  erase();
+  mvaddstrc(1, 1, orange, "Error $action save");
+  mvaddstrc(2, 1, lightGray,
+      detail.length <= 78 ? detail : "${detail.substring(0, 75)}...");
+  if (error is Error) {
+    addOptionText(4, 1, "R", "R - Generate a Crash Report");
+    addOptionText(5, 1, "Any Other Key", "Any Other Key - Return");
   } else {
+    addOptionText(4, 1, "Any Key", "Any Key - Return");
+  }
+  final key = await getKey();
+  if (key == Key.r && error is Error) await errorScreen(error);
+}
+
+Future<FilePickerResult?> _pickSave() => FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ["json"],
+      withData: true,
+      dialogTitle: "Select an LCS: New Age Save File",
+    );
+
+Future<SaveFile?> importSave({
+  Future<FilePickerResult?> Function() pick = _pickSave,
+}) async {
+  try {
+    final result = await pick();
+    if (result == null || result.files.isEmpty) return null;
+    final saveFile = decodeSaveForImport(result.files.single.bytes);
+    if (!await storeImportedSave(saveFile, _storage)) return null;
+    erase();
+    mvaddstrc(1, 1, lightGray, "Save imported successfully.");
+    addOptionText(3, 1, "Any Key", "Any Key - Continue");
+    await getKey();
+    return saveFile;
+  } catch (error) {
+    await _showFileError('importing', error);
     return null;
   }
 }
