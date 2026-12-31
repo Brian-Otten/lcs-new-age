@@ -935,91 +935,56 @@ void displayNewsStory(
   NewsStory? ns,
 ) {
   ns?.body = newsprintToWebFormat(story);
-  List<String> text = [];
-  List<bool> centered = [];
+  final bottom = min(console.height, min(storyXStart.length, storyXEnd.length));
+  final Color bgColor = (ns?.publication ?? Publication.times).backgroundColor;
+  setColor(black, background: bgColor);
 
-  List<String> paragraphs = story.split("&r");
-  List<String> lines = [];
-  for (String paragraph in paragraphs) {
+  int width() => storyXEnd[y] - storyXStart[y] + 1;
+  void drawLine(String line, bool centered) {
+    if (line.isNotEmpty) {
+      final offset = centered ? (width() - line.length) ~/ 2 : 0;
+      mvaddstr(y, storyXStart[y] + offset, line);
+    }
+    y++;
+  }
+
+  for (String paragraph in story.split("&r")) {
     bool isCentered = paragraph.contains("&c");
     if (isCentered) {
       paragraph = paragraph.replaceAll("&c", "");
     }
 
-    List<String> words = paragraph.split(" ");
     List<String> line = [];
     int lineLength = 0;
-    for (String word in words) {
-      int lineY = min(y + lines.length, storyXStart.length - 1);
-      int span = storyXEnd[lineY] - storyXStart[lineY] + 1;
-      if (lineLength + line.length + word.length + 1 > span) {
-        int spacesNeeded = span - lineLength;
-        while (spacesNeeded > 0) {
-          for (int i = 0; i < line.length - 1; i++) {
-            int remainingInLine = line.length - 1 - i;
-            if (line[i] != " " &&
-                (spacesNeeded > remainingInLine ||
-                    lcsRandom(remainingInLine) <= spacesNeeded)) {
-              line[i] += " ";
-              spacesNeeded--;
-              if (spacesNeeded == 0) break;
-            }
-          }
+    for (String word in paragraph.split(" ")) {
+      if (y >= bottom) return;
+      if (line.isNotEmpty && lineLength + line.length + word.length > width()) {
+        // Distribute space over the available gaps. A single word has none.
+        int spaces = width() - lineLength;
+        for (int i = 0; i < line.length - 1; i++) {
+          final gaps = line.length - 1 - i;
+          int padding = spaces ~/ gaps;
+          if (lcsRandom(gaps) < spaces % gaps) padding++;
+          line[i] += " " * padding;
+          spaces -= padding;
         }
-        lines.add(line.join());
-        centered.add(isCentered);
-        line = [word];
-        lineLength = word.length;
-      } else {
-        lineLength += word.length;
-        line.add(word);
+        drawLine(line.join(), isCentered);
+        line.clear();
+        lineLength = 0;
       }
-    }
-    lines.add(line.join(' '));
-    centered.add(isCentered);
-  }
 
-  Color bgColor = (ns?.publication ?? Publication.times).backgroundColor;
-  setColor(black, background: bgColor);
-  for (int cury = y; cury < 25; cury++) {
-    if (lines.isEmpty) break;
-    if (lines.first.isEmpty) {
-      lines.removeAt(0);
-      centered.removeAt(0);
-      continue;
+      // Ads can change the width on the next row, even mid-word.
+      while (y < bottom && word.length > width()) {
+        final count = max(0, width());
+        drawLine(word.substring(0, count), isCentered);
+        word = word.substring(count);
+      }
+      if (y >= bottom) return;
+      lineLength += word.length;
+      line.add(word);
     }
-    lines.first.trim();
-    if (centered.first) {
-      move(
-        cury,
-        (storyXStart[cury] + storyXEnd[cury] - lines.first.length + 1) >> 1,
-      );
-    } else {
-      move(cury, storyXStart[cury]);
-    }
-    addstr(lines.first);
-    lines.removeAt(0);
-    centered.removeAt(0);
+    drawLine(line.join(' '), isCentered);
   }
-
-  setColor(black, background: bgColor);
-  for (int t = 0; t < text.length; t++) {
-    if (y + t >= 25) break;
-    if (text[t].endsWith(' ')) {
-      // remove trailing space
-      // (necessary for proper centering and to not overwrite borders around an ad)
-      text[t] = text[t].substring(0, text[t].length - 2);
-    }
-    if (centered[t]) {
-      move(
-        y + t,
-        (storyXStart[y + t] + storyXEnd[y + t] - text[t].length + 1) >> 1,
-      );
-    } else {
-      mvaddstr(y + t, storyXStart[y + t], text[t]);
-    }
-  }
-  text.clear();
 }
 
 void archiveNewsStory(NewsStory ns) {
