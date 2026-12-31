@@ -861,6 +861,27 @@ Future<void> siegeCheck() async {
   }
 }
 
+({Creature speaker, int skill})? chooseSiegeInterviewee(Site site) {
+  ({Creature speaker, int skill})? best;
+  int? bestScore;
+  for (final p in site.creaturesPresent) {
+    if (!p.alive || p.align != Alignment.liberal) continue;
+    final skill = p.attribute(Attribute.intelligence) +
+        p.skill(Skill.persuasion) +
+        p.skill(Skill.business) +
+        p.skill(Skill.science) +
+        p.skill(Skill.religion) +
+        p.skill(Skill.law);
+    // Juice influences who speaks, but not how well the interview goes.
+    final score = skill + p.juice ~/ 20;
+    if (bestScore == null || score > bestScore) {
+      bestScore = score;
+      best = (speaker: p, skill: skill);
+    }
+  }
+  return best;
+}
+
 /* siege - updates sieges in progress */
 Future<void> siegeTurn() async {
   if (disbanding) return;
@@ -1102,6 +1123,9 @@ Future<void> siegeTurn() async {
 
         // ELITE REPORTER SNEAKS IN
         if (oneIn(10) && nothingBadHappened && liberalcount > 0) {
+          final interview = chooseSiegeInterviewee(l);
+          if (interview == null) continue;
+          final speaker = interview.speaker;
           FullName repname = generateFullName();
           String newsType = [
             "news program",
@@ -1137,30 +1161,7 @@ Future<void> siegeTurn() async {
           ns.publicationAlignment = DeepAlignment.moderate;
           ns.headline = "INTERVIEW: LCS UNDER SIEGE";
 
-          int best = 0;
-          int bestvalue = -1000;
-          for (int i = 0; i < pool.length; i++) {
-            Creature p = pool[i];
-            if (!p.alive || p.align != Alignment.liberal || p.location != l) {
-              continue;
-            }
-
-            int sum =
-                p.attribute(Attribute.intelligence) +
-                p.skill(Skill.persuasion) +
-                p.skill(Skill.business) +
-                p.skill(Skill.science) +
-                p.skill(Skill.religion) +
-                p.skill(Skill.law) +
-                p.juice ~/ 20;
-
-            if (sum > bestvalue) {
-              best = i;
-              bestvalue = sum - p.juice ~/ 20;
-            }
-          }
-
-          String paragraph = "${pool[best].name} decides to give an interview.";
+          String paragraph = "${speaker.name} decides to give an interview.";
           newsBody += "\n\n$paragraph";
           addparagraph(console.y + 1, 1, paragraph);
           await getKey();
@@ -1171,9 +1172,7 @@ Future<void> siegeTurn() async {
           addparagraph(console.y + 1, 1, paragraph);
           await getKey();
 
-          debugPrint("bestvalue: $bestvalue");
-
-          int segmentpower = bestvalue + Dice.d20.roll();
+          int segmentpower = interview.skill + Dice.d20.roll();
           debugPrint("segmentpower: $segmentpower");
           bool itsAboutDrugs = false;
 
@@ -1183,7 +1182,7 @@ Future<void> siegeTurn() async {
             ns.headline = playName.toUpperCase();
             ns.publicationName = "On Broadway";
             newsBody =
-                "&G${pool[best].name.toUpperCase()} (singing):\n"
+                "&G${speaker.name.toUpperCase()} (singing):\n"
                 "&wBarricaded tight, my snacks running low,\n"
                 "They're banging at the door, yelling \"Time to go!\"\n"
                 "The revolution's here, and the fight's at my door,\n"
@@ -1201,16 +1200,16 @@ Future<void> siegeTurn() async {
             addparagraph(console.y + 1, 1, paragraph);
           } else if (segmentpower < 25) {
             String paragraph =
-                "But ${pool[best].name} stutters nervously the whole time.";
+                "But ${speaker.name} stutters nervously the whole time.";
             newsBody += "\n\n$paragraph";
             addparagraph(console.y + 1, 1, paragraph);
           } else if (segmentpower < 30) {
             String paragraph =
-                "${pool[best].name}'s verbal finesse leaves something to be desired.";
+                "${speaker.name}'s verbal finesse leaves something to be desired.";
             newsBody += "\n\n$paragraph";
             addparagraph(console.y + 1, 1, paragraph);
           } else if (segmentpower < 35) {
-            String paragraph = "${pool[best].name} represents the LCS well.";
+            String paragraph = "${speaker.name} represents the LCS well.";
             newsBody += "\n\n$paragraph";
             addparagraph(console.y + 1, 1, paragraph);
           } else if (segmentpower < 50) {
@@ -1222,7 +1221,7 @@ Future<void> siegeTurn() async {
           } else {
             String paragraph =
                 "${repname.firstLast} later went on to win a Pulitzer for it. "
-                "Virtually everyone in America was moved by ${pool[best].name}'s words.";
+                "Virtually everyone in America was moved by ${speaker.name}'s words.";
             newsBody += "\n\n$paragraph";
             addparagraph(console.y + 1, 1, paragraph);
           }
