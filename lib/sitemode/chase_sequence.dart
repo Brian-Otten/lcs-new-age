@@ -248,6 +248,12 @@ Future<ChaseOutcome> carChaseSequence() async {
     chase.location = (chase.location as Site).district;
   }
 
+  // A designated driver can be lost inside the site. Replace them before
+  // the first maneuver or collision, without advancing another turn.
+  if (await _checkSquadDrivers() && partyalive > 0) {
+    return footChaseSequence();
+  }
+
   CarChaseObstacles? obstacle;
 
   int seed = lcsRandom(1000);
@@ -1004,9 +1010,7 @@ Creature chooseReplacementDriver(Iterable<Creature> candidates, Vehicle car) {
   return scores.keys.where((p) => scores[p] == best).random;
 }
 
-Future<bool> drivingupdate() async {
-  await creatureadvance();
-  //CHECK TO SEE WHICH CARS ARE BEING DRIVEN
+Future<bool> _checkSquadDrivers() async {
   for (int i = chaseSequence!.friendcar.length - 1; i >= 0; i--) {
     Vehicle v = chaseSequence!.friendcar[i];
     Iterable<Creature> potentialDriver =
@@ -1029,6 +1033,13 @@ Future<bool> drivingupdate() async {
       return true;
     }
   }
+
+  return false;
+}
+
+Future<bool> drivingupdate() async {
+  await creatureadvance();
+  if (await _checkSquadDrivers()) return true;
 
   for (int i = chaseSequence!.enemycar.length - 1; i >= 0; i--) {
     Vehicle v = chaseSequence!.enemycar[i];
