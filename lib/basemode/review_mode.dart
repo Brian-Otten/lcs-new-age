@@ -137,6 +137,7 @@ Future<void> reviewAssetsAndFormSquads() async {
 
     setColor(lightGray);
     addOptionText(22, 0, "V", "V - Inspect Liberal finances.");
+    addBackButton(y: 22, x: 60);
     addPageButtons(y: 23, x: 0);
     move(console.y, console.x + 3);
     addInlineOptionText("U", "U - Promote Liberals.");
@@ -414,6 +415,7 @@ Future<void> reviewMode(ReviewMode mode) async {
     }
     addPageButtons(y: 23, x: 0);
     addOptionText(23, 38, "T", "T - Sort Liberals");
+    addBackButton(y: 23, x: 60);
 
     int c = await getKey();
 
@@ -988,6 +990,7 @@ Future<void> assignNewBasesToTheSquadless() async {
     if (temploc.length > 9) {
       addOptionText(12, 51, "0", "0 - More Bases");
     }
+    addBackButton(y: 24, x: 60);
 
     int c = await getKey();
 
@@ -1153,9 +1156,9 @@ Future<void> promoteliberals() async {
     addstr(
         "Enlightened Liberals follow anyone. Seduced Liberals follow only their lover.");
     if (temppool.length > pageLength) {
-      move(24, 0);
-      addstr(pageStr);
+      addPageButtons(y: 24, x: 0);
     }
+    addBackButton(y: 24, x: 60);
 
     int c = await getKey();
 

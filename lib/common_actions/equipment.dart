@@ -411,6 +411,7 @@ Future<void> equipmentBaseAssign() async {
     mvaddstrc(22, 0, lightGray,
         "Press a Letter to assign a base.  Press a Number to select a base.");
     mvaddstr(23, 0, "Shift and a Number will move ALL items!");
+    addBackButton(y: 23, x: 60);
     if (assignments.sortedByType) {
       addOptionText(24, 0, "T", "T - Sort by location");
     } else {

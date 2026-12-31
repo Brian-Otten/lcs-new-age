@@ -63,6 +63,7 @@ Future<void> activateRegulars() async {
     addPageButtons(y: 23, x: 0);
     addOptionText(24, 0, "T", "T - Sorting options");
     addOptionText(24, 21, "Z", "Z - Assign simple tasks in bulk");
+    addBackButton(y: 23, x: 60);
     int c = await getKey();
     if (isPageUp(c) && page > 0) page--;
     if (isPageDown(c) && (page + 1) * 19 < tempPool.length) page++;
@@ -1119,6 +1120,7 @@ Future<void> _activateBulk() async {
       "Press a Letter to Assign an Activity.  Press a Number to select an Activity.",
     );
     addPageButtons(y: 23, x: 0);
+    addBackButton(y: 23, x: 60);
 
     int c = await getKey();
 
