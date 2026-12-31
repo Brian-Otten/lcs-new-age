@@ -99,4 +99,45 @@ void main() {
     expect(ledger.funds, 250);
     expect(ledger.expense[Expense.hostageTending], 250);
   });
+
+  test('an arrest leaves no one to carry out the paid plan', () async {
+    final lead = assign();
+    await tendHostage(session);
+    expect(lead.location, sites.last);
+    expect(lead.activity.type, ActivityType.none);
+    expect(lead.skillXP(Skill.psychology), 0);
+    expect(session.rapport, isEmpty);
+    expect(ledger.funds, 500);
+    expect(pool, contains(hostage));
+  });
+
+  test(
+    'the best remaining member takes over after the lead is arrested',
+    () async {
+      final lead = assign();
+      lead.rawSkill[Skill.psychology] = 3;
+      final assistant = assign();
+      final replacement = assign();
+      replacement.rawSkill[Skill.psychology] = 1;
+      console = _Plan('d');
+      await tendHostage(session);
+      expect(lead.location, sites.last);
+      expect(session.rapport, {replacement.id: -1.0});
+      expect(lead.skillXP(Skill.psychology), 0);
+      expect(assistant.skillXP(Skill.psychology), 10);
+      expect(replacement.skillXP(Skill.psychology), 30);
+    },
+  );
+
+  test('an arrested helper does not train with the remaining team', () async {
+    final helper = assign();
+    final lead = assign();
+    lead.rawSkill[Skill.psychology] = 1;
+    console = _Plan('d');
+    await tendHostage(session);
+    expect(helper.location, sites.last);
+    expect(session.rapport, {lead.id: -1.0});
+    expect(helper.skillXP(Skill.psychology), 0);
+    expect(lead.skillXP(Skill.psychology), 30);
+  });
 }

@@ -6,7 +6,6 @@ import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/conversion.dart';
 import 'package:lcs_new_age/creature/creature.dart';
-import 'package:lcs_new_age/creature/dice.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/hostages/execute.dart';
 import 'package:lcs_new_age/daily/hostages/interrogate.dart';
@@ -63,6 +62,20 @@ enum Technique {
   free,
   question,
   recruit,
+}
+
+Creature _chooseLead(List<Creature> members) {
+  var lead = members.first;
+  int best = -1;
+  for (final member in members) {
+    final power = max(0, member.skill(Skill.psychology) * 2 +
+        member.clothing.type.interrogationBasePower);
+    if (power > best) {
+      best = power;
+      lead = member;
+    }
+  }
+  return lead;
 }
 
 Future<void> tendHostage(InterrogationSession intr) async {
@@ -135,45 +148,7 @@ Future<void> tendHostage(InterrogationSession intr) async {
 
   int y = 3;
 
-  int business = 0, religion = 0, science = 0, attack = -1;
-
-  List<int> tenderAttack = [for (Creature _ in tenders) 0];
-
-  for (int p = 0; p < tenders.length; p++) {
-    Creature tempp = tenders[p];
-    business = max(tempp.skill(Skill.business), business);
-    religion = max(tempp.skill(Skill.religion), religion);
-    science = max(tempp.skill(Skill.science), science);
-
-    tenderAttack[p] = tempp.skill(Skill.psychology) * 2;
-
-    tenderAttack[p] += tempp.clothing.type.interrogationBasePower;
-
-    if (tenderAttack[p] < 0) tenderAttack[p] = 0;
-    if (tenderAttack[p] > attack) attack = tenderAttack[p];
-  }
-
-  List<int> goodp = [];
-
-  for (int p = 0; p < tenders.length; p++) {
-    Creature tempp = tenders[p];
-    if (tempp.alive && tenderAttack[p] == attack) {
-      goodp.add(p);
-    }
-  }
-
-  attack += Dice.r2d6.roll();
-  Creature lead = tenders[goodp.first];
-
-  attack += cr.daysSinceJoined;
-
-  attack += business - cr.skill(Skill.business);
-  attack += religion - cr.skill(Skill.religion);
-  attack += science - cr.skill(Skill.science);
-  attack -= cr.skill(Skill.psychology);
-
-  attack += cr.attribute(Attribute.heart);
-  attack -= cr.attribute(Attribute.wisdom);
+  Creature lead = _chooseLead(tenders);
 
   while (true) {
     erase();
@@ -461,6 +436,12 @@ Future<void> tendHostage(InterrogationSession intr) async {
       }
       return;
     }
+    // A pickup can end in an arrest. Only members still on site can
+    // carry out the plan and earn experience for it.
+    tenders.removeWhere((p) => p.location != cr.location ||
+        p.activity.type != ActivityType.interrogation);
+    if (tenders.isEmpty) return;
+    if (!tenders.contains(lead)) lead = _chooseLead(tenders);
   } else {
     setColor(lightGray);
     addparagraph(y, 0,
