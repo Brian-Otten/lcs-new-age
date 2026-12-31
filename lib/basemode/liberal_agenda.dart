@@ -159,6 +159,8 @@ Future<bool> _confirmDisband() async {
   }
   cleanGoneSquads();
   gameState.disbandTime = year;
+  // A new disbandment gets a prompt even if the previous one ended this month.
+  oldForceMonth = -1;
   return true;
 }
 
