@@ -154,6 +154,29 @@ String _nameOfFounder(GameState gameState) {
       "Unknown";
 }
 
+void drawSaveRow(int y, String key, SaveFile save) {
+  String displayDate(DateTime date) =>
+      "${getMonthShort(date.month)} ${date.day}, ${date.year}";
+
+  final state = save.gameState;
+  final played = save.lastPlayed?.toLocal();
+  final founder = state == null ? "Error - Crash Expected" : _nameOfFounder(state);
+  setColor(state == null ? red : lightGray);
+  addOptionText(y, 0, key, "$key - ");
+  void field(int x, String text) =>
+      console.mvaddstr(y, x, text, mouseClickKey: key);
+  field(4, state == null ? "Error" : displayDate(state.date));
+  field(20, founder);
+  field(50, played == null ? "Unknown" : displayDate(played));
+  if (!save.hasValidVersion) {
+    setColor(red);
+    field(70, "Unknown");
+  } else {
+    setColor(compareVersionStrings(save.version, "1.2.0") < 0 ? orange : lightGray);
+    field(70, save.version);
+  }
+}
+
 Future<bool> loadGameMenu() async {
   while (true) {
     List<SaveFile> saveFiles = await loadGameList();
@@ -174,47 +197,7 @@ Future<bool> loadGameMenu() async {
         },
         footerPrompt:
             "Plus &B+&w to Import a save.  &BEnter&w to return to main menu.",
-        lineBuilder: (y, key, index) {
-          final SaveFile saveFile = saveFiles[index];
-          if (saveFile.gameState == null) {
-            setColor(red);
-          } else {
-            setColor(lightGray);
-          }
-          DateTime? lastPlayed = saveFile.lastPlayed?.toLocal();
-          String version = saveFile.version;
-          String inGameDate;
-          String founder;
-          String lastPlayedStr;
-          if (lastPlayed != null) {
-            lastPlayedStr =
-                "${getMonthShort(lastPlayed.month)} ${lastPlayed.day}, ${lastPlayed.year}";
-          } else {
-            lastPlayedStr = "Unknown";
-          }
-          if (saveFile.gameState != null) {
-            inGameDate =
-                "${getMonthShort(saveFile.gameState!.date.month)} ${saveFile.gameState!.date.day}, ${saveFile.gameState!.date.year}";
-
-            founder = _nameOfFounder(saveFile.gameState!);
-          } else {
-            inGameDate = "Error";
-            founder = "Error - Crash Expected";
-          }
-          addOptionText(y, 0, key, "$key - ");
-          mvaddstr(y, 4, inGameDate);
-          mvaddstr(y, 20, founder);
-          mvaddstr(y, 50, lastPlayedStr);
-          if (!saveFile.hasValidVersion) {
-            setColor(red);
-            version = "Unknown";
-          } else if (compareVersionStrings(version, "1.2.0") < 0) {
-            setColor(orange);
-          } else {
-            setColor(lightGray);
-          }
-          mvaddstr(y, 70, version);
-        },
+        lineBuilder: (y, key, index) => drawSaveRow(y, key, saveFiles[index]),
         onChoice: (index) async {
           selectedGame = index;
           return true;

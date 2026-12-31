@@ -141,13 +141,13 @@ class Console {
 
   void addstr(String s, {String? mouseClickKey}) {
     for (var i = 0; i < s.length; i++) {
-      addchar(s[i]);
+      addchar(s[i], mouseClickKey: mouseClickKey);
     }
   }
 
   void mvaddstr(int y, int x, String s, {String? mouseClickKey}) {
     move(y, x);
-    addstr(s);
+    addstr(s, mouseClickKey: mouseClickKey);
   }
 
   void addstrx(
