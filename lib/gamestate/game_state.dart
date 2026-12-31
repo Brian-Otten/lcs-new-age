@@ -131,7 +131,7 @@ class GameState {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   Squad? get activeSquad =>
-      squads.firstWhereOrNull((squad) => squad.id == activeSquadId);
+      lcs.squads.firstWhereOrNull((squad) => squad.id == activeSquadId);
   set activeSquad(Squad? value) => activeSquadId = value?.id ?? -1;
   @JsonKey(includeFromJson: false, includeToJson: false)
   Site? get activeSafehouse => siteById(activeSafehouseId);
