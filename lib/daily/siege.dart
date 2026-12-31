@@ -915,6 +915,7 @@ Future<void> siegeTurn() async {
       vehiclePool.removeWhere((v) => v.location == l);
 
       l.siege.activeSiegeType = SiegeType.none;
+      continue;
     }
 
     if (!l.siege.underAttack) {
