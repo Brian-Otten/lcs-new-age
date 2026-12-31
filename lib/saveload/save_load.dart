@@ -98,12 +98,7 @@ Future<void> saveCampaign(GameState state, GameStorage storage) async {
   final savedAt = DateTime.now();
   var id = state.uniqueGameId;
   while (true) {
-    final save = SaveFile(
-      version: gameVersion,
-      saveData: state.toJson()..['uniqueGameId'] = id,
-      gameId: id.toString(),
-      lastPlayed: savedAt,
-    );
+    final save = SaveFile.fromCampaign(state, id: id, savedAt: savedAt);
     if (state.hasSaveSlot) {
       await storage.saveGame(save);
     } else {
@@ -130,6 +125,17 @@ class SaveFile {
     this.gameState,
     this.recoveryText,
   });
+  factory SaveFile.fromCampaign(GameState state, {int? id, DateTime? savedAt}) {
+    final slot = id ?? state.uniqueGameId;
+    return SaveFile(
+      version: gameVersion,
+      saveData: state.toJson()..['uniqueGameId'] = slot,
+      gameId: slot.toString(),
+      lastPlayed: savedAt ?? DateTime.now(),
+      gameState: state,
+    );
+  }
+
   factory SaveFile.fromJson(Map<String, dynamic> json) {
     // Older (pre-1.0.2) saves stored saveData as a JSON-encoded string rather
     // than a nested object. Previously this code decoded it based on version
@@ -465,12 +471,15 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
   return save;
 }
 
-Future<void> _showFileError(String action, Object error) async {
+String saveErrorMessage(Object error) {
   final detail = error.toString().replaceAll(RegExp(r'\s+'), ' ');
+  return detail.length <= 78 ? detail : "${detail.substring(0, 75)}...";
+}
+
+Future<void> _showFileError(String action, Object error) async {
   erase();
   mvaddstrc(1, 1, orange, "Error $action save");
-  mvaddstrc(2, 1, lightGray,
-      detail.length <= 78 ? detail : "${detail.substring(0, 75)}...");
+  mvaddstrc(2, 1, lightGray, saveErrorMessage(error));
   if (error is Error) {
     addOptionText(4, 1, "R", "R - Generate a Crash Report");
     addOptionText(5, 1, "Any Other Key", "Any Other Key - Return");
