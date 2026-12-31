@@ -5,7 +5,7 @@ import 'package:lcs_new_age/sitemode/sitemap.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final startX = MAPX >> 1;
+  const startX = MAPX >> 1;
 
   test(
     'the built-in White House uses the same upstairs entrance as the game',
