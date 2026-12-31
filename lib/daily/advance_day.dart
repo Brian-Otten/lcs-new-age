@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/basemode/blind_time_log.dart';
+import 'package:lcs_new_age/basemode/plan_site_visit.dart';
 import 'package:lcs_new_age/common_actions/common_actions.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/creature/body.dart';
@@ -47,7 +48,7 @@ Future<void> advanceDay() async {
   if (!disbanding) {
     _moveSquadlessToBases();
     await _tendHostages();
-    await _advanceSquads();
+    await advanceSquads();
   }
   await soloActivities(disbanding);
   if (!disbanding) await _dailyHealing();
@@ -94,7 +95,7 @@ void _moveSquadlessToBases() {
   }
 }
 
-Future<void> _advanceSquads() async {
+Future<void> advanceSquads() async {
   List<Vehicle> vehiclesInUse = [];
   for (Squad s in squads) {
     if (s.activity.type != ActivityType.none) {
@@ -117,6 +118,18 @@ Future<void> _advanceSquads() async {
         s.activity = Activity(ActivityType.none);
         continue;
       }
+      // Earlier squads may already have spent the money available at planning
+      // time. Check the fare before reserving vehicles or training drivers.
+      final fare = site.cityId == s.members.first.base?.cityId
+          ? 0
+          : s.members.length * intercityTicketPrice;
+      if (fare > 0 && ledger.funds < fare) {
+        await showMessage(
+          "${s.name} couldn't afford to travel to ${site.name}.",
+        );
+        s.activity = Activity.none();
+        continue;
+      }
       await _carUpSquad(s, vehiclesInUse);
       if (site.area != s.site?.area && s.members.first.car == null) {
         await showMessage(
@@ -132,28 +145,11 @@ Future<void> _advanceSquads() async {
           driver.train(Skill.driving, 10);
         }
       }
-      //GO PLACES
-      // Verify travellers can afford the cost, and charge them
-      bool canDepart = true;
-      if (site.cityId != s.members.first.base?.cityId) {
-        debugPrint("site.cityId: ${site.cityId}");
-        debugPrint(
-          "s.members.first.base?.cityId: ${s.members.first.base?.cityId}",
-        );
-        int price = s.members.length * 100;
-        if (ledger.funds < price) {
-          await showMessage(
-            "${s.name} couldn't afford to travel to ${site.name}.",
-          );
-          canDepart = false;
-        } else {
-          ledger.subtractFunds(price, Expense.travel);
-          await showMessage("${s.name} paid $price to travel to ${site.name}.");
-        }
+      if (fare > 0) {
+        ledger.subtractFunds(fare, Expense.travel);
+        await showMessage("${s.name} paid $fare to travel to ${site.name}.");
       }
-      if (canDepart) {
-        await _squadDepart(s);
-      }
+      await _squadDepart(s);
       s.activity = Activity(ActivityType.none);
       for (Creature c in s.members) {
         c.activity = Activity(ActivityType.visit);

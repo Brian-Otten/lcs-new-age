@@ -1,0 +1,110 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lcs_new_age/basemode/activities.dart';
+import 'package:lcs_new_age/creature/creature.dart';
+import 'package:lcs_new_age/creature/skills.dart';
+import 'package:lcs_new_age/daily/advance_day.dart';
+import 'package:lcs_new_age/engine/console.dart';
+import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/game_state.dart';
+import 'package:lcs_new_age/gamestate/ledger.dart';
+import 'package:lcs_new_age/gamestate/squad.dart';
+import 'package:lcs_new_age/location/city.dart';
+import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/site.dart';
+import 'package:lcs_new_age/politics/alignment.dart';
+import 'package:lcs_new_age/vehicles/vehicle.dart';
+import 'package:lcs_new_age/vehicles/vehicle_type.dart';
+
+import 'test_support.dart';
+
+class _Input extends Console {
+  @override
+  Future<String> getkey() async => ' ';
+}
+
+void main() {
+  setUpAll(ensureGameDataLoaded);
+  setUp(() {
+    final oldState = gameState;
+    final oldConsole = console;
+    addTearDown(() {
+      gameState = oldState;
+      console = oldConsole;
+    });
+    console = _Input();
+    gameState = GameState();
+    final first = City('Home', 'H', '');
+    final second = City('Away', 'A', '');
+    cities.addAll([first, second]);
+    first.addDistrict('Central', '').addSites([SiteType.homelessEncampment]);
+    first.addDistrict('Outskirts', '', outOfTown: true).addSites([
+      SiteType.warehouse,
+    ]);
+    second.addDistrict('Downtown', '').addSites([SiteType.warehouse]);
+    vehiclePool.add(Vehicle(VehicleTypeIds.suv)..location = sites.first);
+  });
+
+  Creature orderTrip(Site destination) {
+    final team = Squad()
+      ..activity = Activity(ActivityType.visit, idString: destination.idString);
+    squads.add(team);
+    final driver = Creature()
+      ..squad = team
+      ..align = Alignment.liberal
+      ..base = sites.first
+      ..location = sites.first
+      ..preferredDriver = true
+      ..preferredCarId = vehiclePool.single.id;
+    pool.add(driver);
+    return driver;
+  }
+
+  test(
+    'an unaffordable visit grants no experience and leaves the car available',
+    () async {
+      final failed = orderTrip(sites.last);
+      final local = orderTrip(sites[1]);
+      ledger.forceSetFunds(99);
+
+      await advanceSquads();
+
+      expect(failed.car, isNull);
+      expect(failed.skillXP(Skill.driving), 0);
+      expect(failed.site, same(sites.first));
+      expect(local.site, same(sites[1]));
+      expect(local.car, same(vehiclePool.single));
+      expect(ledger.funds, 99);
+      expect(ledger.expense[Expense.travel], 0);
+    },
+  );
+
+  test('a squad missing its car does not spend the quoted fare', () async {
+    final stranded = orderTrip(sites.last);
+    ledger.forceSetFunds(100);
+    vehiclePool.clear();
+
+    await advanceSquads();
+
+    expect(stranded.site, same(sites.first));
+    expect(ledger.funds, 100);
+    expect(ledger.expense[Expense.travel], 0);
+  });
+
+  test(
+    'a paid trip still reserves the vehicle and charges only once',
+    () async {
+      final paid = orderTrip(sites.last);
+      final waiting = orderTrip(sites[1]);
+      ledger.forceSetFunds(100);
+
+      await advanceSquads();
+
+      expect(paid.site, same(sites.last));
+      expect(paid.car, same(vehiclePool.single));
+      expect(waiting.site, same(sites.first));
+      expect(waiting.car, isNull);
+      expect(ledger.funds, 0);
+      expect(ledger.expense[Expense.travel], 100);
+    },
+  );
+}
