@@ -238,16 +238,14 @@ void printLocation(Site loc) {
     mvaddstrc(2, 1, lightGray, "You are not under siege... yet.");
   }
   if (loc.upgradable) {
-    if (numberEating(loc) > 0) {
-      int daysLeft = foodDaysLeft(loc);
-      if (daysLeft > 0) {
-        if (daysLeft < 4) {
-          setColor(loc.siege.underSiege ? yellow : lightGray);
-          mvaddstr(3, 1, "This location has food for only a few days.");
-        }
-      } else {
+    final (:eaters, :days) = loc.foodSupply;
+    if (eaters > 0) {
+      if (days == 0) {
         setColor(loc.siege.underSiege ? red : lightGray);
         mvaddstr(3, 1, "This location has insufficient food stores.");
+      } else if (days < 4) {
+        setColor(loc.siege.underSiege ? yellow : lightGray);
+        mvaddstr(3, 1, "This location has food for only a few days.");
       }
     }
     if (loc.compound.fortified) {
@@ -287,7 +285,6 @@ void printLocation(Site loc) {
     } else if (loc.compound.generator) {
       mvaddstrc(5, 59, white, "GENERATOR");
     }
-    int eaters = numberEating(loc), days = foodDaysLeft(loc);
     if (eaters > 0) {
       if (days >= 1) {
         mvaddstrc(

@@ -201,7 +201,12 @@ class Site extends Location {
       .where((e) => e.alive && e.align == Alignment.liberal)
       .length;
 
-  int get foodDaysLeft => (compound.rations / max(numberEating, 1)).round();
+  ({int eaters, int days}) get foodSupply {
+    final eaters = numberEating;
+    return (eaters: eaters, days: (compound.rations / max(eaters, 1)).round());
+  }
+
+  int get foodDaysLeft => foodSupply.days;
 
   int get heatProtection {
     int protection = 15;

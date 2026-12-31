@@ -86,15 +86,6 @@ enum SiegeEscalation {
   }
 }
 
-int numberEating(Site loc) =>
-    pool.where((e) => e.location == loc && e.alive).length;
-
-int foodDaysLeft(Site loc) {
-  int eaters = numberEating(loc);
-  if (eaters == 0) return -1;
-  return (loc.compound.rations / eaters).round();
-}
-
 Future<void> giveUp(Site? loc) async {
   if (loc == null) return;
   if (loc.rent > 0) loc.controller = SiteController.unaligned;
