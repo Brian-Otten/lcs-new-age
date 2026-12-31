@@ -5,6 +5,7 @@ param(
     [switch] $Rebuild,
     [switch] $BuildOnly,
     [switch] $Test,
+    [switch] $Editor,
     [switch] $Offline
 )
 
@@ -13,7 +14,9 @@ if ($Pack -and $Pack -cnotmatch '^[a-z][a-z0-9_-]{0,47}\z') {
     throw 'Use a lowercase pack ID starting with a letter, up to 48 characters including digits, hyphens and underscores.'
 }
 if ($Pack -and !$PSBoundParameters.ContainsKey('Port')) { $Port = 18475 }
-$buildPath = if ($Pack) { "build/web-$Pack" } else { 'build/web' }
+if ($Editor -and $Pack) { throw 'The standalone editor reads stock maps and imports local files. Choose -Editor or -Pack.' }
+if ($Editor -and !$PSBoundParameters.ContainsKey('Port')) { $Port = 18477 }
+$buildPath = if ($Editor) { 'build/map-editor' } elseif ($Pack) { "build/web-$Pack" } else { 'build/web' }
 $environment = @{}
 foreach ($name in 'PATH','APPDATA','FLUTTER_ROOT','PUB_CACHE','FLUTTER_SUPPRESS_ANALYTICS','FLUTTER_WINDOWS') {
     $environment[$name] = [Environment]::GetEnvironmentVariable($name)
@@ -27,7 +30,7 @@ function Invoke-CheckedBuildStep {
 
 Push-Location $PSScriptRoot
 try {
-    if ($Test -or $BuildOnly -or $Rebuild -or !(Test-Path -LiteralPath "$buildPath/main.dart.js")) {
+    if ($Test -or $BuildOnly -or $Rebuild -or !(Test-Path -LiteralPath "$buildPath/main.dart.js") -or !(Test-Path -LiteralPath "$buildPath/sw.js")) {
         $sharedSetup = Join-Path (Split-Path -Parent $PSScriptRoot) 'dev.ps1'
         $sharedSdk = Join-Path (Split-Path -Parent $PSScriptRoot) 'lcs-underground-edition/.tools/flutter/bin/flutter.bat'
         if ((Test-Path -LiteralPath $sharedSetup) -and (Test-Path -LiteralPath $sharedSdk)) {
@@ -49,14 +52,19 @@ try {
             Invoke-CheckedBuildStep $dart @('analyze', 'lib', 'test', 'tool')
             Invoke-CheckedBuildStep $flutter @('test', '--no-pub', '--concurrency=2', '-r', 'expanded')
         }
-        $build = @('build','web','--no-pub','--no-wasm-dry-run',"--output=$buildPath")
+        # Flutter compares previous outputs by path. Keep the same absolute
+        # spelling as the default Windows build, even for custom pack folders.
+        $output = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $buildPath))
+        $build = @('build','web','--no-pub','--no-wasm-dry-run',"--output=$output")
         if ($Pack) { $build += "--dart-define=TV_PACK=$Pack" }
+        if ($Editor) { $build += '--target=lib/map_editor/main.dart' }
         Invoke-CheckedBuildStep $flutter $build
         Invoke-CheckedBuildStep $dart @('--packages=.dart_tool/package_config.json', 'tool/inject_service_worker.dart', $buildPath)
     }
     if (!$BuildOnly) {
         # An empty argument can be lost when Windows PowerShell invokes Node.
-        if ($Pack) { & node.exe tool/play.mjs $Pack $Port }
+        if ($Editor) { & node.exe tool/play.mjs --editor $Port }
+        elseif ($Pack) { & node.exe tool/play.mjs $Pack $Port }
         else { & node.exe tool/play.mjs --base $Port }
         if ($LASTEXITCODE) { throw 'Preview server stopped with an error.' }
     }

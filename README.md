@@ -1,32 +1,54 @@
-# Liberal Crime Squad: New Age
+# Terra Vitae development fork
 
-Play link:
+**The playable build is a New Age engine preview.** This local fork starts from Liberal Crime Squad New Age 1.5.6 at `a1a2112`. It includes selected technical fixes, optional XML packs, isolated campaign storage and a tested browser workflow. Its campaign still uses New Age’s rules, screens and content.
 
-> <https://www.jonathansfox.com/lcs-new-age/>
+The Terra Vitae gameplay port is pending. No Terra Vitae campaign code, art or soundtrack is bundled. The preview does not load Terra Vitae binary saves. Keep original saves and make backups before trying any development build.
 
-Welcome to Liberal Crime Squad! The Conservatives have taken the Executive, Legislative, and Judicial branches of government. Over time, the Liberal laws of this nation will erode and turn the country into a BACKWOODS YET CORPORATE NIGHTMARE. To prevent this from happening, the Liberal Crime Squad was established. The mood of the country is shifting, and we need to turn things around. Go out on the streets and indoctrinate Conservative automatons.  That is, let them see their True Liberal Nature. Then arm them and send them forth to Stop Evil.
+## Play on Windows
 
-Liberal Crime Squad: New Age is a complete rewrite and port of Liberal Crime Squad from C++ to Dart, with the aim of making it run natively in modern web browsers. (It should also be possible to compile native builds.)
+If a built copy is present, double-click **Play.cmd** and open [127.0.0.1:18474](http://127.0.0.1:18474/) in your browser. The launcher requires Node.js. Leave the console open while playing. Use Ctrl+C to stop the server. It listens only on this computer.
 
-New Age is additionally intended to be a Radical Design Departure, a Liberal Playground where Ashley S. Fox can unleash new and inadvisable design ideas on the game.
+Click in the console to focus it, press N to start, and follow the on-screen prompts. At headquarters, X saves and returns to the title. C continues a saved game. For a first offline launch, let the page finish loading while the server is running.
 
-## Contributing
+Launch **MapEditor.cmd** for the separate [map editor](http://127.0.0.1:18477/). The editor opens a stock map without starting a campaign. Build it from source with `.\play.ps1 -Editor -BuildOnly`.
 
-Liberal Crime Squad: New Age welcomes the efforts of Liberal Freedom Fighters who wish to contribute to its development. 
+Profiles use a separate IndexedDB database and preference prefix. Use the same browser and port when returning to a game. Export backups from the save menu before clearing site data or changing profiles.
 
-1) [Manually install Flutter](https://docs.flutter.dev/get-started/install) or let the [Flutter extension for VS Code](https://marketplace.visualstudio.com/items?itemName=Dart-Code.flutter) or [IntelliJ](https://plugins.jetbrains.com/plugin/9212-flutter) install it for you.
-2) Run `git clone https://github.com/jonathansfox/lcs-new-age.git` in a convenient location to fetch the source code, and `cd lcs-new-age` into it.
-3) Run `flutter pub get` to download and install required library dependencies.
-4) Run `dart run build_runner build` to auto-generate some of the required code files. The generated code is used for JSON (de-)serialization of save game files.
+## Build from source
 
-> Note: You'll have to regenerate these files by running this command again whenever the save game format changes!
+The verified toolchain is Flutter 3.47.7 with Dart 3.13.5 and Node.js 24.15.0. The PowerShell script uses the shared workspace SDK when present, otherwise `flutter.bat` must be on PATH. It restores the process environment on exit.
 
-5) Start a dev build with `flutter run -d chrome` or `flutter run -d windows` (you'll need Visual Studio to be installed for the windows build toolchain). 
+```powershell
+.\play.ps1 -Rebuild
+.\play.ps1 -BuildOnly -Test
+.\play.ps1 -Pack empty -Rebuild
+```
 
-> Note: LCS:NA does not fully support hot reload. All the gameplay is handled by a thread that is designed to be written the same way LCS code has always been written, with curses-style calls to print text to the console and flush the console and blocking calls to get input and so on. Meanwhile, the actual UI state is only an emulated console widget that has no knowledge of what is happening in the game.
+The first command builds and starts the stock preview. The second runs the analyzer and Flutter tests before building. The third builds a separate profile with a no-op pack. Add `-Offline` to resolve packages from an already populated cache. Use `-Port 18476` to select another stable browser origin.
 
-6) Create a release build
-    -  For website builds (change or remove --base-href to suit your hosting choices)  
-`flutter build web --source-maps --base-href /lcs-new-age`  
-    -  For a windows build  
-    `flutter build windows` 
+For the local server, use the generated `build/web` directory. Opening `index.html` directly does not provide a web origin for storage and offline support.
+
+## Verify the browser build
+
+From the repository root, install the pinned test dependencies once. If Playwright browsers are not already available, install Chromium and WebKit in the same environment.
+
+```powershell
+npm.cmd ci --prefix tool/offline_test --ignore-scripts
+.\tool\offline_test\node_modules\.bin\playwright.cmd install chromium webkit
+```
+
+Run the checks for each built profile.
+
+```powershell
+node tool/offline_test/run.mjs
+node tool/offline_test/run.mjs empty
+```
+
+The runner uses temporary browser profiles. The stock checks cover offline loading, campaign creation, save and resume, day advancement, storage migration, backup and import, and keyboard focus in WebKit. The pack checks also simulate broken content before storage opens. Inspect screen captures in `build/verification`.
+
+## Development notes
+
+- [Content packs](docs/MODDING.md) explains the XML format, identifiers, compatibility and build flags.
+- [Integration record](docs/INTEGRATION.md) identifies source PRs, upstream revisions and outstanding work.
+- [Original New Age README](docs/NEW_AGE.md) preserves the upstream project description and instructions.
+- [Authors](AUTHORS.md) and [license](LICENSE) apply to the included project. Other distributions have their own credits and terms.
