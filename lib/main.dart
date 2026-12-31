@@ -11,10 +11,14 @@ void main() {
   // Configure this before any plugin, option or legacy-save lookup. In a
   // browser, separate paths on the same origin share preference storage.
   SharedPreferences.setPrefix(installation.preferencePrefix);
+  runGameApp(launchGame);
+}
+
+void runGameApp(Future<void> Function() launch) {
   runApp(const MainApp());
-  // ignore: discarded_futures
-  Future.delayed(const Duration(seconds: 1)).then((_) async {
-    await launchGame();
+  // The console installs its flush callback when it mounts.
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    await launch();
   });
 }
 
