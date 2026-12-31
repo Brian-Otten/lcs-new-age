@@ -248,11 +248,7 @@ Future<void> tendHostage(InterrogationSession intr) async {
     if (isBackKey(c)) break;
   }
 
-  if (techniques[Technique.props] == true && ledger.funds >= 250) {
-    ledger.subtractFunds(250, Expense.hostageTending);
-  } else {
-    techniques[Technique.props] = false;
-  }
+  if (ledger.funds < 250) techniques[Technique.props] = false;
 
   if (techniques[Technique.kill] == true) // Kill the Hostage
   {
@@ -487,6 +483,10 @@ Future<void> tendHostage(InterrogationSession intr) async {
   else if ((techniques[Technique.talk] == true ||
           techniques[Technique.props] == true) &&
       cr.alive) {
+    // A successful collection ends the session before the plan is used.
+    if (techniques[Technique.props] == true) {
+      ledger.subtractFunds(250, Expense.hostageTending);
+    }
     await handleLoveBombing(intr, lead, cr, y);
   }
 
