@@ -29,6 +29,7 @@ const xmlRows = {
   'gameplay': 'rule',
   'scenarios': 'scenario',
   'courses': 'course',
+  'crimes': 'crime',
   'disguises': 'code',
   'siegeUnits': 'unit',
   'fundraising': 'activity',
@@ -310,9 +311,12 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
     if ((name == 'answer' && before.localName == 'question') ||
         (name == 'district' && before.localName == 'city') ||
         before.localName == 'scenario' ||
+        before.localName == 'crime' ||
         before.localName == 'course') {
       final match =
-          before.localName == 'scenario' || before.localName == 'course'
+          before.localName == 'scenario' ||
+              before.localName == 'course' ||
+              before.localName == 'crime'
           ? 'idname'
           : 'id';
       final id = field.getAttribute(match);

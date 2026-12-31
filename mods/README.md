@@ -259,6 +259,26 @@ On a creature type, `<recruit_activity_difficulty>3</recruit_activity_difficulty
 - `professional="true"` multiplies earnings by one plus the professionalism of the worker's clothes. `influence` selects a skill for background influence. Use `none` to turn the check off.
 - **F** sets individual activity rates, training and risk, including patrols, mural work, aging, regrouping and the difficulty of treating wounds. Individual clothing, art and music rates multiply the shared arts rate in **6**. For a setting labeled “one in”, 1 means every time. A permitted 0 turns off the check. **7** controls the monthly rent day.
 
+## Charges, trials and prison
+
+Use **N → F** to adjust charges and sentencing, judges and juries, courtroom defense and prison events. These settings include the heat multiplier, face covering benefit, charge cap, effect of public opinion on jurors, defense strength and skill weights, leniency, prison events, escape chances and death row timing. Set `capitalAllowed` to 0 to stop new death sentences. Existing sentences still follow the game's commutation rules.
+
+[crimes.xml](../assets/xml/crimes.xml) sets names, heat and penalties by offense. Use existing IDs so saves can continue tracking the same charges. This file raises the maximum sentence for theft to eight months and changes penalties for drug distribution only under a moderate drug law.
+
+```xml
+<crimes>
+  <crime idname="theft" heat="2" months="1" roll="8"/>
+  <crime idname="drugDistribution">
+    <at idname="drugs.moderate" heat="0" months="1" roll="0"/>
+  </crime>
+</crimes>
+```
+
+- `wanted` is the record label, `charge` the phrase used by the judge. `heat` also affects the minimum heat from a record and the strength of the case. A positive `token` is a unique position in the pool of minor charges used when an arrest has no charge. Leave at least one.
+- `months` is the fixed part of the sentence. `roll` adds a random number from 0 to one less than the specified value. Zero gives no extra time. Roll once and multiply by the number of counts up to the cap. A zero-month charge with no extra time can still generate heat.
+- `life` gives the number of life terms per count. If positive, choose at most one condition. `timeOneIn="2"` gives a one-in-two chance of months instead. `lifeRoll="4"` gives life if a 0–3 roll is at most the count. `stackOnly="true"` adds life terms only when a previous charge in this verdict already imposed life. This preserves the stock treatment of treason, which alone carries no fixed term. `capital="true"` makes a charge eligible for a death sentence where legal. Under the harshest law every charge is eligible.
+- Use `at` for exceptions keyed by `law.level`, using one law per crime. Unspecified attributes inherit from the base crime. A patch merges fields, including matching exceptions, unless `mode="replace"` is set on the crime. Replacing a crime requires both names, heat and months. The original XML order controls sentencing rolls.
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.

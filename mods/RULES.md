@@ -306,3 +306,79 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `uniformPractice` | 10 | 0–500 | Disguise experience on the first turn when blending in at a private site or in a restricted room. |
 | `enemyStealth` | 0 | -20–20 | Adjust how difficult it is to sneak past any hostile observer, on top of their own awareness. |
 | `enemyDisguise` | 0 | -20–20 | Adjust how difficult it is to fool any hostile observer, on top of their own awareness. |
+
+## Charges and sentencing
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `chargeHeat` | 100% | 0–500 | Scale the heat attached to criminal charges. Also affects the minimum heat from a record and how serious the case looks in court. |
+| `maskedHeat` | 50% | 0–100 | Share of new heat gained while wearing a face covering on a mission. A criminal record still sets minimum heat. |
+| `violenceLimit` | 5 | 0–999 | Add a terrorism charge when the violence score exceeds this limit. Affects charges from potential incidents. |
+| `assaultDivisor` | 3 | 1–100 | Number of assaults beyond the murder count needed for one violence point. |
+| `kidnapViolence` | 2 | 0–100 | Violence points from each kidnapping when checking for terrorism charges. |
+| `countCap` | 10 | 1–100 | Maximum number of counts per charge used during sentencing. |
+| `sentencePercent` | 100% | 0–500 | Scale finite sentences before leniency and rounding. Life terms and death sentences are separate. |
+| `lenientPercent` | 50% | 0–100 | Share of prison time or multiple life terms retained with leniency. A single life term converts to months. |
+| `lenientLifeMonths` | 240 | 1–1200 | Minimum prison time in months when a life sentence is reduced to a fixed term. |
+| `lenientLifeBonus` | 119 | 0–1200 | Maximum random extra months when a life sentence is reduced to a fixed term. |
+| `lifeThreshold` | 1200 | 12–12000 | Sentences longer than this number of months convert to consecutive life terms. |
+| `annualThreshold` | 36 | 12–12000 | Sentences of at least this many months round down to whole years. |
+| `deathWait` | 3 | 1–120 | Death sentences take this many months, unless overturned or commuted. |
+| `capitalAllowed` | 1 | 0–1 | Set to zero to prevent new death sentences. Existing death sentences and the legal rules for commutation are unchanged. |
+| `prisonScenes` | 5 | 0–365 | One chance in this many each month for eligible prisoners to experience an event. Zero disables new events. |
+
+## Judges and juries
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `evidenceBase` | 40 | 0–500 | Base evidence score before random variation, charge severity and confessions. |
+| `evidenceSpread` | 100 | 0–500 | Maximum random points added to the prosecution score. |
+| `testimonyWeight` | 20 | 0–500 | Prosecution bonus for each confession. A sleeper judge can block testimony. |
+| `weakEvidence` | 60 | 0–500 | Penalty to prosecution if the court has to invent a minor charge. |
+| `juryRange` | 60 | 0–500 | Maximum initial jury score before public opinion. Larger values increase variation. |
+| `juryMood` | 60 | 0–500 | How much public mood shifts the jury toward the accused at full liberal support. |
+| `sleeperJudgeBias` | 20 | 0–500 | A friendly judge reduces the initial jury score by this many points. |
+| `nemesisChance` | 10 | 0–500 | One chance in this many that hiring the ace attorney attracts a rival prosecutor. Zero prevents this encounter. |
+| `nemesisBonus` | 100 | 0–500 | Added prosecution strength from the rival. |
+| `aceBias` | 30 | 0–500 | A hired ace attorney with no rival cancels a hostile jury and improves the score by this amount. |
+| `aceEvidence` | 60 | 0–500 | The ace attorney reduces the effective prosecution score by this much, even against a rival. |
+| `retrialChance` | 2 | 0–100 | One chance in this many of a retrial on a tie. Zero disables random retrials. Serious cases and confessions can force one. |
+| `retrialSeverity` | 10 | 0–500 | A tie always leads to a retrial if case severity meets or exceeds this score. |
+| `pleaLeniency` | 2 | 0–100 | One chance in this many for leniency after pleading guilty. Zero disables it unless a sleeper judge presides. |
+| `trialLeniency` | 75% | 0–100 | Percent of the jury score that earns leniency after conviction unless a sleeper judge already grants it. |
+
+## Courtroom defense
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `lawyerRoll` | 70 | 0–500 | Maximum random points for a public, sleeper or ace attorney. |
+| `publicLawyerSkill` | 2 | 0–25 | Multiply the court-appointed attorney’s combined Law and Persuasion by this value. |
+| `sleeperLawyerSkill` | 4 | 0–25 | Multiply the sleeper attorney’s combined Law and Persuasion by this value. |
+| `aceLawyerSkill` | 80 | 0–500 | Fixed defense points from the hired ace attorney before random variation. |
+| `defendantRoll` | 50 | 0–500 | Maximum random points when the accused argues their own case. |
+| `defendantSkill` | 4 | 0–25 | Multiply the self-represented defendant’s combined Law and Persuasion by this value. |
+| `selfLawNeed` | 2 | 0–50 | Defendants below this Law skill take a penalty when they represent themselves. |
+| `selfLawPenalty` | 40 | 0–500 | Penalty to self-defense below the required Law skill. |
+| `lawJuice` | 25 | 0–1000 | Juice earned by the defendant when convicted or after winning in self-defense, or by a victorious sleeper attorney. |
+| `legendLawJuice` | 50 | 0–1000 | Extra juice for a legendary self-defense or an outstanding argument by a sleeper lawyer. |
+| `lawJuiceCap` | 1000 | 1–10000 | Maximum juice attainable from trial rewards. |
+
+## Prison events
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `escapeJuice` | 500 | 0–5000 | Ordinary prison escape attempts need more juice than this, after the leader bonus. |
+| `leaderEscape` | 300 | 0–5000 | Juice credited to leaders for the ordinary prison escape threshold. |
+| `prisonRiot` | 10 | 0–100 | One chance in this many for an eligible leader to organize a prison riot during an event. Zero disables it. |
+| `prisonComputer` | 5 | 0–100 | One chance in this many after passing the Computers check to escape with other prisoners. Zero disables it. |
+| `prisonDisguise` | 5 | 0–100 | One chance in this many after passing a Disguise check to sneak out in street clothes. Zero disables it. |
+| `prisonLock` | 5 | 0–100 | One chance in this many to escape after Security and Stealth checks. Zero disables it. |
+| `prisonInfirmary` | 5 | 0–100 | One chance in this many after Science and Martial Arts checks to escape via the infirmary. Zero disables it. |
+| `campRiot` | 3 | 0–100 | One chance in this many for a leader to organize a labor camp riot during an event. Zero disables it. |
+| `campDisguise` | 5 | 0–100 | One chance in this many to escape a camp after a Disguise check. Zero disables it. |
+| `campLock` | 10 | 0–100 | One chance in this many to escape a camp after Security and Stealth checks. Zero disables it. |
+| `campScience` | 10 | 0–100 | One chance in this many to escape a camp after a Science check. Zero disables it. |
+| `campRisk` | 4 | 0–100 | One chance in this many of lost juice or a fatal event at very poor health in labor camps. Zero disables it. |
+| `prisonRaise` | 20 | 0–1000 | Juice earned in an ordinary prison event with a positive outcome. |
+| `prisonLoss` | 20 | 0–1000 | Juice lost in an ordinary prison event with a negative outcome. |
+| `breakoutJuice` | 50 | 0–1000 | Juice awarded to the member who escapes prison. |

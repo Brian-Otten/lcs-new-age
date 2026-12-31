@@ -126,6 +126,7 @@ void validateModFields(XmlMod mod) {
         case 'fundraising':
         case 'siegeUnits':
         case 'disguises':
+        case 'crimes':
         case 'courses':
         case 'scenarios':
           // These have their own strict parser after cross-file resolution.

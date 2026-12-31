@@ -221,4 +221,64 @@
   <rule idname="uniformPractice" value="10"/>
   <rule idname="enemyStealth" value="0"/>
   <rule idname="enemyDisguise" value="0"/>
+  <!-- Charges and sentencing -->
+  <rule idname="chargeHeat" value="100"/>
+  <rule idname="maskedHeat" value="50"/>
+  <rule idname="violenceLimit" value="5"/>
+  <rule idname="assaultDivisor" value="3"/>
+  <rule idname="kidnapViolence" value="2"/>
+  <rule idname="countCap" value="10"/>
+  <rule idname="sentencePercent" value="100"/>
+  <rule idname="lenientPercent" value="50"/>
+  <rule idname="lenientLifeMonths" value="240"/>
+  <rule idname="lenientLifeBonus" value="119"/>
+  <rule idname="lifeThreshold" value="1200"/>
+  <rule idname="annualThreshold" value="36"/>
+  <rule idname="deathWait" value="3"/>
+  <rule idname="capitalAllowed" value="1"/>
+  <rule idname="prisonScenes" value="5"/>
+  <!-- Judges and juries -->
+  <rule idname="evidenceBase" value="40"/>
+  <rule idname="evidenceSpread" value="100"/>
+  <rule idname="testimonyWeight" value="20"/>
+  <rule idname="weakEvidence" value="60"/>
+  <rule idname="juryRange" value="60"/>
+  <rule idname="juryMood" value="60"/>
+  <rule idname="sleeperJudgeBias" value="20"/>
+  <rule idname="nemesisChance" value="10"/>
+  <rule idname="nemesisBonus" value="100"/>
+  <rule idname="aceBias" value="30"/>
+  <rule idname="aceEvidence" value="60"/>
+  <rule idname="retrialChance" value="2"/>
+  <rule idname="retrialSeverity" value="10"/>
+  <rule idname="pleaLeniency" value="2"/>
+  <rule idname="trialLeniency" value="75"/>
+  <!-- Courtroom defense -->
+  <rule idname="lawyerRoll" value="70"/>
+  <rule idname="publicLawyerSkill" value="2"/>
+  <rule idname="sleeperLawyerSkill" value="4"/>
+  <rule idname="aceLawyerSkill" value="80"/>
+  <rule idname="defendantRoll" value="50"/>
+  <rule idname="defendantSkill" value="4"/>
+  <rule idname="selfLawNeed" value="2"/>
+  <rule idname="selfLawPenalty" value="40"/>
+  <rule idname="lawJuice" value="25"/>
+  <rule idname="legendLawJuice" value="50"/>
+  <rule idname="lawJuiceCap" value="1000"/>
+  <!-- Prison events -->
+  <rule idname="escapeJuice" value="500"/>
+  <rule idname="leaderEscape" value="300"/>
+  <rule idname="prisonRiot" value="10"/>
+  <rule idname="prisonComputer" value="5"/>
+  <rule idname="prisonDisguise" value="5"/>
+  <rule idname="prisonLock" value="5"/>
+  <rule idname="prisonInfirmary" value="5"/>
+  <rule idname="campRiot" value="3"/>
+  <rule idname="campDisguise" value="5"/>
+  <rule idname="campLock" value="10"/>
+  <rule idname="campScience" value="10"/>
+  <rule idname="campRisk" value="4"/>
+  <rule idname="prisonRaise" value="20"/>
+  <rule idname="prisonLoss" value="20"/>
+  <rule idname="breakoutJuice" value="50"/>
 </gameplay>

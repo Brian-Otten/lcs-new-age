@@ -24,6 +24,7 @@ import 'package:lcs_new_age/items/loot_type_xml.dart';
 import 'package:lcs_new_age/items/money.dart';
 import 'package:lcs_new_age/items/weapon_type.dart';
 import 'package:lcs_new_age/items/weapon_type_xml.dart';
+import 'package:lcs_new_age/justice/criminal_code.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site_profile.dart';
 import 'package:lcs_new_age/location/world_layout.dart';
@@ -77,6 +78,7 @@ const _content = [
   'gameplay',
   'scenarios',
   'courses',
+  'crimes',
   'disguises',
   'siege_units',
   'fundraising',
@@ -281,6 +283,7 @@ class PreparedGameData {
       catalog.rows('disguises'),
       data.clothes,
     );
+    data.penalties = CriminalCode.read(catalog.rows('crimes'));
     data.curriculum = readCourses(catalog.rows('courses'));
     data.encounterTables = EncounterTables.read(
       catalog.rows('encounters'),
@@ -366,6 +369,7 @@ class PreparedGameData {
   late final Map<ActivityType, Fundraiser> jobs;
   late final SiegeUnits units;
   late final DisguiseTable dressCodes;
+  late final CriminalCode penalties;
   late final Curriculum curriculum;
 
   void _validateLinks() {
@@ -460,6 +464,7 @@ class PreparedGameData {
     fundraisers = jobs;
     siegeUnits = units;
     disguises = dressCodes;
+    criminalCode = penalties;
     courses = curriculum;
     replace(weaponTypes, weapons);
     replace(ammoTypes, ammo);

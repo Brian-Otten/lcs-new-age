@@ -133,7 +133,7 @@ class Creature {
     sqrt(
       wantedForCrimes.entries.fold(
         0,
-        (val, b) => val + crimeHeat(b.key) * (b.value),
+        (val, b) => b.value == 0 ? val : val + crimeHeat(b.key) * b.value,
       ),
     ).ceil(),
     _heat,
@@ -783,7 +783,7 @@ class Creature {
     wantedForCrimes[crime] = (wantedForCrimes[crime] ?? 0) + 1;
     int heatFromCrime = (crimeHeat(crime) * heatMultiplier).ceil();
     if (clothing.type.concealsFace && mode == GameMode.site) {
-      heat += heatFromCrime ~/ 2;
+      heat += heatFromCrime * gameState.rules[Rule.maskedHeat] ~/ 100;
     } else {
       heat += heatFromCrime;
     }
