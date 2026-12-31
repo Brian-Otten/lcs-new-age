@@ -102,8 +102,8 @@ Future<void> equip(List<Item>? loot) async {
 
         bool isWeapon = loot[slot] is Weapon;
         bool isArmor = loot[slot] is Clothing;
-        bool isAmmo =
-            squad.any((m) => m.weapon.acceptableAmmo.contains(loot[slot].type));
+        bool isAmmo = loot[slot] is Ammo &&
+            squad.any((m) => m.weapon.type.acceptsAmmo(loot[slot].type));
         if (!isWeapon && !isArmor && !isAmmo) {
           errmsg = "You can't equip that.";
           continue;
@@ -153,7 +153,7 @@ Future<void> equip(List<Item>? loot) async {
             }
             slot = -1;
             for (int sl = 0; sl < loot.length; sl++) {
-              if (squaddie.weapon.acceptableAmmo.contains(loot[sl].type)) {
+              if (squaddie.weapon.type.acceptsAmmo(loot[sl].type)) {
                 slot = sl;
                 break;
               } else if (loot[sl] is Weapon &&
@@ -188,17 +188,13 @@ Future<void> equip(List<Item>? loot) async {
             if (loot[slot].stackSize == 0) loot.removeAt(slot);
 
             if (page * 18 >= loot.length && page != 0) page--;
-          } else if (squaddie.weapon.acceptableAmmo.contains(loot[slot].type) &&
+          } else if (squaddie.weapon.type.acceptsAmmo(loot[slot].type) &&
               armok > 0) {
             int space = 9 * squaddie.weapon.type.ammoCapacity -
                 (squaddie.spareAmmo?.stackSize ?? 0);
 
             if (!squaddie.weapon.type.usesAmmo) {
               errmsg = "Can't carry ammo without a gun.";
-              continue;
-            } else if (!squaddie.weapon.acceptableAmmo
-                .contains(loot[slot].type)) {
-              errmsg = "That ammo doesn't fit.";
               continue;
             } else if (space < 1) {
               errmsg = "Can't carry any more ammo.";

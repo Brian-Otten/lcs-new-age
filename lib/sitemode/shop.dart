@@ -89,7 +89,7 @@ class ShopItem extends ShopOption {
       }
       if (itemClass == "AMMO") {
         bool legal = weaponTypes.values
-            .where((w) => w.acceptableAmmo.contains(ammoTypes[itemId]!))
+            .where((w) => w.acceptsAmmo(ammoTypes[itemId]!))
             .any((w) =>
                 (w.bannedAtGunControl?.index ?? 99) >
                 laws[Law.gunControl]!.index);
