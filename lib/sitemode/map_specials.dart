@@ -1006,7 +1006,8 @@ void _lootWeapon(String tag, int extraMags) {
   AmmoType? ammoType = weaponType.acceptableAmmo.firstOrNull;
   _loot(Weapon.fromType(weaponType, fullammo: true));
   if (ammoType != null && extraMags > 0) {
-    _loot(Ammo(ammoType.idName, stackSize: extraMags));
+    final rounds = extraMags * weaponType.ammoCapacity;
+    _loot(Ammo(ammoType.idName, stackSize: rounds));
   }
 }
 
