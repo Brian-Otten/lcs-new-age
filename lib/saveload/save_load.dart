@@ -420,7 +420,7 @@ Future<SaveFile?> importSave() async {
   if (result != null) {
     try {
       final saveFile = decodeSaveForImport(result.files.single.bytes);
-      await saveGameFile(saveFile);
+      if (!await storeImportedSave(saveFile, _storage)) return null;
       erase();
       mvaddstrc(1, 1, lightGray, "Save imported successfully.");
       addOptionText(3, 1, "Any Key", "Any Key - Continue");
@@ -442,6 +442,26 @@ Future<SaveFile?> importSave() async {
     }
   } else {
     return null;
+  }
+}
+
+Future<bool> storeImportedSave(SaveFile save, GameStorage storage) async {
+  // Check and insert together, including when a stored record is unreadable.
+  if (await storage.saveGameIfAbsent(save)) return true;
+
+  erase();
+  mvaddstrc(1, 1, white, "Replace Saved Game?");
+  mvaddstrc(3, 1, lightGray, "Campaign #${save.gameId} is already saved here.");
+  mvaddstr(4, 1, "Importing this file will replace your current progress.");
+  addOptionText(6, 1, "Y", "Y - Replace the saved game");
+  addOptionText(7, 1, "N", "N - Keep the current save");
+  while (true) {
+    final key = await getKey();
+    if (key == Key.y) {
+      await storage.saveGame(save);
+      return true;
+    }
+    if (key == Key.n || key == Key.q || isBackKey(key)) return false;
   }
 }
 
