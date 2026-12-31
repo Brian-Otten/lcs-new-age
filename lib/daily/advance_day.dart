@@ -421,7 +421,7 @@ Future<void> dispersalCheck() async {
         if (!p.alive && !disbanding) {
           dispersalStatus[p] = DispersalTypes.safe;
           //Attempt to promote their subordinates
-          if (await _promoteSubordinates(p) != null) promotion = true;
+          if (await promoteSubordinates(p) != null) promotion = true;
 
           if (p.site?.controller != SiteController.lcs) {
             pool.remove(p);
@@ -580,17 +580,13 @@ Future<void> dispersalCheck() async {
 }
 
 /* promote a subordinate to maintain chain of command when boss is lost */
-Future<Creature?> _promoteSubordinates(Creature cr) async {
+Future<Creature?> promoteSubordinates(Creature cr) async {
   Creature? newboss;
-  Creature? bigboss = pool.firstWhereOrNull((p) => p.id == cr.hireId);
-  int requiredJuice = 1; //Need at least 1 juice to get promoted
-  bool promoteToFounder = false;
+  final promoteToFounder = !cr.hasBoss;
+  final bigboss = promoteToFounder ? null : cr.boss;
+  // Taking over the founder role requires Revolutionary rank (100+ juice).
+  final requiredJuice = promoteToFounder ? 100 : 1;
   Iterable<Creature> subordinates = pool.where((p) => p.hireId == cr.id);
-  //Need REVOLUTIONARY (100+) juice to take over founder role
-  if (cr.hireId == null) {
-    requiredJuice = 100;
-    promoteToFounder = true;
-  }
   Iterable<Creature> eligibleSubordinates = subordinates.where(
     (p) =>
         p.alive &&
@@ -599,14 +595,14 @@ Future<Creature?> _promoteSubordinates(Creature cr) async {
         (!p.seduced || p.juice >= 100),
   );
   for (Creature candidate in eligibleSubordinates) {
-    if (candidate.juice > requiredJuice) {
-      requiredJuice = candidate.juice;
+    if (candidate.juice >= requiredJuice &&
+        (newboss == null || candidate.juice > newboss.juice)) {
       newboss = candidate;
     }
   }
 
   //No subordinates or none with sufficient juice to carry on
-  if (subordinates.isEmpty || newboss == null) {
+  if (newboss == null) {
     if (promoteToFounder &&
         subordinates.isNotEmpty) // Disintegration of the LCS
     {
