@@ -307,6 +307,30 @@ void resetSiteMap({bool fillWithWalls = false}) {
   }
 }
 
+/// Choose open ground near the back of the safehouse. A damaged or narrow
+/// map may have no room there, so inspect the rest of the ground floor once.
+SiteTile chooseSiegeStart() {
+  const center = MAPX ~/ 2;
+  bool available(SiteTile tile) => !tile.losObstructed && !tile.burning;
+  final preferred = levelMap
+      .range(center - 12, 13, 0, center + 13, 16, 1)
+      .where(available)
+      .toList();
+  if (preferred.isNotEmpty) return preferred.random;
+
+  final ground = levelMap.allOnFloor(0).where(available).toList();
+  if (ground.isNotEmpty) return ground.random;
+
+  // If the whole floor is sealed, open a path to the exit. Preserve the
+  // rest of the building and every other floor.
+  for (int y = 0; y <= 15; y++) {
+    final tile = levelMap[center][y][0];
+    tile.flag = 0;
+    tile.exit = y == 0;
+  }
+  return levelMap[center][15][0];
+}
+
 Future<void> initsite(Site loc) async {
   //PREP
   if (activeSquad == null) return;
@@ -542,7 +566,10 @@ void cleanSiteblockRestrictions() {
   // border as an input to the rules, never a target for changes.
   while (opened.isNotEmpty) {
     for (final tile in opened.removeLast().neighbors()) {
-      if (tile.x < 2 || tile.y < 2 || tile.x >= MAPX - 2 || tile.y >= MAPY - 2) {
+      if (tile.x < 2 ||
+          tile.y < 2 ||
+          tile.x >= MAPX - 2 ||
+          tile.y >= MAPY - 2) {
         continue;
       }
       update(tile);
