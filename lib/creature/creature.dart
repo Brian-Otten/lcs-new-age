@@ -822,8 +822,16 @@ class Creature {
       } else {
         dropWeapon(lootPile: lootPile);
         equippedWeapon = weapon;
-        if (spareAmmo != null &&
-            !weapon.acceptableAmmo.contains(current.type)) {
+        final spare = spareAmmo;
+        if (spare is Ammo &&
+            weapon.acceptableCartridge.contains(spare.type.cartridge)) {
+          // A smaller magazine can reduce the nine-magazine carry limit.
+          final excess = spare.stackSize - 9 * weapon.type.ammoCapacity;
+          if (excess > 0) {
+            final extra = spare.split(excess);
+            lootPile?.add(extra);
+          }
+        } else if (spare != null) {
           dropAmmo(lootPile: lootPile);
         }
       }
