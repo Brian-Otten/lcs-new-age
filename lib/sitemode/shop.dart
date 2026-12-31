@@ -316,15 +316,8 @@ class Shop extends ShopOption {
         await maskselect(buyer);
       } else if (c == Key.b) {
         buyer = await chooseBuyer(buyer);
-      } else if (c == Key.num0) {
-        activeSquadMemberIndex = -1;
-      } else if (c >= Key.num1 && c < Key.num1 + customers.members.length) {
-        buyer = customers.members[c - Key.num1];
-        if (activeSquadMember == buyer) {
-          await fullCreatureInfoScreen(buyer);
-        } else {
-          activeSquadMember = buyer;
-        }
+      } else if (c >= Key.num0 && c <= Key.num9) {
+        buyer = await _showSquadStatus(customers, c) ?? buyer;
       } else if (isBackKey(c)) {
         break;
       }
@@ -509,6 +502,22 @@ class Shop extends ShopOption {
     );
   }
 
+  Future<Creature?> _showSquadStatus(Squad customers, int key) async {
+    if (key == Key.num0) {
+      activeSquadMemberIndex = -1;
+      return null;
+    }
+    final index = key - Key.num1;
+    if (index >= customers.members.length) return null;
+    final member = customers.members[index];
+    if (activeSquadMember == member) {
+      await fullCreatureInfoScreen(member);
+    } else {
+      activeSquadMember = member;
+    }
+    return member;
+  }
+
   Future<void> sellLoot(Squad customers) async {
     int partysize = squadsize(customers);
 
@@ -539,6 +548,11 @@ class Shop extends ShopOption {
       int c = await getKey();
 
       if (isBackKey(c)) break;
+
+      if (c >= Key.num0 && c <= Key.num9) {
+        await _showSquadStatus(customers, c);
+        continue;
+      }
 
       if (c == Key.e) {
         await equip(base.loot);
