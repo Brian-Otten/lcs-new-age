@@ -798,25 +798,27 @@ class Creature {
     debugPrint(
       "Give weapon: ${weapon.getName()}, stackSize: ${weapon.stackSize}",
     );
-    if (weapon.stackSize == 0) {
+    if (weapon.stackSize <= 0) {
       return;
     }
+    final current = equippedWeapon;
+    final stacking = current != null &&
+        current.type.thrown &&
+        weapon.type == current.type;
+    // Check capacity before removing anything from the source stack.
+    if (stacking && current.stackSize >= 10) return;
     if (weapon.stackSize > 1) {
       weapon = weapon.split(1) as Weapon;
     } else if (lootPile != null && lootPile.contains(weapon)) {
       lootPile.remove(weapon);
     }
-    Weapon? current = equippedWeapon;
     if (current == null) {
       dropWeaponAndAmmo(lootPile: lootPile);
       equippedWeapon = weapon;
     } else {
-      if (current.type.thrown && weapon.type == current.type) {
-        int takeNumber = 10 - current.stackSize;
-        if (takeNumber > 0) {
-          current.stackSize += 1;
-          weapon.stackSize -= 1;
-        }
+      if (stacking) {
+        current.stackSize++;
+        weapon.stackSize--;
       } else {
         dropWeapon(lootPile: lootPile);
         equippedWeapon = weapon;
