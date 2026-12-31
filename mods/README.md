@@ -1,5 +1,14 @@
 # New Age gameplay mods
 
+| What you want to do | Where to start |
+| --- | --- |
+| Tweak a campaign | **N → T** to find a rule, **N → V** to review changes, **N → F** to browse the extra groups |
+| Keep settings for future campaigns | **O → G** to [save defaults](#make-a-campaign), **E** or **I** there to [share a preset](#share-a-preset) |
+| Try a sample mod | **M → S → 1 → Enter** and then **N** |
+| Write a mod | **M → X** for the files, then use the [XML guide](#write-an-xml-mod), [rule limits](RULES.md) and [ID reference](#id-reference) |
+| Change law effects | [Law conditions](#law-effects-during-play) |
+| Make a map | **O → E** for the [map editor](#make-a-map-mod) |
+
 ## Load XML without rebuilding
 
 Press **M** at the title screen, or **O → M** in Options. **I** opens one or more local XML files. **P** reads XML text you copied to the clipboard. Press **Enter** to check all enabled files, save the list and apply it immediately. **Esc** discards your draft. Return to the title to change the files again.
@@ -51,7 +60,7 @@ You can import related files together. For example, a store can sell an item def
 
 [Street Music](street_music.xml) introduces a busker and concert flyers, then puts both in public parks. Defining a new creature or item makes it available. To make it appear during play, give it a place in an encounter, a store, an origin or a loot table.
 
-- [encounters.xml](../assets/xml/encounters.xml) has a pool per site, plus `default`, `alarm.default`, individual `alarm.SITE` pools, `fireResponse` and `ccsBase`. Look up [site IDs](../lib/location/location_type.dart) by the enum key. Use `mode="merge"` to append rules to a pool. Omitting the mode replaces that pool.
+- [encounters.xml](../assets/xml/encounters.xml) has a pool per site, plus `default`, `alarm.default`, individual `alarm.SITE` pools, `fireResponse` and `ccsBase`. Look up [site IDs](../assets/xml/sites.xml) by the `idname` rather than the displayed name. Use `mode="merge"` to append rules to a pool. Omitting the mode replaces that pool.
 - Each `spawn` names a creature `type` and a relative `weight`. An optional `securityWeight` applies at high security. Later matches override the same creature. Zero removes it. Use `add="true"` to increase its weight instead. `base` inherits a pool. Set `min`, `max` or `publicMax` from 1 to 10 for group size.
 - In `when`, separate conditions with spaces. All must match. Prefix a condition with `!` to invert it. Supported names include `public`, `restricted`, `security`, `alarm`, `guarded`, `fire`, `lcs`, `ccsControlled`, `ccs`, `ccsActive`, `localCCS`, `outsideBase`, `mutantsPossible`, `mutantsCommon`, `unionWorkers`, `nonUnionWorkers`, `nineteenEightyFour`, `deathSquadsActive` and `gangUnitsActive`. Match a law and stance with a dot, for example `labor.liberal`.
 - [site_loot.xml](../assets/xml/site_loot.xml) rolls each `drop` in order. `oneIn="4"` is a 25% chance if earlier rolls failed. Omit it for a guaranteed find. Use `item` for a single ID or `choose` for a space-separated list. Repeating an ID increases its odds. `quantity` defaults to 1. `mode="merge"` puts new drops first. The default replaces the matching table.
@@ -120,8 +129,8 @@ These fields go inside a `creaturetype` in [creatures.xml](../assets/xml/creatur
 ```
 
 - `workplaces` lists possible [site type IDs](../assets/xml/sites.xml) in the current city. A matching encounter site takes priority. Otherwise each matching local site gets an equal chance. If none qualify, the encounter district is used.
-- `roles` can include `lawEnforcement`, `majorEnemy`, `alwaysEnemy`, `ccsMember`, `ruralMobFavorite` and `freeable`. An unconditional `freeable` role takes precedence over `freeable_when`, which checks a [law](../lib/politics/laws.dart) against one alignment.
-- `death_opinion` gives the [public opinion IDs](../lib/politics/views.dart) affected by this character's death and their base changes from −100 to 100.
+- `roles` can include `lawEnforcement`, `majorEnemy`, `alwaysEnemy`, `ccsMember`, `ruralMobFavorite` and `freeable`. An unconditional `freeable` role takes precedence over `freeable_when`, which checks a [law](#laws) against one alignment.
+- `death_opinion` gives the [public opinion IDs](#issues) affected by this character's death and their base changes from −100 to 100.
 
 ### Character variants
 
@@ -147,7 +156,42 @@ A creature's `<variant>busker</variant>` runs the named definition in [variants.
 - `roll` chooses a random `case` with relative `weight`, default 1. With `law="gunControl"` or another law, set one weight or five space-separated weights ordered from arch-conservative to elite liberal. `ccsWindow` draws from that many weighted slots starting at the current CCS stage. A roll beyond the last slot uses the last available outcome.
 - `weapon`, `clothes` and `crime` use `type` for an ID or space-separated random alternatives. Weapons accept `ammo` and `reload`. Clothing accepts an `armor` ID. `disarm` clears the equipped weapon.
 - `skill` and `attribute` use `type` and a fixed `value` or inclusive `min` and `max`. Attributes accept `add="true"` for changes. `money` uses the same fixed or ranged values. `infiltration` uses percentage `min`, `max` and optional `step`.
-- `name` chooses from `text="First|Second"` and accepts `append="true"`. `identity` generates a proper name with a `title` and optional `gender`. `alignment` sets a `type`, optionally performing full conversion with `convert="true"`. `body` chooses one of the existing [body types](../lib/creature/creature_variants.dart).
+- `name` chooses from `text="First|Second"` and accepts `append="true"`. `identity` generates a proper name with a `title` and optional `gender`. `alignment` sets a `type`, optionally performing full conversion with `convert="true"`. `body` chooses one of the existing [body types](#body-types).
+
+### Encounter backgrounds
+
+[backgrounds.xml](../assets/xml/backgrounds.xml) lets someone keep their encounter label, starting gear, gender and juice while taking their occupation, attributes, skills, alignment and variant from another creature. Prisoners use this to retain their background after recruitment.
+
+```xml
+<backgrounds>
+  <background idname="CREATURE_PRISONER" replaceConservative="moderate liberal">
+    <pick type="CREATURE_THIEF" oneIn="4"/>
+    <pick type="CREATURE_BUM CREATURE_HSDROPOUT"/>
+  </background>
+</backgrounds>
+```
+
+Each row replaces the previous background. Picks run in order until one succeeds. A pick without `oneIn` always succeeds and must be last. Space-separated types are equally likely. With no successful pick, the original type stays. Resolution stops after one level. Optional `replaceConservative` chooses from `moderate` and `liberal` after the variant runs, before site alienation. An empty `<background idname="CREATURE_PRISONER"/>` removes both changes.
+
+## Law effects during play
+
+[world_conditions.xml](../assets/xml/world_conditions.xml) defines the law checks shared by encounters, jobs, speech, news and other systems. They update as laws change. To choose the starting laws for a single campaign, use **N → L**. To change when the game treats a condition as true, replace the relevant row.
+
+```xml
+<worldConditions>
+  <condition idname="gangUnitsActive">
+    <law idname="policeReform" max="moderate"/>
+  </condition>
+  <condition idname="deathSquadsActive" value="false"/>
+  <condition idname="mutantsPossible" match="any">
+    <law idname="pollution" max="conservative"/>
+    <law idname="nuclearPower" max="conservative"/>
+  </condition>
+</worldConditions>
+```
+
+- Use `value="true"` or `value="false"` to force a condition. Otherwise provide one or more distinct [laws](#laws) with an inclusive `min`, `max` or both. The default `match="all"` requires every check. Use `match="any"` to accept one or more matches. A single `<law idname="*" max="archConservative"/>` checks every law.
+- Matching IDs replace the original row. Only the 12 condition IDs in the stock file have game effects. Related conditions are independent. If you expand `mutantsCommon`, consider expanding `mutantsPossible` as well. If you disable both `unionWorkers` and `nonUnionWorkers`, check the affected encounter pools.
 
 ## Cities and locations
 
@@ -173,7 +217,7 @@ Existing saves keep their generated cities, locations, ownership, names and curr
 
 The exported file contains a `maps` table and a `sites` patch. A `map` uses a unique `idname`. Set the `map` attribute on one or more site types to that ID. A custom map takes precedence over a bundled map of the same name. The optional `template` on a site is the base filename for the old CSV workflow.
 
-The optional entrance attributes `x` and `y` are zero-based interior coordinates, defaulting to 35 and 1. `floor` starts at 1. Define 1–10 `floor` elements from the ground up. Each must contain `tiles` and `specials` with 23 rows of 70 comma-separated [numeric IDs](../lib/sitemode/sitemap_from_dame.dart). Preserve line breaks. The loader checks dimensions, IDs, stairs between floors, an open entrance and a path to an exit. Passable map edges count as exits.
+The optional entrance attributes `x` and `y` are zero-based interior coordinates, defaulting to 35 and 1. `floor` starts at 1. Define 1–10 `floor` elements from the ground up. Each must contain `tiles` and `specials` with 23 rows of 70 comma-separated [numeric IDs](#map-tiles). Preserve line breaks. The loader checks dimensions, IDs, stairs between floors, an open entrance and a path to an exit. Passable map edges count as exits.
 
 ## Founder stories
 
@@ -361,7 +405,27 @@ Select a row by letter or click. **[** and **]** change pages. Type a number, us
 
 ## Share a preset
 
-Try [Head Start](head_start.json). It starts you with $1,500, stored supplies, higher Heart, a faster learning rate and a different healthcare law. You can import the file directly in the game. No rebuild is needed.
+Save the following as `head_start.json` and use **N → I** to try it. Head Start gives you $1,500, supplies, higher Heart, a faster learning rate and a different healthcare law.
+
+```json
+{
+  "format": 1,
+  "rules": {
+    "startingCash": 1500,
+    "startingRations": 35,
+    "startingDiesel": 9,
+    "startingFame": 12,
+    "founderHeart": 12,
+    "gangSize": 2,
+    "skillXpPercent": 150,
+    "classFee": 10
+  },
+  "laws": { "healthcare": "liberal" },
+  "opinion": { "healthcare": 73 },
+  "skills": { "throwing": 4 },
+  "supplies": { "CLOTHING_CLOTHES": 3 }
+}
+```
 
 You can also write a small UTF-8 JSON file. This one doubles training XP and removes ticket fares.
 
@@ -382,15 +446,15 @@ Include `format` and `rules`. Omitted rules take their standard values. Keys are
 | `rules.politicalClimate` | 0 for standard, 1 for the extreme starting climate |
 | `rules.opposition` | 0 for no CCS, 1 for gradual escalation, 2 for immediate full strength |
 | `rules.initiative` | 0 for squad first, 1 for alternating turns |
-| `laws` | [Law IDs](../lib/politics/laws.dart) mapped to `archConservative`, `conservative`, `moderate`, `liberal` or `eliteLiberal` |
-| `opinion` | [Issue IDs](../lib/politics/views.dart) from `View.issues` mapped to 0–100 |
-| `skills` | [Skill IDs](../lib/creature/skills.dart) mapped to 0–20 before origin bonuses |
+| `laws` | [Law IDs](#laws) mapped to `archConservative`, `conservative`, `moderate`, `liberal` or `eliteLiberal` |
+| `opinion` | [Issue IDs](#issues) from `View.issues` mapped to 0–100 |
+| `skills` | [Skill IDs](#skills) mapped to 0–20 before origin bonuses |
 | `supplies` | [Item IDs](../assets/xml/) mapped to quantities of 1–99. Add ammunition separately. Omit money and placeholder items. |
 | `answers` | [Origin question IDs](../assets/xml/origins.xml) mapped to enabled answer IDs |
 | `city` and `base` | A city code and an available starting site type. Omit for the first available. **E** during creation can still change city. |
 | `maps` | `normal`, `district`, `city` or `world`. Adds to any maps from XML and origin choices. |
 | `vehicle` | [Vehicle ID](../assets/xml/vehicles.xml) for an extra vehicle at the first base |
-| `upgrades` | A list of [upgrade IDs](../lib/location/compound_upgrades.dart) installed free at the first base, even at a camp. Choose at most one of `aaGun` and `solarPanels`. |
+| `upgrades` | A list of [upgrade IDs](#safehouse-upgrades) installed free at the first base, even at a camp. Choose at most one of `aaGun` and `solarPanels`. |
 
 The optional maps apply once. Specified laws and issue support override the chosen starting climate. The birthday savings choice gives at least the configured amount and never takes away starting cash. The gang origin brings up to five members alongside the founder. Modded prices can make buying and reselling profitable.
 
@@ -402,8 +466,8 @@ Use **M** to load overrides at runtime. The files below contain the shipped defa
 | --- | --- |
 | [economy.xml](../assets/xml/economy.xml) | Ten upgrades, three lease types, fuel, medical treatment and masks. Set a base `value` and optionally a `law` with price overrides for its alignment levels. Omitted levels use the base. Prices range from 0 to 999999, except leases from 2 to 199999. |
 | [juice_ranks.xml](../assets/xml/juice_ranks.xml) | Set rank thresholds, recruitment slots, attribute multipliers and titles by alignment. Keep all ten rows in order. Levels −2, 1 and 7 must begin at −50, 0 and 1000 juice. |
-| [site_news.xml](../assets/xml/site_news.xml) | Each row replaces one [site type](../lib/location/location_type.dart). Use `focus` for the headline, space-separated `issues` for opinion effects and `censorshipIssues` for extra effects under strict censorship. Set `priority` or the more specific `actionPriority` to 0–1000 percent. A row with only an ID clears that site's special coverage. |
-| [news_weights.xml](../assets/xml/news_weights.xml) | Set `points` from 0 to 20000 per [action](../lib/newspaper/news_story.dart) before location and fame modifiers. Optional `limit` from 1 to 20000 caps repeat scoring. Zero points leaves other consequences intact. |
+| [site_news.xml](../assets/xml/site_news.xml) | Each row replaces one [site type](../assets/xml/sites.xml). Use `focus` for the headline, space-separated `issues` for opinion effects and `censorshipIssues` for extra effects under strict censorship. Set `priority` or the more specific `actionPriority` to 0–1000 percent. A row with only an ID clears that site's special coverage. |
+| [news_weights.xml](../assets/xml/news_weights.xml) | Set `points` from 0 to 20000 per [action](../assets/xml/news_weights.xml) before location and fame modifiers. Optional `limit` from 1 to 20000 caps repeat scoring. Zero points leaves other consequences intact. |
 
 For example, replace the generator's existing row in `economy.xml` with this one to lower its price when pollution laws reach the most liberal level.
 
@@ -411,6 +475,65 @@ For example, replace the generator's existing row in `economy.xml` with this one
 <price idname="generator" value="3000" law="pollution" eliteLiberal="1250"/>
 ```
 
-Missing or malformed files fall back independently to built-in values. A bad rank table falls back as a whole. Other tables skip invalid entries and keep standard behavior for omitted IDs. The game logs warnings during startup.
+These four bundled files have independent fallbacks at startup. A bad rank table falls back as a whole. For runtime mods, failed validation leaves the previous library active. Look for an error message, correct the source and reimport it.
 
-For development, follow the [build instructions](../README.md#contributing). After changing the save model run `dart run build_runner build`. After editing [rule definitions](../lib/gamestate/game_rules.dart), run `dart run tool/write_rule_reference.dart` to refresh the reference. Include `--xml` to regenerate the bundled gameplay defaults from the rule definitions. That option overwrites `assets/xml/gameplay.xml`. Run `flutter test` with the original XML to check that the shipped data still matches the built-in defaults. Tests that assert the stock balance can fail intentionally with customized XML.
+## ID reference
+
+IDs are case-sensitive. Use the `idname` in [sites.xml](../assets/xml/sites.xml) for locations, [creatures.xml](../assets/xml/creatures.xml) for encounter types and [crimes.xml](../assets/xml/crimes.xml) for offenses. Find equipment IDs in [weapons](../assets/xml/weapons.xml), [ammo](../assets/xml/ammo.xml), [clothing](../assets/xml/clothing.xml), [loot](../assets/xml/loot.xml) and [flags](../assets/xml/flags.xml). Custom IDs can come from any enabled file.
+
+### Laws
+
+The levels in order are `archConservative`, `conservative`, `moderate`, `liberal` and `eliteLiberal`.
+
+`abortion`, `animalRights`, `civilRights`, `corporate`, `deathPenalty`, `drugs`, `elections`, `flagBurning`, `freeSpeech`, `genderEquality`, `gunControl`, `healthcare`, `housing`, `immigration`, `labor`, `lgbtRights`, `military`, `nuclearPower`, `policeReform`, `pollution`, `prisons`, `privacy`, `retirement`, `taxes`, `torture`
+
+### Issues
+
+`amRadio`, `animalResearch`, `cableNews`, `ceoSalary`, `civilRights`, `corporateCulture`, `deathPenalty`, `drugs`, `freeSpeech`, `genetics`, `gunControl`, `healthcare`, `housing`, `immigration`, `intelligence`, `justices`, `lgbtRights`, `military`, `nuclearPower`, `policeBehavior`, `pollution`, `prisons`, `retirement`, `sweatshops`, `taxes`, `torture`, `womensRights`
+
+### Skills
+
+`art`, `business`, `computers`, `disguise`, `dodge`, `driving`, `firearms`, `firstAid`, `heavyWeapons`, `law`, `martialArts`, `music`, `persuasion`, `psychology`, `religion`, `science`, `security`, `seduction`, `stealth`, `streetSmarts`, `tailoring`, `teaching`, `throwing`, `writing`
+
+### Safehouse upgrades
+
+`aaGun`, `bollards`, `boobyTraps`, `businessFront`, `cameras`, `fortify`, `generator`, `hackerDen`, `solarPanels`, `videoRoom`
+
+### Body types
+
+`dog`, `flamingRabbit`, `giantMosquito`, `madCow`, `monster`, `pinkElephant`, `purpleGorilla`, `sixLeggedPig`, `tank`, `warpedBear`
+
+### Map tiles
+
+| ID | Meaning | ID | Meaning |
+| --- | --- | --- | --- |
+| 0 or 1 | Floor | 6 | Locked door |
+| 2 | Wall | 7 | Restricted floor |
+| 3 | Exit | 8 | Chain-link fence |
+| 4 | Grass | 9 | Locked door with alarm |
+| 5 | Door | 10 | Metal wall |
+| | | 11 | Locked metal door |
+
+### Map specials
+
+| ID | Special | ID | Special | ID | Special |
+| --- | --- | --- | --- | --- | --- |
+| 0 | `none` | 15 | `ceoOffice` | 30 | `signTwo` |
+| 1 | `cagedRabbits` | 16 | `corporateFiles` | 31 | `signThree` |
+| 2 | `cagedMonsters` | 17 | `radioBroadcastStudio` | 32 | `securityCheckpoint` |
+| 3 | `policeStationLockup` | 18 | `cableBroadcastStudio` | 33 | `securityMetalDetectors` |
+| 4 | `courthouseLockup` | 19 | `apartmentLandlord` | 34 | `securitySecondVisit` |
+| 5 | `courthouseJuryRoom` | 20 | `signOne` | 35 | `bankVault` |
+| 6 | `prisonControl` | 21 | `table` | 36 | `bankTeller` |
+| 7 | `prisonControlLow` | 22 | `computer` | 37 | `bankMoney` |
+| 8 | `prisonControlMedium` | 23 | `parkBench` | 38 | `ccsBoss` |
+| 9 | `prisonControlHigh` | 24 | `stairsUp` | 39 | `ovalOfficeNW` |
+| 10 | `intelSupercomputer` | 25 | `stairsDown` | 40 | `ovalOfficeNE` |
+| 11 | `sweatshopEquipment` | 26 | `clubBouncer` | 41 | `ovalOfficeSW` |
+| 12 | `polluterEquipment` | 27 | `clubBouncerSecondVisit` | 42 | `ovalOfficeSE` |
+| 13 | `nuclearControlRoom` | 28 | `armory` |  |  |
+| 14 | `ceoSafe` | 29 | `displayCase` |  |  |
+
+## Working on the game source
+
+The project README includes the build instructions. After changing the save model run `dart run build_runner build`. After editing `lib/gamestate/game_rules.dart`, run `dart run tool/write_rule_reference.dart` to refresh the reference. Include `--xml` to regenerate the bundled gameplay defaults from the rule definitions. That option overwrites `assets/xml/gameplay.xml`. Run `flutter test` with the original XML to check that the shipped data still matches the built-in defaults. Tests that assert the stock balance can fail intentionally with customized XML.

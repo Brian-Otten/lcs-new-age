@@ -4,6 +4,7 @@ import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/creature_type_xml.dart';
 import 'package:lcs_new_age/creature/creature_variants.dart';
+import 'package:lcs_new_age/creature/encounter_background.dart';
 import 'package:lcs_new_age/creature/juice_ranks.dart';
 import 'package:lcs_new_age/daily/activities/courses.dart';
 import 'package:lcs_new_age/daily/activities/fundraising_rules.dart';
@@ -33,6 +34,7 @@ import 'package:lcs_new_age/modding/xml_validation.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/newspaper/news_weights.dart';
 import 'package:lcs_new_age/newspaper/site_news.dart';
+import 'package:lcs_new_age/politics/world_conditions.dart';
 import 'package:lcs_new_age/sitemode/disguise_rules.dart';
 import 'package:lcs_new_age/sitemode/encounter_tables.dart';
 import 'package:lcs_new_age/sitemode/patient_visits.dart';
@@ -79,6 +81,8 @@ const _content = [
   'sites',
   'world',
   'variants',
+  'backgrounds',
+  'world_conditions',
   'gameplay',
   'scenarios',
   'courses',
@@ -335,6 +339,11 @@ class PreparedGameData {
       ...data.maps.keys,
     });
     data.layout = readWorld(catalog.rows('world'), data.profiles);
+    data.conditions = readWorldConditions(catalog.rows('worldConditions'));
+    data.backgrounds = EncounterBackground.read(
+      catalog.rows('backgrounds'),
+      data.creatures.keys.toSet(),
+    );
     data.variants = VariantReader(
       data.weapons.keys.toSet(),
       data.clothes.keys.toSet(),
@@ -388,6 +397,8 @@ class PreparedGameData {
   late final Map<SiteType, SiteProfile> profiles;
   late final Map<String, CityPlan> layout;
   late final Map<String, XmlSiteMap> maps;
+  late final WorldConditions conditions;
+  late final Map<String, EncounterBackground> backgrounds;
   late final Map<String, CreatureEffect> variants;
   late final Map<String, CampaignScenario> scenarios;
   late final String modList;
@@ -515,6 +526,8 @@ class PreparedGameData {
     siteProfiles = profiles;
     worldCities = layout;
     xmlSiteMaps = maps;
+    worldConditions = conditions;
+    encounterBackgrounds = backgrounds;
     creatureVariants = variants;
     campaignScenarios = scenarios;
     campaignModList = modList;

@@ -1,6 +1,6 @@
 # Liberal Crime Squad: New Age
 
-Play link:
+Original public game
 
 > <https://www.jonathansfox.com/lcs-new-age/>
 
@@ -12,7 +12,9 @@ New Age is additionally intended to be a Radical Design Departure, a Liberal Pla
 
 ## Custom campaigns
 
-Press **M** at the title screen to load local XML mods without rebuilding. Try [Neighborhood Exchange](mods/neighborhood.xml) or read the [modding guide](mods/README.md). Choose **N** to adjust one campaign or **O → G** to set future defaults. You can also import [a sample campaign](mods/head_start.json).
+This branch supports custom campaigns and local XML packs. In a build of this branch, choose **N → T** to search the [gameplay rules](mods/RULES.md) or **N → D** to choose a scenario. Use **O → G** to save future defaults. You can also import [a sample campaign](mods/head_start.json).
+
+Press **M** at the title screen to load XML without rebuilding. Use **M → S → 1 → Enter** to try [Neighborhood Exchange](mods/neighborhood.xml), **M → I** to import your own files or **M → X** to download the stock tables and [modding guide](mods/README.md). Export your mod library with **M → K → E** before switching browsers or moving to a different address. Saves and campaign presets are separate.
 
 ## Contributing
 

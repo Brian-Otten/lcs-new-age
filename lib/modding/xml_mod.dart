@@ -26,6 +26,8 @@ const xmlRows = {
   'world': 'city',
   'maps': 'map',
   'variants': 'variant',
+  'backgrounds': 'background',
+  'worldConditions': 'condition',
   'gameplay': 'rule',
   'scenarios': 'scenario',
   'courses': 'course',
@@ -275,6 +277,8 @@ class XmlCatalog {
               'siteRewards' ||
               'securityPosts' ||
               'variants' ||
+              'backgrounds' ||
+              'worldConditions' ||
               'encounters' ||
               'siteLoot' => 'replace',
               _ => 'merge',

@@ -122,6 +122,8 @@ void validateModFields(XmlMod mod) {
         case 'world':
         case 'maps':
         case 'variants':
+        case 'backgrounds':
+        case 'worldConditions':
         case 'gameplay':
         case 'fundraising':
         case 'siegeUnits':

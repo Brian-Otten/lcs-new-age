@@ -1,0 +1,49 @@
+<worldConditions>
+  <!-- All listed laws must match unless match="any". Bounds are inclusive. -->
+  <condition idname="noProfanity">
+    <law idname="freeSpeech" max="archConservative"/>
+  </condition>
+  <condition idname="gangUnitsActive">
+    <law idname="policeReform" max="conservative"/>
+  </condition>
+  <condition idname="deathSquadsActive">
+    <law idname="policeReform" max="archConservative"/>
+    <law idname="deathPenalty" max="archConservative"/>
+  </condition>
+  <condition idname="mutantsPossible" match="any">
+    <law idname="pollution" max="archConservative"/>
+    <law idname="nuclearPower" max="archConservative"/>
+  </condition>
+  <condition idname="mutantsCommon">
+    <law idname="pollution" max="archConservative"/>
+    <law idname="nuclearPower" max="archConservative"/>
+  </condition>
+  <condition idname="unionWorkers">
+    <law idname="labor" min="moderate"/>
+  </condition>
+  <condition idname="nonUnionWorkers">
+    <law idname="labor" max="liberal"/>
+  </condition>
+  <condition idname="fahrenheit451">
+    <law idname="freeSpeech" max="archConservative"/>
+    <law idname="privacy" max="archConservative"/>
+    <law idname="policeReform" max="archConservative"/>
+  </condition>
+  <condition idname="nineteenEightyFour">
+    <law idname="prisons" max="archConservative"/>
+    <law idname="privacy" max="archConservative"/>
+    <law idname="military" max="archConservative"/>
+    <law idname="policeReform" max="archConservative"/>
+  </condition>
+  <condition idname="animalsArePeopleToo">
+    <law idname="animalRights" min="eliteLiberal"/>
+  </condition>
+  <condition idname="corporateFeudalism">
+    <law idname="corporate" max="archConservative"/>
+    <law idname="taxes" max="archConservative"/>
+    <law idname="labor" max="archConservative"/>
+  </condition>
+  <condition idname="utterNightmare">
+    <law idname="*" max="archConservative"/>
+  </condition>
+</worldConditions>
