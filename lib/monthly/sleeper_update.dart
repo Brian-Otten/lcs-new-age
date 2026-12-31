@@ -706,8 +706,11 @@ Future<void> sleeperRecruit(Creature cr, Map<View, int> libpower) async {
         liberalize(e);
         e.nameCreature();
         e.sleeperAgent = true;
-        e.workSite?.mapped = true;
-        e.workSite?.hidden = false;
+        // A recruit may work somewhere other than the encounter site.
+        e.location = e.workLocation;
+        e.base = e.site;
+        e.site?.mapped = true;
+        e.site?.hidden = false;
         pool.add(e);
 
         erase();

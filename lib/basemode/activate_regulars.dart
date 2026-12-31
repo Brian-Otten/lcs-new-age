@@ -125,11 +125,10 @@ Future<void> assignTask(Creature c) async {
   int state = 0;
   bool canDisposeCorpses =
       c.site?.creaturesPresent.any((p) => !p.alive) == true;
-  bool canInterrogateHostages =
-      c.site?.creaturesPresent.any(
-        (c) => c.alive && c.align == Alignment.conservative,
-      ) ==
-      true;
+  final hostages = c.site?.creaturesPresent
+          .where((p) => p.alive && p.align == Alignment.conservative)
+          .toList() ??
+      <Creature>[];
   while (true) {
     erase();
     printFunds();
@@ -158,7 +157,7 @@ Future<void> assignTask(Creature c) async {
       ActivityType.interrogation,
       "I - Interact with a Prisoner",
       state != 0,
-      grayOut: !canInterrogateHostages,
+      grayOut: hostages.isEmpty,
     );
     _activity(
       ActivityType.bury,
@@ -217,9 +216,9 @@ Future<void> assignTask(Creature c) async {
           c.activity = Activity(ActivityType.bury);
         }
       case Key.i:
-        if (canInterrogateHostages) {
+        if (hostages.isNotEmpty) {
           state = 0;
-          await _selectTendHostage(c);
+          await _selectTendHostage(c, hostages);
         }
       case Key.g:
         await equipLiberal(c);
@@ -532,6 +531,7 @@ Future<void> _selectClothingToMake(Creature cr) async {
       .sorted((a, b) => a.name.compareTo(b.name))
       .sorted((a, b) => minDifficulty(a).compareTo(minDifficulty(b)));
 
+  bool confirmed = false;
   int selectedClothingIndex = -1;
   int selectedArmorIndex = 0;
   ClothingType? getSelectedClothing() {
@@ -559,7 +559,8 @@ Future<void> _selectClothingToMake(Creature cr) async {
     footerPrompt: "Press a Letter to select a Type of Clothing",
     pageSize: 12,
     count: craftable.length,
-    showBackButton: selectedClothingIndex != -1,
+    showBackButton: false,
+    selectedRow: () => selectedClothingIndex,
     lineBuilder: (y, key, index) {
       int difficulty = minDifficulty(craftable[index]);
       bool selected = selectedClothingIndex == index;
@@ -586,6 +587,7 @@ Future<void> _selectClothingToMake(Creature cr) async {
     onOtherKey: (key) {
       ClothingType? clothing = getSelectedClothing();
       if (key == Key.enter) {
+        confirmed = clothing != null;
         return true;
       }
       if ((key == Key.rightArrow || key == Key.rightAngleBracket) &&
@@ -612,7 +614,7 @@ Future<void> _selectClothingToMake(Creature cr) async {
       return false;
     },
   );
-  if (selectedClothingIndex != -1) {
+  if (confirmed) {
     cr.activity = Activity(
       ActivityType.makeClothing,
       idString:
@@ -1162,18 +1164,7 @@ Future<void> _activateBulk() async {
   }
 }
 
-Future<void> _selectTendHostage(Creature cr) async {
-  List<Creature> hostages =
-      cr.site?.creaturesPresent
-          .where(
-            (c) =>
-                c.alive &&
-                c.align == Alignment.conservative &&
-                c.location == cr.location,
-          )
-          .toList() ??
-      [];
-  if (hostages.isEmpty) return;
+Future<void> _selectTendHostage(Creature cr, List<Creature> hostages) async {
   if (hostages.length == 1) {
     cr.activity = Activity(ActivityType.interrogation, idInt: hostages[0].id);
     return;
@@ -1192,8 +1183,10 @@ Future<void> _selectTendHostage(Creature cr) async {
     count: hostages.length,
     lineBuilder: (y, key, index) {
       Creature h = hostages[index];
-      mvaddstrc(y, 0, lightGray, "$key - ${h.name}");
-      mvaddstr(y, 25, "${h.rawSkill.values.reduce((a, b) => a + b)}");
+      final name = h.name.length > 20 ? h.name.substring(0, 20) : h.name;
+      mvaddstrc(y, 0, lightGray, "$key - $name");
+      registerMouseRegion(y, 0, console.x, 1, key);
+      mvaddstr(y, 25, "${h.rawSkill.values.sum}");
       printHealthStat(y, 33, h, small: true);
       mvaddstrc(
         y,
@@ -1217,14 +1210,5 @@ Future<void> _selectTendHostage(Creature cr) async {
   );
 }
 
-Future<void> equipLiberal(Creature c) async {
-  //create a temp squad containing just this liberal
-  Squad? oldActiveSquad = activeSquad;
-  Squad newSquad = Squad();
-  newSquad.members.add(c);
-  squads.add(newSquad);
-  activeSquad = newSquad;
-  await equip(c.site?.loot);
-  activeSquad = oldActiveSquad;
-  squads.remove(newSquad);
-}
+Future<void> equipLiberal(Creature c) =>
+    withIndividualSquad(c, (_) => equip(c.site?.loot));

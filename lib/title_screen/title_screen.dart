@@ -22,6 +22,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 const String gameVersion = "1.5.6";
 bool megaFounderCheat = false;
 
+int? readLastGameId(SharedPreferences prefs) {
+  final id = prefs.get('lastGameId');
+  if (id is int) return id;
+  return id is String ? int.tryParse(id, radix: 10) : null;
+}
+
+void drawContinueOption(String? founder) {
+  if (founder == null) {
+    addOptionText(12, 10, "C", "C - Continue Last Game", enabledWhen: false);
+    return;
+  }
+  addOptionText(12, 10, "C", "C - Continue as ");
+  // Leave one space before the Load option and print player text literally.
+  final name = founder.length > 21 ? founder.substring(0, 21) : founder;
+  final start = console.x;
+  addstrc(lightGreen, name);
+  registerMouseRegion(12, start, name.length, 1, "C");
+  setColor(lightGray);
+}
+
 Future<void> titleScreen() async {
   // The totals, Continue label and Load button all use the same saves.
   final saveFiles = await loadGameList();
@@ -30,21 +50,20 @@ Future<void> titleScreen() async {
 
   // Get the last save file to show founder name
   final prefs = await SharedPreferences.getInstance();
-  int? lastGameId = prefs.getInt("lastGameId");
-  String continueText = "C - Continue Last Game";
+  int? lastGameId = readLastGameId(prefs);
+  String? continueAs;
   if (lastGameId != null) {
     SaveFile? lastSave = saveFiles.firstWhereOrNull(
       (save) => save.gameId == lastGameId.toString(),
     );
-    if (lastSave != null && lastSave.hasValidVersion && lastSave.gameState != null) {
-      String founder =
+    if (lastSave != null && lastSave.canLoad && lastSave.gameState != null) {
+      continueAs =
           lastSave.gameState!.lcs.pool
               .firstWhereOrNull(
                 (e) => e.hireId == null && e.align == Alignment.liberal,
               )
               ?.name ??
           "Unknown";
-      continueText = "C - Continue as &G$founder&x";
     } else {
       lastGameId = null;
     }
@@ -60,7 +79,7 @@ Future<void> titleScreen() async {
   setColor(white);
   mvaddstrCenter(10, "Select an Option to Pursue your Liberal Agenda");
   setColor(lightGray);
-  addOptionText(12, 10, "C", continueText, enabledWhen: lastGameId != null);
+  drawContinueOption(continueAs);
   addOptionText(12, 48, "L", "L - Load & Manage Saves", enabledWhen: hasSaves);
   addOptionText(13, 10, "N", "N - Start a New Game");
   addOptionText(13, 48, "I", "I - Import a Save");
@@ -243,14 +262,14 @@ Future<void> interfaceOptionsMenu() async {
         await gameOptions.save();
       case Key.d:
         gameOptions.fontSize = gameOptions.fontSize - 1;
-        if (gameOptions.fontSize < 14) {
-          gameOptions.fontSize = 14;
+        if (gameOptions.fontSize < GameOptions.minFontSize) {
+          gameOptions.fontSize = GameOptions.minFontSize;
         }
         await gameOptions.save();
       case Key.i:
         gameOptions.fontSize = gameOptions.fontSize + 1;
-        if (gameOptions.fontSize > 32) {
-          gameOptions.fontSize = 32;
+        if (gameOptions.fontSize > GameOptions.maxFontSize) {
+          gameOptions.fontSize = GameOptions.maxFontSize;
         }
         await gameOptions.save();
       case Key.b:

@@ -6,6 +6,8 @@ class GameOptions {
   static const String _interfacePgUpKey = 'interfacePgUp';
   static const String _fontSizeKey = 'fontSize';
   static const String _lighterToneKey = 'lighterTone';
+  static const double minFontSize = 14;
+  static const double maxFontSize = 32;
   bool encounterWarnings = false;
   bool mouseInput = true;
   double fontSize = 16;
@@ -14,11 +16,24 @@ class GameOptions {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    encounterWarnings = prefs.getBool(_encounterWarningsKey) ?? false;
-    mouseInput = prefs.getBool(_mouseInputKey) ?? true;
-    interfacePgUp = prefs.getString(_interfacePgUpKey) ?? "[";
-    fontSize = prefs.getDouble(_fontSizeKey) ?? 16;
-    lighterTone = prefs.getBool(_lighterToneKey) ?? false;
+    // A single incompatible setting should not prevent the title screen.
+    bool readBool(String key, bool fallback) {
+      final value = prefs.get(key);
+      return value is bool ? value : fallback;
+    }
+
+    final defaults = GameOptions();
+    encounterWarnings = readBool(_encounterWarningsKey, defaults.encounterWarnings);
+    mouseInput = readBool(_mouseInputKey, defaults.mouseInput);
+    lighterTone = readBool(_lighterToneKey, defaults.lighterTone);
+    final key = prefs.get(_interfacePgUpKey);
+    interfacePgUp = key is String && const {'[', ';', ','}.contains(key)
+        ? key
+        : defaults.interfacePgUp;
+    final size = prefs.get(_fontSizeKey);
+    fontSize = size is num && size >= minFontSize && size <= maxFontSize
+        ? size.toDouble()
+        : defaults.fontSize;
   }
 
   Future<void> save() async {

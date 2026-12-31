@@ -365,18 +365,10 @@ Future<void> _browseDealer(Creature buyer) async {
 
   // Recruitment can happen without an active squad or with an unrelated
   // squad selected. Let only the recruiter shop without changing membership.
-  final previousIndex = activeSquadMemberIndex;
-  final customers = Squad.temporary()..members.add(buyer);
-  squads.add(customers);
-  activeSquad = customers;
-  activeSquadMemberIndex = -1;
-  try {
-    await dealer.enter(customers, buyer: buyer);
-  } finally {
-    squads.remove(customers);
-    activeSquad = previous;
-    activeSquadMemberIndex = previousIndex;
-  }
+  await withIndividualSquad(
+    buyer,
+    (customers) => dealer.enter(customers, buyer: buyer),
+  );
 }
 
 Future<bool> talkToBankTeller(Creature a, Creature tk) async {

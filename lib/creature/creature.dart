@@ -38,6 +38,26 @@ import 'package:lcs_new_age/vehicles/vehicle.dart';
 
 part 'creature.g.dart';
 
+// Each save contains two crime and two skill tables per person. Index the
+// serialized names once instead of scanning the enum for every entry.
+final _crimeNames = Crime.values.asNameMap();
+final _skillNames = Skill.values.asNameMap();
+
+Map<T, int> _readCounts<T extends Enum>(
+  Map<String, dynamic> json,
+  Map<String, T> names,
+) =>
+    json.map((name, value) {
+      final key = names[name];
+      if (key == null) throw ArgumentError.value(name, 'name', 'Unknown $T');
+      return MapEntry(key, (value as num).toInt());
+    });
+
+Map<Crime, int> _readCrimes(Map<String, dynamic> json) =>
+    _readCounts(json, _crimeNames);
+Map<Skill, int> _readSkills(Map<String, dynamic> json) =>
+    _readCounts(json, _skillNames);
+
 @JsonSerializable()
 class Creature {
   factory Creature() {
@@ -136,8 +156,10 @@ class Creature {
   bool kidnapped = false;
   bool brainwashed = false;
   bool seduced = false;
-  Map<Crime, int> wantedForCrimes = {for (Crime c in Crime.values) c: 0};
-  Map<Crime, int> pastConvictions = {for (Crime c in Crime.values) c: 0};
+  @JsonKey(fromJson: _readCrimes)
+  late Map<Crime, int> wantedForCrimes = {for (Crime c in Crime.values) c: 0};
+  @JsonKey(fromJson: _readCrimes)
+  late Map<Crime, int> pastConvictions = {for (Crime c in Crime.values) c: 0};
   DateTime birthDate = DateTime.now();
 
   Gender gender = lcsRandom(2) == 0 ? Gender.male : Gender.female;
@@ -152,9 +174,11 @@ class Creature {
     for (Attribute a in Attribute.values) a: 10,
   };
 
-  Map<Skill, int> rawSkill = <Skill, int>{for (Skill s in Skill.values) s: 0};
+  @JsonKey(fromJson: _readSkills)
+  late Map<Skill, int> rawSkill = {for (Skill s in Skill.values) s: 0};
   int skill(Skill skill) => rawSkill[skill] ?? 0;
-  Map<Skill, int> rawSkillXP = <Skill, int>{for (Skill s in Skill.values) s: 0};
+  @JsonKey(fromJson: _readSkills)
+  late Map<Skill, int> rawSkillXP = {for (Skill s in Skill.values) s: 0};
   int skillXP(Skill skill) => rawSkillXP[skill] ?? 0;
 
   Body body = HumanoidBody();

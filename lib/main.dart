@@ -5,11 +5,13 @@ import 'package:lcs_new_age/title_screen/launch_game.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:pixel_snap/material.dart';
 
-void main() {
+void main() => runGameApp(launchGame);
+
+void runGameApp(Future<void> Function() launch) {
   runApp(const MainApp());
-  // ignore: discarded_futures
-  Future.delayed(const Duration(seconds: 1)).then((_) async {
-    await launchGame();
+  // The console installs its flush callback when it mounts.
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    await launch();
   });
 }
 

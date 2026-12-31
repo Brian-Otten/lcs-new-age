@@ -41,9 +41,13 @@ Future<void> migrateLegacySaves(
   GameStorage storage,
 ) async {
   const completed = 'has_migrated_to_indexeddb';
-  if (prefs.getBool(completed) ?? false) return;
-
-  final ids = prefs.getStringList('savedGameIds') ?? <String>[];
+  // Do not guess which records were retired if the index needs repair.
+  // Existing database saves should still be available at the title screen.
+  final flag = prefs.get(completed);
+  if (flag != null && (flag is! bool || flag)) return;
+  final index = prefs.get('savedGameIds') ?? const <String>[];
+  if (index is! List || index.any((id) => id is! String)) return;
+  final ids = index.cast<String>();
   final pending = <String>[];
   final imported = <String>[];
   for (final gameId in ids.toSet()) {
@@ -138,6 +142,22 @@ class SaveFile {
   bool get hasValidVersion =>
       version.split('.').every((part) => int.tryParse(part) != null);
 
+  // Autosaves and end-of-game deletions use the campaign's internal ID.
+  // Loading a different ID would write to another slot on the next save.
+  bool get hasMatchingId {
+    final id = saveData['uniqueGameId'];
+    if (gameState != null && gameState!.uniqueGameId.toString() != gameId) {
+      return false;
+    }
+    return id == null ||
+        (id is num &&
+            id.isFinite &&
+            id == id.toInt() &&
+            id.toInt().toString() == gameId);
+  }
+
+  bool get canLoad => hasValidVersion && hasMatchingId;
+
   final Map<String, dynamic> saveData;
   final DateTime? lastPlayed;
   @JsonKey(includeToJson: false, includeFromJson: false)
@@ -229,8 +249,11 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   String brokenText = broken ? "Conservatively Broken " : "";
   erase();
   int y = 3;
-  final knownVersion = selectedSave.hasValidVersion;
-  if (!knownVersion) {
+  final canLoad = selectedSave.canLoad;
+  if (!selectedSave.hasMatchingId) {
+    mvaddstrc(y++, 1, orange,
+        "Campaign ID does not match this save slot. Export a copy for recovery.");
+  } else if (!selectedSave.hasValidVersion) {
     mvaddstrc(y++, 1, orange,
         "Unknown save version. Export a copy to inspect or repair its metadata.");
   } else if (!broken && compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
@@ -246,7 +269,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
     y++;
   }
   mvaddstrc(1, 1, lightGray, "Manage ${brokenText}Saved Game");
-  if (knownVersion) {
+  if (canLoad) {
     addOptionText(y++, 1, "L",
         "L - ${selectedSave.gameState != null ? "Load Game" : "Load Game (Crash Report Expected)"}");
   }
@@ -255,7 +278,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   mvaddstr(++y, 1, "Press the key for the action you want to take.");
   while (true) {
     int c = await getKey();
-    if (c == Key.l && knownVersion) {
+    if (c == Key.l && canLoad) {
       return await loadGameFromSave(selectedSave);
     } else if (c == Key.d) {
       await deleteSave(selectedSave);
@@ -269,7 +292,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
 }
 
 Future<bool> loadGameFromSave(SaveFile selectedSave) async {
-  if (!selectedSave.hasValidVersion) return false;
+  if (!selectedSave.canLoad) return false;
   if (selectedSave.gameState == null) {
     debugPrint("Generating crash report from ${selectedSave.version}");
     gameState = GameState.fromJson(selectedSave.saveData);

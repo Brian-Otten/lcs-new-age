@@ -90,6 +90,12 @@ class CarChaseAnimation {
     crashed = true;
   }
 
+  static const _frameMs = 75;
+
+  // The lights advance every second road frame. A single clock covers both.
+  static Duration timeToNextFrame(int elapsedMs) =>
+      Duration(milliseconds: _frameMs - elapsedMs % _frameMs);
+
   Future<void> animate() async {
     // Reset
     enemyCarAnimationPhase = Map.fromEntries(
@@ -103,13 +109,14 @@ class CarChaseAnimation {
 
     while (true) {
       if (halting) return;
-      int t = stopwatch.elapsedMilliseconds ~/ 75;
+      final frame = stopwatch.elapsedMilliseconds ~/ _frameMs;
+      int t = frame;
       if (crashed) {
         t = crashedT;
       } else {
         crashedT = t;
       }
-      int strobeT = stopwatch.elapsedMilliseconds ~/ 150;
+      int strobeT = frame ~/ 2;
       eraseLine(23);
       setColor(lightGray);
       move(23, 0);
@@ -152,12 +159,7 @@ class CarChaseAnimation {
         }
       }
       refresh();
-      await Future.delayed(Duration(
-        milliseconds: min(
-          stopwatch.elapsedMilliseconds % 125, // next t
-          stopwatch.elapsedMilliseconds % 150, // next strobeT
-        ),
-      ));
+      await Future.delayed(timeToNextFrame(stopwatch.elapsedMilliseconds));
     }
   }
 }
@@ -374,13 +376,13 @@ Future<ChaseOutcome> carChaseSequence() async {
 
     if (c == Key.e) {
       await equip(activeSquad!.loot);
-    } else if (c == Key.b) {
+    } else if (c == Key.b && obstacle == null) {
       vehiclePool.removeWhere((v) => chaseSequence!.friendcar.contains(v));
       for (Creature p in squad) {
         p.carId = -1;
       }
       return footChaseSequence();
-    } else if (c == Key.p) {
+    } else if (c == Key.p && obstacle == null) {
       if (chaseSequence!.canpullover) {
         await chaseGiveUp();
         mode = GameMode.base;
@@ -1484,42 +1486,62 @@ Future<void> chaseGiveUp() async {
 
 Future<ChaseOutcome> soloChaseSequence(Creature cr, int pursuitStrength,
     {Vehicle? v}) async {
-  chaseSequence = ChaseSequence(cr.site?.district ??
-      cr.location ??
-      cr.base?.district ??
-      cr.base?.city ??
-      (Site(SiteType.armsDealer, cities.first, cities.first.districts.first)
-        ..name = "In The Bugfield"));
-  makeChasers(chaseSequence?.site?.type, pursuitStrength);
-  Squad? oldSquad = cr.squad;
-  Squad sq = Squad();
-  squads.add(sq);
-  sq.members.add(cr);
-  cr.squadId = sq.id;
+  final previousChase = chaseSequence;
+  final previousEncounter = encounter;
+  final previousMode = mode;
+  final previousSquad = activeSquad;
+  final selected = activeSquadMember;
+  final original = cr.squad;
+  final previousCar = cr.carId;
+  final wasDriver = cr.isDriver;
+
+  // Keep the original roster intact until we know the outcome.
+  final solo = Squad.temporary()..members.add(cr);
+  squads.add(solo);
+  cr.squadId = solo.id;
   cr.carId = v?.id;
-  if (cr.carId != null) cr.isDriver = true;
-
-  Squad? oact = activeSquad;
-  int ops = activeSquadMemberIndex;
-  activeSquad = sq;
+  cr.isDriver = v != null;
+  activeSquad = solo;
   activeSquadMemberIndex = 0;
-  ChaseOutcome ret;
-  if (v == null) {
-    ret = await footChaseSequence();
-  } else {
-    ret = await carChaseSequence();
+  gameState.encounter = [];
+  ChaseOutcome? result;
+  try {
+    chaseSequence = ChaseSequence(cr.site?.district ??
+        cr.location ??
+        cr.base?.district ??
+        cr.base?.city ??
+        (Site(SiteType.armsDealer, cities.first, cities.first.districts.first)
+          ..name = "In The Bugfield"));
+    makeChasers(chaseSequence?.site?.type, pursuitStrength);
+    result = v == null ? await footChaseSequence() : await carChaseSequence();
+    return result;
+  } finally {
+    squads.remove(solo);
+    if (result == null) {
+      cr.carId = previousCar;
+      cr.isDriver = wasDriver;
+    }
+    if (result == null || result.won) {
+      cr.squadId = original?.id;
+    } else {
+      original?.members.remove(cr);
+      cr.squadId = null;
+    }
+    activeSquad = previousSquad;
+    activeSquadMember = selected;
+    mode = previousMode;
+    chaseSequence?.chaseAnimation.stop();
+    chaseSequence = previousChase;
+    gameState.encounter = previousEncounter;
+    // Keep gear removed during an escape, but not after confiscation.
+    if (result != null && result.won && solo.loot.isNotEmpty) {
+      if (original != null) {
+        original.loot.addAll(solo.loot);
+      } else {
+        (cr.base ?? cr.site)?.addLootAndProcessMoney(solo.loot);
+      }
+    }
   }
-  squads.remove(sq);
-
-  activeSquadMemberIndex = ops;
-
-  if (ret.won) {
-    cr.squadId = oldSquad?.id;
-  } else {
-    oldSquad?.members.remove(cr);
-  }
-  activeSquad = oact;
-  return ret;
 }
 
 Future<void> backOffEnemyCar(Vehicle v) async {
