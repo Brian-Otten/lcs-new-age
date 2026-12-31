@@ -489,7 +489,7 @@ Future<bool> talkToBankTeller(Creature a, Creature tk) async {
   int c;
   do {
     c = await getKey();
-  } while (c < Key.a && c > Key.c);
+  } while (c < Key.a || c > Key.c);
 
   switch (c) {
     case Key.a:
@@ -523,8 +523,9 @@ Future<bool> talkToBankTeller(Creature a, Creature tk) async {
 
       await getKey();
 
-      if (activeSite!.hasHighSecurity) {
-        mvaddstrc(11, 1, white, "The bank teller reads the note, ");
+      final highSecurity = activeSite!.hasHighSecurity;
+      mvaddstrc(11, 1, white, "The bank teller reads the note, ");
+      if (highSecurity) {
         switch (lcsRandom(5)) {
           case 0:
             addstr("gestures, ");
@@ -539,19 +540,7 @@ Future<bool> talkToBankTeller(Creature a, Creature tk) async {
         }
         mvaddstr(
             12, 1, "and dives for cover as the guards move in on the squad!");
-
-        await getKey();
-
-        siteAlarm = true;
-        addPotentialCrime(squad, Crime.bankRobbery);
-        addDramaToSiteStory(Drama.bankTellerRobbery);
-        siteCrime += 30;
-        encounter.add(Creature.fromId(CreatureTypeIds.merc));
-        encounter.add(Creature.fromId(CreatureTypeIds.merc));
-        encounter.add(Creature.fromId(CreatureTypeIds.merc));
-        encounter.add(Creature.fromId(CreatureTypeIds.merc));
       } else {
-        mvaddstrc(11, 1, white, "The bank teller reads the note, ");
         switch (lcsRandom(5)) {
           case 0:
             addstr("nods calmly, ");
@@ -566,12 +555,18 @@ Future<bool> talkToBankTeller(Creature a, Creature tk) async {
         }
         mvaddstr(
             12, 1, "and slips several bricks of cash into the squad's bag.");
+      }
+      await getKey();
 
-        await getKey();
-
-        addPotentialCrime(squad, Crime.bankRobbery);
-        addDramaToSiteStory(Drama.bankTellerRobbery);
-        siteCrime += 30;
+      addPotentialCrime(squad, Crime.bankRobbery);
+      addDramaToSiteStory(Drama.bankTellerRobbery);
+      siteCrime += 30;
+      if (highSecurity) {
+        siteAlarm = true;
+        for (int i = 0; i < 4; i++) {
+          encounter.add(Creature.fromId(CreatureTypeIds.merc));
+        }
+      } else {
         siteAlarmTimer = 0;
         activeSquad!.loot.add(Money(5000));
       }
