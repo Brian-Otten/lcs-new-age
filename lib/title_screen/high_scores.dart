@@ -128,9 +128,10 @@ class HighScore {
     } else if (endType != Ending.victory && other.endType == Ending.victory) {
       return 1;
     } else if (endType == Ending.victory && other.endType == Ending.victory) {
-      return daysSince2000 - other.daysSince2000;
+      final byYear = year.compareTo(other.year);
+      return byYear != 0 ? byYear : month.compareTo(other.month);
     } else {
-      return other.score - score;
+      return other.score.compareTo(score);
     }
   }
 
