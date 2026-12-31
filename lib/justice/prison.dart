@@ -97,6 +97,8 @@ Future<void> prison(Creature g) async {
       default:
         await prisonScene(g);
     }
+    // A fatal scene or escape ends custody before this month's countdown.
+    if (!g.alive || g.site?.type != SiteType.prison) return;
   }
 
   if (g.sentence > 0) {
