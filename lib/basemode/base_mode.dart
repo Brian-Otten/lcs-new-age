@@ -609,23 +609,22 @@ Future<bool> checkForVision() async {
     disbanding = await showDisbandingScreen();
   } else {
     for (Creature c in pool) {
+      if (!c.alive || !c.isLiberal || c.sleeperAgent) continue;
       if (c.isActiveLiberal) {
         cantSeeReason = CantSeeReason.none;
-        if (!c.hospitalized) {
-          forceWait = false;
-          break;
-        }
-      } else {
-        if (c.hospitalized &&
-            cantSeeReason.index > CantSeeReason.hospital.index) {
-          cantSeeReason = CantSeeReason.hospital;
-        } else if (c.vacationDaysLeft > 0 &&
-            cantSeeReason.index > CantSeeReason.dating.index) {
-          cantSeeReason = CantSeeReason.dating;
-        } else if (c.inHiding &&
-            cantSeeReason.index > CantSeeReason.hiding.index) {
-          cantSeeReason = CantSeeReason.hiding;
-        }
+        forceWait = false;
+        break;
+      }
+      if (c.hospitalized) {
+        cantSeeReason = CantSeeReason.hospital;
+      } else if (c.vacationDaysLeft > 0 &&
+          cantSeeReason.index > CantSeeReason.dating.index) {
+        cantSeeReason = CantSeeReason.dating;
+      } else if (c.inHiding &&
+          cantSeeReason.index > CantSeeReason.hiding.index) {
+        cantSeeReason = CantSeeReason.hiding;
+      } else if (c.imprisoned && cantSeeReason == CantSeeReason.other) {
+        cantSeeReason = CantSeeReason.prison;
       }
     }
   }
