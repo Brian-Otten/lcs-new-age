@@ -24,8 +24,22 @@ class Clothing extends Item {
         super.superConstructor(type.idName) {
     damaged = false; // Setting damaged to false will set up the armor values
   }
-  factory Clothing.fromJson(Map<String, dynamic> json) =>
-      _$ClothingFromJson(json);
+  factory Clothing.fromJson(Map<String, dynamic> json) {
+    final clothing = _$ClothingFromJson(json);
+    if (clothing.typeName.startsWith('ARMOR_') ||
+        clothing.typeName == 'OUTFIT_BLACKBLOC') {
+      clothing.typeName = clothing.type.idName;
+    }
+    // Older outfits stored only a damage flag. The generated defaults for
+    // missing armor values are zero, which would break even pristine gear.
+    if (!clothing._damaged &&
+        !json.containsKey('bodyArmor') &&
+        !json.containsKey('headArmor') &&
+        !json.containsKey('_limbArmor')) {
+      clothing.damaged = false;
+    }
+    return clothing;
+  }
   @override
   Map<String, dynamic> toJson() => _$ClothingToJson(this);
 
