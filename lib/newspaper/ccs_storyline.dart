@@ -12,23 +12,24 @@ import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/sitemode/fight.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
-NewsStory ccsStrikesStory() {
-  // Only pick sites from cities where CCS has presence
-  List<Site> validSites = sites
-      .where((s) =>
-          s.controller == SiteController.unaligned &&
-          s.city.sites.any((cs) => cs.controller == SiteController.ccs))
-      .toList();
-
-  if (validSites.isEmpty) {
-    // Fallback to any unaligned site if no CCS cities found
-    validSites =
-        sites.where((s) => s.controller == SiteController.unaligned).toList();
+NewsStory? ccsStrikesStory() {
+  final unaligned = <Site>[];
+  final ccsCities = <int>{};
+  for (final city in cities) {
+    for (final site in city.sites) {
+      if (site.controller == SiteController.ccs) ccsCities.add(city.id);
+      if (site.controller == SiteController.unaligned) unaligned.add(site);
+    }
   }
+  if (unaligned.isEmpty) return null;
+
+  // Prefer sites in CCS cities, falling back only if none can be targeted.
+  final local = unaligned.where((s) => ccsCities.contains(s.cityId)).toList();
+  final targets = local.isEmpty ? unaligned : local;
 
   return NewsStory.prepare(
       oneIn(10) ? NewsStories.ccsKilledInSiteAction : NewsStories.ccsSiteAction)
-    ..loc = validSites.isNotEmpty ? validSites.random : null;
+    ..loc = targets.random;
 }
 
 Future<void> advanceCCSDefeatStoryline() async {
