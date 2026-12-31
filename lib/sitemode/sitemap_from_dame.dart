@@ -54,12 +54,7 @@ import 'package:lcs_new_age/sitemode/sitemap.dart';
 Future<bool> readDAMEMap(String filename) async {
   String prefix = "assets/maps/mapCSV_";
 
-  // clear any old map data
-  for (SiteTile tile in levelMap.all) {
-    tile.flag = 0;
-    tile.special = TileSpecial.none;
-    tile.siegeflag = 0;
-  }
+  resetSiteMap();
 
   // Try first floor (eg "mapCSV_Bank_Tiles.csv"), abort this method if it doesn't exist
   if (!await readMapFile("$prefix${filename}_Tiles.csv", 0, readMapCBTiles)) {
