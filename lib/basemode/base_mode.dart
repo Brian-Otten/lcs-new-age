@@ -123,8 +123,10 @@ Future<bool> baseMode() async {
       case Key.p:
         if (loc != null) await prideOrProtest(loc);
       case Key.w:
-        // wait
-        if (forceWait || !pool.any((p) => p.site?.siege.underAttack ?? false)) {
+        final attacked = forceWait
+            ? null
+            : pool.firstWhereOrNull((p) => p.site?.siege.underAttack == true);
+        if (attacked == null) {
           clearScreenOnNextMessage = forceWait;
           if (cantSeeReason != CantSeeReason.none) daysWithoutVision++;
           await advanceDay();
@@ -139,9 +141,7 @@ Future<bool> baseMode() async {
             await Future.delayed(const Duration(milliseconds: 100));
           }
         } else if (loc?.siege.underAttack != true) {
-          activeSafehouse = pool
-              .firstWhere((p) => p.site?.siege.underAttack == true)
-              .site;
+          activeSafehouse = attacked.site;
           activeSquad = null;
         }
       case Key.i:
@@ -433,7 +433,7 @@ void baseModeOptionsDisplay(Site? loc) {
       "f",
       "F - Fight/Escape",
       enabledWhen:
-          squadSize > 0 || pool.any((p) => p.site?.siege.underAttack ?? false),
+          squadSize > 0 || cannotWait,
     );
     addOptionText(19, 23, "g", "G - Give Up");
   } else {
@@ -447,7 +447,7 @@ void baseModeOptionsDisplay(Site? loc) {
   }
 
   if (cannotWait) {
-    if (sieged) {
+    if (site?.siege.underAttack == true) {
       mvaddstrc(23, 1, red, "Cannot Wait until Siege Resolved");
     } else {
       addOptionText(
