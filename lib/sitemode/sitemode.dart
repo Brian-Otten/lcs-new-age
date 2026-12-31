@@ -157,29 +157,7 @@ Future<void> siteMode(Site loc) async {
     }
 
     //PLACE UNITS
-    int unitnum = 6;
-    int count = 50000;
-    for (int t = 0; t < unitnum; t++) {
-      do {
-        tile = levelMap[lcsRandom(11) + MAPX ~/ 2 - 5][lcsRandom(8)][0];
-        count--;
-        if (count == 0) break;
-      } while (tile.wall ||
-          tile.door ||
-          tile.exit ||
-          tile.siegeUnit ||
-          tile.siegeHeavyUnit ||
-          tile.siegeTrap);
-
-      tile.siegeUnit = true;
-    }
-
-    if (!loc.compound.bollards &&
-        loc.siege.activeSiegeType == SiegeType.police &&
-        loc.siege.escalationState.index >= 2) {
-      levelMap[MAPX ~/ 2][1][0].siegeHeavyUnit = true;
-      loc.siege.tanks = 1;
-    }
+    placeSiegeUnits(loc);
   }
 
   await _siteModeAux();
