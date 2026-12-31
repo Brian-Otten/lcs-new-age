@@ -615,18 +615,30 @@ Future<void> _siteModeAux() async {
           }
         }
 
-        for (Creature e in encounter) {
-          if (e.alive &&
-              !(e.type.id == CreatureTypeIds.servant ||
-                  e.type.id == CreatureTypeIds.sweatshopWorker)) {
-            if (e.isWillingToTalk || siteAlarm) {
-              if (forcetk == -1) {
-                forcetk = encounter.indexOf(e);
-              } else {
-                forcetk = -2;
-              }
-            }
+        bool canAddress(Creature target) =>
+            target.alive &&
+            target.type.id != CreatureTypeIds.servant &&
+            target.type.id != CreatureTypeIds.sweatshopWorker;
+
+        String? refusal(Creature target) {
+          if (!target.isWillingToTalk && (!siteAlarm || target.type.animal)) {
+            return "${target.name} won't talk to you.";
           }
+          if (!target.isEnemy && siteAlarm && enemy) {
+            return "You have to deal with the enemies first.";
+          }
+          return null;
+        }
+
+        for (final (i, target) in encounter.indexed) {
+          if (!canAddress(target) || (!target.isWillingToTalk && !siteAlarm)) {
+            continue;
+          }
+          if (forcetk != -1) {
+            forcetk = -2;
+            break;
+          }
+          forcetk = i;
         }
 
         if (forcetk != -1 && forcesp != -1) {
@@ -687,53 +699,27 @@ Future<void> _siteModeAux() async {
 
                 mvaddstrc(9, 1, white, "To whom?");
 
-                int x = 0, y = 12;
-                for (Creature t in encounter) {
-                  int i = encounter.indexOf(t);
-                  move(y, x);
-                  String letter = letterAPlus(i);
+                for (final (i, t) in encounter.indexed) {
+                  move(12 + i, 0);
+                  final letter = letterAPlus(i);
                   addInlineOptionText(
                     letter,
                     "$letter - ${t.name} ${creatureAgeAndGender(t)}",
                     baseColorKey: ColorKey.fromColor(t.align.color),
-                    enabledWhen: t.alive && t.isWillingToTalk,
+                    enabledWhen: canAddress(t) && refusal(t) == null,
                   );
-
-                  y++;
                 }
 
                 int c = await getKey();
 
                 if (c >= Key.a && c <= Key.z) {
                   tk = c - Key.a;
-                  if (tk < encounter.length) {
-                    if (encounter[tk].alive &&
-                        !(encounter[tk].type.id == CreatureTypeIds.servant ||
-                            encounter[tk].type.id ==
-                                CreatureTypeIds.sweatshopWorker)) {
-                      if (!encounter[tk].isWillingToTalk &&
-                          (!siteAlarm || encounter[tk].type.animal)) {
-                        clearSceneAreas();
-
-                        mvaddstrc(9, 1, white, encounter[tk].name);
-                        addstr(" won't talk to you.");
-
-                        await getKey();
-                      } else if (!encounter[tk].isEnemy && siteAlarm && enemy) {
-                        clearSceneAreas();
-
-                        mvaddstrc(
-                          9,
-                          1,
-                          white,
-                          "You have to deal with the enemies first.",
-                        );
-
-                        await getKey();
-                      } else {
-                        break;
-                      }
-                    }
+                  if (tk < encounter.length && canAddress(encounter[tk])) {
+                    final reason = refusal(encounter[tk]);
+                    if (reason == null) break;
+                    clearSceneAreas();
+                    mvaddstrc(9, 1, white, reason);
+                    await getKey();
                   }
                 }
                 if (isBackKey(c)) {
