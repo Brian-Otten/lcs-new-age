@@ -2,7 +2,7 @@
 
 This local development branch started at [New Age 1.5.6](https://github.com/Brian-Otten/lcs-new-age/commit/a1a2112). The comparison point for the other work session is [Brian-Otten’s merge of PR 209](https://github.com/Brian-Otten/lcs-new-age/commit/c6af182cefa7ced8aa4137eb82c483e6ebc8eede). PR numbers below refer to that fork. Later upstream PR numbers differ.
 
-The branch uses selected changes from the first 209 PRs, including storage recovery, rendering, editor tooling, performance, data integrity and fault handling. The default edition runs the supplied Terra Vitae simulation. New Age’s Dart campaign remains available separately with `-Preview`.
+The branch uses selected changes from the first 209 PRs, including storage recovery, rendering, editor tooling, performance, data integrity and fault handling. The default edition runs the [Dart port of the supplied Terra Vitae simulation](SIMULATION.md). New Age’s original campaign remains available separately with `-Preview`.
 
 ## What is separate
 
@@ -13,9 +13,9 @@ The branch uses selected changes from the first 209 PRs, including storage recov
 
 ## How the game was integrated
 
-The user supplied [SlatersQuest’s Terra Vitae 3.0.2 distribution](https://dffd.bay12games.com/file.php?id=8634). Commit `4a94f45` imports the source and 127 assets. All 82 simulation translation units from `terra/src/Makefile.am` build together. Only the terminal, audio, time waits, filesystem boundary and selected technical fixes need platform-specific code.
+The user supplied [SlatersQuest’s Terra Vitae 3.0.2 distribution](https://dffd.bay12games.com/file.php?id=8634). Commit `4a94f45` imports the source and 127 assets. The game now runs the Dart campaign in `lib/terra/simulation`. The 82 original translation units from `terra/src/Makefile.am` build separately for reference comparisons.
 
-The shared console and editor changes below run directly in the target edition. Offline caching is shared. The save and pack designs were adapted to Terra Vitae’s binary layout and XML tables. PRs specific to the New Age Dart campaign, including changes to squad logic and inventories, remain confined to the comparison build. The number of imported PRs is not a count of fixes to the C++ simulation. See [runtime verification](RUNTIME.md) for Terra Vitae checks.
+The shared console and editor changes below run directly in the target edition. Offline caching is shared. The save and pack designs were adapted to Terra Vitae’s binary layout and XML tables. PRs specific to the original New Age campaign, including changes to squad logic and inventories, remain confined to the comparison build. See [runtime verification](RUNTIME.md) for Terra Vitae checks.
 
 ## Integrated changes
 

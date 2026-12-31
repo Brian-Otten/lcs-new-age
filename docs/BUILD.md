@@ -9,13 +9,13 @@ Use a short checkout path if your machine has a file path limit. These are the v
 | Tool | Purpose |
 | --- | --- |
 | Git | Checkout, review and package a tested revision |
-| Flutter 3.47.7 with Dart 3.13.5 | Flutter web client, editor and Dart tests |
+| Flutter 3.47.7 with Dart 3.13.5 | Dart campaign, Flutter web client, editor and tests |
 | Python 3.11 or newer | Build driver, data checks, staging and packaging. These use the standard library. |
-| Emscripten 4.0.23 | Original C++ game and platform adapter |
+| Emscripten 4.0.23 | Optional C++ comparison tests only |
 | Node.js 24.15.0 | Launcher, headless simulations and browser test driver |
 | Playwright and pngjs from `tool/offline_test/package-lock.json` | Optional rendered browser tests |
 
-Activate the Emscripten SDK in the shell that runs the build. The driver accepts `em++` on PATH or the absolute path to the compiler driver in `TV_EMXX`. For a Python driver set `TV_EMXX` to `em++.py` and keep the SDK's `EM_CONFIG`. This workspace can also use its existing sibling Flutter and Emscripten installs. Compilers and user profiles are excluded from release archives.
+The game, editor and normal tests build with Flutter's Dart SDK. Compilers and user profiles are excluded from release archives.
 
 From the project directory in PowerShell, run
 
@@ -24,7 +24,7 @@ From the project directory in PowerShell, run
 .\play.ps1 -BuildOnly -Editor
 ```
 
-The first command resolves the locked packages, regenerates Dart sources, builds the C++ game, analyzes Dart, runs Flutter tests, builds the Terra Vitae console, stages the data, checks provenance and runs simulation and content tests. The editor uses a separate Flutter entry point. Add `-Offline` when the Flutter packages are cached. Use `-Rebuild` to refresh an installed edition before launching. Rebuild away from a running game or close it first.
+The first command resolves the locked packages, regenerates New Age's serialization code, compiles the Terra Vitae Dart worker, analyzes Dart, runs Flutter tests, builds the Terra Vitae console, stages the data, checks provenance and runs simulation and content tests. The editor uses a separate Flutter entry point. Add `-Offline` when the Flutter packages are cached. Use `-Rebuild` to refresh an installed edition before launching. Rebuild away from a running game or close it first.
 
 | Launcher argument | Build output | Default port |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ The first command resolves the locked packages, regenerates Dart sources, builds
 | `-Preview` | `build/web` | 18474 |
 | `-Preview -Pack empty` | `build/web-empty` | 18475 |
 
-The comparison build is New Age's Dart campaign. Plain `flutter build web` selects that entry point and omits the Terra Vitae worker and content. For Terra Vitae use the supplied build script or the explicit targets below.
+The comparison build is New Age's original campaign. Plain `flutter build web` selects that entry point and omits the Terra Vitae worker and content. For Terra Vitae use the supplied build script or the explicit targets below.
 
 ## Individual build steps
 
@@ -43,7 +43,8 @@ Run these in the repository root with the toolchain on PATH. Use an absolute Flu
 ```powershell
 dart pub get --enforce-lockfile
 dart run build_runner build
-python tool/build_terra.py -j 4
+New-Item -ItemType Directory -Force build/terra-dart | Out-Null
+dart compile js -O2 --no-source-maps lib/terra/worker.dart -o build/terra-dart/simulation.js
 flutter build web --no-pub --no-wasm-dry-run --target=lib/terra/main.dart "--output=$PWD/build/terra-web"
 python tool/stage_terra.py build/terra-web
 python tool/check_terra_source.py build/terra-web
@@ -53,7 +54,7 @@ python tool/stage_terra.py build/map-editor --editor
 dart --packages=.dart_tool/package_config.json tool/inject_service_worker.dart build/map-editor
 ```
 
-The compiler uses the original `terra/src/Makefile.am` translation units, plus the C++ platform files. Object stamps cover the compiler version, flags, source and headers. Link stamps prevent unnecessary relinking. Per-unit diagnostics live under `build/terra-obj`. `--compile-only` ends after object generation. `--debug` keeps readable names and stack checks in `build/terra-debug`. Use `TV_DEBUG=1` with Node tests for that variant. The staging command always selects the normal release pair in `build/terra`.
+The [Dart worker](../lib/terra/worker.dart) and the [Flutter console](../lib/terra/main.dart) have separate entry points. Staging copies the compiled worker, the browser host and the game data into the Flutter build. Repeat staging and service worker generation whenever those inputs change.
 
 ## Automated checks
 
@@ -78,7 +79,19 @@ The campaign driver's arguments are maximum waits, advanced menu keys, founder a
 
 ### Checking simulation changes
 
-Before editing the game, keep the old `simulation.js` and matching `simulation.wasm` together in a separate directory such as `build/reference`. After rebuilding, run `node tool/offline_test/terra_compare.cjs build/reference 120`. This creates three campaigns in the old build, resumes each identical checkpoint in both builds, and compares every prompted frame, cursor, music event, campaign record, political state and random state. It then loads both outputs into the new build and compares the entire re-saved files. Add `--exact` to also require byte identity before reload. Historical builds can contain different unused bytes in fixed-width records.
+For a quick check with Flutter alone, run `flutter test --no-pub test/terra_simulation_test.dart`. This checks complete saved campaigns and terminal frames against recorded 3.0.2 results. The Node tests above exercise the same compiled Dart campaign the player uses.
+
+For direct [comparisons](SIMULATION.md), activate Emscripten and run the following in a checkout with the Dart worker already built.
+
+```powershell
+python tool/build_terra.py -j 4
+node tool/offline_test/terra_parity.cjs --extended
+node tool/offline_test/terra_compare.cjs build/terra 65 --exact
+```
+
+The optional reference build uses the 82 C++ files in `terra/src/Makefile.am` and the platform adapter. The driver accepts `em++` on PATH or an absolute path in `TV_EMXX`. For a Python driver set `TV_EMXX` to `em++.py` and keep the SDK's `EM_CONFIG`. This workspace can also use its sibling SDK. Objects and diagnostics live in `build/terra-obj`. `--compile-only` ends after object generation. `--debug` keeps readable names and stack checks in `build/terra-debug`. Use `TV_DEBUG=1` for that build or `TV_REFERENCE=1` for the release C++ build when running individual Node scenarios. Clear both when comparing against Dart. Staging never includes the reference.
+
+The parity suite starts both versions with the same seeds and compares every frame, music command, input and save transaction. Use `--long` in place of `--extended` for additional seasons, elections, constitutional votes and a campaign ending. A siege or ending can stop a run before its wait limit. The second suite tests existing saves, including newly randomized campaigns. To check a previous C++ release, keep its `simulation.js` and matching `simulation.wasm` together in `build/reference` and pass that directory to `terra_compare.cjs`. Omit `--exact` for historical releases that stored unused memory in fixed-width records. The test will still check the entire file after reloading both results in Dart.
 
 For diagnostic builds run `python tool/build_terra.py --checked`. On Node 24, set `$env:TV_CHECKED='1'` and use `node --experimental-wasm-jspi tool/offline_test/terra_map.cjs` or the other simulation tests above. Check the log for runtime diagnostics as well as the exit code. Clear the variable before testing a release. The diagnostic module is separate from the browser game.
 
@@ -99,6 +112,6 @@ The standard game test uses Chromium. `--extended` adds a nested URL, the fallba
 
 ## Packaging
 
-Build and check the game and editor in the same clean Git revision. Run `python tool/package_game.py`. It verifies source hashes, both offline manifests, every bundled resource checksum and ZIP integrity, then writes the archive and SHA-256 file under `build/exports`. The ZIP contains the tracked source and both runnable builds. Generated Dart sources, development caches, browser state and user save data stay out of the package. `BUILD.json` records the source commit and both cache versions.
+Build and check the game and editor in the same clean Git revision. Run `python tool/package_game.py`. It verifies source hashes, both offline manifests, every bundled resource checksum and ZIP integrity, then writes the archive and SHA-256 file under `build/exports`. The ZIP contains the tracked source and both runnable builds. Generated New Age serialization files, development caches, browser state and user save data stay out of the package. `BUILD.json` records the source commit and both cache versions.
 
 To test a package, extract it to a new directory and run `node tool/play.mjs --stock 18490` there. A separate port keeps the test profile apart from normal play. The comparison build is available from source.

@@ -54,7 +54,7 @@ The patch root and record tags use the same names as the table. This sample for 
 
 Patchable tables are `armors`, `clips`, `creatures`, `loot`, `masks`, `vehicles` and `weapons`. Each mentioned child tag replaces the complete group of that tag. To edit a creature’s possible weapons, include all its desired `weapon` entries. Unmentioned fields and record order are preserved. Shop layouts use complete replacement files.
 
-The validator checks names, duplicate IDs, references, map shapes and army links. It preserves inherited unresolved references and rejects newly introduced ones. It does not evaluate the balance or behavior of arbitrary changes. The creature roster is indexed by C++ constants, so keep its count and order. The existing IDs in other tables must remain available. Adding entirely new game systems, types of special event or site categories requires source changes.
+The validator checks names, duplicate IDs, references, map shapes and army links. It preserves inherited unresolved references and rejects newly introduced ones. It does not evaluate the balance or behavior of arbitrary changes. The creature roster is indexed by fixed numeric IDs in the simulation, so keep its count and order. The existing IDs in other tables must remain available. Adding entirely new game systems, types of special event or site categories requires source changes.
 
 ## Maps
 
@@ -66,4 +66,4 @@ For a list of the names recognized by the simulation, run `python tool/terra_con
 
 ## Original documentation
 
-The [lobby reference](../terra/Lobby%20Documentation.rtf), [army definitions](../terra/art/Revolutionary_Armies.txt), comments in the XML tables and [CSV reader](../terra/src/configfile.cpp) describe the source formats. The [New Age comparison build](NEW_AGE_PACKS.md) uses its own XML catalog and save format.
+The [lobby reference](../terra/Lobby%20Documentation.rtf), [army definitions](../terra/art/Revolutionary_Armies.txt), comments in the XML tables and [CSV reader](../lib/terra/simulation/runtime/maps.dart) describe the source formats. The [New Age comparison build](NEW_AGE_PACKS.md) uses its own XML catalog and save format.

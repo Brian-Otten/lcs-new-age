@@ -1,6 +1,6 @@
 # Liberal Crime Squad · Terra Vitae
 
-This is a local fork of New Age 1.5.6 with SlatersQuest’s Terra Vitae 3.0.2 as the default game. The original C++ simulation runs in a WebAssembly worker. New Age’s Flutter console displays its 80 × 25 screen and passes input back to the game. The same browser build works offline after its first successful installation.
+This is a local fork of New Age 1.5.6 with SlatersQuest’s Terra Vitae 3.0.2 as the default game. The [Dart simulation](lib/terra/simulation.dart) runs Terra Vitae’s campaign, site encounters, politics and civil war. New Age’s Flutter console displays the 80 × 25 screen and passes input back to the game. The browser build works offline after its first successful installation.
 
 ## Play
 
@@ -25,7 +25,9 @@ Open **MapEditor.cmd** for the [standalone map editor](http://127.0.0.1:18477/).
 
 ## Development
 
+- [Project handoff](docs/HANDOFF.md) summarizes this release, how to continue work and which compatibility limits remain.
 - [Build and test](docs/BUILD.md) covers the toolchain, test targets and packaging.
+- [Simulation guide](docs/SIMULATION.md) maps the Dart rules to their original source, describes save compatibility and explains how to replay an identical campaign in both implementations.
 - [Integration record](docs/INTEGRATION.md) lists the 105 technical PRs selected from the New Age fork and explains which systems run in the default game.
 - [Runtime and verification](docs/RUNTIME.md) documents the worker protocol, save boundaries, checks and known limits.
 - [Original New Age notes](docs/NEW_AGE.md) and [comparison packs](docs/NEW_AGE_PACKS.md) cover the optional New Age comparison build.
