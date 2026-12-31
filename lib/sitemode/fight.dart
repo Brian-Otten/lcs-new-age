@@ -200,8 +200,11 @@ const List<String> cowerInCombat = [
 ];
 
 Future<void> enemyattack(List<Creature> possibleEnemies) async {
-  for (int i = possibleEnemies.length - 1; i >= 0; i--) {
-    if (!await enemyMemberAttacks(possibleEnemies[i], possibleEnemies)) return;
+  // An attack can remove an earlier target, shifting the attacker into the
+  // next slot. Snapshot the turn order while keeping the target list live.
+  for (final actor in possibleEnemies.reversed.toList()) {
+    if (!possibleEnemies.contains(actor)) continue;
+    if (!await enemyMemberAttacks(actor, possibleEnemies)) return;
   }
 }
 
