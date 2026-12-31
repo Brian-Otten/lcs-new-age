@@ -8,6 +8,7 @@
       <skills><music>6-11</music><streetSmarts>2-5</streetSmarts></skills>
       <armor>CLOTHING_CLOTHES</armor>
       <weapon>WEAPON_GUITAR</weapon>
+      <workplaces>publicPark juiceBar</workplaces>
       <money>12-65</money>
       <talkreceptive>true</talkreceptive>
     </creaturetype>

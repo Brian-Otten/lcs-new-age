@@ -43,6 +43,7 @@ final _fields = <String, Set<String>>{
   ),
   'fire': _words('chance chance_causes_debris'),
   'creaturetype': _words(
+    'workplaces roles freeable_when death_opinion '
     'alignment age attribute_points attributes juice infiltration skills seethroughdisguise gender money armor weapon encounter_name type_name talkreceptive seethroughstealth seeThroughDisguise kidnap_resistant reports_to_police intimidation_resistant can_perform_arrests bodyguard animal dog recruit_activity_difficulty edgelord social_attack',
   ),
   'attributes': _words(

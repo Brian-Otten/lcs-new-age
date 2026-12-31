@@ -51,6 +51,25 @@ You can import related files together. For example, a store can sell an item def
 - A loot table can fall back to another table with `base`. For a shared die roll, set `draw` on the table and `slot` on each conditional drop. `independent="true"` gives a special find priority while still rolling the usual find. `trimByGunLaw="true"` removes up to four entries from the end of a list as gun control increases.
 - For clothing and weapons, `damagedOneIn` and `loadedOneIn` default to 3 and 2. Zero disables the roll. A weapon with `<found_loaded>true</found_loaded>` always starts loaded when found if it uses ammunition.
 
+## Creature roles and jobs
+
+These fields go inside a `creaturetype` in [creatures.xml](../assets/xml/creatures.xml). Each field replaces its own list. Use `none` to remove a field's previous effects.
+
+```xml
+<creatures>
+  <creaturetype idname="CREATURE_BANK_TELLER">
+    <workplaces>bank insuranceOffice</workplaces>
+    <roles>majorEnemy</roles>
+    <freeable_when>labor=archConservative</freeable_when>
+    <death_opinion>corporateCulture=3 ceoSalary=1</death_opinion>
+  </creaturetype>
+</creatures>
+```
+
+- `workplaces` lists possible [site type IDs](../assets/xml/sites.xml) in the current city. A matching encounter site takes priority. Otherwise each matching local site gets an equal chance. If none qualify, the encounter district is used.
+- `roles` can include `lawEnforcement`, `majorEnemy`, `alwaysEnemy`, `ccsMember`, `ruralMobFavorite` and `freeable`. An unconditional `freeable` role takes precedence over `freeable_when`, which checks a [law](../lib/politics/laws.dart) against one alignment.
+- `death_opinion` gives the [public opinion IDs](../lib/politics/views.dart) affected by this character's death and their base changes from −100 to 100.
+
 ## Cities and locations
 
 Try [Rose City](rose_city.xml). Open **N → W** after applying it, cycle to Portland and pick the community internet café. The example uses Seattle as a template, edits two districts and adds one. Its changes to warehouses and cafés apply in all cities.
