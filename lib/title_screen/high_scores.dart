@@ -315,7 +315,7 @@ Future<HighScores> loadHighScores({List<SaveFile>? savedGames}) async {
   final saveFiles = savedGames ?? await loadGameList();
   for (final saveFile in saveFiles) {
     final state = saveFile.gameState;
-    if (state != null) highScores.addCampaign(state);
+    if (state != null && saveFile.hasMatchingId) highScores.addCampaign(state);
   }
   highScores.retainBestScores();
 
