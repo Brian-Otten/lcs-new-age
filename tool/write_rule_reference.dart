@@ -33,7 +33,7 @@ void main(List<String> args) {
     ..writeln(
       'For example, `<rule idname="skillXpPercent" value="150"/>` in XML or '
       '`"skillXpPercent": 150` in JSON gives 50% more skill XP. '
-      'The [Head Start preset](head_start.json) shows how to combine '
+      'The [Head Start preset](README.md#share-a-preset) shows how to combine '
       'rules with starting laws, public opinion, skills and gear.',
     )
     ..writeln()
