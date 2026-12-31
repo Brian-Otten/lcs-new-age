@@ -90,6 +90,12 @@ class CarChaseAnimation {
     crashed = true;
   }
 
+  static const _frameMs = 75;
+
+  // The lights advance every second road frame. A single clock covers both.
+  static Duration timeToNextFrame(int elapsedMs) =>
+      Duration(milliseconds: _frameMs - elapsedMs % _frameMs);
+
   Future<void> animate() async {
     // Reset
     enemyCarAnimationPhase = Map.fromEntries(
@@ -103,13 +109,14 @@ class CarChaseAnimation {
 
     while (true) {
       if (halting) return;
-      int t = stopwatch.elapsedMilliseconds ~/ 75;
+      final frame = stopwatch.elapsedMilliseconds ~/ _frameMs;
+      int t = frame;
       if (crashed) {
         t = crashedT;
       } else {
         crashedT = t;
       }
-      int strobeT = stopwatch.elapsedMilliseconds ~/ 150;
+      int strobeT = frame ~/ 2;
       eraseLine(23);
       setColor(lightGray);
       move(23, 0);
@@ -152,12 +159,7 @@ class CarChaseAnimation {
         }
       }
       refresh();
-      await Future.delayed(Duration(
-        milliseconds: min(
-          stopwatch.elapsedMilliseconds % 125, // next t
-          stopwatch.elapsedMilliseconds % 150, // next strobeT
-        ),
-      ));
+      await Future.delayed(timeToNextFrame(stopwatch.elapsedMilliseconds));
     }
   }
 }
