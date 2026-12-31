@@ -4,7 +4,6 @@ import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/difficulty.dart';
 import 'package:lcs_new_age/creature/skills.dart';
-import 'package:lcs_new_age/daily/shopsnstuff.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -17,6 +16,7 @@ import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
+import 'package:lcs_new_age/sitemode/shop.dart';
 import 'package:lcs_new_age/sitemode/site_display.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/talk/drop_a_pickup_line.dart';
@@ -368,26 +368,7 @@ Future<bool> heyINeedAGun(Creature a, Creature tk) async {
       addstr(" responds, ");
       mvaddstrc(13, 1, lightBlue, "\"What exactly do you need?\"");
       await getKey();
-      Squad? oldSquad;
-      Squad? newSquad;
-      if (activeSquad == null) {
-        oldSquad = tk.squad;
-        newSquad = Squad();
-        squads.add(newSquad);
-        tk.squad = newSquad;
-        activeSquad = tk.squad;
-      }
-      await armsdealer(activeSite ??
-          Site(SiteType.armsDealer, tk.base!.city, tk.base!.district)
-        ..name = "Secluded Alley");
-      if (newSquad != null) {
-        squads.remove(newSquad);
-      }
-      if (oldSquad != null) {
-        tk.squad = oldSquad;
-        activeSquad = null;
-        newSquad = null;
-      }
+      await _browseDealer(a);
       return true;
     default:
       mvaddstrc(12, 1, white, tk.name);
@@ -395,6 +376,31 @@ Future<bool> heyINeedAGun(Creature a, Creature tk) async {
       mvaddstrc(13, 1, lightBlue, "\"Uhhh... not a good place for this.\"");
       await getKey();
       return true;
+  }
+}
+
+// This conversation opens the shop in place. It is not a trip to a store.
+Future<void> _browseDealer(Creature buyer) async {
+  final dealer = shopTypes['ARMSDEALER']!;
+  final previous = activeSquad;
+  if (mode == GameMode.site && previous != null && squad.contains(buyer)) {
+    await dealer.enter(previous, buyer: buyer);
+    return;
+  }
+
+  // Recruitment can happen without an active squad or with an unrelated
+  // squad selected. Let only the recruiter shop without changing membership.
+  final previousIndex = activeSquadMemberIndex;
+  final customers = Squad.temporary()..members.add(buyer);
+  squads.add(customers);
+  activeSquad = customers;
+  activeSquadMemberIndex = -1;
+  try {
+    await dealer.enter(customers, buyer: buyer);
+  } finally {
+    squads.remove(customers);
+    activeSquad = previous;
+    activeSquadMemberIndex = previousIndex;
   }
 }
 
