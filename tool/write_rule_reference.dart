@@ -1,9 +1,51 @@
 import 'dart:io';
 
 import 'package:lcs_new_age/gamestate/game_rules.dart';
+import 'package:lcs_new_age/gamestate/gameplay_ini.dart';
+
+void writeIni() {
+  final ini = StringBuffer()
+    ..writeln('; New Age - advanced gameplay settings')
+    ..writeln(
+      '; Remove the first semicolon from a setting and change its number.',
+    )
+    ..writeln('; For example, change the gangSize line below to   gangSize = 2')
+    ..writeln(
+      '; Keep the section headers. Use whole numbers within the listed ranges.',
+    )
+    ..writeln(
+      '; Save as UTF-8. Reopen New Game (N) to load edits without rebuilding.',
+    )
+    ..writeln(
+      '; Enabled values take priority over scenarios, XML and personal presets.',
+    )
+    ..writeln(
+      '; Comment a line out again to restore the preset value. Saves are unchanged.',
+    )
+    ..writeln(
+      '; The main campaign choices are in the game menu. See mods/RULES.md.',
+    );
+  for (final group in RuleGroup.values) {
+    final rules = group.rules.where((r) => !menuRules.containsKey(r));
+    if (rules.isEmpty) continue;
+    ini
+      ..writeln()
+      ..writeln('; ---- ${group.label} ----')
+      ..writeln('[${group.name}]');
+    for (final rule in rules) {
+      ini
+        ..writeln()
+        ..writeln('; ${rule.label} (${rule.min} to ${rule.max})')
+        ..writeln('; ${rule.help}')
+        ..writeln('; ${rule.name} = ${rule.standard}');
+    }
+  }
+  File('web/gameplay.ini').writeAsStringSync(ini.toString());
+}
 
 /// Run from the repository root after changing any rule definitions.
 void main(List<String> args) {
+  if (args.contains('--ini')) writeIni();
   if (args.contains('--xml')) {
     final xml = StringBuffer()
       ..writeln('<gameplay>')
@@ -23,7 +65,23 @@ void main(List<String> args) {
     ..writeln('# Campaign rule reference')
     ..writeln()
     ..writeln(
-      'Put these keys in [gameplay.xml](../assets/xml/gameplay.xml) or inside the `rules` object of a '
+      'For manual tuning, see [Advanced settings](README.md#advanced-settings). '
+      'The following ${menuRules.length} keys are available in the game menu. '
+      'The other ${Rule.values.length - menuRules.length} keys are in `gameplay.ini`.',
+    )
+    ..writeln()
+    ..writeln('| Shortcut | Menu | Rules |')
+    ..writeln('| --- | --- | --- |')
+    ..writeln('| A, B, C | Main options | ${keys(RuleGroup.quick.rules)} |');
+  for (final section in CampaignSection.values) {
+    doc.writeln(
+      '| ${section.index + 1} | ${section.label} | ${keys(section.rules)} |',
+    );
+  }
+  doc
+    ..writeln()
+    ..writeln(
+      'All keys work in [gameplay.xml](../assets/xml/gameplay.xml) or inside the `rules` object of a '
       '[gameplay preset](README.md#share-a-preset). '
       'Use whole numbers without currency or percent signs. '
       'Both ends of each range are allowed. '
@@ -66,3 +124,5 @@ void main(List<String> args) {
   }
   File('mods/RULES.md').writeAsStringSync(doc.toString());
 }
+
+String keys(List<Rule> rules) => rules.map((r) => '`${r.name}`').join(', ');

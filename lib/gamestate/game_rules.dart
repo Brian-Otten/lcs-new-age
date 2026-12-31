@@ -1,6 +1,6 @@
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
-/// Menu groups and the stable keys used by JSON presets and campaign saves.
+/// Categories used in the rule reference and gameplay.ini.
 enum RuleGroup {
   quick("Main options"),
   start("Starting conditions"),
@@ -1680,19 +1680,19 @@ enum Rule {
   ),
   enemyStealth(
     RuleGroup.detection,
-    "Observer stealth adjustment",
+    "Stealth difficulty",
     0,
     -20,
     20,
-    "Adjust how difficult it is to sneak past any hostile observer, on top of their own awareness.",
+    "Positive values make it harder to sneak past every hostile observer. Negative values make it easier.",
   ),
   enemyDisguise(
     RuleGroup.detection,
-    "Observer disguise adjustment",
+    "Disguise difficulty",
     0,
     -20,
     20,
-    "Adjust how difficult it is to fool any hostile observer, on top of their own awareness.",
+    "Positive values make it harder to fool every hostile observer with a disguise. Negative values make it easier.",
   ),
   chargeHeat(
     RuleGroup.sentencing,
@@ -2683,6 +2683,14 @@ class GameRules {
   void operator []=(Rule rule, int value) {
     RangeError.checkValueInInterval(value, rule.min, rule.max, rule.name);
     _values[rule] = value;
+  }
+
+  GameRules copy() => GameRules().._values.addAll(_values);
+
+  void applyOverrides(Map<Rule, int> overrides) {
+    for (final entry in overrides.entries) {
+      this[entry.key] = entry.value;
+    }
   }
 
   /// Interval rules use zero to switch an event off. oneIn(0) on its own

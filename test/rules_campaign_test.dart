@@ -8,6 +8,7 @@ import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
+import 'package:lcs_new_age/gamestate/gameplay_ini.dart';
 import 'package:lcs_new_age/location/compound_upgrades.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
@@ -241,7 +242,7 @@ void main() {
     () async {
       final input = _Input([
         (9, 28),
-        ...'classFee'.split(''),
+        ...'shopPricePercent'.split(''),
         'Enter',
         'a',
         '5',
@@ -257,7 +258,10 @@ void main() {
       ]);
       console = input;
       final preset = (await campaignOptions())!;
-      expect(preset.rules[Rule.classFee], Rule.classFee.standard);
+      expect(
+        preset.rules[Rule.shopPricePercent],
+        Rule.shopPricePercent.standard,
+      );
       expect(
         input.screens.any((screen) => screen.contains('Changed rules (1)')),
         isTrue,
@@ -301,22 +305,7 @@ void main() {
   );
 
   test('signed detection adjustments accept typed values', () async {
-    const group = RuleGroup.detection;
-    final index = RuleGroup.values.indexOf(group) - 11;
-    final row = group.rules.indexOf(Rule.enemyStealth);
-    final input = _Input([
-      'f',
-      for (int page = 0; page < index ~/ 15; page++) ']',
-      String.fromCharCode('a'.codeUnitAt(0) + index % 15),
-      String.fromCharCode('a'.codeUnitAt(0) + row),
-      '1',
-      '3',
-      's',
-      'Enter',
-      'Enter',
-      'Enter',
-      'Enter',
-    ]);
+    final input = _Input(['4', 'a', '1', '3', 's', 'Enter', 'Enter', 'Enter']);
     console = input;
     final preset = (await campaignOptions())!;
     expect(preset.rules[Rule.enemyStealth], -13);
@@ -327,23 +316,13 @@ void main() {
     'all rule groups and paginated overrides accept keyboard edits',
     () async {
       final input = _Input([
-        for (final key in '1234567890'.split('')) ...[
+        for (final key in '1234'.split('')) ...[
           key,
           'a',
           '+',
           'Enter',
           'Enter',
         ],
-        'f',
-        for (int i = 0; i < RuleGroup.values.length - 11; i++) ...[
-          if (i > 0 && i % 15 == 0) ']',
-          String.fromCharCode('a'.codeUnitAt(0) + i % 15),
-          'a',
-          '+',
-          'Enter',
-          'Enter',
-        ],
-        'Enter',
         'l',
         ']',
         'a',
@@ -368,7 +347,7 @@ void main() {
       ]);
       console = input;
       final preset = (await campaignOptions())!;
-      for (final group in RuleGroup.values.skip(1)) {
+      for (final group in CampaignSection.values) {
         final first = group.rules.first;
         expect(preset.rules[first], first.standard + 1, reason: group.name);
       }

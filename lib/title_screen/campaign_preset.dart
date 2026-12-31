@@ -220,20 +220,21 @@ class CampaignPreset {
       (maps == StartingMaps.normal ? 0 : 1) +
       upgrades.length;
 
-  String encode() => const JsonEncoder.withIndent('  ').convert({
-    'format': 1,
-    'rules': rules.toJson(),
-    'laws': {for (final e in laws.entries) e.key.name: e.value.name},
-    'opinion': {for (final e in opinion.entries) e.key.name: e.value},
-    'skills': {for (final e in skills.entries) e.key.name: e.value},
-    'supplies': supplies,
-    if (answers.isNotEmpty) 'answers': answers,
-    if (city != null) 'city': city,
-    if (base != null) 'base': base!.xmlId,
-    if (maps != StartingMaps.normal) 'maps': maps.name,
-    if (vehicle != null) 'vehicle': vehicle,
-    if (upgrades.isNotEmpty) 'upgrades': [for (final u in upgrades) u.name],
-  });
+  String encode({GameRules? effectiveRules}) =>
+      const JsonEncoder.withIndent('  ').convert({
+        'format': 1,
+        'rules': (effectiveRules ?? rules).toJson(),
+        'laws': {for (final e in laws.entries) e.key.name: e.value.name},
+        'opinion': {for (final e in opinion.entries) e.key.name: e.value},
+        'skills': {for (final e in skills.entries) e.key.name: e.value},
+        'supplies': supplies,
+        if (answers.isNotEmpty) 'answers': answers,
+        if (city != null) 'city': city,
+        if (base != null) 'base': base!.xmlId,
+        if (maps != StartingMaps.normal) 'maps': maps.name,
+        if (vehicle != null) 'vehicle': vehicle,
+        if (upgrades.isNotEmpty) 'upgrades': [for (final u in upgrades) u.name],
+      });
 
   static Future<CampaignPreset> loadDefaults() async {
     final prefs = await SharedPreferences.getInstance();

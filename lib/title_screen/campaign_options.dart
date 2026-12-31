@@ -6,12 +6,14 @@ import 'package:file_saver/file_saver.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_rules.dart';
+import 'package:lcs_new_age/gamestate/gameplay_ini.dart';
 import 'package:lcs_new_age/location/compound_upgrades.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/world_layout.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/views.dart';
+import 'package:lcs_new_age/saveload/gameplay_ini_source.dart';
 import 'package:lcs_new_age/title_screen/campaign_preset.dart';
 import 'package:lcs_new_age/title_screen/origins.dart';
 import 'package:lcs_new_age/utils/colors.dart';
@@ -62,9 +64,7 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
 
   final choices = [gameWorldChoices, ccsChoices, initiativeChoices];
   final quick = RuleGroup.quick.rules;
-  const groupKeys = '1234567890';
-  final groups = RuleGroup.values.skip(1).take(groupKeys.length).toList();
-  final extra = RuleGroup.values.skip(1 + groupKeys.length).toList();
+  const groups = CampaignSection.values;
   CampaignPreset preset;
   String? status;
   try {
@@ -73,6 +73,20 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
     preset = CampaignPreset();
     status = 'Saved defaults are invalid. Using standard rules.';
   }
+
+  // Keep the draft independent of the file. Saving title defaults must not
+  // turn a temporary INI override into a permanent personal preference.
+  Map<Rule, int> overrides = const {};
+  String? warning;
+  try {
+    final source = await readGameplayIni();
+    if (source != null) overrides = parseGameplayIni(source);
+  } on FormatException catch (error) {
+    warning = 'Ignored gameplay.ini - ${error.message}';
+  } catch (_) {
+    warning = 'Could not read gameplay.ini. Using the selected preset.';
+  }
+  GameRules previewRules() => preset.rules.copy()..applyOverrides(overrides);
 
   while (true) {
     erase();
@@ -93,7 +107,7 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
     }
 
     mvaddstrc(9, 3, white, 'Campaign rules');
-    final changes = Rule.values
+    final changes = menuRules.keys
         .where((r) => preset.rules[r] != r.standard)
         .length;
     addOptionText(9, 26, 'T', 'T - Find a rule');
@@ -109,28 +123,35 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
       final count = group.rules
           .where((r) => preset.rules[r] != r.standard)
           .length;
-      category(10 + i % 5, i < 5 ? 3 : 42, groupKeys[i], group.label, count);
+      category(10 + i % 2, i < 2 ? 3 : 42, '${i + 1}', group.label, count);
     }
-    category(15, 3, 'D', 'Campaign scenarios', 0);
-    category(
-      15,
-      42,
-      'F',
-      'More gameplay rules',
-      extra
-          .expand((g) => g.rules)
-          .where((r) => preset.rules[r] != r.standard)
-          .length,
-    );
+    mvaddstrc(13, 3, white, 'Campaign setup');
+    addOptionText(13, 26, 'I', 'I - Import preset');
+    addOptionText(13, 49, 'E', 'E - Export preset');
+    category(14, 3, 'D', 'Campaign scenarios', 0);
+    category(14, 42, 'R', 'Reset choices', 0);
     category(16, 3, 'L', 'Starting laws', preset.laws.length);
     category(16, 42, 'P', 'Public opinion', preset.opinion.length);
     category(17, 3, 'S', 'Founder skills', preset.skills.length);
     category(17, 42, 'G', 'Starting gear', preset.supplies.length);
     category(18, 3, 'Q', 'Childhood answers', preset.answers.length);
     category(18, 42, 'W', 'Home and transport', preset.locationChanges);
-    addOptionText(19, 3, 'I', 'I - Import preset');
-    addOptionText(19, 26, 'E', 'E - Export preset');
-    addOptionText(19, 49, 'R', 'R - Reset all');
+    mvaddstrc(
+      20,
+      3,
+      warning != null
+          ? yellow
+          : overrides.isEmpty
+          ? midGray
+          : lightGreen,
+      _fit(
+        warning ??
+            (overrides.isEmpty
+                ? 'Advanced settings are in gameplay.ini. Reopen this menu after editing.'
+                : 'gameplay.ini overrides ${overrides.length} advanced ${overrides.length == 1 ? "rule" : "rules"} in every preset.'),
+        75,
+      ),
+    );
     mvaddstrc(
       21,
       3,
@@ -156,9 +177,8 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
     if (key >= Key.a && key < Key.a + quick.length) {
       final rule = quick[key - Key.a];
       preset.rules[rule] = (preset.rules[rule] + 1) % (rule.max + 1);
-    } else if (key >= Key.num0 && key <= Key.num9) {
-      final group = groups[groupKeys.indexOf(String.fromCharCode(key))];
-      await _editRules(preset, group);
+    } else if (key >= Key.num1 && key < Key.num1 + groups.length) {
+      await _editRules(preset, groups[key - Key.num1]);
     } else {
       switch (key) {
         case Key.t:
@@ -167,26 +187,15 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
             preset,
             (r) => r.group == RuleGroup.quick
                 ? choices[quick.indexOf(r)][preset.rules[r]].$1
-                : r.display(preset.rules[r]),
+                : _displayRule(r, preset.rules[r]),
             changedOnly: key == Key.v,
-          );
-        case Key.f:
-          int count(RuleGroup group) =>
-              group.rules.where((r) => preset.rules[r] != r.standard).length;
-          await _list<RuleGroup>(
-            'More gameplay rules',
-            extra,
-            (group) => group.label,
-            (group) => '${count(group)} of ${group.rules.length} changed',
-            (group) => count(group) != 0,
-            (group) => _editRules(preset, group),
-            hint: 'Choose a category. Counts show changes from standard.',
           );
         case Key.d:
           final selected = await _selectScenario(preset);
           if (selected != null) {
             preset = selected;
-            status = 'Scenario loaded. You can still change any option.';
+            status =
+                'Scenario loaded. You can still edit your starting choices.';
           }
         case Key.l:
           await _list<Law>(
@@ -244,6 +253,7 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
             CampaignPreset.maxStack,
           );
         case Key.q:
+          final rules = previewRules();
           await _list<OriginQuestion>(
             'Childhood answers',
             originQuestions.values.toList(),
@@ -252,13 +262,10 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
               final id = preset.answers[q.id];
               if (id == null) return 'Ask at creation';
               final answer = q.answers.firstWhere((a) => a.id == id);
-              return _fit(
-                renderOriginText(answer.text, rules: preset.rules),
-                22,
-              );
+              return _fit(renderOriginText(answer.text, rules: rules), 22);
             },
             (q) => preset.answers.containsKey(q.id),
-            (q) => _chooseOrigin(q, preset),
+            (q) => _chooseOrigin(q, preset, rules),
             hint:
                 'Preselected answers skip their question during character creation.',
           );
@@ -282,7 +289,8 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
               'Replace these choices with the imported preset?',
             )) {
               preset = imported;
-              status = 'Preset loaded. You can still change any option.';
+              status =
+                  'Preset loaded. You can still edit your starting choices.';
             }
           } on FormatException catch (error) {
             status = 'Import failed. ${error.message}';
@@ -293,20 +301,27 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
           try {
             await FileSaver.instance.saveFile(
               name: 'new-age-rules.json',
-              bytes: utf8.encode(preset.encode()),
+              bytes: utf8.encode(preset.encode(effectiveRules: previewRules())),
             );
             status = 'Exported gameplay preset.';
           } catch (_) {
             status = 'Could not export the preset.';
           }
         case Key.r:
-          if (await _confirm('Reset every choice to the standard game?')) {
+          if (await _confirm(
+            overrides.isEmpty
+                ? 'Reset every choice to the standard game?'
+                : 'Reset choices and keep gameplay.ini overrides?',
+          )) {
             preset = CampaignPreset();
           }
         case Key.escape:
           return null;
         case Key.enter:
-          if (!editDefaults) return preset;
+          if (!editDefaults) {
+            preset.rules.applyOverrides(overrides);
+            return preset;
+          }
           try {
             if (await preset.saveDefaults()) return preset;
           } catch (_) {
@@ -318,16 +333,26 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
   }
 }
 
-Future<void> _editRules(CampaignPreset preset, RuleGroup group) => _list<Rule>(
-  group.label,
-  group.rules,
-  (r) => r.label,
-  (r) => r.display(preset.rules[r]),
-  (r) => preset.rules[r] != r.standard,
-  (r) => _editRule(preset, r),
-);
+String _displayRule(Rule rule, int value) {
+  if (rule == Rule.capitalAllowed) return value == 1 ? 'Allowed' : 'Disabled';
+  return rule.display(value);
+}
+
+Future<void> _editRules(CampaignPreset preset, CampaignSection group) =>
+    _list<Rule>(
+      group.label,
+      group.rules,
+      (r) => r.label,
+      (r) => _displayRule(r, preset.rules[r]),
+      (r) => preset.rules[r] != r.standard,
+      (r) => _editRule(preset, r),
+    );
 
 Future<void> _editRule(CampaignPreset preset, Rule r) async {
+  if (r == Rule.capitalAllowed) {
+    preset.rules[r] = 1 - preset.rules[r];
+    return;
+  }
   final result = await _number(
     r.label,
     r.help,
@@ -341,7 +366,7 @@ Future<void> _editRule(CampaignPreset preset, Rule r) async {
   if (result != null) preset.rules[r] = result;
 }
 
-/// Search the same rules used by presets and XML. Mouse targets use distinct
+/// Search only the in-game controls. Mouse targets use distinct
 /// codes so clicking a result while typing never inserts its shortcut letter.
 Future<void> _findRules(
   CampaignPreset preset,
@@ -354,8 +379,8 @@ Future<void> _findRules(
   bool typing = !changedOnly;
   String query = '';
   final search = {
-    for (final r in Rule.values)
-      r: '${r.name} ${r.label} ${r.group.label} ${r.help}'.toLowerCase(),
+    for (final r in menuRules.keys)
+      r: '${r.name} ${r.label} ${menuRules[r]} ${r.help}'.toLowerCase(),
   };
   while (true) {
     final words = query.split(' ').where((s) => s.isNotEmpty).toList();
@@ -364,7 +389,7 @@ Future<void> _findRules(
     final exact = <Rule>[];
     final named = <Rule>[];
     final related = <Rule>[];
-    for (final r in Rule.values) {
+    for (final r in menuRules.keys) {
       if (changedOnly && !changed(r)) continue;
       if (!words.every(search[r]!.contains)) continue;
       if (r.name.toLowerCase() == query.trim() ||
@@ -381,13 +406,13 @@ Future<void> _findRules(
     if (page >= pages) page = pages > 0 ? pages - 1 : 0;
     final visible = results.skip(page * size).take(size).toList();
     erase();
-    mvaddstrc(0, 3, lightGreen, changedOnly ? 'CHANGED RULES' : 'FIND A RULE');
     mvaddstrc(
       0,
-      58,
-      midGray,
-      '${results.length} of ${Rule.values.length} rules',
+      3,
+      lightGreen,
+      changedOnly ? 'CHANGED MENU RULES' : 'FIND A MENU RULE',
     );
+    mvaddstrc(0, 58, midGray, '${results.length} of ${menuRules.length} rules');
     mvaddstrc(2, 3, lightGray, 'Search   ');
     addstrc(typing ? yellow : white, typing ? '${query}_' : query);
     if (!typing) registerMouseRegion(2, 3, 68, 1, 'T');
@@ -396,7 +421,7 @@ Future<void> _findRules(
       3,
       midGray,
       typing
-          ? 'Type words or an XML rule ID. Press Enter or click a match to edit.'
+          ? 'Find a menu setting by name or ID. Press Enter or click a match.'
           : 'Choose a letter to edit. Green values differ from standard.',
     );
     if (results.isEmpty) {
@@ -406,7 +431,7 @@ Future<void> _findRules(
         midGray,
         changedOnly && query.isEmpty
             ? 'All rules have their standard values.'
-            : 'No matches. Try fewer words or change the filter.',
+            : 'No matches. For advanced settings, edit gameplay.ini.',
       );
     }
     for (int i = 0; i < visible.length; i++) {
@@ -415,7 +440,7 @@ Future<void> _findRules(
       mvaddstrc(5 + i, 2, typing ? midGray : blue, key);
       mvaddstrc(5 + i, 5, lightGray, _fit(r.label, 35));
       if (r.group != RuleGroup.quick) {
-        mvaddstrc(5 + i, 41, midGray, _fit(r.group.label, 23));
+        mvaddstrc(5 + i, 41, midGray, _fit(menuRules[r]!, 23));
       }
       final value = _fit(display(r), r.group == RuleGroup.quick ? 37 : 13);
       mvaddstrc(
@@ -506,7 +531,7 @@ Future<CampaignPreset?> _selectScenario(CampaignPreset draft) async {
       2,
       3,
       lightGray,
-      'Pick a starting point, then change any setting. Green matches your draft.',
+      'Pick a starting point, then edit your choices. Green matches your draft.',
     );
     for (final (i, item) in visible.indexed) {
       final y = 4 + 2 * i;
@@ -642,8 +667,9 @@ Future<bool> _confirm(String question) async {
 Future<void> _chooseOrigin(
   OriginQuestion question,
   CampaignPreset preset,
+  GameRules rules,
 ) async {
-  String render(String s) => _fit(renderOriginText(s, rules: preset.rules), 75);
+  String render(String s) => _fit(renderOriginText(s, rules: rules), 75);
   while (true) {
     erase();
     mvaddstrc(1, 2, lightGreen, 'CHILDHOOD   /   ${_fit(question.id, 54)}');

@@ -2,7 +2,8 @@
 
 | What you want to do | Where to start |
 | --- | --- |
-| Tweak a campaign | **N → T** to find a rule, **N → V** to review changes, **N → F** to browse the extra groups |
+| Tweak a campaign | **N → T** to find a major rule or **N → V** to review changes |
+| Tune individual costs, odds and rewards | [Edit gameplay.ini](#advanced-settings) and reopen **N** |
 | Keep settings for future campaigns | **O → G** to [save defaults](#make-a-campaign), **E** or **I** there to [share a preset](#share-a-preset) |
 | Try a sample mod | **M → S → 1 → Enter** and then **N** |
 | Write a mod | **M → X** for the files, then use the [XML guide](#write-an-xml-mod), [rule limits](RULES.md) and [ID reference](#id-reference) |
@@ -90,7 +91,7 @@ Each unit replaces its group. Use `mode="merge"` to preserve existing attributes
 
 ## Detection and disguises
 
-In **N → F → Detection and disguises**, change how strongly clothing condition, time, blood and different outfits affect stealth. You can also adjust the awareness of all observers and the XP earned for evading them. For a setting that accepts negative numbers, type the digits and press **S** to switch signs.
+Use **N → 4** for overall stealth and disguise difficulty. To adjust the effects of clothing condition, time, blood and individual outfits or the XP for evading observers, use the `[detection]` section in `gameplay.ini`. In the menu, type the digits and press **S** to switch signs.
 
 In [creatures.xml](../assets/xml/creatures.xml), `seethroughstealth` and `seethroughdisguise` set each observer's base difficulty. Both accept 0–100 and default to 5. For example, this mod lets the squad wear overalls in a bank vault and makes guards easier to sneak past.
 
@@ -305,7 +306,7 @@ On a creature type, `<recruit_activity_difficulty>3</recruit_activity_difficulty
 
 ## Pursuits, driving and crashes
 
-Use **N → F → Pursuit and driving** or **Crashes and foot chases** to change the number of pursuers, road hazards, handling, evasive driving, injury chances and foot pursuit. Driving and chase balance is saved with each campaign.
+Use `[pursuits]` and `[collisions]` in `gameplay.ini` to change the number of pursuers, road hazards, handling, evasive driving, injury chances and foot pursuit. Driving and chase balance is saved with each campaign.
 
 [pursuits.xml](../assets/xml/pursuits.xml) controls what arrives. `default` handles activities and sites with no specific entry. `ccs` is an interception in a city with an active enemy base. Any site ID can have its own entry. The example below sends private security in one or two vans after a bank visit.
 
@@ -334,7 +335,7 @@ Use **N → F → Pursuit and driving** or **Crashes and foot chases** to change
 
 - A find has a required `message` and an optional `second` line. Use an `item` ID, `cash` amount, or just a message. The latter counts as a find. `lots` multiplies cash by a random integer from one to the given number. Use `quantity` for one stack and `loaded="false"` for unloaded weapons. For spare ammunition, `magazines` scales with the weapon’s capacity and `ammo` adds individual rounds. Each accepts 0–9999.
 - Set `min` to repeat the drop. When `max` exceeds it, `repeatOneIn` can stop the run early. Use `site` or `except` to restrict the drop by site ID. The two campaign flags for one-time trophies are `once="deagle"` and `once="m249"`. The latter now grants the M250 in the original game data. Reuse a flag only when you want to share that reward slot.
-- A cache's `juice` and `cap` set the squad reward. Its `crime` is the local pursuit score. **N → F → Site objectives** scales these gains and controls the vault, equipment damage and detainee releases. The original safe alarms, legal charges and news events still apply.
+- A cache's `juice` and `cap` set the squad reward. Its `crime` is the local pursuit score. Use `[objectives]` in `gameplay.ini` to scale these gains and control the vault, equipment damage and detainee releases. The original safe alarms, legal charges and news events still apply.
 - [security_posts.xml](../assets/xml/security_posts.xml) controls checkpoint staff. A post uses a site ID or `default`. The two reinforcement groups `armory` and `trap` handle an armory with loot and an empty one. Add a site suffix to specialize either. Each `guard` names a creature `type`, with optional `min`, `max` and one `when` filter (`ccs`, `lcs`, `security`, `!security`, `gangUnits`, `deathSquads`). Use at most ten guards in a post.
 
 ## Nursing home visits
@@ -359,7 +360,7 @@ Use `%FIRSTLAST%`, `%FIRST%`, `%HE%`, `%HIS%`, `%HIM%` or `%HELPER%` in visit te
 
 ## Charges, trials and prison
 
-Use **N → F** to adjust charges and sentencing, judges and juries, courtroom defense and prison events. These settings include the heat multiplier, face covering benefit, charge cap, effect of public opinion on jurors, defense strength and skill weights, leniency, prison events, escape chances and death row timing. Set `capitalAllowed` to 0 to stop new death sentences. Existing sentences still follow the game's commutation rules.
+Use **N → 4** to adjust charge heat, prison time and capital sentencing. The `[sentencing]`, `[courts]`, `[defense]` and `[prisons]` sections in `gameplay.ini` cover face coverings, charge caps, public opinion, defense skill weights, leniency, prison events, escape chances and death row timing. Existing sentences still follow the game's commutation rules.
 
 [crimes.xml](../assets/xml/crimes.xml) sets names, heat and penalties by offense. Use existing IDs so saves can continue tracking the same charges. This file raises the maximum sentence for theft to eight months and changes penalties for drug distribution only under a moderate drug law.
 
@@ -377,23 +378,43 @@ Use **N → F** to adjust charges and sentencing, judges and juries, courtroom d
 - `life` gives the number of life terms per count. If positive, choose at most one condition. `timeOneIn="2"` gives a one-in-two chance of months instead. `lifeRoll="4"` gives life if a 0–3 roll is at most the count. `stackOnly="true"` adds life terms only when a previous charge in this verdict already imposed life. This preserves the stock treatment of treason, which alone carries no fixed term. `capital="true"` makes a charge eligible for a death sentence where legal. Under the harshest law every charge is eligible.
 - Use `at` for exceptions keyed by `law.level`, using one law per crime. Unspecified attributes inherit from the base crime. A patch merges fields, including matching exceptions, unless `mode="replace"` is set on the crime. Replacing a crime requires both names, heat and months. The original XML order controls sentencing rolls.
 
+## Advanced settings
+
+Open `gameplay.ini` in a text editor. With the local or portable Gameplay launcher, use the file beside the launcher. For a self-hosted web build, edit the file in the deployed web root (usually `build/web/`). A native desktop build checks beside the executable and then in its working directory. The source template is `web/gameplay.ini`.
+
+1. Find the setting in its section. The comments give its effect, range and standard value.
+2. Remove the leading `;` from the assignment and change the number. For example, these two edits give the gang leader two recruits and reduce the daily cost of classes to 10.
+
+```ini
+[start]
+gangSize = 2
+
+[training]
+classFee = 10
+```
+
+3. Save as UTF-8. Return to the title and reopen **N** or **O → G**. The bottom of the screen shows how many overrides are active. No rebuild or browser refresh is needed. Offline play uses the last copy retrieved by the game.
+4. To undo an edit, put `;` back in front of that line. A missing file or one with every assignment commented out leaves the selected preset intact.
+
+Use whole numbers. Keep the section headers, write each key once and use `;` or `#` for comments. Key and section names ignore case. An invalid entry skips the entire file and displays the offending line number. The [rule reference](RULES.md) lists which settings belong to the menu.
+
+Active settings apply to **all new campaigns** on this installation, including imported presets, scenarios and XML defaults. Resetting the menu keeps file overrides. **O → G** saves the underlying choices separately so you can switch overrides off later. **E** exports the effective values, including active overrides. Continuing a saved game keeps the rules saved with that campaign.
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.
 
 | Key | What you can change | Key | What you can change |
 | --- | --- | --- | --- |
-| 1 | Starting money, supplies, debt and origin rewards | 6 | Income, prices, fares and legal fees |
-| 2 | All six founder attributes | 7 | Rent, upgrades, rations, fuel and flags |
-| 3 | XP gain, level thresholds and class costs | 8 | News, public interest, bills and the Court |
-| 4 | Recruiting capacity, juice shares and succession | 9 | CCS escalation, attacks and raids |
-| 5 | Healing, medical support, hospitalization and bills | 0 | Detection, surprise attacks, armor and damage |
-| D | Choose an editable scenario | F | More gameplay rules |
+| 1 | Cash, debt, rations, recognition and approval | 2 | All six founder attributes |
+| 3 | XP gain, recruitment, healing, prices, rent and medical bills | 4 | Stealth, disguises, heat, prison time and capital sentencing |
+| D | Choose an editable scenario | R | Reset the draft |
+| I | Import a preset | E | Export a preset |
 | L | Starting laws | P | Initial support for each issue |
 | S | Founder skills | G | Gear at the first safehouse |
 | Q | Childhood answers | W | Home, maps, transport and upgrades |
 
-**T** finds a rule by name, help text, group or XML ID. Type several words to narrow the results, then click a result or press **Enter** and choose its letter. **V** lists the rules you changed from standard. In the finder **Tab** switches between changes and all matching rules. The first three options cycle their values. **Esc** returns to setup.
+**T** finds a menu rule by name, help text, group or ID. Type several words to narrow the results, then click a result or press **Enter** and choose its letter. **V** lists menu rules that differ from standard. In the finder **Tab** switches between changes and all matching rules. The first three options cycle their values. **Esc** returns to setup.
 
 Select a row by letter or click. **[** and **]** change pages. Type a number, use **+** and **−** for single steps, or press **Left** and **Right** for steps of ten. **R** restores a value. **Enter** applies it and **Esc** cancels. In a list, **Enter** goes back. Green values and counts mark changes from the standard game. Starting laws cycle through five levels and back to the selected climate.
 
@@ -536,4 +557,4 @@ The levels in order are `archConservative`, `conservative`, `moderate`, `liberal
 
 ## Working on the game source
 
-The project README includes the build instructions. After changing the save model run `dart run build_runner build`. After editing `lib/gamestate/game_rules.dart`, run `dart run tool/write_rule_reference.dart` to refresh the reference. Include `--xml` to regenerate the bundled gameplay defaults from the rule definitions. That option overwrites `assets/xml/gameplay.xml`. Run `flutter test` with the original XML to check that the shipped data still matches the built-in defaults. Tests that assert the stock balance can fail intentionally with customized XML.
+The project README includes the build instructions. After changing the save model run `dart run build_runner build`. After editing `lib/gamestate/game_rules.dart` or `lib/gamestate/gameplay_ini.dart`, run `dart run tool/write_rule_reference.dart --ini` to refresh the reference and overwrite the source template. Include `--xml` to regenerate `assets/xml/gameplay.xml`. Run `flutter test` with the original XML to check that the shipped data still matches the built-in defaults. Tests that assert the stock balance can fail intentionally with customized XML.

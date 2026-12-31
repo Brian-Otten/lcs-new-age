@@ -1,6 +1,16 @@
 # Campaign rule reference
 
-Put these keys in [gameplay.xml](../assets/xml/gameplay.xml) or inside the `rules` object of a [gameplay preset](README.md#share-a-preset). Use whole numbers without currency or percent signs. Both ends of each range are allowed. Omitted keys use the standard value.
+For manual tuning, see [Advanced settings](README.md#advanced-settings). The following 25 keys are available in the game menu. The other 292 keys are in `gameplay.ini`.
+
+| Shortcut | Menu | Rules |
+| --- | --- | --- |
+| A, B, C | Main options | `politicalClimate`, `opposition`, `initiative` |
+| 1 | Starting conditions | `startingCash`, `startingDebt`, `startingRations`, `startingFame`, `startingApproval` |
+| 2 | Founder attributes | `founderHeart`, `founderWisdom`, `founderIntelligence`, `founderAgility`, `founderStrength`, `founderCharisma` |
+| 3 | Growth and economy | `skillXpPercent`, `recruitBonus`, `baseHealing`, `shopPricePercent`, `rentPercent`, `hospitalBillPercent` |
+| 4 | Difficulty and justice | `enemyStealth`, `enemyDisguise`, `chargeHeat`, `sentencePercent`, `capitalAllowed` |
+
+All keys work in [gameplay.xml](../assets/xml/gameplay.xml) or inside the `rules` object of a [gameplay preset](README.md#share-a-preset). Use whole numbers without currency or percent signs. Both ends of each range are allowed. Omitted keys use the standard value.
 
 For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPercent": 150` in JSON gives 50% more skill XP. The [Head Start preset](README.md#share-a-preset) shows how to combine rules with starting laws, public opinion, skills and gear.
 
@@ -304,8 +314,8 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `stealthPractice` | 40 | 0–500 | Stealth experience for evading every observer in an encounter. |
 | `disguisePractice` | 50 | 0–500 | Disguise experience after being seen, for disguises with a penalty under 50. |
 | `uniformPractice` | 10 | 0–500 | Disguise experience on the first turn when blending in at a private site or in a restricted room. |
-| `enemyStealth` | 0 | -20–20 | Adjust how difficult it is to sneak past any hostile observer, on top of their own awareness. |
-| `enemyDisguise` | 0 | -20–20 | Adjust how difficult it is to fool any hostile observer, on top of their own awareness. |
+| `enemyStealth` | 0 | -20–20 | Positive values make it harder to sneak past every hostile observer. Negative values make it easier. |
+| `enemyDisguise` | 0 | -20–20 | Positive values make it harder to fool every hostile observer with a disguise. Negative values make it easier. |
 
 ## Charges and sentencing
 
