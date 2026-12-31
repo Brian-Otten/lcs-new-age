@@ -467,22 +467,24 @@ void applyBugFixes(String version) {
     }
   }
   if (compareVersionStrings(version, "1.5.0") < 0) {
-    // 1.5: Add new insurance office and nursing home locations
-    for (City city in gameState.cities) {
-      for (District district in city.districts) {
-        if (district.name.contains("Downtown")) {
-          district.addSites([
-            SiteType.insuranceOffice,
-          ]);
-        }
-        if (district.name.contains("University") ||
-            district.name.contains("Brooklyn") ||
-            district.name.contains("Hollywood")) {
-          district.addSites([
-            SiteType.nursingHome,
-          ]);
-        }
-      }
+    // Match the 1.5 world layout using landmarks. District names differ
+    // between cities and changed across versions, notably in New York and DC.
+    void addNear(City city, SiteType type, SiteType landmark) {
+      if (city.sites.any((site) => site.type == type)) return;
+      final District? district = city.districts.firstWhereOrNull(
+        (d) => d.sites.any((site) => site.type == landmark),
+      );
+      if (district == null) return;
+      district.addSites([type]);
+      // These indexes may already have been read during loading.
+      final added = district.sites.last;
+      siteMap[added.idString] = added;
+      locationMap[added.idString] = added;
+    }
+
+    for (final city in gameState.cities) {
+      addNear(city, SiteType.insuranceOffice, SiteType.bank);
+      addNear(city, SiteType.nursingHome, SiteType.universityHospital);
     }
   }
   // Fix ceo and president locations
