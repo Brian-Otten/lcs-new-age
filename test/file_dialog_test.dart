@@ -45,7 +45,10 @@ void main() {
     final input = _Input([]);
     console = input;
     expect(await importSave(pick: () async => null), isNull);
-    expect(await importSave(pick: () async => FilePickerResult([])), isNull);
+    expect(
+      await importSave(pick: () async => const FilePickerResult([])),
+      isNull,
+    );
     expect(input.screens, isEmpty);
   });
 
