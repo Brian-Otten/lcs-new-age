@@ -48,12 +48,22 @@ class ChaseSequence {
   Map<Vehicle, int> enemyCarDistance = {};
   bool canpullover = false;
   int turn = 0;
+
+  void _removeEnemyCar(Vehicle car) {
+    enemycar.remove(car);
+    enemyCarDistance.remove(car);
+  }
+
+  void _stopCarPursuit() {
+    chaseAnimation.stop();
+    enemycar.clear();
+    enemyCarDistance.clear();
+  }
+
   void clean() {
     turn = 0;
-    enemycar.clear();
     friendcar.clear();
-    enemyCarDistance.clear();
-    chaseAnimation.stop();
+    _stopCarPursuit();
   }
 
   void crash() {
@@ -496,18 +506,17 @@ Future<ChaseOutcome> footChaseSequence({
   //NOTE: THIS FUNCTION RETURNS TRUE IF ANYBODY ESCAPES
   await reloadparty(false);
 
-  //NUKE ALL CARS
-  chaseSequence!.enemycar.clear();
-
-  //BAIL IF NO CHASERS
-  int chasenum = encounter.length;
+  // Stop tracking cars even if there is nobody left to pursue the squad.
+  chaseSequence!._stopCarPursuit();
+  if (encounter.isEmpty) {
+    if (mode == GameMode.carChase) mode = GameMode.base;
+    return ChaseOutcome.victory;
+  }
   for (Creature e in encounter) {
     e.carId = -1;
   }
-  if (chasenum == 0) return ChaseOutcome.victory;
 
   if (mode == GameMode.carChase) {
-    chaseSequence!.chaseAnimation.stop();
     showStandardText = false;
   }
 
@@ -1436,8 +1445,7 @@ Future<void> crashenemycar(Vehicle v) async {
     case 2:
       addstr(" hits a parked car and flips over.");
   }
-  chaseSequence?.enemycar.remove(v);
-  chaseSequence?.enemyCarDistance.remove(v);
+  chaseSequence?._removeEnemyCar(v);
   printChaseEncounter();
   await getKey();
 }
@@ -1563,5 +1571,5 @@ Future<void> backOffEnemyCar(Vehicle v) async {
   }
   await getKey();
   encounter.removeWhere((e) => e.carId == v.id);
-  chaseSequence!.enemycar.remove(v);
+  chaseSequence!._removeEnemyCar(v);
 }
