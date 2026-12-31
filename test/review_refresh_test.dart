@@ -5,6 +5,7 @@ import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
+import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
@@ -50,6 +51,21 @@ void main() {
     leader.rawAttributes[Attribute.wisdom] = 1;
     pool.add(leader);
     pool.add(atBase('Second')..hireId = leader.id);
+  });
+
+  test('the informant warning visibly names the accused boss', () async {
+    final leader = pool.first;
+    leader.wantedForCrimes[Crime.theft] = 1;
+    pool.last.rawAttributes[Attribute.heart] = 1;
+    pool.last.rawAttributes[Attribute.wisdom] = 15;
+    final input = _Input(['b', 'r', 'c', ...List.filled(6, 'Enter')]);
+    console = input;
+    await reviewMode(ReviewMode.liberals);
+
+    expect(leader.confessions, 1);
+    expect(leader.wantedForCrimes[Crime.racketeering], 1);
+    final warning = input.screens.singleWhere((s) => s.contains('ratted you out'));
+    expect(warning, contains('to testify against Leader in court.'));
   });
 
   for (final choice in ['k', 'r']) {
