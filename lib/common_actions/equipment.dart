@@ -522,7 +522,9 @@ void consolidateLoot(List<Item>? loot, {bool sort = true}) {
 Future<int> promptAmount(int min, int max) async {
   printParty();
   mvaddstrc(8, 15, white, "     How many?          ");
-  String amount = await enterName(8, 30, max.toString());
+  addOptionText(8, 41, "Esc", "Esc - Cancel");
+  final amount = await mvgetstr(8, 30, escapeValue: min.toString());
+  if (amount.isEmpty) return max;
   int parsed = int.tryParse(amount) ?? 0;
   return parsed.clamp(min, max);
 }
