@@ -334,7 +334,10 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
   try {
     gameState = GameState();
     final state = GameState.fromJson(save.saveData);
-    if (state.uniqueGameId.toString() != save.gameId) {
+    // The generated reader truncates numeric IDs to an int. Check the
+    // original value too, before an import can replace an existing slot.
+    if (state.uniqueGameId.toString() != save.gameId ||
+        save.saveData['uniqueGameId'] != state.uniqueGameId) {
       throw const FormatException('The campaign and save IDs do not match.');
     }
     gameState = state;
