@@ -170,7 +170,11 @@ Future<void> specialBouncerAssessSquad() async {
   encounter.clear();
 
   specialBouncerGreetSquad();
-  if (encounter.isEmpty) return;
+  if (encounter.isEmpty) {
+    // An abandoned post must stop forcing the bouncer action each turn.
+    currentTile.special = TileSpecial.none;
+    return;
+  }
 
   printEncounter();
   Creature? sleeper = pool.firstWhereOrNull(
