@@ -14,8 +14,8 @@ abstract class GameStorage {
   /// Load a game file by ID
   Future<SaveFile?> loadGame(String gameId);
 
-  /// List all available game IDs
-  Future<List<String>> listGameIds();
+  /// Read keys and records from the same snapshot, in storage order.
+  Future<List<SaveFile>> loadGames();
 
   /// Delete a game by ID
   Future<void> deleteGame(String gameId);
