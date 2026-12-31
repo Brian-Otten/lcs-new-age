@@ -601,7 +601,12 @@ Future<bool> doYouComeHereOften(Creature a, Creature tk) async {
       DatingSession? newd =
           datingSessions.firstWhereOrNull((element) => element.lcsMember == a);
       if (newd == null) {
-        newd = DatingSession(a.id, a.location!.city);
+        // A rescued squad member has no location until the visit ends.
+        final city = a.location?.city ??
+            activeSite?.city ??
+            a.base?.city ??
+            tk.workLocation.city;
+        newd = DatingSession(a.id, city);
         datingSessions.add(newd);
       }
 
