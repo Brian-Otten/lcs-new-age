@@ -100,8 +100,14 @@ try {
       // The W label adds "(next month)" on the last day. X is constant.
       clip:{x:635,y:593,width:307,height:19},
     })).data;
+    // Month-end announcements replace the middle banner while leaving
+    // the footer untouched. They still require a confirmation key.
+    const banner = async () => PNG.sync.read(await page.screenshot({
+      clip:{x:256,y:260,width:245,height:20},
+    })).data;
     const ready = await footer();
-    const atBase = async () => ready.equals(await footer());
+    const baseBanner = await banner();
+    const atBase = async () => ready.equals(await footer()) && baseBanner.equals(await banner());
     const closeDialogs = async (label, max) => {
       for (let tries=0; tries<max; tries++) {
         if (await atBase()) return;
@@ -119,9 +125,24 @@ try {
       await closeDialogs(name, 3);
     }
     console.log('PASS seven headquarters menus opened and returned offline.');
+    // The HQ footer can briefly stay visible while month end is running.
+    // Wait for the new date before sending another W and keep the final
+    // save-date assertion as an independent check.
+    const header = async () => PNG.sync.read(await page.screenshot({
+      clip:{x:256,y:86,width:385,height:19},
+    })).data;
     for (let d=1;d<=32;d++) {
+      const before = await header();
       await key('w');
-      await closeDialogs('day '+d, 25);
+      for (let tries=0; tries<45; tries++) {
+        if (await atBase()) {
+          if (!before.equals(await header())) break;
+          await page.waitForTimeout(140);
+        } else {
+          await key('Enter');
+        }
+      }
+      assert.ok(await atBase() && !before.equals(await header()), 'No date change on day ' + d);
       if (d%8===0) console.log('Advanced',d,'days');
     }
     await capture('next-month');

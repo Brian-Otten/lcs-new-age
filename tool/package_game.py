@@ -1,18 +1,21 @@
-"""Bundle the checked local preview with its corresponding Git source tree."""
+"""Bundle the checked Terra Vitae game and editor with the exact local source revision."""
+
 from __future__ import annotations
 
 import hashlib
 import io
 import json
-from pathlib import Path
 import re
 import subprocess
+from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 from zlib import crc32
 
+from check_terra_source import check
+
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = "lcs-terra-vitae"
-BUILDS = ("web", "map-editor")
+BUILDS = ("terra-web", "map-editor")
 
 
 def git(*args: str) -> bytes:
@@ -41,7 +44,8 @@ def main() -> None:
     commit = git("rev-parse", "HEAD").decode().strip()
     out = ROOT / "build" / "exports"
     out.mkdir(exist_ok=True, parents=True)
-    package = out / f"New-Age-preview-{commit[:8]}.zip"
+    check(ROOT / "build/terra-web")
+    package = out / f"Terra-Vitae-3.0.2-New-Age-{commit[:8]}.zip"
     # Start with exactly the tracked revision, omitting caches, debug captures,
     # temporary exports, editor downloads and any user-created saves.
     buffer = io.BytesIO(git("archive", "--format=zip", f"--prefix={FOLDER}/", "HEAD"))
@@ -58,24 +62,51 @@ def main() -> None:
                 data = path.read_bytes()
                 if name in entries and f"{crc32(data):x}" != entries[name]:
                     raise ValueError(f"Content changed after validation: {name}")
-                if name.startswith("assets/assets/"):
+                if name.startswith(("assets/assets/", "assets/terra/")):
                     source = name.removeprefix("assets/")
                     if f"{FOLDER}/{source}" not in archive.namelist():
                         raise ValueError(f"Untracked bundled asset: {source}")
                     if (ROOT / source).read_bytes() != data:
                         raise ValueError(f"Stale bundled asset: {source}")
                 archive.writestr(f"{FOLDER}/build/{build}/{name}", data)
-        if versions["web"] == versions["map-editor"]:
+        if versions["terra-web"] == versions["map-editor"]:
             raise ValueError("The campaign and map editor should be different builds")
-        archive.writestr(f"{FOLDER}/BUILD.json", json.dumps({
-            "edition": "New Age engine preview", "commit": commit, "offline": versions,
-        }, indent=2) + "\n")
+        archive.writestr(
+            f"{FOLDER}/BUILD.json",
+            json.dumps(
+                {
+                    "edition": "Terra Vitae 3.0.2 on New Age",
+                    "commit": commit,
+                    "offline": versions,
+                },
+                indent=2,
+            )
+            + "\n",
+        )
     with ZipFile(buffer) as archive:
         failed = archive.testzip()
         if failed:
             raise ValueError(f"Could not verify {failed}")
-        for needed in ("Play.cmd", "MapEditor.cmd", "tool/play.mjs", "tool/offline_test/serve.mjs",
-                       "LICENSE", "AUTHORS.md", "lib/main.dart", "docs/INTEGRATION.md"):
+        for needed in (
+            "Play.cmd",
+            "MapEditor.cmd",
+            "ManageSaves.cmd",
+            "tool/play.mjs",
+            "tool/offline_test/serve.mjs",
+            "LICENSE",
+            "AUTHORS.md",
+            "lib/terra/main.dart",
+            "docs/INTEGRATION.md",
+            "terra/SOURCE.json",
+            "terra/src/game.cpp",
+            "terra/COPYING",
+            "terra/AUTHORS",
+            "terra/art/licenses.txt",
+            "build/terra-web/saves.html",
+            "build/terra-web/terra/content.json",
+            "build/terra-web/terra/simulation.wasm",
+            "build/terra-web/terra/host.js",
+        ):
             archive.getinfo(f"{FOLDER}/{needed}")
     package.write_bytes(buffer.getvalue())
     digest = hashlib.sha256(package.read_bytes()).hexdigest()

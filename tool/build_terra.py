@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
@@ -48,7 +49,16 @@ def run() -> None:
         "--debug", action="store_true", help="Keep function names, assertions and stack checks"
     )
     parser.add_argument("--compile-only", action="store_true")
+    parser.add_argument(
+        "--checked",
+        action="store_true",
+        help="Build a separate instrumented simulation for campaign regression tests",
+    )
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error("--jobs must be positive")
+    if args.checked:
+        args.debug = True
     os.chdir(ROOT)
     os.environ["EMCC_CORES"] = str(args.jobs)
     os.environ["BINARYEN_CORES"] = str(args.jobs)
@@ -56,11 +66,14 @@ def run() -> None:
     version = subprocess.check_output(compiler_cmd + ["--version"]).splitlines()[0]
     print(version.decode(), flush=True)
     optimize = "-O1" if args.debug else "-O2"
+    # JS exception trampolines would add non-suspendable frames to the
+    # instrumented VM's stack. Use native WebAssembly exceptions there.
+    exceptions = "-fwasm-exceptions" if args.checked else "-fexceptions"
     common = [
         "-std=gnu++14",
         "-Iterra/platform",
         "-Iterra/src",
-        "-fexceptions",
+        exceptions,
         "-Wno-deprecated-declarations",
         "-Wno-invalid-source-encoding",
         "-ferror-limit=12",
@@ -69,9 +82,20 @@ def run() -> None:
     ]
     if args.debug:
         common += ["-g2", "-fno-omit-frame-pointer"]
-    out = BUILD / ("debug" if args.debug else "release")
+    checks = (
+        ["-fsanitize=undefined", "-fno-sanitize=unsigned-integer-overflow"] if args.checked else []
+    )
+    common += checks
+    out = BUILD / ("checked" if args.checked else "debug" if args.debug else "release")
+    output = (
+        Path("build/terra-checked")
+        if args.checked
+        else Path("build/terra-debug")
+        if args.debug
+        else OUT
+    )
     out.mkdir(parents=True, exist_ok=True)
-    OUT.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     common_key = sha256(version + repr(common).encode())
     for directory in (UPSTREAM, PLATFORM):
         for header in sorted(directory.rglob("*.h")):
@@ -111,7 +135,7 @@ def run() -> None:
         return
     link = [
         optimize,
-        "-fexceptions",
+        exceptions,
         "-sALLOW_MEMORY_GROWTH=1",
         "-sINITIAL_MEMORY=67108864",
         "-sSTACK_SIZE=8388608",
@@ -121,15 +145,41 @@ def run() -> None:
         "-sEXPORT_NAME=createTerra",
         "-sENVIRONMENT=worker,node",
         "-sEXPORTED_RUNTIME_METHODS=ccall,FS,ENV",
-        "-sASYNCIFY=1",
-        "-sASYNCIFY_STACK_SIZE=2097152",
     ]
+    if args.checked:
+        # Instrumented C++ includes millions of extra instructions. Use the
+        # test VM's promise integration instead of rewriting every check for
+        # Asyncify. The distributed browser build uses portable Asyncify.
+        link += ["-sJSPI=1"]
+    else:
+        link += ["-sASYNCIFY=1", "-sASYNCIFY_STACK_SIZE=2097152"]
     if args.debug:
         link.extend(["-g2", "-sASSERTIONS=1", "-sSTACK_OVERFLOW_CHECK=2"])
-    destination = OUT / "simulation.js"
-    subprocess.run(
-        compiler_cmd + [str(p) for p, _ in results] + link + ["-o", str(destination)], check=True
-    )
+    link += checks
+    destination = output / "simulation.js"
+    link_key = sha256(version + repr(link).encode())
+    for path, _ in results:
+        link_key.update(path.name.encode())
+        link_key.update(path.with_suffix(".sha256").read_bytes())
+    stamp = output / "simulation.sha256"
+    required = (destination, destination.with_suffix(".wasm"))
+    if (
+        stamp.is_file()
+        and all(p.is_file() and p.stat().st_size for p in required)
+        and stamp.read_text() == link_key.hexdigest()
+    ):
+        print(f"Already up to date: {destination}")
+        return
+    # Stage a complete pair. A failed/interrupted link should not truncate
+    # the working simulation used by later tests or data-only builds.
+    with tempfile.TemporaryDirectory(dir=out) as folder:
+        pending = Path(folder) / destination.name
+        subprocess.run(
+            compiler_cmd + [str(p) for p, _ in results] + link + ["-o", str(pending)], check=True
+        )
+        for path in reversed(required):
+            (pending.parent / path.name).replace(path)
+    stamp.write_text(link_key.hexdigest(), encoding="ascii")
     print(
         f"Built {destination} with {destination.with_suffix('.wasm').stat().st_size:,} bytes of WebAssembly."
     )

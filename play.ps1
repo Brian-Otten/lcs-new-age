@@ -61,8 +61,8 @@ try {
         if ($Pack -and $Preview) { $check += $Pack }
         Invoke-CheckedBuildStep $dart $check
         Invoke-CheckedBuildStep $dart @('run', 'build_runner', 'build')
+        if (!$Preview) { $python = (Get-Command python.exe -CommandType Application).Source }
         if ($terra) {
-            $python = (Get-Command python.exe -CommandType Application).Source
             Invoke-CheckedBuildStep $python @('tool/build_terra.py')
         }
         if ($Test) {
@@ -77,15 +77,23 @@ try {
         if ($Editor) { $build += '--target=lib/map_editor/main.dart' }
         if ($terra) { $build += '--target=lib/terra/main.dart' }
         Invoke-CheckedBuildStep $flutter $build
+        if ($Editor) {
+            Invoke-CheckedBuildStep $python @('tool/stage_terra.py', $buildPath, '--editor')
+        }
         if ($terra) {
             $stage = @('tool/stage_terra.py', $buildPath)
             if ($Pack) { $stage += @('--pack', $Pack) }
             Invoke-CheckedBuildStep $python $stage
+            if (!$Pack) { Invoke-CheckedBuildStep $python @('tool/check_terra_source.py', $buildPath) }
             if ($Test) {
                 Invoke-CheckedBuildStep $python @('tool/test_terra_content.py')
                 $env:TV_TEST_DATA = (Join-Path $output 'terra')
                 Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_campaign.cjs')
-                if (!$Pack) { Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_armies.cjs') }
+                if (!$Pack) {
+                    Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_armies.cjs')
+                    Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_save_errors.cjs')
+                    Invoke-CheckedBuildStep 'node.exe' @('tool/offline_test/terra_routes.cjs', '--siege')
+                }
             }
         }
         Invoke-CheckedBuildStep $dart @('--packages=.dart_tool/package_config.json', 'tool/inject_service_worker.dart', $buildPath)

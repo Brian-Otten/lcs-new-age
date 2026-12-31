@@ -8,7 +8,12 @@ const assert = require('node:assert/strict');
 require('../terra/platform/session.js');
 const {start, persistentNames, DATA} = globalThis.TerraSession;
 const root = path.resolve(__dirname, '..');
-const createTerra = require(path.join(root, 'build/terra/simulation.js'));
+const variant = process.env.TV_CHECKED === '1' ? 'terra-checked' :
+  process.env.TV_DEBUG === '1' ? 'terra-debug' : 'terra';
+if (variant === 'terra-checked' && typeof WebAssembly.Suspending !== 'function') {
+  throw Error('Run checked tests with node --experimental-wasm-jspi (Node 24).');
+}
+const createTerra = require(path.join(root, 'build', variant, 'simulation.js'));
 const special = {
   Enter: 10, Esc: 27, Space: 32, Tab: 9, Backspace: 8,
   Down: 258, Up: 259, Left: 260, Right: 261,

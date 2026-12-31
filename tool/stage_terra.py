@@ -60,28 +60,41 @@ def stage(web: Path, profile: str = STOCK) -> None:
     shutil.copyfile(PLATFORM / "saves.html", web / "saves.html")
     shutil.copytree(PLATFORM / "vendor", dest / "vendor", dirs_exist_ok=True)
     install_content(dest, content)
-    # Flutter owns the web template. Apply the playable edition's name only
-    # to this staged build, leaving the optional New Age comparison untouched.
+    prepare_page(web)
+
+
+def prepare_page(web: Path, editor: bool = False) -> None:
+    # Flutter owns the common template. Give each installed app its own
+    # identity without altering the optional New Age comparison build.
+    web = web.resolve()
+    if not web.is_relative_to(BUILD) or not (web / "main.dart.js").is_file():
+        raise ValueError(f"Expected a compiled Flutter web application inside build: {web}")
+    if editor and (web / "terra/content.json").exists():
+        raise ValueError("Choose the map editor build directory")
+    name = "Terra Vitae Map Editor" if editor else "Liberal Crime Squad – Terra Vitae"
+    short = "TV Map Editor" if editor else "Terra Vitae"
     page = (web / "index.html").read_text(encoding="utf-8")
     page = page.replace('<base href="/">', '<base href="./">')
     page = page.replace(
         "Terra Vitae development fork running the New Age engine preview",
-        "Liberal Crime Squad – Terra Vitae 3.0.2",
+        name if editor else name + " 3.0.2",
     )
-    page = page.replace("LCS TV preview", "Terra Vitae")
-    page = re.sub(r"<title>.*?</title>", "<title>Terra Vitae</title>", page)
+    page = page.replace("LCS TV preview", short)
+    page = re.sub(r"<title>.*?</title>", f"<title>{name if editor else short}</title>", page)
     script = '<script src="terra/host.js"></script>'
-    if script not in page:
+    if not editor and script not in page:
         page = page.replace("<body>", "<body>\n  " + script)
     (web / "index.html").write_text(page, encoding="utf-8")
     manifest = json.loads((web / "manifest.json").read_text(encoding="utf-8"))
-    manifest.update(name="Liberal Crime Squad – Terra Vitae", short_name="Terra Vitae")
+    manifest.update(name=name, short_name=short)
+    if editor:
+        manifest["description"] = "Edit and export maps for Liberal Crime Squad – Terra Vitae."
     write_json(web / "manifest.json", manifest)
 
 
 def build_pack(profile: str) -> Path:
     """Re-use a checked local binary without requiring Flutter or Emscripten."""
-    from package_preview import resources
+    from package_game import resources
 
     if profile == STOCK:
         raise ValueError("Supply --pack NAME with --reuse")
@@ -134,8 +147,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--reuse", action="store_true", help="Build a mod from the installed stock web build"
     )
+    parser.add_argument("--editor", action="store_true", help="Prepare the standalone map editor")
     options = parser.parse_args()
-    if options.reuse:
+    if options.editor:
+        if options.pack != STOCK or options.reuse:
+            parser.error("--editor cannot be used with --pack or --reuse")
+        prepare_page(options.web, editor=True)
+    elif options.reuse:
         build_pack(options.pack)
     else:
         stage(options.web, options.pack)
