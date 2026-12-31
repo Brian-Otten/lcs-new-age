@@ -29,11 +29,13 @@ class VehicleType {
   int price = 1234;
   int sleeperprice = 1111;
 
-  int makeYear() =>
-      (yearStart ?? year) +
-      (yearAddRandomUpToCurrent ? lcsRandom(year - (yearStart ?? year)) : 0) +
-      lcsRandom(yearAddRandom) +
-      yearAdd;
+  int makeYear() {
+    final start = yearStart ?? year;
+    final offset = yearAddRandomUpToCurrent && start < year
+        ? lcsRandom(year - start + 1)
+        : 0;
+    return start + offset + lcsRandom(yearAddRandom) + yearAdd;
+  }
 }
 
 class VehicleTypeIds {
