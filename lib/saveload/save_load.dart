@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
+import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/engine/engine.dart';
@@ -366,7 +367,10 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
   try {
     gameState = GameState();
     final state = GameState.fromJson(save.saveData);
-    if (state.uniqueGameId.toString() != save.gameId) {
+    // The generated reader truncates numeric IDs to an int. Check the
+    // original value too, before an import can replace an existing slot.
+    if (state.uniqueGameId.toString() != save.gameId ||
+        save.saveData['uniqueGameId'] != state.uniqueGameId) {
       throw const FormatException('The campaign and save IDs do not match.');
     }
     gameState = state;
@@ -539,25 +543,28 @@ void applyBugFixes(String version) {
     gameState.politics.laws[law] ??=
         mostCommonLawAlignment?.key ?? DeepAlignment.conservative;
   }
-  // Populate any missing public opinion issues
+  // Recognition and approval are outside View.issues but use the same
+  // opinion, interest and influence tables. Start the LCS at new-game values.
   double publicMood = gameState.politics.publicMood();
-  for (View view in View.issues) {
+  publicOpinion[View.lcsKnown] ??= 0;
+  publicOpinion[View.lcsLiked] ??= 5;
+  for (View view in View.values) {
     gameState.politics.publicOpinion[view] ??= publicMood;
     gameState.politics.publicInterest[view] ??= 0;
     gameState.politics.backgroundInfluence[view] ??= 0;
   }
 
-  // The roster and character sheets read every current skill and crime.
-  // Leave raw save previews untouched and fill missing counts on load.
-  void complete<T>(Map<T, int> counts, List<T> keys) {
-    if (counts.length == keys.length) return;
+  // Restore absent character fields on load, leaving raw previews untouched.
+  void complete<T>(Map<T, int> values, List<T> keys, {int fallback = 0}) {
+    if (values.length == keys.length) return;
     for (final key in keys) {
-      counts[key] ??= 0;
+      values[key] ??= fallback;
     }
   }
 
   final people = poolAndProspects.followedBy(uniqueCreatures.allCreatures());
   for (final person in people) {
+    complete(person.rawAttributes, Attribute.values, fallback: 10);
     complete(person.rawSkill, Skill.values);
     complete(person.rawSkillXP, Skill.values);
     complete(person.wantedForCrimes, Crime.values);

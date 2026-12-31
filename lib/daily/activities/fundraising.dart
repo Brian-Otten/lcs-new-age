@@ -56,6 +56,7 @@ Future<void> doActivitySellBrownies(List<Creature> brownies) async {
         sitestory = NewsStory.prepare(NewsStories.arrestGoneWrong);
         criminalize(baker, Crime.drugDistribution);
         await attemptArrest(baker, "selling brownies");
+        continue;
       }
     }
 
