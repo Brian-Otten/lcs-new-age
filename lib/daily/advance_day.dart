@@ -100,6 +100,14 @@ Future<void> advanceSquads() async {
     // A ransom pickup can remove the last member before today's trips.
     // Empty squads are removed during the normal end-of-day cleanup.
     if (s.members.isEmpty) continue;
+    final visiting = s.activity.type == ActivityType.visit;
+    final site = visiting ? s.activity.location : null;
+    if (visiting && site == null) {
+      // A stale saved destination should not cancel individual orders.
+      await showMessage("${s.name} couldn't find its planned destination.");
+      s.activity = Activity.none();
+      continue;
+    }
     if (s.activity.type != ActivityType.none) {
       for (Creature c in s.members) {
         if (c.activity.type != ActivityType.none &&
@@ -111,8 +119,7 @@ Future<void> advanceSquads() async {
         c.activity = s.activity;
       }
     }
-    if (s.activity.type == ActivityType.visit) {
-      Site site = s.activity.location!;
+    if (site != null) {
       if (site.isClosed || site.siege.underSiege) {
         await showMessage(
           "${s.name} decided ${site.name} was too hot to risk.",
@@ -151,7 +158,7 @@ Future<void> advanceSquads() async {
         ledger.subtractFunds(fare, Expense.travel);
         await showMessage("${s.name} paid $fare to travel to ${site.name}.");
       }
-      await _squadDepart(s);
+      await _squadDepart(s, site);
       s.activity = Activity(ActivityType.none);
       for (Creature c in s.members) {
         c.activity = Activity(ActivityType.visit);
@@ -287,9 +294,8 @@ Future<void> advanceRosterDay() async {
   }
 }
 
-Future<void> _squadDepart(Squad s) async {
+Future<void> _squadDepart(Squad s, Site site) async {
   if (s.members.isEmpty) return;
-  Site site = s.activity.location!;
   Site? base =
       s.members.first.base ??
       s.site ??
