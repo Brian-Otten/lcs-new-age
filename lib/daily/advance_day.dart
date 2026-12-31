@@ -47,7 +47,7 @@ Future<void> advanceDay() async {
   if (!disbanding) {
     _moveSquadlessToBases();
     await _tendHostages();
-    await _advanceSquads();
+    await advanceSquads();
   }
   await soloActivities(disbanding);
   if (!disbanding) await _dailyHealing();
@@ -94,7 +94,7 @@ void _moveSquadlessToBases() {
   }
 }
 
-Future<void> _advanceSquads() async {
+Future<void> advanceSquads() async {
   List<Vehicle> vehiclesInUse = [];
   for (Squad s in squads) {
     if (s.activity.type != ActivityType.none) {
@@ -222,6 +222,7 @@ Future<void> _carUpSquad(Squad squad, List<Vehicle> vehiclesInUse) async {
   // Put people without assigned cars into random cars as passengers
   for (Creature c in squad.members.where((m) => m.carId == null)) {
     c.carId = desiredVehicles.random.id;
+    c.isDriver = false;
   }
 }
 
