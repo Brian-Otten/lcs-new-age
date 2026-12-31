@@ -86,13 +86,14 @@ Future<void> kidnapattempt() async {
         }
       }
 
-      int c = await getKey();
-      int index = c - Key.a;
-
-      if (index >= 0 && index < viableTargets.length) {
+      while (true) {
+        final c = await getKey();
+        if (isBackKey(c)) return;
+        final index = c - Key.a;
+        if (index < 0 || index >= viableTargets.length) continue;
         target = viableTargets[index];
+        break;
       }
-      if (isBackKey(c)) return;
     }
 
     // Bodyguards!
