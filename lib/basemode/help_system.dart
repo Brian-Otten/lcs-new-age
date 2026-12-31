@@ -220,6 +220,12 @@ Future<void> helpOnActivity(ActivityType type) async {
           "disguises.\n\n"
           "Wearing darker colored clothing also helps with stealth. Don't "
           "think about that too much, it just works.");
+    case ActivityType.makeFlag:
+      _head("=== Make a Flag ===");
+      _body("Tailoring improves your chances of sewing a flag. Each attempt "
+          "costs half as much if you have cloth to use.\n\n"
+          "A finished flag goes into safehouse storage. If the attempt "
+          "fails, you recover some cloth and try again the next day.");
     case ActivityType.wheelchair:
       _head("=== Get a Wheelchair ===");
       _body("Wheelchairs are used to help the disabled get around. If you "
