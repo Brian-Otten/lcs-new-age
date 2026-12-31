@@ -610,15 +610,14 @@ Future<bool> ratifyConstitutionalAmendment(
     if (yesstate >= states.length * 2 / 3) ratified = true;
   }
 
+  if (ratified) politics.constitutionalAmendments++;
   if (canSeeThings) {
-    setColor(white);
-    move(23, 0);
-    if (ratified) {
-      addstr("AMENDMENT ADOPTED.");
-      politics.constitutionalAmendments++;
-    } else {
-      addstr("AMENDMENT REJECTED.");
-    }
+    mvaddstrc(
+      23,
+      0,
+      white,
+      ratified ? "AMENDMENT ADOPTED." : "AMENDMENT REJECTED.",
+    );
   }
 
   return ratified;
