@@ -98,6 +98,9 @@ void _moveSquadlessToBases() {
 Future<void> advanceSquads() async {
   List<Vehicle> vehiclesInUse = [];
   for (Squad s in squads) {
+    // A ransom pickup can remove the last member before today's trips.
+    // Empty squads are removed during the normal end-of-day cleanup.
+    if (s.members.isEmpty) continue;
     if (s.activity.type != ActivityType.none) {
       for (Creature c in s.members) {
         if (c.activity.type != ActivityType.none &&
