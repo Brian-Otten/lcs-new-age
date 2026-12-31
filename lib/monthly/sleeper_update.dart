@@ -26,6 +26,17 @@ import 'package:lcs_new_age/sitemode/newencounter.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
+Future<void> updateSleepers(Map<View, int> libpower) async {
+  // Process the original roster in reverse. A sleeper may recruit another
+  // agent, who should not act until next month.
+  for (int i = pool.length - 1; i >= 0; i--) {
+    final member = pool[i];
+    if (member.alive && member.sleeperAgent) {
+      await sleeperEffect(member, libpower);
+    }
+  }
+}
+
 Future<void> sleeperEffect(Creature cr, Map<View, int> libpower) async {
   if (disbanding) cr.activity.type = ActivityType.sleeperLiberal;
 

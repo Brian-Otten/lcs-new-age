@@ -110,12 +110,7 @@ Future<void> advanceMonth() async {
       publicOpinion[View.amRadio]! * 1.5 -
       publicOpinion[View.cableNews]! * 1.5;
 
-  //HAVING SLEEPERS
-  for (int pl = pool.length - 1; pl > 0; pl--) {
-    if (pool[pl].alive && (pool[pl].sleeperAgent)) {
-      await sleeperEffect(pool[pl], libpower);
-    }
-  }
+  await updateSleepers(libpower);
 
   //Manage graffiti
   for (Site l in sites) // Check each location
