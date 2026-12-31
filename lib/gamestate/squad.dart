@@ -43,6 +43,26 @@ class Squad {
   Iterable<Creature> get livingMembers => members.where((m) => m.alive);
 }
 
+/// Show one member in a squad-based menu without changing their membership.
+Future<void> withIndividualSquad(
+  Creature member,
+  Future<void> Function(Squad) action,
+) async {
+  final previous = activeSquad;
+  final previousIndex = activeSquadMemberIndex;
+  final group = Squad.temporary()..members.add(member);
+  squads.add(group);
+  activeSquad = group;
+  activeSquadMemberIndex = -1;
+  try {
+    await action(group);
+  } finally {
+    squads.remove(group);
+    activeSquad = previous;
+    activeSquadMemberIndex = previousIndex;
+  }
+}
+
 void cleanGoneSquads() {
   for (int i = squads.length - 1; i >= 0; i--) {
     Squad squad = squads[i];
