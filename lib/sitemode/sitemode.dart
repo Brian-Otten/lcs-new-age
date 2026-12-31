@@ -98,36 +98,10 @@ Future<void> siteMode(Site loc) async {
       t.loot = false;
     }
 
-    int exhaustlocation = 0;
-
-    do {
-      // Some bugs with degenerate spawn outside the map are occurring
-      // Unknown why, but hard-coding limits to spawn location should help
-      //locx=lcsRandom(MAPX);
-      //locy=maxy-lcsRandom(3);
-      locx = (MAPX / 2 + lcsRandom(25) - 12).floor();
-      locy = 15 - lcsRandom(3);
-
-      if (exhaustlocation > 10000) {
-        for (SiteTile t in levelMap.allOnFloor(locz)) {
-          t.flag = 0;
-          if (t.y == 0) t.exit = true;
-        }
-
-        locx = 1 + lcsRandom(MAPX - 1);
-        locy = 1 + lcsRandom(18 - 1);
-      }
-      if (exhaustlocation > 1000) {
-        locx = lcsRandom(MAPX);
-        locy = lcsRandom(18);
-        exhaustlocation++;
-      } else {
-        exhaustlocation++;
-      }
-
-      //if(locy<3) locy=3;
-      locz = 0;
-    } while (currentTile.wall || currentTile.door || currentTile.burning);
+    final start = chooseSiegeStart();
+    locx = start.x;
+    locy = start.y;
+    locz = start.z;
 
     //PLACE LOOT
     int lootnum = loc.loot.length;
