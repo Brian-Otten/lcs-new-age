@@ -33,6 +33,7 @@ class _Find {
       'cash',
       'lots',
       'ammo',
+      'magazines',
       'loaded',
       'min',
       'max',
@@ -56,9 +57,10 @@ class _Find {
         (e.getAttribute('quantity') != null && item == null) ||
         (!weapons.contains(item) &&
             (e.getAttribute('ammo') != null ||
+                e.getAttribute('magazines') != null ||
                 e.getAttribute('loaded') != null))) {
       throw const FormatException(
-        'Use lots with cash, quantity with items and ammo or loaded with weapons.',
+        'Use lots with cash, quantity with items and ammo, magazines or loaded with weapons.',
       );
     }
     message = xmlLabel(e, 'message', 78);
@@ -67,6 +69,7 @@ class _Find {
         : xmlLabel(e, 'second', 78);
     quantity = xmlInt(e, 'quantity', 1, 9999, or: 1);
     ammo = xmlInt(e, 'ammo', 0, 9999, or: 0);
+    magazines = xmlInt(e, 'magazines', 0, 9999, or: 0);
     loaded = xmlBool(e, 'loaded', or: true);
     if (quantity != 1 && weapons.contains(item)) {
       throw const FormatException('Use min and max for multiple weapons.');
@@ -109,7 +112,7 @@ class _Find {
   late final String message;
   late final String? item, second;
   late final int? cash, repeat, chance;
-  late final int quantity, ammo, lots, min, max;
+  late final int quantity, ammo, magazines, lots, min, max;
   late final bool loaded;
   late final _Once? once;
   late final SiteType? site, except;
@@ -136,8 +139,9 @@ class _Find {
         if (weapon != null) {
           final rounds = weapon.acceptableAmmo.firstOrNull;
           give(Weapon.fromType(weapon, fullammo: loaded));
-          if (rounds != null && ammo > 0) {
-            give(Ammo(rounds.idName, stackSize: ammo));
+          final extra = ammo + magazines * weapon.ammoCapacity;
+          if (rounds != null && extra > 0) {
+            give(Ammo(rounds.idName, stackSize: extra));
           }
         } else {
           give(Item(id, stackSize: quantity));

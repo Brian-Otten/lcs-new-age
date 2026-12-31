@@ -84,7 +84,6 @@ Future<void> trial(Creature g) async {
     addstr(
       "Sleeper ${sleeperjudge.name} reads the charges, trying to hide a smile:",
     );
-    g.confessions = 0; // Sleeper judge prevents these lunatics from testifying
   } else {
     addstr("The judge reads the charges:");
   }

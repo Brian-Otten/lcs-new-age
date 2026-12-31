@@ -100,16 +100,7 @@ Future<void> saveCampaign(GameState state, GameStorage storage) async {
   final savedAt = DateTime.now();
   var id = state.uniqueGameId;
   while (true) {
-    final save = SaveFile(
-      version: gameVersion,
-      saveData: {
-        ...state.toJson(),
-        'uniqueGameId': id,
-        if (xmlMods.active.isNotEmpty) 'xmlMods': modManifest(xmlMods.active),
-      },
-      gameId: id.toString(),
-      lastPlayed: savedAt,
-    );
+    final save = SaveFile.fromCampaign(state, id: id, savedAt: savedAt);
     if (state.hasSaveSlot) {
       await storage.saveGame(save);
     } else {
@@ -136,6 +127,21 @@ class SaveFile {
     this.gameState,
     this.recoveryText,
   });
+  factory SaveFile.fromCampaign(GameState state, {int? id, DateTime? savedAt}) {
+    final slot = id ?? state.uniqueGameId;
+    return SaveFile(
+      version: gameVersion,
+      saveData: {
+        ...state.toJson(),
+        'uniqueGameId': slot,
+        if (xmlMods.active.isNotEmpty) 'xmlMods': modManifest(xmlMods.active),
+      },
+      gameId: slot.toString(),
+      lastPlayed: savedAt ?? DateTime.now(),
+      gameState: state,
+    );
+  }
+
   factory SaveFile.fromJson(Map<String, dynamic> json) {
     // Older (pre-1.0.2) saves stored saveData as a JSON-encoded string rather
     // than a nested object. Previously this code decoded it based on version
@@ -388,14 +394,7 @@ Future<bool> loadGameFromSave(SaveFile selectedSave) async {
   }
   final previous = gameState;
   try {
-    final preview = selectedSave.gameState;
-    if (preview == null) {
-      // Isolate ID allocation during direct reads, as we do for imports.
-      gameState = GameState();
-      gameState = GameState.fromJson(selectedSave.saveData);
-    } else {
-      gameState = preview;
-    }
+    gameState = selectedSave.gameState ?? GameState.fromJson(selectedSave.saveData);
     // A readable preview can still lack a location needed for an upgrade.
     applyBugFixes(selectedSave.version);
     return true;
@@ -469,11 +468,10 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
     throw const FormatException('Invalid save version.');
   }
 
-  // Constructors allocate IDs from the global game. Validate against a
-  // scratch world so a rejected import cannot advance the current counters.
+  // Saved IDs belong to the decoded world. Only the version upgrades
+  // need to run with that campaign selected.
   final previous = gameState;
   try {
-    gameState = GameState();
     final state = GameState.fromJson(save.saveData);
     // The generated reader truncates numeric IDs to an int. Check the
     // original value too, before an import can replace an existing slot.
@@ -489,12 +487,15 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
   return save;
 }
 
-Future<void> _showFileError(String action, Object error) async {
+String saveErrorMessage(Object error) {
   final detail = error.toString().replaceAll(RegExp(r'\s+'), ' ');
+  return detail.length <= 78 ? detail : "${detail.substring(0, 75)}...";
+}
+
+Future<void> _showFileError(String action, Object error) async {
   erase();
   mvaddstrc(1, 1, orange, "Error $action save");
-  mvaddstrc(2, 1, lightGray,
-      detail.length <= 78 ? detail : "${detail.substring(0, 75)}...");
+  mvaddstrc(2, 1, lightGray, saveErrorMessage(error));
   if (error is Error) {
     addOptionText(4, 1, "R", "R - Generate a Crash Report");
     addOptionText(5, 1, "Any Other Key", "Any Other Key - Return");

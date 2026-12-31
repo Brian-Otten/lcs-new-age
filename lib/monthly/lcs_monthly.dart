@@ -10,7 +10,7 @@ import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/items/ammo_type.dart';
 import 'package:lcs_new_age/items/clothing_type.dart';
-import 'package:lcs_new_age/items/item.dart';
+import 'package:lcs_new_age/items/flag_type.dart';
 import 'package:lcs_new_age/items/loot.dart';
 import 'package:lcs_new_age/items/loot_type.dart';
 import 'package:lcs_new_age/items/weapon_type.dart';
@@ -66,6 +66,26 @@ Future<void> fundReport(bool disbanding) async {
   for (int i = 0; i < Expense.values.length; i++) {
     if (ledger.expense[Expense.values[i]] != 0) {
       expenselines++;
+    }
+  }
+
+  // The inventory is fixed during this report. Use the same sale eligibility
+  // and per-stack rounding as the pawnshop, including armor and quality.
+  int weaponValue = 0, armorValue = 0, clipValue = 0, lootValue = 0;
+  for (final site in sites.where((s) => s.isSafehouse)) {
+    for (final item in site.loot) {
+      if (!item.isForSale || item.stackSize <= 0) continue;
+      final value = item.pawnPrice();
+      switch (item.type) {
+        case WeaponType():
+          weaponValue += value;
+        case ClothingType():
+          armorValue += value;
+        case AmmoType():
+          clipValue += value;
+        case LootType() || FlagType():
+          lootValue += value;
+      }
     }
   }
 
@@ -240,32 +260,6 @@ Future<void> fundReport(bool disbanding) async {
       y = 2;
       numpages++;
     }
-    // tally up liquid assets
-    double weaponValue = 0, armorValue = 0, clipValue = 0, lootValue = 0;
-    for (Site j in sites.where((s) => s.isSafehouse)) {
-      for (Item item in j.loot) {
-        if (item.type is WeaponType) {
-          weaponValue += item.type.fenceValue * item.stackSize;
-        }
-        if (item.type is ClothingType) {
-          armorValue += item.type.fenceValue * item.stackSize;
-        }
-        if (item.type is AmmoType) {
-          clipValue += item.type.fenceValue * item.stackSize;
-        }
-        if (item.type is LootType) {
-          lootValue += item.type.fenceValue * item.stackSize;
-        }
-      }
-    }
-
-    // Keep fractional values until the report rounds each asset category.
-    final pawnRate = gameState.rules[Rule.pawnValuePercent] / 100;
-    weaponValue *= pawnRate;
-    armorValue *= pawnRate;
-    clipValue *= pawnRate;
-    lootValue *= pawnRate;
-
     void liquidAssetLine(String label, int value) {
       if (page == numpages - 1) {
         mvaddstrc(y, 0, lightGray, dotdotdot);
@@ -279,17 +273,17 @@ Future<void> fundReport(bool disbanding) async {
     }
 
     liquidAssetLine("Cash", ledger.funds);
-    liquidAssetLine("Tools and Weapons", weaponValue.round());
-    liquidAssetLine("Clothing and Armor", armorValue.round());
-    liquidAssetLine("Ammunition", clipValue.round());
-    liquidAssetLine("Miscellaneous Loot", lootValue.round());
+    liquidAssetLine("Tools and Weapons", weaponValue);
+    liquidAssetLine("Clothing and Armor", armorValue);
+    liquidAssetLine("Ammunition", clipValue);
+    liquidAssetLine("Miscellaneous Loot", lootValue);
 
     if (page == numpages - 1) makeDelimiter(y: y);
     nextY();
 
     liquidAssetLine(
       "Total Liquid Assets",
-      (ledger.funds + weaponValue + armorValue + clipValue + lootValue).round(),
+      ledger.funds + weaponValue + armorValue + clipValue + lootValue,
     );
 
     setColor(lightGray);
@@ -377,7 +371,7 @@ Future<LootType?> chooseSpecialEdition() async {
         "Enter - Now is not the time to attract this sort of attention",
     count: lootTypesAvailable.length,
     lineBuilder: (y, key, index) {
-      mvaddstr(y, 0, "$key - ${lootTypesAvailable[index].name}");
+      addOptionText(y, 0, key, "$key - ${lootTypesAvailable[index].name}");
     },
     onChoice: (index) async {
       for (Site loc in sites.where((s) => s.controller == SiteController.lcs)) {

@@ -99,88 +99,40 @@ Future<void> siteMode(Site loc) async {
       t.loot = false;
     }
 
-    int exhaustlocation = 0;
+    final start = chooseSiegeStart();
+    locx = start.x;
+    locy = start.y;
+    locz = start.z;
 
-    do {
-      // Some bugs with degenerate spawn outside the map are occurring
-      // Unknown why, but hard-coding limits to spawn location should help
-      //locx=lcsRandom(MAPX);
-      //locy=maxy-lcsRandom(3);
-      locx = (MAPX / 2 + lcsRandom(25) - 12).floor();
-      locy = 15 - lcsRandom(3);
-
-      if (exhaustlocation > 10000) {
-        for (SiteTile t in levelMap.allOnFloor(locz)) {
-          t.flag = 0;
-          if (t.y == 0) t.exit = true;
-        }
-
-        locx = 1 + lcsRandom(MAPX - 1);
-        locy = 1 + lcsRandom(18 - 1);
-      }
-      if (exhaustlocation > 1000) {
-        locx = lcsRandom(MAPX);
-        locy = lcsRandom(18);
-        exhaustlocation++;
-      } else {
-        exhaustlocation++;
-      }
-
-      //if(locy<3) locy=3;
-      locz = 0;
-    } while (currentTile.wall || currentTile.door || currentTile.burning);
-
-    //PLACE LOOT
-    int lootnum = loc.loot.length;
-    if (lootnum > 10) lootnum = 10;
-
+    // Place stashed supplies indoors first. Remove chosen tiles from the
+    // available space before placing traps, even in a very small safehouse.
     SiteTile tile;
-    for (int l = 0; l < lootnum; l++) {
-      Iterable<SiteTile> options = levelMap
-          .allOnFloor(0)
-          .where((t) => !t.wall && !t.door && !t.exit && !t.loot);
-      if (options.isEmpty) break;
-      tile = options.where((t) => !t.outdoor).randomOrNull ?? options.random;
-      tile.loot = true;
-    }
+    if (loc.loot.isNotEmpty || loc.compound.boobyTraps) {
+      final inside = <SiteTile>[];
+      final outside = <SiteTile>[];
+      for (final spot in levelMap.allOnFloor(0)) {
+        if (spot.losObstructed || spot.loot || spot.siegeTrap) continue;
+        (spot.outdoor ? outside : inside).add(spot);
+      }
 
-    //PLACE TRAPS
-    if (loc.compound.boobyTraps) {
-      int trapnum = 30;
-      for (int t = 0; t < trapnum; t++) {
-        final trap = levelMap.allOnFloor(0)
-            .where((tile) => !tile.wall && !tile.door && !tile.exit && !tile.loot)
-            .randomOrNull;
-        if (trap == null) break;
-        trap.siegeTrap = true;
+      final count = min(10, loc.loot.length);
+      for (int i = 0; i < count; i++) {
+        final spots = inside.isNotEmpty ? inside : outside;
+        if (spots.isEmpty) break;
+        tile = spots.randomPop();
+        tile.loot = true;
+      }
+
+      if (loc.compound.boobyTraps) {
+        final remaining = [...inside, ...outside];
+        for (int i = 0; i < 30 && remaining.isNotEmpty; i++) {
+          remaining.randomPop().siegeTrap = true;
+        }
       }
     }
 
     //PLACE UNITS
-    int unitnum = 6;
-    int count = 50000;
-    for (int t = 0; t < unitnum; t++) {
-      if (count <= 0) break;
-      do {
-        tile = levelMap[lcsRandom(11) + MAPX ~/ 2 - 5][lcsRandom(8)][0];
-        count--;
-        if (count == 0) break;
-      } while (tile.wall ||
-          tile.door ||
-          tile.exit ||
-          tile.siegeUnit ||
-          tile.siegeHeavyUnit ||
-          tile.siegeTrap);
-
-      if (count > 0) tile.siegeUnit = true;
-    }
-
-    if (!loc.compound.bollards &&
-        loc.siege.activeSiegeType == SiegeType.police &&
-        loc.siege.escalationState.index >= 2) {
-      levelMap[MAPX ~/ 2][1][0].siegeHeavyUnit = true;
-      loc.siege.tanks = 1;
-    }
+    placeSiegeUnits(loc);
   }
 
   await _siteModeAux();
@@ -1691,13 +1643,7 @@ Future<void> _fightSubdued() async {
 
   chaseSequence?.friendcar.removeWhere((e) => vehiclePool.contains(e));
   int hostagefreed = 0;
-  int stolen = 0;
-  // Police assess stolen goods in inventory
-  for (int l = 0; l < activeSquad!.loot.length; l++) {
-    if (activeSquad!.loot[l].isLoot) {
-      stolen++;
-    }
-  }
+  final stolen = activeSquad!.stolenGoodsCount;
   for (Creature c in squad.toList()) {
     c.wantedForCrimes.update(Crime.theft, (value) => value + stolen);
     await captureCreature(c);

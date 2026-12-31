@@ -30,11 +30,12 @@ import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/monthly/advance_month.dart';
-import 'package:lcs_new_age/saveload/save_load.dart';
+import 'package:lcs_new_age/saveload/save_recovery.dart';
 import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 
 Future<bool> baseMode() async {
+  final autosave = CampaignAutosave();
   int daysWithoutVision = 0;
   disbanding = false;
 
@@ -44,6 +45,7 @@ Future<bool> baseMode() async {
     forceWait = await checkForVision();
 
     if (!forceWait) {
+      autosave.resume();
       await howTimesHaveChanged(daysWithoutVision);
       daysWithoutVision = 0;
       // Vision restored; the time-passing log only covers blind stretches.
@@ -130,6 +132,8 @@ Future<bool> baseMode() async {
             ? null
             : pool.firstWhereOrNull((p) => p.site?.siege.underAttack == true);
         if (attacked == null) {
+          final action = forceWait ? SaveAction.forcedWait : SaveAction.wait;
+          if (!disbanding && !await autosave.before(action)) continue;
           clearScreenOnNextMessage = forceWait;
           if (cantSeeReason != CantSeeReason.none) daysWithoutVision++;
           await advanceDay();
@@ -175,8 +179,7 @@ Future<bool> baseMode() async {
       case Key.m:
         await mediaOverview();
       case Key.x:
-        await autoSaveGame();
-        endGame();
+        if (await autosave.before(SaveAction.exit)) endGame();
       default:
         if (activeSquad != null) {
           int squadIndex = c - Key.num1;
@@ -609,23 +612,22 @@ Future<bool> checkForVision() async {
     disbanding = await showDisbandingScreen();
   } else {
     for (Creature c in pool) {
+      if (!c.alive || !c.isLiberal || c.sleeperAgent) continue;
       if (c.isActiveLiberal) {
         cantSeeReason = CantSeeReason.none;
-        if (!c.hospitalized) {
-          forceWait = false;
-          break;
-        }
-      } else {
-        if (c.hospitalized &&
-            cantSeeReason.index > CantSeeReason.hospital.index) {
-          cantSeeReason = CantSeeReason.hospital;
-        } else if (c.vacationDaysLeft > 0 &&
-            cantSeeReason.index > CantSeeReason.dating.index) {
-          cantSeeReason = CantSeeReason.dating;
-        } else if (c.inHiding &&
-            cantSeeReason.index > CantSeeReason.hiding.index) {
-          cantSeeReason = CantSeeReason.hiding;
-        }
+        forceWait = false;
+        break;
+      }
+      if (c.hospitalized) {
+        cantSeeReason = CantSeeReason.hospital;
+      } else if (c.vacationDaysLeft > 0 &&
+          cantSeeReason.index > CantSeeReason.dating.index) {
+        cantSeeReason = CantSeeReason.dating;
+      } else if (c.inHiding &&
+          cantSeeReason.index > CantSeeReason.hiding.index) {
+        cantSeeReason = CantSeeReason.hiding;
+      } else if (c.imprisoned && cantSeeReason == CantSeeReason.other) {
+        cantSeeReason = CantSeeReason.prison;
       }
     }
   }

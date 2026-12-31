@@ -7,8 +7,6 @@ import 'package:lcs_new_age/creature/difficulty.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
-import 'package:lcs_new_age/items/item.dart';
-import 'package:lcs_new_age/items/loot.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
@@ -480,13 +478,7 @@ Future<bool> talkInCombat(Creature liberal, Creature target) async {
     mvaddstrc(9, 1, white, "The Squad surrenders and is arrested.");
     await getKey();
 
-    int stolen = 0;
-    // Police assess stolen goods in inventory
-    for (Item loot in activeSquad!.loot) {
-      if (loot is Loot) {
-        stolen += loot.stackSize;
-      }
-    }
+    final stolen = activeSquad!.stolenGoodsCount;
 
     for (Creature squaddie in squad.toList()) {
       squaddie.wantedForCrimes[Crime.theft] =

@@ -923,7 +923,7 @@ Future<bool> attack(
               t.rawAttributes[Attribute.heart]!) {
             swapAttributes(Attribute.heart, Attribute.wisdom);
           }
-          liberalize(t);
+          _convertCombatant(t);
           t.isWillingToTalk = true;
         }
         t.justConverted = true;
@@ -1640,6 +1640,18 @@ Future<void> hit(
   }
 }
 
+void _convertCombatant(Creature target) {
+  if (target.align == Alignment.conservative &&
+      activeSite?.controller == SiteController.ccs) {
+    if (target.type.id == CreatureTypeIds.ccsArchConservative) {
+      ccsBossConverts++;
+    }
+    ccsSiegeConverts++;
+  }
+  if (activeSiteUnderSiege && !target.isLiberal) activeSite!.siege.kills++;
+  liberalize(target);
+}
+
 Future<bool> socialAttack(Creature a, Creature t, Attack attackUsed) async {
   int resist = 0;
 
@@ -1703,16 +1715,7 @@ Future<bool> socialAttack(Creature a, Creature t, Attack attackUsed) async {
           conservatize(t);
           t.isWillingToTalk = false;
         } else if (a.align == Alignment.liberal) {
-          if (t.align == Alignment.conservative) {
-            if (activeSite?.controller == SiteController.ccs) {
-              if (t.type.id == CreatureTypeIds.ccsArchConservative) {
-                ccsBossConverts++;
-              }
-              ccsSiegeConverts++;
-            }
-          }
-          liberalize(t);
-          if (activeSiteUnderSiege) activeSite!.siege.kills++;
+          _convertCombatant(t);
           t.isWillingToTalk = true;
         } else {
           t.isWillingToTalk = true;
@@ -1731,20 +1734,10 @@ Future<bool> socialAttack(Creature a, Creature t, Attack attackUsed) async {
         t.adjustAttribute(Attribute.heart, 1);
         t.stunned += lcsRandom(2);
       } else {
-        if (t.align == Alignment.conservative) {
-          if (activeSite?.controller == SiteController.ccs) {
-            if (t.type.id == CreatureTypeIds.ccsArchConservative) {
-              ccsBossConverts++;
-            }
-            ccsSiegeConverts++;
-          }
-        }
-
         mvaddstr(10, 1, "${t.name} has turned Liberal!");
         t.stunned = 0;
 
-        liberalize(t);
-        if (activeSiteUnderSiege) activeSite!.siege.kills++;
+        _convertCombatant(t);
         sitestory?.drama.add(Drama.musicalRampage);
         t.justConverted = true;
         t.isWillingToTalk = true;

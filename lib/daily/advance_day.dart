@@ -29,7 +29,6 @@ import 'package:lcs_new_age/monthly/advance_month.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/newspaper/run_news_cycle.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
-import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemode.dart';
 import 'package:lcs_new_age/title_screen/game_over.dart';
@@ -39,9 +38,6 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 import 'package:lcs_new_age/vehicles/vehicle.dart';
 
 Future<void> advanceDay() async {
-  if (!disbanding) {
-    await autoSaveGame();
-  }
   ledger.resetDailyAmounts();
   for (Creature p in pool) {
     p.carId = null;
@@ -324,12 +320,13 @@ Future<void> _squadDepart(Squad s, Site site) async {
     if (!raidableSafehouses.contains(site.type)) {
       c = Key.s;
     } else {
-      mvaddstrc(
-        8,
-        1,
-        white,
-        "Why is the squad here?   (S)afe House, to cause (T)rouble, or (B)oth?",
-      );
+      eraseLine(8);
+      mvaddstrc(8, 1, white, "Why is the squad here?   ");
+      addInlineOptionText("S", "S - Safe House");
+      addstr("   ");
+      addInlineOptionText("T", "T - Trouble");
+      addstr("   ");
+      addInlineOptionText("B", "B - Both");
       do {
         c = await getKey();
       } while (c != Key.s && c != Key.b && c != Key.t);
@@ -576,14 +573,15 @@ Future<void> dispersalCheck() async {
             dispersalStatus[p] == DispersalTypes.abandonLCS) {
           pool.remove(p);
         } else {
-          p.location = null;
           if (!p.sleeperAgent) {
             //Sleepers end up in camp otherwise.
             p.base = findSiteInSameCity(
-              p.base!.city,
+              p.base?.city ?? p.location?.city,
               SiteType.homelessEncampment,
             );
           }
+          // Hiding breaks contact, but does not release a detainee.
+          if (!p.imprisoned) p.location = null;
           p.activity.type = ActivityType.none;
           p.hidingDaysLeft = -1; // Hide indefinitely
         }

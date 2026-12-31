@@ -904,6 +904,10 @@ void _activityFooter(Creature cr) {
     case ActivityType.makeClothing:
       addstr(" make clothing.");
       mvaddstrc(23, 3, midGray, "Uses Tailoring.");
+    case ActivityType.makeFlag:
+      final flag = cr.activity.flagType?.shortName ?? "flag";
+      addstr(" sew ${aOrAn(flag)} $flag.");
+      mvaddstrc(23, 3, midGray, "Uses Tailoring. Cloth halves the cost.");
     case ActivityType.prostitution:
       addstr(" have sex for money.");
       mvaddstrc(

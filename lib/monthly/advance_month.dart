@@ -232,6 +232,21 @@ Future<void> advanceMonth() async {
   renameBuildingsAfterLawChanges(laws, oldlaw);
 
   //THE SYSTEM!
+  final custodyEnding = await advanceCustody();
+  await checkForDefeat(custodyEnding ?? Ending.executed);
+
+  //DISPERSAL CHECK
+  await dispersalCheck();
+
+  //FUND REPORTS
+  if (canSeeThings) await fundReport(false);
+  ledger.resetMonthlyAmounts();
+  if (clearScreenOnNextMessage) erase();
+}
+
+// Report the last fatal event. Only checkForDefeat can decide if play ends.
+Future<Ending?> advanceCustody() async {
+  Ending? ending;
   for (int i = pool.length - 1; i >= 0; i--) {
     Creature p = pool[i];
     if (disbanding) break;
@@ -252,6 +267,7 @@ Future<void> advanceMonth() async {
         bool execute =
             laws[Law.deathPenalty] == DeepAlignment.archConservative &&
             laws[Law.immigration] == DeepAlignment.archConservative;
+        if (execute) ending = Ending.executed;
         await showMessageOrLog(
           "${p.name} has been handed over to ICE and ${execute ? "executed" : "deported"}!",
           color: purple,
@@ -331,21 +347,14 @@ Future<void> advanceMonth() async {
       await trial(p);
     } else if (p.site?.type == SiteType.prison) {
       await prison(p);
+      if (!p.alive) {
+        ending = p.deathPenalty ? Ending.executed : Ending.prison;
+      }
     }
   }
 
   clearDeceasedPrisoners();
-
-  //MUST DO AN END OF GAME CHECK HERE BECAUSE OF EXECUTIONS
-  await checkForDefeat(Ending.executed);
-
-  //DISPERSAL CHECK
-  await dispersalCheck();
-
-  //FUND REPORTS
-  if (canSeeThings) await fundReport(false);
-  ledger.resetMonthlyAmounts();
-  if (clearScreenOnNextMessage) erase();
+  return ending;
 }
 
 void _trainRelationships() {

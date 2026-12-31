@@ -37,6 +37,7 @@ import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemode.dart';
 import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/colors.dart';
+import 'package:lcs_new_age/utils/debug_flags.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 /* siege - updates upcoming sieges */
@@ -121,7 +122,9 @@ Future<void> siegeCheck() async {
         if (heat > 0) {
           crimes += heat;
           p.heat = heat - min(max(1, (heat * 0.04).round()), heat);
-          debugPrint("Heat from ${p.name}: $heat -> ${p.heat}");
+          if (debugVerboseSiegeLogging) {
+            debugPrint("Heat from ${p.name}: $heat -> ${p.heat}");
+          }
         }
       }
 
@@ -141,7 +144,7 @@ Future<void> siegeCheck() async {
       } else if (delta < 0) {
         l.heat += delta.floor();
       }
-      if (l.heat > 0) {
+      if (debugVerboseSiegeLogging && l.heat > 0) {
         debugPrint(
           "Heat for ${l.getName()}: $beforeHeat -> ${l.heat} ($beforeCrimes -> $crimes)",
         );
@@ -1182,7 +1185,9 @@ Future<void> siegeTurn() async {
           await getKey();
 
           int segmentpower = interview.skill + Dice.d20.roll();
-          debugPrint("segmentpower: $segmentpower");
+          if (debugVerboseSiegeLogging) {
+            debugPrint("segmentpower: $segmentpower");
+          }
           bool itsAboutDrugs = false;
 
           if (segmentpower < 15) {

@@ -86,6 +86,12 @@ class Item implements Comparable<Item> {
   double get fenceValue => type.fenceValue;
   double get stackFenceValue => fenceValue * stackSize;
 
+  /// Use the same stack rounding for the monthly report and both sale modes.
+  int pawnPrice([int? count]) => gameState.rules.scale(
+    Rule.pawnValuePercent,
+    count == null ? stackFenceValue : fenceValue * count,
+  );
+
   String equipTitle({bool full = false}) => type.name;
   void printEquipTitle({bool full = false, Color baseColor = lightGray}) =>
       addstrc(baseColor, equipTitle());

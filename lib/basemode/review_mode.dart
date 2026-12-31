@@ -573,10 +573,10 @@ Future<void> reviewMode(ReviewMode mode) async {
                 addstr("A Liberal friend tips you off on ");
                 addstr(tempp.name);
                 addstr("'s whereabouts.");
-                move(24, 0);
+                move(23, 0);
                 addstr(
                     "The Conservative traitor has ratted you out to the police, and sworn");
-                move(25, 0);
+                move(24, 0);
                 addstr("to testify against ");
                 addstr(boss!.name);
                 addstr(" in court.");

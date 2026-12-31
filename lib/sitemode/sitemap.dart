@@ -308,6 +308,30 @@ void resetSiteMap({bool fillWithWalls = false}) {
   }
 }
 
+/// Choose open ground near the back of the safehouse. A damaged or narrow
+/// map may have no room there, so inspect the rest of the ground floor once.
+SiteTile chooseSiegeStart() {
+  const center = MAPX ~/ 2;
+  bool available(SiteTile tile) => !tile.losObstructed && !tile.burning;
+  final preferred = levelMap
+      .range(center - 12, 13, 0, center + 13, 16, 1)
+      .where(available)
+      .toList();
+  if (preferred.isNotEmpty) return preferred.random;
+
+  final ground = levelMap.allOnFloor(0).where(available).toList();
+  if (ground.isNotEmpty) return ground.random;
+
+  // If the whole floor is sealed, open a path to the exit. Preserve the
+  // rest of the building and every other floor.
+  for (int y = 0; y <= 15; y++) {
+    final tile = levelMap[center][y][0];
+    tile.flag = 0;
+    tile.exit = y == 0;
+  }
+  return levelMap[center][15][0];
+}
+
 Future<void> initsite(Site loc) async {
   //PREP
   if (activeSquad == null) return;
@@ -372,48 +396,51 @@ Future<void> initsite(Site loc) async {
    * Add semi-permanent changes inflicted by LCS and others
    *******************************************************/
   // Some sites need a minimum amount of graffiti
-  final profile = loc.type.profile;
-  int graffitiquota = profile.graffiti;
-  for (int i = 0; i < loc.changes.length; i++) {
-    int x = loc.changes[i].x, y = loc.changes[i].y, z = loc.changes[i].z;
-    switch (loc.changes[i].flag) {
-      case SITEBLOCK_GRAFFITI_OTHER: // Other tags
-      case SITEBLOCK_GRAFFITI_CCS: // CCS tags
-      case SITEBLOCK_GRAFFITI: // LCS tags
+  int graffitiquota = loc.type.profile.graffiti;
+  for (final change in loc.changes) {
+    // An obsolete map coordinate must not prevent a visit or move the
+    // change onto an unrelated tile at the edge.
+    final tile = levelMapTileOrNull(change.x, change.y, change.z);
+    if (tile == null) continue;
+    switch (change.flag) {
+      case SITEBLOCK_GRAFFITI_OTHER:
+      case SITEBLOCK_GRAFFITI_CCS:
+      case SITEBLOCK_GRAFFITI:
         graffitiquota--;
-      case SITEBLOCK_DEBRIS: // Smashed walls, ash
-        levelMap[x][y][z].flag &= ~SITEBLOCK_BLOCK;
-        levelMap[x][y][z].flag &= ~SITEBLOCK_DOOR;
+      case SITEBLOCK_DEBRIS:
+        tile.wall = false;
+        tile.door = false;
     }
-    levelMap[x][y][z].flag |= loc.changes[i].flag;
+    tile.flag |= change.flag;
   }
-  // A custom map may have no valid walls for tagging.
-  int attempts = MAPX * MAPY * profile.graffitiFloors * 4;
-  while (graffitiquota > 0 && attempts-- > 0) {
-    int x = lcsRandom(MAPX - 2) + 1, y = lcsRandom(MAPY - 2) + 1, z = 0;
-    if (profile.graffitiFloors > 1) z = lcsRandom(profile.graffitiFloors);
-    if (!(levelMap[x][y][z].flag & SITEBLOCK_BLOCK > 0) &&
-        (!(levelMap[x][y][z].flag & SITEBLOCK_RESTRICTED > 0) ||
-            profile.graffitiRestricted) &&
-        !(levelMap[x][y][z].flag & SITEBLOCK_EXIT > 0) &&
-        !(levelMap[x][y][z].flag & SITEBLOCK_GRAFFITI > 0) &&
-        !(levelMap[x][y][z].flag & SITEBLOCK_GRAFFITI_OTHER > 0) &&
-        !(levelMap[x][y][z].flag & SITEBLOCK_GRAFFITI_CCS > 0)) {
-      if (levelMap[x + 1][y][z].flag & SITEBLOCK_BLOCK > 0 ||
-          levelMap[x - 1][y][z].flag & SITEBLOCK_BLOCK > 0 ||
-          levelMap[x][y + 1][z].flag & SITEBLOCK_BLOCK > 0 ||
-          levelMap[x][y - 1][z].flag & SITEBLOCK_BLOCK > 0) {
-        SiteTileChange change = SiteTileChange(
-          x,
-          y,
-          z,
-          SITEBLOCK_GRAFFITI_OTHER,
-        );
-        loc.changes.add(change);
-        levelMap[x][y][z].flag |= SITEBLOCK_GRAFFITI_OTHER;
-        graffitiquota--;
-      }
-    }
+  // If there isn't enough graffiti for this site type, add some
+  addSiteGraffiti(loc, graffitiquota);
+}
+
+void addSiteGraffiti(Site loc, int quota) {
+  if (quota <= 0) return;
+  final profile = loc.type.profile;
+  final floors = profile.graffitiFloors;
+  final spots = levelMap
+      .range(1, 1, 0, MAPX - 1, MAPY - 1, floors)
+      .where(
+        (tile) =>
+            !tile.wall &&
+            (!tile.restricted || profile.graffitiRestricted) &&
+            !tile.exit &&
+            !tile.graffitiLCS &&
+            !tile.graffitiOther &&
+            !tile.graffitiCCS &&
+            tile.neighbors().any((neighbor) => neighbor.wall),
+      )
+      .toList();
+  // Some maps have fewer available walls than the site's usual quota.
+  for (int i = 0; i < quota && spots.isNotEmpty; i++) {
+    final tile = spots.randomPop();
+    tile.graffitiOther = true;
+    loc.changes.add(
+      SiteTileChange(tile.x, tile.y, tile.z, SITEBLOCK_GRAFFITI_OTHER),
+    );
   }
 }
 
@@ -541,7 +568,10 @@ void cleanSiteblockRestrictions() {
   // border as an input to the rules, never a target for changes.
   while (opened.isNotEmpty) {
     for (final tile in opened.removeLast().neighbors()) {
-      if (tile.x < 2 || tile.y < 2 || tile.x >= MAPX - 2 || tile.y >= MAPY - 2) {
+      if (tile.x < 2 ||
+          tile.y < 2 ||
+          tile.x >= MAPX - 2 ||
+          tile.y >= MAPY - 2) {
         continue;
       }
       update(tile);

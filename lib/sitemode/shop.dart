@@ -30,9 +30,6 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Map<String, Shop> shopTypes = {};
 
-int _pawnPrice(Item item, int count) =>
-    gameState.rules.scale(Rule.pawnValuePercent, item.fenceValue * count);
-
 /// Sell matching stacks in one pass, leaving unsold equipment in its old order.
 int pawnAll(List<Item> inventory, int key) {
   final bool Function(Item)? matches = switch (key) {
@@ -48,7 +45,7 @@ int pawnAll(List<Item> inventory, int key) {
   inventory.removeWhere((item) {
     if (!item.isForSale || !matches(item)) return false;
     // Fractional ammo prices are rounded per stack, not per sale.
-    proceeds += _pawnPrice(item, item.stackSize);
+    proceeds += item.pawnPrice();
     return true;
   });
   return proceeds;
@@ -672,7 +669,7 @@ class Shop extends ShopOption {
 
         if (slot >= 0 && slot < base.loot.length) {
           if (selected[slot] > 0) {
-            ret -= _pawnPrice(base.loot[slot], selected[slot]);
+            ret -= base.loot[slot].pawnPrice(selected[slot]);
             selected[slot] = 0;
           } else {
             if (base.loot[slot].isForSale) {
@@ -682,7 +679,7 @@ class Shop extends ShopOption {
               } else {
                 selected[slot] = 1;
               }
-              ret += _pawnPrice(base.loot[slot], selected[slot]);
+              ret += base.loot[slot].pawnPrice(selected[slot]);
             }
           }
         }

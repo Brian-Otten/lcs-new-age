@@ -422,7 +422,7 @@ class CarTheftScene {
       count: cart.length,
       lineBuilder: (y, key, index) {
         VehicleType v = cart[index];
-        mvaddstrc(y, 0, lightGray, "$key - ${v.longName}");
+        addOptionText(y, 0, key, "$key - ${v.longName}");
         addDifficultyText(y, 49, v.difficultyToFind);
       },
       onChoice: (index) async {

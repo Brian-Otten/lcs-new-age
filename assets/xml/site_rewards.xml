@@ -2,7 +2,7 @@
 <siteRewards>
   <!-- Independent finds in display order. Once flags are per campaign. -->
   <cache idname="ceoSafe" juice="50" cap="1000" crime="40" empty="Wow, it's empty.  That sucks.">
-    <find item="WEAPON_DESERT_EAGLE" ammo="9" once="deagle" message="The squad has found a Desert Eagle."/>
+    <find item="WEAPON_DESERT_EAGLE" magazines="9" once="deagle" message="The squad has found a Desert Eagle."/>
     <find cash="1000" lots="10" oneIn="2" message="This guy sure had a lot of $100 bills."/>
     <find item="LOOT_EXPENSIVEJEWELRY" quantity="3" oneIn="2" message="The squad Liberates some expensive jewelry."/>
     <find item="LOOT_CEOPHOTOS" oneIn="3" message="There are some... very compromising photos here."/>
@@ -20,9 +20,9 @@
     <find item="LOOT_CORPFILES" min="2" message="The Squad has found some very interesting files."/>
   </cache>
   <cache idname="armory" juice="50" cap="1000" crime="40" empty="It's a trap!  The armory is empty.">
-    <find item="WEAPON_M250_MACHINEGUN" ammo="9" site="armyBase" once="m249" message="Jackpot! The squad found an M250 Machine Gun!"/>
-    <find item="WEAPON_M7" ammo="5" min="2" max="5" repeatOneIn="2" oneIn="2" message="The squad finds some M7 Assault Rifles."/>
-    <find item="WEAPON_M4" ammo="5" min="2" max="5" repeatOneIn="2" oneIn="2" message="The squad finds some M4 Carbines."/>
+    <find item="WEAPON_M250_MACHINEGUN" magazines="9" site="armyBase" once="m249" message="Jackpot! The squad found an M250 Machine Gun!"/>
+    <find item="WEAPON_M7" magazines="5" min="2" max="5" repeatOneIn="2" oneIn="2" message="The squad finds some M7 Assault Rifles."/>
+    <find item="WEAPON_M4" magazines="5" min="2" max="5" repeatOneIn="2" oneIn="2" message="The squad finds some M4 Carbines."/>
     <find item="CLOTHING_ARMYARMOR" site="armyBase" min="2" max="5" repeatOneIn="2" oneIn="2" message="The squad finds some body armor."/>
     <find item="CLOTHING_PMC" except="armyBase" min="2" max="5" repeatOneIn="2" oneIn="2" message="The squad finds some body armor."/>
   </cache>
