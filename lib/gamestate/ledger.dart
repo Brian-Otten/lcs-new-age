@@ -5,7 +5,19 @@ part 'ledger.g.dart';
 @JsonSerializable()
 class Ledger {
   Ledger();
-  factory Ledger.fromJson(Map<String, dynamic> json) => _$LedgerFromJson(json);
+  factory Ledger.fromJson(Map<String, dynamic> json) {
+    final ledger = _$LedgerFromJson(json);
+    // Older saves omit categories introduced after the campaign began.
+    for (final category in Income.values) {
+      ledger.income[category] ??= 0;
+      ledger.dailyIncome[category] ??= 0;
+    }
+    for (final category in Expense.values) {
+      ledger.expense[category] ??= 0;
+      ledger.dailyExpense[category] ??= 0;
+    }
+    return ledger;
+  }
   Map<String, dynamic> toJson() => _$LedgerToJson(this);
 
   @JsonKey(includeToJson: true, includeFromJson: true)
