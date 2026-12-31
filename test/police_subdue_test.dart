@@ -5,14 +5,24 @@ import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart' show console;
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
+import 'package:lcs_new_age/items/loot.dart';
+import 'package:lcs_new_age/items/loot_type.dart';
+import 'package:lcs_new_age/items/money.dart';
+import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/sitemode/sitemode.dart';
+import 'package:lcs_new_age/talk/talk_in_combat.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 import 'test_support.dart';
+
+class _Surrender extends Console {
+  @override
+  Future<String> getkey() async => 'd';
+}
 
 class _Fight extends Console {
   _Fight(this.officer);
@@ -114,4 +124,32 @@ void main() {
     expect(patient.squad, isNull);
     expect(patient.site, same(sites[2]));
   });
+
+  test('voluntary surrender still counts every item in a stack', () async {
+    final patient = member(40)..wantedForCrimes[Crime.theft] = 2;
+    activeSite = sites.first;
+    activeSquad!.loot.add(Loot(LootTypeIds.expensiveJewelry, stackSize: 3));
+    final officer = Creature()
+      ..typeId = CreatureTypeIds.cop
+      ..align = Alignment.conservative;
+    console = _Surrender();
+    expect(await talkInCombat(patient, officer), isTrue);
+    expect(patient.wantedForCrimes[Crime.theft], 5);
+  });
+
+  for (final stacked in [true, false]) {
+    test('police count stolen pieces on arrest (stacked: $stacked)', () async {
+      final patient = member(40)..wantedForCrimes[Crime.theft] = 2;
+      activeSquad!.loot.addAll([
+        if (stacked)
+          Loot(LootTypeIds.expensiveJewelry, stackSize: 3)
+        else
+          for (int i = 0; i < 3; i++) Loot(LootTypeIds.expensiveJewelry),
+        Money(1000),
+      ]);
+
+      expect(await fight(), isTrue);
+      expect(patient.wantedForCrimes[Crime.theft], 5);
+    });
+  }
 }
