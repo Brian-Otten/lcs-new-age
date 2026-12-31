@@ -24,20 +24,79 @@ class HighScores {
     this.universalLosses = 0,
     this.universalVictories = 0,
   });
-  HighScores.fromJson(Map<String, dynamic> json)
-    : scoreList = (json['highScores'] as List<dynamic>? ?? [])
-          .map<HighScore>((a) => HighScore.fromJson(a as Map<String, dynamic>))
-          .toList(),
-      universalRecruits = json['universalRecruits'] ?? 0,
-      universalMartyrs = json['universalMartyrs'] ?? 0,
-      universalKills = json['universalKills'] ?? 0,
-      universalKidnappings = json['universalKidnappings'] ?? 0,
-      universalFunds = json['universalFunds'] ?? 0,
-      universalSpent = json['universalSpent'] ?? 0,
-      universalFlagBuys = json['universalFlagBuys'] ?? 0,
-      universalFlagBurns = json['universalFlagBurns'] ?? 0,
-      universalLosses = json['universalLosses'] ?? 0,
-      universalVictories = json['universalVictories'] ?? 0;
+  HighScores.fromJson(Map<String, dynamic> json) {
+    int count(String key) {
+      final value = json[key] ?? 0;
+      if (value is int) return value;
+      _recovered = true;
+      return 0;
+    }
+
+    universalRecruits = count('universalRecruits');
+    universalMartyrs = count('universalMartyrs');
+    universalKills = count('universalKills');
+    universalKidnappings = count('universalKidnappings');
+    universalFunds = count('universalFunds');
+    universalSpent = count('universalSpent');
+    universalFlagBuys = count('universalFlagBuys');
+    universalFlagBurns = count('universalFlagBurns');
+    universalLosses = count('universalLosses');
+    universalVictories = count('universalVictories');
+
+    final entries = json['highScores'] ?? const [];
+    if (entries is! List) {
+      _recovered = true;
+      return;
+    }
+    for (final entry in entries) {
+      if (entry is! Map<String, dynamic>) {
+        _recovered = true;
+        continue;
+      }
+      try {
+        final score = HighScore.fromJson(entry);
+        if (score.month >= 1 && score.month <= 12) {
+          scoreList.add(score);
+        } else {
+          _recovered = true;
+        }
+      } on RangeError {
+        // A saved ending index may be out of range.
+        _recovered = true;
+      } on TypeError {
+        _recovered = true;
+      }
+    }
+  }
+
+  bool _recovered = false;
+
+  factory HighScores.read(SharedPreferences prefs) {
+    if (prefs.get('scoreVersion') != scoreVersion) return HighScores();
+    final raw = prefs.get('score');
+    if (raw is! String || raw.isEmpty) return HighScores();
+    try {
+      final json = jsonDecode(raw);
+      if (json is Map<String, dynamic>) return HighScores.fromJson(json);
+    } on FormatException {
+      // A broken score file must not prevent the title screen from loading.
+    }
+    return HighScores().._recovered = true;
+  }
+
+  Future<void> write(SharedPreferences prefs) async {
+    final version = prefs.get('scoreVersion');
+    if (version is int && version > scoreVersion) return;
+    // Keep the original data before the next completed campaign replaces it.
+    final previous = prefs.get('score');
+    if (_recovered && previous is String) {
+      if (!await prefs.setString('scoreBackup', previous)) return;
+    }
+    await prefs.setInt('scoreVersion', scoreVersion);
+    await prefs.setString('score', jsonEncode(toJson()));
+    _recovered = false;
+  }
+
   Map<String, dynamic> toJson() => {
     'highScores': scoreList.map((e) => e.toJson()).toList(),
     'universalRecruits': universalRecruits,
@@ -250,23 +309,7 @@ void drawHighScores(HighScores highScores, [HighScore? yourScore]) {
 /* loads the high scores file */
 Future<HighScores> loadHighScores({List<SaveFile>? savedGames}) async {
   final prefs = await SharedPreferences.getInstance();
-  final int loadversion = prefs.getInt("scoreVersion") ?? -1;
-  HighScores highScores;
-  switch (loadversion) {
-    case -1:
-      highScores = HighScores();
-    case 1:
-      final String? scoreString = prefs.getString("score");
-      if (scoreString == null || scoreString == "") {
-        highScores = HighScores();
-      } else {
-        final json = jsonDecode(scoreString);
-        highScores = HighScores.fromJson(json);
-      }
-    default:
-      debugPrint("loadHighScores: Unknown scoreVersion: $loadversion");
-      highScores = HighScores();
-  }
+  final highScores = HighScores.read(prefs);
 
   // Load high scores from saved games
   final saveFiles = savedGames ?? await loadGameList();
@@ -311,8 +354,7 @@ Future<HighScore> saveHighScore(Ending ending) async {
 
   //SAVE THE STATS
   final prefs = await SharedPreferences.getInstance();
-  await prefs.setInt("scoreVersion", scoreVersion);
-  await prefs.setString("score", jsonEncode(highScores.toJson()));
+  await highScores.write(prefs);
 
   return yourScore;
 }
