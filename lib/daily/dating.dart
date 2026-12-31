@@ -465,8 +465,6 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
           e.giveArmor(clothes, null);
 
           await kidnaptransfer(e, kidnapper: p);
-
-          stats.kidnappings++;
           d.dates.remove(e);
         }
 
