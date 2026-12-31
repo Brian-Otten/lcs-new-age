@@ -289,7 +289,7 @@ class Shop extends ShopOption {
       if (allowSelling) {
         setColor(lightGray);
         addOptionText(y++, 1, "S", "S - Sell something",
-            enabledWhen: customers.members[0].base?.loot.isNotEmpty == true);
+            enabledWhen: buyer.base?.loot.isNotEmpty == true);
       }
 
       addOptionText(++y, 1, "0", "0 - Show the squad's Liberal status",
@@ -316,7 +316,7 @@ class Shop extends ShopOption {
       } else if (c == Key.s &&
           allowSelling &&
           buyer.base?.loot.isNotEmpty == true) {
-        await sellLoot(customers);
+        await sellLoot(customers, buyer: buyer);
       } else if (c == Key.m && sellMasks && ledger.funds >= 15) {
         await maskselect(buyer);
       } else if (c == Key.b) {
@@ -523,7 +523,9 @@ class Shop extends ShopOption {
     return member;
   }
 
-  Future<void> sellLoot(Squad customers) async {
+  Future<void> sellLoot(Squad customers, {Creature? buyer}) async {
+    final base = (buyer ?? customers.members.first).base;
+    if (base == null) return;
     int partysize = squadsize(customers);
 
     while (true) {
@@ -532,7 +534,6 @@ class Shop extends ShopOption {
       locHeader();
       printParty();
 
-      Site base = customers.members[0].base!;
       bool lootAvailable = base.loot.isNotEmpty;
 
       addOptionText(10, 1, "E", "E - Look over Equipment");
@@ -578,7 +579,7 @@ class Shop extends ShopOption {
 
       if (!lootAvailable) continue;
       final proceeds = c == Key.f
-          ? await fenceselect(customers)
+          ? await fenceselect(base)
           : pawnAll(base.loot, c);
       if (proceeds > 0) {
         mvaddstrc(8, 1, white, "You add \$$proceeds to Liberal Funds.");
@@ -588,10 +589,8 @@ class Shop extends ShopOption {
     }
   }
 
-  Future<int> fenceselect(Squad customers) async {
+  Future<int> fenceselect(Site base) async {
     int ret = 0, page = 0;
-
-    Site base = customers.members[0].base!;
 
     consolidateLoot(base.loot);
 
