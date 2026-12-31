@@ -12,16 +12,22 @@ import 'test_support.dart';
 
 void main() {
   setUpAll(ensureGameDataLoaded);
+  setUp(() {
+    final oldState = gameState;
+    addTearDown(() => gameState = oldState);
+    gameState = GameState();
+  });
 
   for (final name in ['felix_1_0.json', 'EQ_1_1.json']) {
     test('members keep their equipped outfits in $name', () async {
       final raw = jsonDecode(await File('test/saves/$name').readAsString());
       final data = SaveFile.fromJson(raw).saveData;
       gameState = GameState.fromJson(data);
-      final members = data['lcs']['pool'] as List;
+      final lcs = data['lcs'] as Map<String, dynamic>;
+      final members = (lcs['pool'] as List).cast<Map<String, dynamic>>();
       expect(members, isNotEmpty);
       for (final member in members) {
-        final armor = member['equippedArmor'];
+        final armor = member['equippedArmor'] as Map<String, dynamic>;
         final person = pool.firstWhere((c) => c.id == member['id']);
         final clothing = person.equippedClothing!;
         expect(clothing.typeName, mapOutdatedItem(armor['typeName']));
@@ -54,7 +60,7 @@ void main() {
   });
 
   test('modern empty slots and zero armor values are authoritative', () {
-    final raw = jsonDecode(jsonEncode(Creature()));
+    final Map<String, dynamic> raw = jsonDecode(jsonEncode(Creature()));
     raw['equippedArmor'] = {'typeName': 'ARMOR_SEALSUIT', 'bloody': false};
     expect(Creature.fromJson(raw).equippedClothing, isNull);
     final damaged = Clothing('CLOTHING_POLICEARMOR')..bodyArmor = 0;
