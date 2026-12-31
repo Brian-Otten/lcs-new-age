@@ -49,7 +49,11 @@ int Function(Creature a, Creature b) creatureSortFunction(
     case CreatureSortMethod.name:
       return (a, b) => a.name.compareTo(b.name);
     case CreatureSortMethod.locationAndName:
-      return (a, b) => (a.locationId ?? "").compareTo(b.locationId ?? "");
+      return (a, b) {
+        final byLocation = (a.locationId ?? "").compareTo(b.locationId ?? "");
+        if (byLocation != 0) return byLocation;
+        return a.name.compareTo(b.name);
+      };
     case CreatureSortMethod.squadOrName:
       return (a, b) {
         int squadComparison = (a.squadId ?? double.maxFinite)
@@ -93,6 +97,8 @@ Future<void> sortingPrompt(SortingScreens sortScreen) async {
 }
 
 void sortLiberals(List<Creature> liberals, SortingScreens screen) {
-  liberals.sort(creatureSortFunction(
-      activeSortingChoice[screen] ?? CreatureSortMethod.none));
+  final method = activeSortingChoice[screen] ?? CreatureSortMethod.none;
+  // List.sort can reorder equal elements even when every comparison is zero.
+  if (method == CreatureSortMethod.none) return;
+  liberals.sort(creatureSortFunction(method));
 }
