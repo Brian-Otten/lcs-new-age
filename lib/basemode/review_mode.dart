@@ -1192,35 +1192,29 @@ Future<void> promoteliberals() async {
 }
 
 void sortbyhire(List<Creature> temppool, List<int> level) {
-  List<Creature> newpool = [];
-  level.clear();
+  final recruits = <int?, List<Creature>>{};
+  for (final member in temppool) {
+    (recruits[member.hireId] ??= []).add(member);
+  }
 
-  for (int i = temppool.length - 1; i >= 0; i--) {
-    if (temppool[i].hireId == null) {
-      newpool.insert(0, temppool[i]);
-      level.insert(0, 0);
-      temppool.removeAt(i);
+  // Only display members reachable from a leader. Push siblings in reverse
+  // so each branch is displayed in roster order, directly after its contact.
+  temppool.clear();
+  level.clear();
+  final pending = <(Creature, int)>[];
+  void pushRecruits(int? boss, int depth) {
+    final group = recruits.remove(boss);
+    if (group == null) return;
+    for (final member in group.reversed) {
+      pending.add((member, depth));
     }
   }
 
-  bool changed;
-  do {
-    changed = false;
-
-    for (int i = 0; i < newpool.length; i++) {
-      for (int j = temppool.length - 1; j >= 0; j--) {
-        if (temppool[j].hireId == newpool[i].id) {
-          newpool.insert(i + 1, temppool[j]);
-          level.insert(i + 1, level[i] + 1);
-          temppool.removeAt(j);
-          changed = true;
-        }
-      }
-    }
-  } while (changed);
-
-  temppool.clear();
-  for (int p = 0; p < newpool.length; p++) {
-    temppool.add(newpool[p]);
+  pushRecruits(null, 0);
+  while (pending.isNotEmpty) {
+    final (member, depth) = pending.removeLast();
+    temppool.add(member);
+    level.add(depth);
+    pushRecruits(member.id, depth + 1);
   }
 }
