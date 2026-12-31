@@ -130,7 +130,12 @@ class ShopItem extends ShopOption {
       switch (itemClass) {
         case "WEAPON":
           Weapon i = Weapon(itemId);
-          buyer.giveWeapon(i, buyer.base?.loot);
+          final inventory = buyer.base?.loot ?? customers.loot;
+          buyer.giveWeapon(i, inventory);
+          // A full throwing stack leaves the purchase unequipped and unused.
+          if (!identical(buyer.equippedWeapon, i) && i.stackSize > 0) {
+            inventory.add(i);
+          }
         case "AMMO":
         case "CLIP":
           Ammo i = Ammo(itemId);
