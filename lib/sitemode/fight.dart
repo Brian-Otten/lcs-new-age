@@ -20,6 +20,7 @@ import 'package:lcs_new_age/items/clothing.dart';
 import 'package:lcs_new_age/items/item.dart';
 import 'package:lcs_new_age/items/money.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
+import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
@@ -2088,7 +2089,8 @@ Future<bool> incapacitated(Creature a, bool noncombat) async {
   return incapacitated;
 }
 
-Future<void> captureCreature(Creature t) async {
+// Off-site arrests can happen while another encounter is still the active site.
+Future<void> captureCreature(Creature t, {City? arrestCity}) async {
   t.activity = Activity.none();
   t.dropWeaponAndAmmo();
   Clothing clothes = Clothing("CLOTHING_CLOTHES");
@@ -2108,7 +2110,7 @@ Future<void> captureCreature(Creature t) async {
     }
   } else {
     t.location = findSiteInSameCity(
-      activeSite?.city ?? t.location?.city,
+      arrestCity ?? activeSite?.city ?? t.location?.city,
       SiteType.policeStation,
     );
   }

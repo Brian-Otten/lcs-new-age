@@ -86,7 +86,7 @@ Future<NewsStory> ccsFbiRaidStory() async {
   for (Creature p in pool.where((p) => p.sleeperAgent && p.type.ccsMember)) {
     p.sleeperAgent = false;
     criminalize(p, Crime.racketeering);
-    await captureCreature(p);
+    await captureCreature(p, arrestCity: p.workLocation.city);
   }
   // hide ccs safehouses
   for (Site l in sites.where((l) => l.controller == SiteController.ccs)) {

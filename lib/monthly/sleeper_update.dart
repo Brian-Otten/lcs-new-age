@@ -439,7 +439,7 @@ Future<void> _arrestSleeper(Creature cr, Crime crime, String activity) async {
   }
   criminalize(cr, crime);
   // Capture revokes sleeper status, which already promotes the VP if needed.
-  await captureCreature(cr);
+  await captureCreature(cr, arrestCity: cr.workLocation.city);
 }
 
 Future<void> sleeperEmbezzle(Creature cr, Map<View, int> libpower) async {
