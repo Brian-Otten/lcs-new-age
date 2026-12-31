@@ -1484,42 +1484,54 @@ Future<void> chaseGiveUp() async {
 
 Future<ChaseOutcome> soloChaseSequence(Creature cr, int pursuitStrength,
     {Vehicle? v}) async {
-  chaseSequence = ChaseSequence(cr.site?.district ??
-      cr.location ??
-      cr.base?.district ??
-      cr.base?.city ??
-      (Site(SiteType.armsDealer, cities.first, cities.first.districts.first)
-        ..name = "In The Bugfield"));
-  makeChasers(chaseSequence?.site?.type, pursuitStrength);
-  Squad? oldSquad = cr.squad;
-  Squad sq = Squad();
-  squads.add(sq);
-  sq.members.add(cr);
-  cr.squadId = sq.id;
+  final previousChase = chaseSequence;
+  final previousEncounter = encounter;
+  final previousMode = mode;
+  final previousSquad = activeSquad;
+  final selected = activeSquadMember;
+  final original = cr.squad;
+  final previousCar = cr.carId;
+  final wasDriver = cr.isDriver;
+
+  // Keep the original roster intact until we know the outcome.
+  final solo = Squad.temporary()..members.add(cr);
+  squads.add(solo);
+  cr.squadId = solo.id;
   cr.carId = v?.id;
-  if (cr.carId != null) cr.isDriver = true;
-
-  Squad? oact = activeSquad;
-  int ops = activeSquadMemberIndex;
-  activeSquad = sq;
+  cr.isDriver = v != null;
+  activeSquad = solo;
   activeSquadMemberIndex = 0;
-  ChaseOutcome ret;
-  if (v == null) {
-    ret = await footChaseSequence();
-  } else {
-    ret = await carChaseSequence();
+  gameState.encounter = [];
+  ChaseOutcome? result;
+  try {
+    chaseSequence = ChaseSequence(cr.site?.district ??
+        cr.location ??
+        cr.base?.district ??
+        cr.base?.city ??
+        (Site(SiteType.armsDealer, cities.first, cities.first.districts.first)
+          ..name = "In The Bugfield"));
+    makeChasers(chaseSequence?.site?.type, pursuitStrength);
+    result = v == null ? await footChaseSequence() : await carChaseSequence();
+    return result;
+  } finally {
+    squads.remove(solo);
+    if (result == null) {
+      cr.carId = previousCar;
+      cr.isDriver = wasDriver;
+    }
+    if (result == null || result.won) {
+      cr.squadId = original?.id;
+    } else {
+      original?.members.remove(cr);
+      cr.squadId = null;
+    }
+    activeSquad = previousSquad;
+    activeSquadMember = selected;
+    mode = previousMode;
+    chaseSequence?.chaseAnimation.stop();
+    chaseSequence = previousChase;
+    gameState.encounter = previousEncounter;
   }
-  squads.remove(sq);
-
-  activeSquadMemberIndex = ops;
-
-  if (ret.won) {
-    cr.squadId = oldSquad?.id;
-  } else {
-    oldSquad?.members.remove(cr);
-  }
-  activeSquad = oact;
-  return ret;
 }
 
 Future<void> backOffEnemyCar(Vehicle v) async {
