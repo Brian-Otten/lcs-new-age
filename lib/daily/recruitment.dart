@@ -18,7 +18,7 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 part 'recruitment.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(constructor: '_restore')
 class RecruitmentSession {
   RecruitmentSession(this.recruit, [Creature? recruiter]) {
     if (recruiter != null) {
@@ -41,6 +41,9 @@ class RecruitmentSession {
       rawEagerness = 2;
     }
   }
+  // An existing meeting already has an eagerness score. Do not recalculate
+  // it from the running campaign's opinion polls during a save preview.
+  RecruitmentSession._restore(this.recruit);
   factory RecruitmentSession.fromJson(Map<String, dynamic> json) =>
       _$RecruitmentSessionFromJson(json);
   Map<String, dynamic> toJson() => _$RecruitmentSessionToJson(this);
