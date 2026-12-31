@@ -4,7 +4,7 @@ import 'package:lcs_new_age/items/loot_type.dart';
 
 part 'money.g.dart';
 
-LootType money = LootType("MONEY")
+LootType money = LootType(Money.typeId)
   ..name = "\$"
   ..isMoney = true
   ..stackable = true;
@@ -14,6 +14,7 @@ class Money extends Item {
   Money([int amount = 1])
       : super.superConstructor(money.idName, stackSize: amount);
   factory Money.fromJson(Map<String, dynamic> json) => _$MoneyFromJson(json);
+  static const String typeId = 'MONEY';
   @override
   Map<String, dynamic> toJson() => _$MoneyToJson(this);
 
