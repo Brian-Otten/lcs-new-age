@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -62,6 +61,25 @@ class HighScores {
   int universalFlagBurns = 0;
   int universalLosses = 0;
   int universalVictories = 0;
+
+  void addCampaign(GameState state) {
+    universalRecruits += state.stats.recruits;
+    universalMartyrs += state.stats.martyrs;
+    universalKills += state.stats.kills;
+    universalKidnappings += state.stats.kidnappings;
+    universalFunds += state.ledger.totalIncome;
+    universalSpent += state.ledger.totalExpense;
+    universalFlagBuys += state.stats.flagsBought;
+    universalFlagBurns += state.stats.flagsBurned;
+  }
+
+  void retainBestScores() {
+    const limit = 5;
+    scoreList.sort((a, b) => a.compareTo(b));
+    if (scoreList.length > limit) {
+      scoreList.removeRange(limit, scoreList.length);
+    }
+  }
 
   Iterable<HighScore> get wins =>
       scoreList.where((e) => e.endType == Ending.victory);
@@ -259,25 +277,10 @@ Future<HighScores> loadHighScores() async {
   // Load high scores from saved games
   final List<SaveFile> saveFiles = await loadGameList();
   for (final saveFile in saveFiles) {
-    if (saveFile.gameState != null) {
-      final GameState gameState = saveFile.gameState!;
-      highScores.universalRecruits += gameState.stats.recruits;
-      highScores.universalMartyrs += gameState.stats.martyrs;
-      highScores.universalKills += gameState.stats.kills;
-      highScores.universalKidnappings += gameState.stats.kidnappings;
-      highScores.universalFunds += gameState.ledger.totalIncome;
-      highScores.universalSpent += gameState.ledger.totalExpense;
-      highScores.universalFlagBuys += gameState.stats.flagsBought;
-      highScores.universalFlagBurns += gameState.stats.flagsBurned;
-    }
+    final state = saveFile.gameState;
+    if (state != null) highScores.addCampaign(state);
   }
-
-  // Sort and limit to top 5 scores
-  highScores.scoreList.sort((a, b) => a.compareTo(b));
-  highScores.scoreList = highScores.scoreList.sublist(
-    0,
-    min(5, highScores.scoreList.length),
-  );
+  highScores.retainBestScores();
 
   return highScores;
 }
@@ -285,15 +288,7 @@ Future<HighScores> loadHighScores() async {
 Future<HighScore> saveHighScore(Ending ending) async {
   HighScores highScores = await loadHighScores();
 
-  //MERGE THE STATS
-  highScores.universalRecruits += stats.recruits;
-  highScores.universalMartyrs += stats.martyrs;
-  highScores.universalKills += stats.kills;
-  highScores.universalKidnappings += stats.kidnappings;
-  highScores.universalFunds += ledger.totalIncome;
-  highScores.universalSpent += ledger.totalExpense;
-  highScores.universalFlagBuys += stats.flagsBought;
-  highScores.universalFlagBurns += stats.flagsBurned;
+  highScores.addCampaign(gameState);
   if (ending == Ending.victory) {
     highScores.universalVictories++;
   } else {
@@ -316,11 +311,7 @@ Future<HighScore> saveHighScore(Ending ending) async {
     endType: ending,
   );
   highScores.scoreList.add(yourScore);
-  highScores.scoreList.sort((a, b) => a.compareTo(b));
-  highScores.scoreList = highScores.scoreList.sublist(
-    0,
-    min(5, highScores.scoreList.length),
-  );
+  highScores.retainBestScores();
 
   //SAVE THE STATS
   final prefs = await SharedPreferences.getInstance();
