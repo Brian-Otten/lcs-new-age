@@ -6,11 +6,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
+import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/engine/installation.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/time.dart';
+import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/district.dart';
 import 'package:lcs_new_age/location/location_type.dart';
@@ -560,5 +562,22 @@ void applyBugFixes(String version) {
     gameState.politics.publicOpinion[view] ??= publicMood;
     gameState.politics.publicInterest[view] ??= 0;
     gameState.politics.backgroundInfluence[view] ??= 0;
+  }
+
+  // The roster and character sheets read every current skill and crime.
+  // Leave raw save previews untouched and fill missing counts on load.
+  void complete<T>(Map<T, int> counts, List<T> keys) {
+    if (counts.length == keys.length) return;
+    for (final key in keys) {
+      counts[key] ??= 0;
+    }
+  }
+
+  final people = poolAndProspects.followedBy(uniqueCreatures.allCreatures());
+  for (final person in people) {
+    complete(person.rawSkill, Skill.values);
+    complete(person.rawSkillXP, Skill.values);
+    complete(person.wantedForCrimes, Crime.values);
+    complete(person.pastConvictions, Crime.values);
   }
 }
