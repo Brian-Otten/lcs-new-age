@@ -486,6 +486,9 @@ Future<void> trial(Creature g) async {
   }
 
   if (trialOutcome == TrialOutcome.acquittal) {
+    // Credit the month in court only against a fixed prison term.
+    // Negative values count consecutive life sentences.
+    if (g.sentence > 0 && !g.deathPenalty) g.sentence--;
     if (g.sentence == 0) {
       mvaddstrc(5, 1, lightGreen, g.name);
       addstr(" is free!");
@@ -494,7 +497,6 @@ Future<void> trial(Creature g) async {
       addstr(
         " will be returned to prison to resume ${g.gender.hisHer} earlier sentence.",
       );
-      g.sentence--;
       if (g.deathPenalty) {
         g.sentence = 3;
         mvaddstr(
