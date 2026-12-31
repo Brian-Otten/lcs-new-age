@@ -167,10 +167,8 @@ void assignPublicationsToNewspaperStories() {
       // Conservative publications always have conservative bias
       ns.liberalSpin = false;
     } else if (ns.publicationAlignment == DeepAlignment.moderate) {
-      // For neutral publications, site actions are portrayed based on violence
-      if (ns.type == NewsStories.ccsSiteAction ||
-          ns.type == NewsStories.ccsKilledInSiteAction ||
-          ns.type == NewsStories.squadSiteAction ||
+      // CCS actions are generated later, when their priority is set.
+      if (ns.type == NewsStories.squadSiteAction ||
           ns.type == NewsStories.squadKilledInSiteAction) {
         setSiteStoryPositive(ns);
       }
@@ -710,6 +708,9 @@ void setpriority(NewsStory ns) {
       }
       if (oneIn(2)) {
         ns.drama.add(Drama.carChase);
+      }
+      if (ns.publicationAlignment == DeepAlignment.moderate) {
+        setSiteStoryPositive(ns);
       }
     case NewsStories.ccsDefended:
     case NewsStories.ccsKilledInSiegeAttack:
