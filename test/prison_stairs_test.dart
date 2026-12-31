@@ -57,10 +57,10 @@ void main() {
   test('stairs prefer matching restricted rooms over public rooms', () {
     final lobby = open(4, 0);
     open(4, 1);
-    open(5, 0)..restricted = true;
+    open(5, 0).restricted = true;
     open(5, 1);
     final secure = open(6, 0)..restricted = true;
-    open(6, 1)..restricted = true;
+    open(6, 1).restricted = true;
     buildStairs();
 
     expect(secure.special, TileSpecial.stairsUp);
