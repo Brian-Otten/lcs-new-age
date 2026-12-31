@@ -2309,32 +2309,24 @@ void addDeathMessage(Creature cr) {
 
 /* pushes people into the current squad (used in a siege) */
 void autopromote(Site loc) {
-  if (activeSquad == null) return;
+  final team = activeSquad;
+  if (team == null) return;
+  final slots = 6 - team.livingMembers.length;
+  if (slots <= 0) return;
 
-  int partysize = squad.length;
-  int partyalive = activeSquad!.livingMembers.length;
-  int libnum = 0;
+  // Fallen squad members can still occupy slots at the end of a round.
+  final reserves = pool
+      .where(
+        (p) => p.alive && p.isLiberal && p.squadId == null && p.location == loc,
+      )
+      .take(slots)
+      .toList();
+  if (reserves.isEmpty) return;
 
-  if (partyalive == 6) return;
-
-  for (int pl = 0; pl < pool.length; pl++) {
-    if (pool[pl].location != loc) continue;
-    if (pool[pl].alive && pool[pl].align == Alignment.liberal) libnum++;
+  for (final fallen in team.members.where((p) => !p.alive).toList()) {
+    fallen.squad = null;
   }
-
-  if (partysize == libnum) return;
-
-  squad.removeWhere((e) => !e.alive);
-
-  for (int i = 0; i < 6 - partyalive; i++) {
-    for (int pl = 0; pl < pool.length; pl++) {
-      if (pool[pl].location != loc) continue;
-      if (pool[pl].alive &&
-          pool[pl].squadId == null &&
-          pool[pl].align == Alignment.liberal) {
-        pool[pl].squad = activeSquad;
-        break;
-      }
-    }
+  for (final member in reserves) {
+    member.squad = team;
   }
 }
