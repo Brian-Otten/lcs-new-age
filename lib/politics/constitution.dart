@@ -447,7 +447,7 @@ Future<bool> ratifyConstitutionalAmendment(
       if (level.index == vote) yesVotesHouse++;
 
       if (l == house.length - 1) {
-        if (yesVotesHouse >= house.length * 3 / 4) {
+        if (yesVotesHouse >= house.length * 2 / 3) {
           yesWinHouse = true;
         }
       }
@@ -582,8 +582,12 @@ Future<bool> ratifyConstitutionalAmendment(
         addstr("Nay");
       }
 
+      if (s == states.length - 1) {
+        ratified = yesstate >= states.length * 3 / 4;
+      }
+
       if (canSeeThings) {
-        if (s == states.length - 1 && yesstate >= states.length * 2 / 3) {
+        if (ratified) {
           setColor(level.color);
         } else if (s == states.length - 1) {
           setColor(darkGray);
@@ -592,7 +596,7 @@ Future<bool> ratifyConstitutionalAmendment(
         }
         mvaddstr(23, 50, "$yesstate Yea");
 
-        if (s == states.length - 1 && yesstate >= states.length * 2 / 3) {
+        if (ratified) {
           setColor(darkGray);
         } else if (s == states.length - 1) {
           setColor(white);
@@ -606,8 +610,6 @@ Future<bool> ratifyConstitutionalAmendment(
         }
       }
     }
-
-    if (yesstate >= states.length * 2 / 3) ratified = true;
   }
 
   if (ratified) politics.constitutionalAmendments++;
