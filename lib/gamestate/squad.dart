@@ -43,6 +43,10 @@ class Squad {
   List<Item> loot = [];
 
   @JsonKey(includeToJson: false)
+  int get stolenGoodsCount =>
+      loot.where((item) => item.isLoot).map((item) => item.stackSize).sum;
+
+  @JsonKey(includeToJson: false)
   Site? get site => members.firstOrNull?.site;
   @JsonKey(includeToJson: false)
   Iterable<Creature> get livingMembers => members.where((m) => m.alive);

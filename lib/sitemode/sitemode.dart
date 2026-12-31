@@ -1657,13 +1657,7 @@ Future<void> _fightSubdued() async {
 
   chaseSequence?.friendcar.removeWhere((e) => vehiclePool.contains(e));
   int hostagefreed = 0;
-  int stolen = 0;
-  // Police assess stolen goods in inventory
-  for (int l = 0; l < activeSquad!.loot.length; l++) {
-    if (activeSquad!.loot[l].isLoot) {
-      stolen++;
-    }
-  }
+  final stolen = activeSquad!.stolenGoodsCount;
   for (Creature c in squad.toList()) {
     c.wantedForCrimes.update(Crime.theft, (value) => value + stolen);
     await captureCreature(c);
