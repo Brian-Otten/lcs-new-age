@@ -407,7 +407,7 @@ Future<void> squadHaulImmobileAllies(bool dead) async {
 
       await getKey();
 
-      await freehostage(p.prisoner!, FreeHostageMessage.newLine);
+      await freehostage(p, FreeHostageMessage.newLine);
     }
   }
 
