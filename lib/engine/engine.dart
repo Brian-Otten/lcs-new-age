@@ -28,19 +28,25 @@ void addparagraph(
   int y2 = CONSOLE_HEIGHT - 1,
   int x2 = CONSOLE_WIDTH - 1,
 }) {
+  if (x2 >= console.width) x2 = console.width - 1;
+  if (y2 >= console.height) y2 = console.height - 1;
+  if (x1 > x2 || y1 > y2) return;
   console.move(y1, x1);
-  List<String> lines = s.split("\n");
-  for (int i = 0; i < lines.length; i++) {
-    List<String> words = lines[i].split(" ");
+  final box = (left: x1, right: x2, bottom: y2);
+  for (final line in s.split("\n")) {
+    final words = line.split(" ");
     for (int j = 0; j < words.length; j++) {
-      if (console.x + strLenX(words[j]) + 1 > x2) {
+      final word = words[j];
+      // The right edge is inclusive. Only following words need a space.
+      if (j != 0 && console.x + strLenX(word) > x2) {
         console.move(console.y + 1, x1);
         if (console.y > y2) return;
-        if (words[j].isEmpty) continue;
+        if (word.isEmpty) continue;
       } else if (j != 0) {
         addstr(" ");
       }
-      addstrx(words[j], restoreOldColor: false);
+      console.addstrx(word, restoreOldColor: false, wrap: box);
+      if (console.y > y2) return;
     }
     move(console.y + 1, x1);
     if (console.y > y2) return;
