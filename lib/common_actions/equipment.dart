@@ -318,9 +318,11 @@ Future<void> moveLoot(List<Item> dest, List<Item> source) async {
     _inventoryPages(page, source.length);
 
     mvaddstrc(23, 1, lightGray, "Press a letter to select an item.");
-    addOptionText(24, 1, "Enter", "Enter - Done");
+    addOptionText(24, 1, "Enter", "Enter - Transfer");
+    addOptionText(24, 40, "Esc", "Esc - Cancel");
 
     int c = await getKey();
+    if (c == Key.escape) return;
 
     if (c >= Key.a && c <= Key.r) {
       int slot = c - Key.a + page * 18;
