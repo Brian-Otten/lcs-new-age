@@ -128,15 +128,15 @@ class Creature {
   )
   int _heat = 0;
   @JsonKey(includeFromJson: false, includeToJson: false)
-  int get heat => max(
-    sqrt(
-      wantedForCrimes.entries.fold(
-        0,
-        (val, b) => val + crimeHeat(b.key) * (b.value),
-      ),
-    ).ceil(),
-    _heat,
-  );
+  int get heat {
+    // Most records contain a zero for every offense. Only outstanding
+    // charges need a weight, which can depend on the current law.
+    int total = 0;
+    wantedForCrimes.forEach((crime, count) {
+      if (count != 0) total += crimeHeat(crime) * count;
+    });
+    return total == 0 ? max(0, _heat) : max(sqrt(total).ceil(), _heat);
+  }
   set heat(int value) => _heat = value;
   @JsonKey(defaultValue: 0)
   int offendedAngryRuralMobs = 0;
