@@ -61,6 +61,32 @@ void main() {
     return driver;
   }
 
+  for (final destination in [null, 'Site999']) {
+    test(
+      'an unavailable destination ($destination) skips only that visit',
+      () async {
+        final missing = orderTrip(sites.last);
+        squads.first.activity.idString = destination;
+        final individual = Activity(ActivityType.study, skill: Skill.driving);
+        missing.activity = individual;
+        final next = orderTrip(sites.last);
+        ledger.forceSetFunds(100);
+
+        await advanceSquads();
+
+        expect(squads.first.activity.type, ActivityType.none);
+        expect(missing.activity, same(individual));
+        expect(missing.site, same(sites.first));
+        expect(missing.car, isNull);
+        expect(missing.skillXP(Skill.driving), 0);
+        expect(next.site, same(sites.last));
+        expect(next.car, same(vehiclePool.single));
+        expect(ledger.expense[Expense.travel], 100);
+        expect(ledger.funds, 0);
+      },
+    );
+  }
+
   test(
     'a pre-trip arrest leaves the fare and car for the next squad',
     () async {
