@@ -147,6 +147,8 @@ class GameState {
   @JsonKey(includeFromJson: false, includeToJson: false)
   int postAlarmTimer = 0;
   @JsonKey(includeFromJson: false, includeToJson: false)
+  int bankSwatResponses = 0;
+  @JsonKey(includeFromJson: false, includeToJson: false)
   SiteAlienation siteAlienated = SiteAlienation.none;
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool siteOnFire = false;
@@ -390,6 +392,8 @@ int get siteAlarmTimer => gameState.siteAlarmTimer;
 set siteAlarmTimer(int value) => gameState.siteAlarmTimer = value;
 int get postAlarmTimer => gameState.postAlarmTimer;
 set postAlarmTimer(int value) => gameState.postAlarmTimer = value;
+int get bankSwatResponses => gameState.bankSwatResponses;
+set bankSwatResponses(int value) => gameState.bankSwatResponses = value;
 int get ccsBaseKills => gameState.ccsBaseKills;
 set ccsBaseKills(int value) => gameState.ccsBaseKills = value;
 int get ccsSiegeKills => gameState.ccsSiegeKills;

@@ -2212,7 +2212,6 @@ Future<void> specialBankTeller() async {
   }
 }
 
-int _specialBankMoneySWATCounter = 0;
 Future<void> specialBankMoney() async {
   levelMap[locx][locy][locz].special = TileSpecial.none;
   await encounterMessage(
@@ -2223,7 +2222,7 @@ Future<void> specialBankMoney() async {
   _loot(Money(20000));
   siteCrime += 20;
 
-  if (postAlarmTimer <= 80) _specialBankMoneySWATCounter = 0;
+  if (postAlarmTimer <= 80) bankSwatResponses = 0;
 
   if (!siteAlarm && siteAlarmTimer != 0) {
     siteAlarmTimer = 0;
@@ -2236,15 +2235,15 @@ Future<void> specialBankMoney() async {
   } else if (siteAlarm &&
       postAlarmTimer > 80 &&
       oneIn(2) &&
-      _specialBankMoneySWATCounter < 2) {
+      bankSwatResponses < 2) {
     setColor(red);
     move(10, 1);
-    if (_specialBankMoneySWATCounter > 0) {
+    if (bankSwatResponses > 0) {
       addstr("Another SWAT team moves in!!");
     } else {
       addstr("A SWAT team storms the vault!!");
     }
-    _specialBankMoneySWATCounter++;
+    bankSwatResponses++;
     for (int i = 0; i < 9; i++) {
       encounter.add(Creature.fromId(CreatureTypeIds.swat));
     }
