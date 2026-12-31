@@ -1797,22 +1797,22 @@ int find_army_strength(int armyindex)
     
     for (int l = 0; l < revolutionary_armies[armyindex]->Lobbies.size(); l++)
     {
-        switch (revolutionary_armies[armyindex]->Lobbies[l]->direction)
+        switch (revolutionary_armies[armyindex]->Lobbies[l].direction)
         {
             case -1:
-                if (lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_current == lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_max_liberal)
+                if (lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_current == lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_max_liberal)
                     runningtotal -= 4;
-                else if (lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_current == lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_max_conservative)
-                    runningtotal += min_int(20, (100 - lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->influence) / 4);
+                else if (lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_current == lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_max_conservative)
+                    runningtotal += min_int(20, (100 - lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->influence) / 4);
                 break;
             case 0:
-                if ((lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_current != lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_max_liberal) && (lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_current != lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_max_conservative))
+                if ((lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_current != lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_max_liberal) && (lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_current != lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_max_conservative))
                     runningtotal += 8;
                 break;
             case 1:
-                if (lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_current == lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_max_liberal)
-                    runningtotal += min_int(20,  lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->influence) / 4;
-                else if (lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_current == lobbies[revolutionary_armies[armyindex]->Lobbies[l]->lobbyid]->alignment_max_conservative)
+                if (lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_current == lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_max_liberal)
+                    runningtotal += min_int(20,  lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->influence) / 4;
+                else if (lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_current == lobbies[revolutionary_armies[armyindex]->Lobbies[l].lobbyid]->alignment_max_conservative)
                     runningtotal -= 4;
                 break;
         }

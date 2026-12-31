@@ -10,7 +10,7 @@ const transcript = [];
 
 async function play(options) {
   const {
-    first = true, steps = 2, advanced = '', choice = 'a',
+    first = true, steps = 2, advanced = '', choice = 'a', war = '',
     name = 'TestFounder', data, save = {}, inspect = () => {},
   } = options;
   let files = save, snapshots = 0, exited = false;
@@ -18,6 +18,7 @@ async function play(options) {
   let startup = true, configured = false, typed = false, alias = [];
   const tracks = new Set();
   const modes = keys(advanced);
+  const fire = keys(war);
   await run({
     save, data,
     music(filename) {
@@ -58,6 +59,7 @@ async function play(options) {
         configured = true;
         return modes.shift() ?? 32;
       }
+      if (text.includes('Fires of Civil War')) return fire.shift() ?? 32;
       if (text.includes('Insight into a Revolution:')) return choice.charCodeAt(0);
       if (text.includes('What is your name to the People?')) {
         if (!typed) {
@@ -73,7 +75,7 @@ async function play(options) {
         if (!initial) initial = line;
         last = line;
         inspect({...state, days, files});
-        if (days === steps) return 120; // Save and quit.
+        if (days === steps || text.includes('Cannot Wait until Siege Resolved')) return 120;
         days++;
         return 119; // Wait one day.
       }
@@ -87,23 +89,25 @@ async function play(options) {
   assert.ok(tracks.has('./art/ogg/titlemode.ogg'));
   assert.ok(last);
   assert.ok(snapshots >= 1);
-  assert.ok(files[saveName] && files['TVRecord.txt'].length > 0);
+  assert.ok(files[saveName] && files['TVRecord.txt']);
+  if (first) assert.ok(files['TVRecord.txt'].length > 0);
+  else assert.ok(files['TVRecord.txt'].length >= (save['TVRecord.txt']?.length ?? 0));
   return {files, initial, last, days, snapshots, tracks};
 }
 
-async function verify({steps = 2, advanced = '', choice = 'a', data} = {}) {
-  const fresh = await play({steps, advanced, choice, data});
-  console.log('Saved', steps, 'days,', fresh.snapshots, 'snapshots,',
+async function verify({steps = 2, advanced = '', choice = 'a', war = '', data} = {}) {
+  const fresh = await play({steps, advanced, choice, war, data});
+  console.log('Saved after', fresh.days, 'waits,', fresh.snapshots, 'snapshots,',
     fresh.files[saveName].length, 'bytes.', fresh.last.trim());
   const loaded = await play({first:false, steps:1, save:fresh.files, data});
   assert.equal(loaded.initial, fresh.last, 'Date, location or cash diverged after reload');
-  assert.notEqual(loaded.initial, loaded.last, 'The saved campaign did not advance');
-  console.log('Reloaded in a new instance and advanced.', loaded.last.trim());
+  if (loaded.days > 0) assert.notEqual(loaded.initial, loaded.last, 'The saved campaign did not advance');
+  console.log('Reloaded in a new instance.', loaded.last.trim());
 }
 module.exports = {play, verify};
 if (require.main === module) {
   verify({steps:Number(process.argv[2] || 2), advanced:process.argv[3],
-    choice:process.argv[4], data:process.env.TV_TEST_DATA}).catch(e => {
+    choice:process.argv[4], war:process.argv[5], data:process.env.TV_TEST_DATA}).catch(e => {
     console.error(transcript, e);
     process.exitCode = 1;
   });

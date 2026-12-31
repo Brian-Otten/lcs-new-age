@@ -27,6 +27,7 @@ This file is part of Liberal Crime Squad.                                       
 */
 
 #include <externs.h>
+#include "armylobbies.h"
 
 // TODO: It would be really cool to be able to "export" characters.
 
@@ -446,7 +447,11 @@ void savegame(const char *str)
            armylobbies = revolutionary_armies[a]->Lobbies.size();
            fwrite(&armylobbies, sizeof(int), 1, h);
            for (int l = 0; l < armylobbies; l++)
-               fwrite(&revolutionary_armies[a]->Lobbies[l], sizeof(ArmyLobbyUse), 1, h);
+           {
+               const auto& use = revolutionary_armies[a]->Lobbies[l];
+               fwrite(&use.lobbyid, sizeof(int), 1, h);
+               fwrite(&use.direction, sizeof(int), 1, h);
+           }
            
            fwrite(&revolutionary_armies[a]->lcs_alignment, sizeof(int), 1, h);
            fwrite(&revolutionary_armies[a]->ccs_alignment, sizeof(int), 1, h);
@@ -1074,7 +1079,7 @@ char load()
        revolutionary_armies.resize(dummy);
        for (int a = 0; a < len(revolutionary_armies); a++)
        {
-           revolutionary_armies[a] = new RevolutionaryArmy;
+           revolutionary_armies[a] = new RevolutionaryArmy{};
            
            fread(&revolutionary_armies[a]->Name, sizeof(char), CREATURE_NAMELEN, h);
            fread(&revolutionary_armies[a]->Laws, sizeof(int), LAWNUM, h);
@@ -1083,10 +1088,23 @@ char load()
            fread(&revolutionary_armies[a]->MissionSkills, sizeof(int), SKILLNUM, h);
            
            fread(&dummy, sizeof(int), 1, h);
-           revolutionary_armies[a]->Lobbies.resize(dummy);
-           for (int l = 0; l < len(revolutionary_armies[a]->Lobbies); l++)
-               fread(&revolutionary_armies[a]->Lobbies[l], sizeof(ArmyLobbyUse), 1, h);
-           
+           bool valid = true;
+           auto& army = *revolutionary_armies[a];
+           army.Lobbies.resize(dummy);
+           for (auto& use : army.Lobbies)
+           {
+               fread(&use.lobbyid, sizeof(int), 1, h);
+               fread(&use.direction, sizeof(int), 1, h);
+               valid = valid && validArmyLobby(use);
+           }
+           if (!valid && !recoverArmyLobbies(army))
+           {
+               LCSCloseFile(h);
+               addstr("Cannot recover the army lobbies. Restore the matching army data.");
+               getkey();
+               end_game(EXIT_FAILURE);
+           }
+
            fread(&revolutionary_armies[a]->lcs_alignment, sizeof(int), 1, h);
            fread(&revolutionary_armies[a]->ccs_alignment, sizeof(int), 1, h);
            fread(&revolutionary_armies[a]->church_alignment, sizeof(int), 1, h);

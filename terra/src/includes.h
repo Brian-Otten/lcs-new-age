@@ -2471,7 +2471,7 @@ public:
     int Creatures[CREATURENUM];
     int MovieViews[VIEWNUM];
     int MissionSkills[SKILLNUM];
-    vector<ArmyLobbyUse *> Lobbies;
+    vector<ArmyLobbyUse> Lobbies;
     
     int lcs_alignment;
     int ccs_alignment;

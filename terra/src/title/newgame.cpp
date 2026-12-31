@@ -28,6 +28,7 @@
  */
 
 #include <externs.h>
+#include "armylobbies.h"
 
 /* select new game options */
 void setup_newgame()
@@ -1750,7 +1751,7 @@ void initialize_lobbies(const char *filename)
             
             if (lobbystarted == 0)
             {
-               NewLobby = new Lobby;
+               NewLobby = new Lobby{};
                strcpy(NewLobby->LobbyName, CurrentName);
                lobbystarted = 1;
                hascreatures = 0;
@@ -2133,6 +2134,7 @@ void initialize_lobbies(const char *filename)
    
    
    
+   fclose(lobbyfile);
    //Now that all lobbies are loaded, set their starting alignments and values
    
    //First, determine if we are playing in nightmare mode
@@ -2224,7 +2226,6 @@ void initialize_revolutionary_armies(const char *filename)
     char StoredName[200];
     FILE *armyfile = 0;
     RevolutionaryArmy *NewArmy = 0;
-    ArmyLobbyUse *CurrentLobbyUse = 0;
     int errorcount = 0, a = 0, totalpercent = 0;
     
     
@@ -2253,16 +2254,17 @@ void initialize_revolutionary_armies(const char *filename)
         else if (strstr(line, "NewArmy "))
         {
             int i = 0, l = 0;
-            NewArmy = new RevolutionaryArmy;
-            
-            //Bookkeeping
-            bzero(NewArmy, sizeof(RevolutionaryArmy));
-            
-            strcpy(NewArmy->Name, line + strlen("NewArmy XX "));
-            if (NewArmy->Name[strlen(NewArmy->Name) - 1] == '\n')
-                NewArmy->Name[strlen(NewArmy->Name) - 1] = '\0';
-                        
-            
+            NewArmy = new RevolutionaryArmy{};
+            const std::string armyName = std::string(line).substr(strlen("NewArmy XX "));
+            const auto length = armyName.find_first_of("\r\n");
+            const auto name = armyName.substr(0, length);
+            if (name.empty() || name.size() >= sizeof(NewArmy->Name))
+            {
+                addstr("Bad revolutionary army name.");
+                end_game(EXIT_FAILURE);
+            }
+            strcpy(NewArmy->Name, name.c_str());
+
             if (strstr(line, "C+"))
             {
                 for (l = 0; l < LAWNUM; l++)
@@ -2732,8 +2734,7 @@ void initialize_revolutionary_armies(const char *filename)
         }
         else if (strstr(line, "Lobby"))
         {
-            int direction = 666, lobbyid = -1, c = 0, l = 0; //Referencing Stalin's quote again
-            char LocalLobbyName[10000];
+            int direction = 666, lobbyid = -1, c = 0; //Referencing Stalin's quote again
             
             if (strchr(line, '+'))
                 direction = 1;
@@ -2750,33 +2751,8 @@ void initialize_revolutionary_armies(const char *filename)
                 continue;
             }
             
-            strcpy(LocalLobbyName, line + strlen("Lobby X "));
-            
-            //Cleaning out extra characters after a lobby's name in a revolutionary army (get rid of extra spaces, new lines, underscores, etc.)
-            for (int i = 0; i < strlen(LocalLobbyName); i++)
-            {
-                if (LocalLobbyName[i] == '_')
-                    LocalLobbyName[i] = ' ';
-            }
-            for (char finalchar = 0;;)
-            {
-                finalchar = LocalLobbyName[strlen(LocalLobbyName) - 1];
-                if ((finalchar == ' ') || (finalchar == '\n') || (finalchar == '\r'))
-                    LocalLobbyName[strlen(LocalLobbyName) - 1] = 0;
-                else
-                    break;
-            }
-            
-            for (l = 0; l < lobbies.size(); l++)
-            {
-                
-                if (strcmp(lobbies[l]->LobbyName, LocalLobbyName) == 0)
-                {
-                    
-                    lobbyid = l;
-                    break;
-                }
-            }
+            const char *name = strlen(line) >= 8 ? line + 8 : "";
+            lobbyid = armyLobbyIndex(name);
             if (lobbyid < 0)
             {
                 addstr("Revolutionary_Armies.txt does not match lobby requested: ");
@@ -2786,10 +2762,7 @@ void initialize_revolutionary_armies(const char *filename)
                 continue;
             }
             
-            CurrentLobbyUse = new ArmyLobbyUse;
-            CurrentLobbyUse->lobbyid = lobbyid;
-            CurrentLobbyUse->direction = direction;
-            NewArmy->Lobbies.push_back(CurrentLobbyUse);
+            NewArmy->Lobbies.push_back({lobbyid, direction});
             
             for (c = 0; c < CREATURENUM; c++)
             {
@@ -2878,6 +2851,7 @@ void initialize_revolutionary_armies(const char *filename)
         }
     }
     
+    fclose(armyfile);
     if (errorcount)
     {
         char choice = 0;
