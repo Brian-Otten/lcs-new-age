@@ -1531,6 +1531,14 @@ Future<ChaseOutcome> soloChaseSequence(Creature cr, int pursuitStrength,
     chaseSequence?.chaseAnimation.stop();
     chaseSequence = previousChase;
     gameState.encounter = previousEncounter;
+    // Keep gear removed during an escape, but not after confiscation.
+    if (result != null && result.won && solo.loot.isNotEmpty) {
+      if (original != null) {
+        original.loot.addAll(solo.loot);
+      } else {
+        (cr.base ?? cr.site)?.addLootAndProcessMoney(solo.loot);
+      }
+    }
   }
 }
 
