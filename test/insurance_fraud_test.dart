@@ -6,7 +6,7 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 void main() {
   test('insurance reporting can cover overbilling for elderly care', () {
     reseedRNG(seed: 42);
-    addTearDown(() => reseedRNG());
+    addTearDown(reseedRNG);
     final stories = <String>{};
     for (int i = 0; i < 100; i++) {
       final issues = <View>[];
