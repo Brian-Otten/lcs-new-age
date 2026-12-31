@@ -53,7 +53,7 @@ void sleeperInfluence(Creature cr, Map<View, int> libpower) {
       cr.attribute(Attribute.intelligence) +
       cr.skill(Skill.persuasion);
 
-  Map<View, int> transferpower = {for (var view in View.values) view: 0};
+  final influence = <View, int>{};
 
   // Profession specific skills
   switch (cr.type.id) {
@@ -136,7 +136,7 @@ void sleeperInfluence(Creature cr, Map<View, int> libpower) {
   power = (power * cr.infiltration).round();
   void addIssues(List<View> issues, int power) {
     for (View v in issues) {
-      transferpower[v] = transferpower[v]! + power;
+      influence[v] = (influence[v] ?? 0) + power;
     }
   }
 
@@ -273,11 +273,11 @@ void sleeperInfluence(Creature cr, Map<View, int> libpower) {
       addIssues([View.issues.random], power);
   }
 
-  //Transfer the liberal power adjustment to background liberal power
-  for (View v in View.issues) {
-    libpower[v] = libpower[v]! + transferpower[v]!;
-    if (transferpower[v]! > 50) changePublicOpinion(v, transferpower[v]! ~/ 50);
-  }
+  // Some sleepers affect views outside View.issues, such as opposition to the CCS.
+  influence.forEach((view, amount) {
+    libpower[view] = (libpower[view] ?? 0) + amount;
+    if (amount > 50) changePublicOpinion(view, amount ~/ 50);
+  });
 }
 
 Future<void> sleeperSpy(Creature cr, Map<View, int> libpower) async {
