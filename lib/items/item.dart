@@ -137,6 +137,8 @@ String mapOutdatedItem(String typename) {
       return "WEAPON_45_HANDGUN";
     case "WEAPON_SEMIPISTOL_9MM":
       return "WEAPON_9MM_HANDGUN";
+    case "WEAPON_SHOTGUN_PUMP":
+      return "WEAPON_PUMP_SHOTGUN";
     case "WEAPON_SHOTGUN_AA12":
       return "WEAPON_AA12";
     case "WEAPON_AUTORIFLE_AK47":
