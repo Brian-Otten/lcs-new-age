@@ -106,7 +106,8 @@ Future<void> titleScreen() async {
         return;
       case Key.h:
         if (hasHighScores) {
-          await viewHighScores();
+          drawHighScores(highScores);
+          await getKey();
           return;
         }
       case Key.i:

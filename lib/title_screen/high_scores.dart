@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/time.dart';
@@ -145,34 +146,28 @@ class HighScore {
 }
 
 Future<void> viewHighScores([HighScore? yourScore]) async {
-  HighScores? highScores = await loadHighScores();
+  final highScores = await loadHighScores();
   if (highScores.scoreList.isEmpty) return;
+  drawHighScores(highScores, yourScore);
+  await getKey();
+}
+
+void drawHighScores(HighScores highScores, [HighScore? yourScore]) {
+  // Scores are reloaded from storage before drawing. Matching by points
+  // and month alone could also highlight other campaigns.
+  var pending = yourScore?.toJson();
 
   erase();
   mvaddstrc(0, 0, white, "The Liberal ELITE");
 
   int y = 2;
   for (HighScore s in highScores.scoreList) {
-    if (s.endType == Ending.victory) {
-      if (s == yourScore) {
-        setColor(lightGreen);
-      } else {
-        setColor(green);
-      }
-    } else {
-      setColor(red);
-    }
+    final current = pending != null && mapEquals(pending, s.toJson());
+    if (current) pending = null;
+    final won = s.endType == Ending.victory;
+    setColor(won ? (current ? lightGreen : green) : red);
     mvaddstr(y, 0, s.slogan);
-    if (s.score == yourScore?.score &&
-        s.daysSince2000 == yourScore?.daysSince2000) {
-      if (s.endType == Ending.victory) {
-        setColor(lightGreen);
-      } else {
-        setColor(darkRed);
-      }
-    } else {
-      setColor(lightGray);
-    }
+    setColor(current ? (won ? lightGreen : darkRed) : lightGray);
     move(y + 1, 0);
     switch (s.endType) {
       case Ending.victory:
@@ -232,7 +227,6 @@ Future<void> viewHighScores([HighScore? yourScore]) async {
   mvaddstr(24, 40, "\$ Spent: ${highScores.universalSpent}");
   mvaddstr(23, 60, "Flags Bought: ${highScores.universalFlagBuys}");
   mvaddstr(24, 60, "Flags Burned: ${highScores.universalFlagBurns}");
-  await getKey();
 }
 
 /* loads the high scores file */
