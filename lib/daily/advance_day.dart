@@ -432,6 +432,14 @@ Future<void> dispersalCheck() async {
       }
     } while (promotion);
 
+    // Promotions can change who reports to whom. Build the index only once
+    // they are complete, preserving roster order for rolls to return home.
+    final subordinates = <int, List<Creature>>{};
+    for (final member in pool) {
+      final boss = member.hireId;
+      if (boss != null) (subordinates[boss] ??= []).add(member);
+    }
+
     bool changed;
 
     do // while(changed)
@@ -454,12 +462,10 @@ Future<void> dispersalCheck() async {
         // If your boss is in hiding
         if (dispersalStatus[p] == DispersalTypes.bossInHiding) {
           dispersalStatus[p] = DispersalTypes.hiding;
-          for (int p2 = pool.length - 1; p2 >= 0; p2--) {
-            if (pool[p2].hireId == p.id && pool[p2].alive) {
-              dispersalStatus[pool[p2]] =
-                  DispersalTypes.bossInHiding; // Mark them as unreachable
-              changed = true; // Need another iteration
-            }
+          for (final member in subordinates[p.id] ?? const <Creature>[]) {
+            if (!member.alive) continue;
+            dispersalStatus[member] = DispersalTypes.bossInHiding;
+            changed = true;
           }
         }
         // If in prison or unreachable due to a member of the command structure
@@ -478,22 +484,17 @@ Future<void> dispersalCheck() async {
           dispersalStatus[p] = dispersalval; // Guaranteed contactable in prison
 
           // Find all subordinates
-          for (int p2 = pool.length - 1; p2 >= 0; p2--) {
-            if (pool[p2].hireId == p.id && pool[p2].alive) {
-              if (inprison) {
-                dispersalStatus[pool[p2]] = DispersalTypes.bossInPrison;
-              } else {
-                dispersalStatus[pool[p2]] = DispersalTypes.bossSafe;
-              }
-              changed = true; // Need another iteration
-            }
+          for (final member in subordinates[p.id] ?? const <Creature>[]) {
+            if (!member.alive) continue;
+            dispersalStatus[member] = inprison
+                ? DispersalTypes.bossInPrison
+                : DispersalTypes.bossSafe;
+            changed = true;
           }
         }
         // Otherwise, if they're reachable
         else if (dispersalStatus[p] == DispersalTypes.bossSafe && !inprison) {
-          // Start looking through the pool again.
-          // Locate each of this person's subordinates.
-          for (Creature p2 in pool.where((p2) => p2.hireId == p.id)) {
+          for (final p2 in subordinates[p.id] ?? const <Creature>[]) {
             // Protect them from being dispersed -- their boss is
             // safe. Their own subordinates will then be considered
             // in the next loop iteration.
