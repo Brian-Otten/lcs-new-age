@@ -85,24 +85,38 @@ async function main() {
     console.log('App booted online.');
 
     console.log('Waiting for service worker activation (precache complete)...');
-    await page.waitForFunction(async () => {
-      const reg = await navigator.serviceWorker.getRegistration();
-      return !!(reg && reg.active);
-    }, undefined, { timeout: TIMEOUT });
+    // An async polling predicate can hand the runner a truthy Promise while
+    // installation is still in progress. Wait for the browser's ready signal.
+    await page.evaluate(async timeout => {
+      let timer;
+      try {
+        await Promise.race([
+          navigator.serviceWorker.ready,
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Service worker activation timed out')), timeout);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }, TIMEOUT);
 
     const cached = await page.evaluate(async () => {
       const names = await caches.keys();
       let count = 0;
       let hasMain = false;
+      let hasManifest = false;
       for (const name of names) {
         const keys = await (await caches.open(name)).keys();
         count += keys.length;
         hasMain = hasMain || keys.some((k) => k.url.endsWith('main.dart.js'));
+        hasManifest ||= keys.some((k) => k.url.endsWith('/__lcs-manifest__'));
       }
-      return { names, count, hasMain };
+      return { names, count, hasMain, hasManifest };
     });
     console.log(`Caches: ${cached.names.join(', ')} (${cached.count} entries)`);
     assert(cached.hasMain, 'main.dart.js was not precached');
+    assert(cached.hasManifest, 'Precache did not finish writing the manifest');
     assert(cached.count >= 20, `Suspiciously few precached entries: ${cached.count}`);
 
     console.log('Stopping web server; reloading with no network available...');
