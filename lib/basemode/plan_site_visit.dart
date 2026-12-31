@@ -22,6 +22,13 @@ Future<void> planSiteVisit() async {
   Location? area = squadLocation?.city;
   int ticketPrice = squad.length * intercityTicketPrice;
   int page = 0;
+  final canTravel = haveCar && ledger.funds >= ticketPrice;
+
+  bool canSelect(Location destination) {
+    if (destination.area != squadLocation?.area && !haveCar) return false;
+    return destination is! Site ||
+        (!destination.isClosed && !destination.siege.underSiege);
+  }
 
   while (true) {
     erase();
@@ -49,9 +56,7 @@ Future<void> planSiteVisit() async {
       String name = thisLocation.getName();
       String letter = letterAPlus(y - 10);
       addOptionText(y, 0, letter, "$letter - $name",
-          enabledWhen: thisSite?.isClosed != true &&
-              thisSite?.siege.underSiege != true &&
-              (thisLocation.area == squadLocation?.area || haveCar));
+          enabledWhen: canSelect(thisLocation));
       if (thisLocation == squadLocation ||
           thisCity == squadLocation?.city ||
           thisDistrict == squadLocation?.district) {
@@ -97,7 +102,7 @@ Future<void> planSiteVisit() async {
     if (area == squadLocation?.city) {
       String letter = letterAPlus(y - 10);
       addOptionText(y, 0, letter, "$letter - Travel to a Different City",
-          enabledWhen: haveCar && ledger.funds >= ticketPrice);
+          enabledWhen: canTravel);
       if (!haveCar) addstrc(yellow, " (Need Car)");
       addstrc(ledger.funds < ticketPrice ? red : green, " (\$$ticketPrice)");
     }
@@ -116,21 +121,24 @@ Future<void> planSiteVisit() async {
     if (c >= Key.a && c <= Key.k) {
       int index = page * 11 + c - Key.a;
       if (index >= 0 && index < destinationList.length) {
-        Location? oldArea = area;
-        area = destinationList[index];
-        if (area.area != squadLocation?.area && !haveCar) area = oldArea;
-        if (area is Site && !area.isClosed) {
+        final destination = destinationList[index];
+        if (!canSelect(destination)) continue;
+        if (destination is Site) {
           aSquad.activity =
-              Activity(ActivityType.visit, idString: area.idString);
+              Activity(ActivityType.visit, idString: destination.idString);
           break;
         }
-      } else if (haveCar &&
+        area = destination;
+        page = 0;
+      } else if (canTravel &&
           area == squadLocation?.city &&
           index == destinationList.length) {
         area = null;
+        page = 0;
       }
     }
     if (isBackKey(c)) {
+      page = 0;
       if (area == squadLocation?.city) {
         aSquad.activity = Activity.none();
         break;
