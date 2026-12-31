@@ -143,8 +143,9 @@ void main(List<String> args) {
   try {
     final generated = renderWorker(current, manifestJson, version);
     if (generated != current) {
-      if (check)
+      if (check) {
         fail(['Precache manifest is stale in $buildDir. Rebuild the preview.']);
+      }
       swFile.writeAsStringSync(generated);
     }
   } on FormatException catch (e) {

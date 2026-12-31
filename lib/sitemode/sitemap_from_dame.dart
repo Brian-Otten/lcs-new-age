@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:lcs_new_age/content/map_document.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 
@@ -51,75 +52,77 @@ import 'package:lcs_new_age/sitemode/sitemap.dart';
 //
 //  - Ashley S. Fox
 
-Future<bool> readDAMEMap(String filename) async {
-  String prefix = "assets/maps/mapCSV_";
+Map<String, MapDocument> _overrides = const {};
 
+void installMapOverrides(Map<String, MapDocument> maps) {
+  _overrides = Map.unmodifiable(maps);
+}
+
+bool hasMapOverride(String name) => _overrides.containsKey(name);
+
+void applyMapDocument(MapDocument map) {
   resetSiteMap();
-
-  // Try first floor (eg "mapCSV_Bank_Tiles.csv"), abort this method if it doesn't exist
-  if (!await readMapFile("$prefix${filename}_Tiles.csv", 0, readMapCBTiles)) {
-    debugPrint("No DAME map file for Tiles found $prefix${filename}_Tiles.csv");
-    return false;
+  for (int z = 0; z < map.tiles.length; z++) {
+    applyMapCsv(map.tiles[z]!, z, readMapCBTiles);
+    applyMapCsv(map.specials[z]!, z, readMapCBSpecials);
   }
-  if (!await readMapFile(
-    "$prefix${filename}_Specials.csv",
-    0,
-    readMapCBSpecials,
-  )) {
-    debugPrint(
-      "No DAME map file for Specials found $prefix${filename}_Specials.csv",
-    );
-    return false;
-  }
+}
 
-  // Try upper levels (eg "mapCSV_Bank2_Tiles.csv"), but don't sweat it if they don't exist
-  for (int z = 1; z < MAPZ; z++) {
-    String str = (z + 1).toString();
-    if (!await readMapFile(
-      "$prefix$filename${str}_Tiles.csv",
-      z,
-      readMapCBTiles,
-    )) {
-      break;
+/// Read and validate all floors together, before replacing the active map.
+/// Bundled files are immutable for this build. Discard failed reads so a
+/// temporary load error can be retried on the next visit.
+final _bundledMaps = <String, Future<MapDocument?>>{};
+
+Future<MapDocument?> loadMapDocument(String name) async {
+  if (name.isEmpty) return null;
+  final custom = _overrides[name];
+  if (custom != null) return custom;
+  try {
+    return await (_bundledMaps[name] ??= _readBundledMap(name));
+  } catch (error) {
+    _bundledMaps.remove(name);
+    rethrow;
+  }
+}
+
+Future<MapDocument?> _readBundledMap(String name) async {
+  final assets = (await assetManifest).listAssets();
+  final pattern = RegExp(
+    '^assets/maps/mapCSV_${RegExp.escape(name)}'
+    r'[0-9]*_(Tiles|Specials)[.]csv$',
+  );
+  final paths = assets.where(pattern.hasMatch);
+  if (paths.isEmpty) return null;
+  final files = await Future.wait(
+    paths.map((path) async {
+      final bytes = await rootBundle.load(path);
+      return (
+        path.split('/').last,
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+    }),
+  );
+  return MapDocument.fromFiles(files);
+}
+
+Future<bool> readDAMEMap(String filename) async {
+  try {
+    final map = await loadMapDocument(filename);
+    if (map != null) {
+      applyMapDocument(map);
+      return true;
     }
-    if (!await readMapFile(
-      "$prefix$filename${str}_Specials.csv",
-      z,
-      readMapCBSpecials,
-    )) {
-      break;
-    }
+  } catch (error) {
+    debugPrint('Cannot load map $filename: $error');
   }
-
-  debugPrint("DAME map loaded for $filename");
-  return true;
+  resetSiteMap();
+  return false;
 }
 
 AssetManifest? _assetManifest;
 Future<AssetManifest> get assetManifest async {
   _assetManifest ??= await AssetManifest.loadFromAssetBundle(rootBundle);
   return _assetManifest!;
-}
-
-Future<bool> readMapFile(
-  String filename,
-  int zLevel,
-  void Function(int, int, int, int) callback,
-) async {
-  try {
-    // open the file in question
-    debugPrint("Loading map file $filename");
-    List<String> assetKeys = (await assetManifest).listAssets();
-    if (!assetKeys.contains(filename)) return false;
-    String mapString = await rootBundle.loadString(filename);
-    debugPrint("Map file $filename loaded");
-
-    applyMapCsv(mapString, zLevel, callback);
-  } catch (e) {
-    debugPrint(e.toString());
-    return false;
-  }
-  return true;
 }
 
 void applyMapCsv(

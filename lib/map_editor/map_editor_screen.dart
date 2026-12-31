@@ -1,11 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lcs_new_age/content/map_document.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/main.dart';
 import 'package:lcs_new_age/map_editor/editor_tools.dart';
@@ -67,7 +66,8 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     for (final SiteType t in sites) {
       final String name = dameMapNameForSiteType(t);
       if (name.isNotEmpty &&
-          assets.contains('assets/maps/mapCSV_${name}_Tiles.csv')) {
+          (hasMapOverride(name) ||
+              assets.contains('assets/maps/mapCSV_${name}_Tiles.csv'))) {
         withMap.add(t);
       }
     }
@@ -186,7 +186,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           _iconButton(Icons.checklist, 'Validate map', onTap: _validate),
           _iconButton(
             Icons.upload_file,
-            'Import CSV map (.csv files)',
+            'Import map (.zip or paired .csv files)',
             onTap: () => unawaited(_import()),
           ),
           _iconButton(
@@ -213,10 +213,21 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   Widget _siteDropdown() {
     // Fixed width with isExpanded so the menu is wide enough for the longest
     // "<site name> · has map" entry instead of clipping to the button width.
+    final name = controller.mapBaseName;
+    final custom =
+        name.isNotEmpty &&
+        name != 'CustomMap' &&
+        name != dameMapNameForSiteType(controller.siteType);
     return SizedBox(
       width: 300,
       child: DropdownButton<SiteType>(
-        value: controller.siteType,
+        value: custom ? null : controller.siteType,
+        hint: custom
+            ? Text(
+                '$name (imported)',
+                style: const TextStyle(color: editorTextPrimary),
+              )
+            : null,
         isExpanded: true,
         dropdownColor: editorPanelBg,
         iconEnabledColor: editorTextSecondary,
@@ -580,53 +591,39 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     return KeyEventResult.ignored;
   }
 
-  // Lets the author pick exported mapCSV_*.csv files and load them. Floors are
-  // inferred from the filename suffix (e.g. WhiteHouse2 -> floor 2).
   Future<void> _import() async {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final FilePickerResult? result = await FilePicker.platform.pickFiles(
-      allowMultiple: true,
-      type: FileType.custom,
-      allowedExtensions: <String>['csv'],
-      withData: true,
-    );
-    if (result == null) return;
-    final RegExp pattern = RegExp(
-      r'^mapCSV_(.+?)(\d*)_(Tiles|Specials)\.csv$',
-      caseSensitive: false,
-    );
-    final Map<int, String> tiles = <int, String>{};
-    final Map<int, String> specials = <int, String>{};
-    String base = '';
-    for (final PlatformFile file in result.files) {
-      final Uint8List? bytes = file.bytes;
-      if (bytes == null) continue;
-      final Match? match = pattern.firstMatch(file.name);
-      if (match == null) continue;
-      base = match.group(1)!;
-      final String suffix = match.group(2)!;
-      final int z = suffix.isEmpty ? 0 : (int.tryParse(suffix) ?? 1) - 1;
-      if (z < 0 || z >= MAPZ) continue;
-      final String content = utf8.decode(bytes);
-      if (match.group(3)!.toLowerCase() == 'tiles') {
-        tiles[z] = content;
-      } else {
-        specials[z] = content;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        allowMultiple: true,
+        type: FileType.custom,
+        allowedExtensions: const ['csv', 'zip'],
+        withData: true,
+      );
+      if (!mounted || result == null || result.files.isEmpty) return;
+      final files = result.files;
+      if (files.any((file) => file.bytes == null)) {
+        throw const FormatException('Failed to read the selected map.');
       }
-    }
-    if (!mounted) return;
-    if (tiles.isEmpty) {
+      final map =
+          files.length == 1 && files.single.name.toLowerCase().endsWith('.zip')
+          ? MapDocument.fromZip(files.single.bytes!)
+          : MapDocument.fromFiles(
+              files.map((file) => (file.name, file.bytes!)),
+            );
+      controller.loadDocument(map);
+      _resetView();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No mapCSV_*_Tiles.csv files in the selection.'),
+        SnackBar(
+          content: Text(
+            'Imported "${map.name}" (${map.tiles.length} floor(s)).',
+          ),
         ),
       );
-      return;
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('Import failed: $error')));
     }
-    controller.loadImportedCsv(base, tiles, specials);
-    messenger.showSnackBar(
-      SnackBar(content: Text('Imported "$base" (${tiles.length} floor(s)).')),
-    );
   }
 
   void _validate() {
@@ -695,28 +692,12 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
   Future<void> _export() async {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
-      final String base = controller.mapBaseName;
-      final Archive archive = Archive();
-      for (int z = 0; z < controller.floorCount; z++) {
-        final String suffix = z == 0 ? '' : (z + 1).toString();
-        final List<int> tiles = utf8.encode(_floorCsv(z, specials: false));
-        final List<int> specials = utf8.encode(_floorCsv(z, specials: true));
-        archive.addFile(
-          ArchiveFile('mapCSV_$base${suffix}_Tiles.csv', tiles.length, tiles),
-        );
-        archive.addFile(
-          ArchiveFile(
-            'mapCSV_$base${suffix}_Specials.csv',
-            specials.length,
-            specials,
-          ),
-        );
-      }
-      final List<int>? zipped = ZipEncoder().encode(archive);
-      if (zipped == null) throw Exception('Zip encoding produced no data');
+      final document = controller.exportDocument();
+      final base = document.name;
+      final zipped = document.toZip();
       await FileSaver.instance.saveFile(
         name: 'mapCSV_$base.zip',
-        bytes: Uint8List.fromList(zipped),
+        bytes: zipped,
         mimeType: MimeType.zip,
       );
       if (!mounted) return;
@@ -732,21 +713,5 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
-  }
-
-  String _floorCsv(int z, {required bool specials}) {
-    final StringBuffer buffer = StringBuffer();
-    for (int y = 0; y < MAPY; y++) {
-      final List<String> row = <String>[];
-      for (int x = 0; x < MAPX; x++) {
-        final SiteTile tile = levelMap[x][y][z];
-        row.add(
-          (specials ? csvIdForSpecial(tile.special) : csvIdForTile(tile))
-              .toString(),
-        );
-      }
-      buffer.writeln(row.join(','));
-    }
-    return buffer.toString();
   }
 }

@@ -19,6 +19,7 @@ import 'package:lcs_new_age/items/weapon_type_xml.dart';
 import 'package:lcs_new_age/sitemode/shop.dart';
 import 'package:lcs_new_age/sitemode/shop_xml.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
+import 'package:lcs_new_age/sitemode/sitemap_from_dame.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type_xml.dart';
@@ -35,6 +36,10 @@ Future<void> loadXmlData() async {
   oldMapMode = !(await readConfigFile("assets/maps/sitemaps.txt"));
   final catalog = await ContentCatalog.load(
     rootBundle.loadString,
+    readBytes: (path) async {
+      final data = await rootBundle.load(path);
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    },
     pack: installation.pack,
     onFile: loadingFeedback,
   );
@@ -68,4 +73,5 @@ Future<void> loadXmlData() async {
         throw StateError('Missing loader for $typeName');
     }
   }
+  installMapOverrides(catalog.maps);
 }

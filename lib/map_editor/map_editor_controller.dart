@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:lcs_new_age/content/map_document.dart';
+import 'package:lcs_new_age/content/map_format.dart' show siteForMap;
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/map_editor/editor_tools.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
@@ -68,88 +71,92 @@ class MapEditorController extends ChangeNotifier {
   bool get canRedo => _redo.isNotEmpty;
   bool get canAddFloor => floorCount < MAPZ;
 
-  // Loads the map for a site type into [levelMap], or a blank map if the site
-  // has no custom map file.
-  Future<void> loadSiteType(SiteType type) async {
-    siteType = type;
-    final String name = dameMapNameForSiteType(type);
-    bool loaded = false;
-    if (name.isNotEmpty) {
-      loaded = await readDAMEMap(name);
-    }
-    if (!loaded) {
-      for (final SiteTile tile in levelMap.all) {
-        tile.flag = 0;
-        tile.special = TileSpecial.none;
-        tile.siegeflag = 0;
-      }
-    }
-    mapBaseName = name.isNotEmpty ? name : 'CustomMap';
-    floorCount = _detectFloorCount();
-    currentFloor = 0;
-    _undo.clear();
-    _redo.clear();
-    dirty = false;
-    hover = null;
-    dragStart = null;
-    dragCurrent = null;
-    notifyListeners();
+  int _pendingLoad = 0;
+
+  @override
+  void dispose() {
+    _pendingLoad++;
+    super.dispose();
   }
 
-  // Loads externally-supplied CSV content (keyed by floor) into [levelMap],
-  // replacing the current map. Content is applied through the same callbacks the
-  // runtime asset loader uses, so imported maps behave identically in-game.
-  void loadImportedCsv(
-    String baseName,
-    Map<int, String> tilesByFloor,
-    Map<int, String> specialsByFloor,
-  ) {
-    for (final SiteTile tile in levelMap.all) {
-      tile.flag = 0;
-      tile.special = TileSpecial.none;
-      tile.siegeflag = 0;
+  /// A slow earlier selection must never replace a newer document or
+  /// publish changes after the editor has been closed.
+  Future<void> loadSiteType(SiteType type) async {
+    final revision = ++_pendingLoad;
+    final name = dameMapNameForSiteType(type);
+    final document = await loadMapDocument(name);
+    if (revision != _pendingLoad) return;
+    siteType = type;
+    if (document != null) {
+      loadDocument(document);
+      return;
     }
-    tilesByFloor.forEach(
-      (z, content) => applyMapCsv(content, z, readMapCBTiles),
-    );
-    specialsByFloor.forEach(
-      (z, content) => applyMapCsv(content, z, readMapCBSpecials),
-    );
-    mapBaseName = baseName.isNotEmpty ? baseName : 'CustomMap';
-    floorCount = _detectFloorCount();
+    resetSiteMap();
+    mapBaseName = name.isNotEmpty ? name : 'CustomMap';
+    _resetDocument(1);
+  }
+
+  void loadDocument(MapDocument document) {
+    _pendingLoad++;
+    applyMapDocument(document);
+    mapBaseName = document.name;
+    siteType = siteForMap[document.name] ?? siteType;
+    // A blank upper floor is still part of the author's document.
+    _resetDocument(document.tiles.length);
+  }
+
+  void _resetDocument(int floors, {bool changed = false}) {
+    floorCount = floors;
     currentFloor = 0;
+    previewMode = false;
     _undo.clear();
     _redo.clear();
-    dirty = false;
+    _active = null;
+    hover = null;
+    dirty = changed;
     _clearDragSilently();
     notifyListeners();
   }
 
-  int _detectFloorCount() {
-    for (int z = MAPZ - 1; z >= 1; z--) {
-      for (final SiteTile tile in levelMap.allOnFloor(z)) {
-        if (tile.flag != 0 || tile.special != TileSpecial.none) {
-          return z + 1;
-        }
-      }
+  MapDocument exportDocument() {
+    final files = <(String, List<int>)>[];
+    final base = mapBaseName.isEmpty ? 'CustomMap' : mapBaseName;
+    for (var z = 0; z < floorCount; z++) {
+      final suffix = z == 0 ? '' : (z + 1).toString();
+      final name = 'mapCSV_$base$suffix';
+      files.add((
+        '${name}_Tiles.csv',
+        utf8.encode(_floorCsv(z, specials: false)),
+      ));
+      files.add((
+        '${name}_Specials.csv',
+        utf8.encode(_floorCsv(z, specials: true)),
+      ));
     }
-    return 1;
+    return MapDocument.fromFiles(files);
+  }
+
+  String _floorCsv(int z, {required bool specials}) {
+    final StringBuffer buffer = StringBuffer();
+    for (int y = 0; y < MAPY; y++) {
+      final List<String> row = <String>[];
+      for (int x = 0; x < MAPX; x++) {
+        final SiteTile tile = levelMap[x][y][z];
+        row.add(
+          (specials ? csvIdForSpecial(tile.special) : csvIdForTile(tile))
+              .toString(),
+        );
+      }
+      buffer.writeln(row.join(','));
+    }
+    return buffer.toString();
   }
 
   // Clears every floor to blank floor tiles, keeping the current site type.
   void newBlankMap() {
-    for (final SiteTile tile in levelMap.all) {
-      tile.flag = 0;
-      tile.special = TileSpecial.none;
-      tile.siegeflag = 0;
-    }
-    floorCount = 1;
-    currentFloor = 0;
-    _undo.clear();
-    _redo.clear();
-    _clearDragSilently();
-    dirty = true;
-    notifyListeners();
+    _pendingLoad++;
+    resetSiteMap();
+    _resetDocument(1, changed: true);
   }
 
   void toggleDoorLocked() {

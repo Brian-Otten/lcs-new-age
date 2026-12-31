@@ -1,13 +1,20 @@
+import 'package:lcs_new_age/content/map_document.dart';
+import 'package:lcs_new_age/content/map_format.dart';
 import 'package:lcs_new_age/engine/installation.dart';
 import 'package:xml/xml.dart';
 
 typedef ReadText = Future<String> Function(String path);
+typedef ReadBytes = Future<List<int>> Function(String path);
 typedef DefinitionKey = (String, String);
 
 /// The engine constructs Dart objects only after all XML layers validate.
 /// Ordering matters for random choices, so replace definitions in place.
 class ContentCatalog {
-  ContentCatalog._();
+  ContentCatalog._(this._readBytes);
+
+  final ReadBytes? _readBytes;
+  final _maps = <String, MapDocument>{};
+  Map<String, MapDocument> get maps => Map.unmodifiable(_maps);
 
   static const tables = {
     'clothing': 'clothingtype',
@@ -35,9 +42,10 @@ class ContentCatalog {
   static Future<ContentCatalog> load(
     ReadText read, {
     String pack = '',
+    ReadBytes? readBytes,
     void Function(String file)? onFile,
   }) async {
-    final catalog = ContentCatalog._();
+    final catalog = ContentCatalog._(readBytes);
     for (final table in tables.entries) {
       final file = '${table.key}.xml';
       onFile?.call(file);
@@ -92,6 +100,7 @@ class ContentCatalog {
       throw FormatException('$file must start with <pack format="1">');
     }
     var hasChanges = false;
+    final sites = <String>{};
     for (final operation in root.childElements) {
       final action = operation.name.toString();
       if (action == 'include') {
@@ -109,6 +118,34 @@ class ContentCatalog {
         continue;
       }
       hasChanges = true;
+      if (action == 'map') {
+        final archive = operation.getAttribute('archive') ?? '';
+        if (operation.childElements.isNotEmpty ||
+            !RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9_-]*\.zip$').hasMatch(archive)) {
+          throw FormatException(
+            '$file needs a map ZIP filename in <map archive="…"/>',
+          );
+        }
+        final loader = _readBytes;
+        if (loader == null) throw FormatException('No map reader for $archive');
+        final MapDocument document;
+        try {
+          onFile?.call('mods/$archive');
+          document = MapDocument.fromZip(await loader('assets/mods/$archive'));
+        } catch (error) {
+          throw FormatException('$file ($archive) — $error');
+        }
+        if (!siteForMap.containsKey(document.name)) {
+          throw FormatException(
+            '$file ($archive) — unknown site ${document.name}',
+          );
+        }
+        if (!sites.add(document.name)) {
+          throw FormatException('$file has two maps for ${document.name}');
+        }
+        _maps[document.name] = document;
+        continue;
+      }
       if (!const {'add', 'replace', 'patch'}.contains(action) ||
           operation.childElements.isEmpty) {
         throw FormatException('$file has an unknown or empty <$action> block');

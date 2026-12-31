@@ -14,6 +14,7 @@ Future<void> main(List<String> args) async {
   try {
     final catalog = await ContentCatalog.load(
       (path) => File(path).readAsString(),
+      readBytes: (path) => File(path).readAsBytes(),
       pack: args.firstOrNull ?? '',
     );
     final counts = <String, int>{};
@@ -31,6 +32,9 @@ Future<void> main(List<String> args) async {
     stdout.writeln('Layers: ${["base", ...catalog.layers].join(" -> ")}');
     for (final count in counts.entries) {
       stdout.writeln('${count.key}: ${count.value}');
+    }
+    for (final map in catalog.maps.values) {
+      stdout.writeln('Map: ${map.name}, ${map.tiles.length} floor(s)');
     }
     stdout.writeln('OK: ${catalog.entries.length} definitions.');
   } on FormatException catch (error) {

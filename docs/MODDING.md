@@ -49,6 +49,8 @@ The script also validates the selected pack before compiling it. The game uses t
 
 A missing target or a misspelled patch field is an error. Reordering the base tables or deleting IDs can change random selection or break old campaigns. Keep stable keys across compatible versions.
 
+The save format stores one item ID across clothing, weapons, loot, flags and ammunition. Keep IDs unique across those tables. Clothing can inherit from a later entry with `modification_of`. The loader resolves the final patched parent and rejects inheritance cycles.
+
 | Definition | Reference file |
 | --- | --- |
 | `clothingtype` | [clothing.xml](../assets/xml/clothing.xml) |
@@ -60,6 +62,25 @@ A missing target or a misspelled patch field is an error. Reordering the base ta
 | `ammotype` | [ammo.xml](../assets/xml/ammo.xml) |
 | `vehicletype` | [vehicles.xml](../assets/xml/vehicles.xml) |
 | `shop` | [armsdealer.xml](../assets/xml/armsdealer.xml), [deptstore.xml](../assets/xml/deptstore.xml), [oubliette.xml](../assets/xml/oubliette.xml), [pawnshop.xml](../assets/xml/pawnshop.xml) |
+
+## Add a map without replacing the original
+
+1. Run `MapEditor.cmd` or build the editor with `.\play.ps1 -Editor -Rebuild`. Open the address it prints, usually [127.0.0.1:18477](http://127.0.0.1:18477/).
+2. Select a supported site, make the edits, run **Validate map**, and try the walk-through. Use **Export all floors** to save one ZIP. The import button can reopen the ZIP or accept matching Tiles and Specials CSV files.
+3. Copy the exported ZIP to `assets/mods/` without unpacking it. Use a simple filename with letters, digits, hyphens or underscores followed by `.zip`.
+4. Reference the ZIP in the pack XML after includes. For instance, if the export is `mapCSV_Bank.zip`, a complete pack file would be
+
+```xml
+<pack format="1">
+  <map archive="mapCSV_Bank.zip"/>
+</pack>
+```
+
+5. Rebuild the named pack. The validator lists the selected site and how many floors it contains. The stock build continues to use its original maps.
+
+The filenames **inside** the archive determine the destination. See [the site name mapping](../lib/content/map_format.dart). The first floor has no suffix. Later floors use 2 through 10. Every floor requires a pair, for example `mapCSV_Bank2_Tiles.csv` and `mapCSV_Bank2_Specials.csv`. Each CSV has 23 rows of 70 numeric cells. An archive must describe one site. A second layer can replace a complete map supplied by a dependency, and a single layer can set a site only once.
+
+Map validation checks file structure, cell values and floor continuity. The editor’s **Validate map** action separately checks entrances, stairs and accessibility. Site scripts and gameplay logic still run after loading a custom map.
 
 ## Scope and compatibility
 

@@ -2,6 +2,7 @@
 
 /* re-create site from seed before squad arrives */
 import 'package:json_annotation/json_annotation.dart';
+import 'package:lcs_new_age/content/map_format.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/location/location_type.dart';
@@ -11,13 +12,12 @@ import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
 import 'package:lcs_new_age/utils/bitmask.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
+export 'package:lcs_new_age/content/map_format.dart' show MAPX, MAPY, MAPZ, dameMapNameForSiteType;
+
 part 'sitemap.g.dart';
 
 const ENCMAX = 10;
 const RNG_SIZE = 4;
-const MAPX = 70;
-const MAPY = 23;
-const MAPZ = 10;
 List<List<List<SiteTile>>> levelMap = List.generate(
   MAPX,
   (x) =>
@@ -773,41 +773,6 @@ void clearSecurityFromLCSSafehouses(Site loc) {
     }
   }
 }
-
-String dameMapNameForSiteType(SiteType type) => switch (type) {
-  SiteType.tenement => "ApartmentIndustrial",
-  SiteType.apartment => "ApartmentUniversity",
-  SiteType.upscaleApartment => "ApartmentDowntown",
-  SiteType.warehouse => "Warehouse",
-  SiteType.homelessEncampment => "HomelessCamp",
-  SiteType.drugHouse => "CrackHouse",
-  SiteType.barAndGrill => "BarAndGrill",
-  SiteType.bombShelter => "BombShelter",
-  SiteType.bunker => "Bunker",
-  SiteType.cosmeticsLab => "CosmeticsLab",
-  SiteType.geneticsLab => "GeneticsLab",
-  SiteType.policeStation => "PoliceStation",
-  SiteType.courthouse => "Courthouse",
-  SiteType.prison => "Prison",
-  SiteType.intelligenceHQ => "IntelligenceHQ",
-  SiteType.armyBase => "ArmyBase",
-  SiteType.fireStation => "FireStation",
-  SiteType.sweatshop => "Sweatshop",
-  SiteType.dirtyIndustry => "Factory",
-  SiteType.corporateHQ => "CorporateHQ",
-  SiteType.ceoHouse => "CEOHouse",
-  SiteType.amRadioStation => "RadioStation",
-  SiteType.cableNewsStation => "CableNews",
-  SiteType.juiceBar => "JuiceBar",
-  SiteType.internetCafe => "InternetCafe",
-  SiteType.latteStand => "LatteStand",
-  SiteType.veganCoOp => "VeganCoOp",
-  SiteType.publicPark => "Park",
-  SiteType.bank => "Bank",
-  SiteType.nuclearPlant => "NuclearPlant",
-  SiteType.whiteHouse => "WhiteHouse",
-  _ => "",
-};
 
 Future<bool> tryBuildSiteFromDAME(Site loc) async {
   String mapName = dameMapNameForSiteType(loc.type);
