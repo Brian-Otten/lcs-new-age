@@ -19,6 +19,35 @@ import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
+void _spreadFire(SiteTile source) {
+  // Start in a random direction, then try the remaining neighbors in order.
+  final first = lcsRandom(4);
+  for (int i = 0; i < 4; i++) {
+    final neighbor = switch ((first + i) % 4) {
+      0 => source.left,
+      1 => source.right,
+      2 => source.up,
+      _ => source.down,
+    };
+    if (neighbor == null ||
+        neighbor.burning ||
+        neighbor.debris ||
+        neighbor.exit ||
+        neighbor.metal ||
+        neighbor.outdoor) {
+      continue;
+    }
+    neighbor.fireStart = true;
+    return;
+  }
+
+  // Try the floor above only when all four directions are blocked.
+  final above = levelMapTileOrNull(source.x, source.y, source.z + 1);
+  if (above != null && !above.burning && !above.debris && !above.metal) {
+    above.fireStart = true;
+  }
+}
+
 Future<void> creatureadvance() async {
   for (Creature p in squad) {
     if (!p.alive) continue;
@@ -128,53 +157,7 @@ Future<void> creatureadvance() async {
               levelMap[x][y][z].fireEnd = true;
             } else if (oneIn(4)) // Spread fire
             {
-              int dir = lcsRandom(4); // Random initial direction
-              int tries = 0; // Will try all four directions before giving up
-
-              while (tries < 4) {
-                int xmod = 0, ymod = 0;
-                switch (dir) {
-                  case 0:
-                    xmod = -1;
-                  case 1:
-                    xmod = 1;
-                  case 2:
-                    ymod = -1;
-                  case 3:
-                    ymod = 1;
-                }
-                // Check if the tile is a valid place to spread fire to
-                if (x + xmod < MAPX &&
-                    x + xmod >= 0 &&
-                    y + ymod < MAPY &&
-                    y + ymod >= 0 &&
-                    !levelMap[x + xmod][y + ymod][z].burning &&
-                    !levelMap[x + xmod][y + ymod][z].debris &&
-                    !levelMap[x + xmod][y + ymod][z].exit &&
-                    !levelMap[x + xmod][y + ymod][z].metal &&
-                    !levelMap[x + xmod][y + ymod][z].outdoor) {
-                  // Spread it
-                  levelMap[x + xmod][y + ymod][z].fireStart = true;
-                  break;
-                }
-                // Else try another direction
-                tries++;
-                dir++;
-                dir %= 4;
-              }
-              if (tries ==
-                  5) // If all four directions unacceptable, spread upward
-              {
-                // Check if up is valid
-                if (z < MAPZ &&
-                    !levelMap[x][y][z + 1].burning &&
-                    !levelMap[x][y][z + 1].debris &&
-                    !levelMap[x][y][z + 1].metal) {
-                  // Spread it
-                  levelMap[x][y][z + 1].fireStart = true;
-                }
-                // Else give up
-              }
+              _spreadFire(levelMap[x][y][z]);
             }
           }
 
