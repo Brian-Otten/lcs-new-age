@@ -269,6 +269,8 @@ extension CodePointExtension on String {
     if (this == "Backspace") return Key.backspace;
     if (this == "Tab") return Key.tab;
     if (this == "Escape") return Key.escape;
+    if (this == "PGUP") return "[".codeUnitAt(0);
+    if (this == "PGDN") return "]".codeUnitAt(0);
     if (this == "Up") return Key.upArrow;
     if (this == "Down") return Key.downArrow;
     if (this == "Right") return Key.rightArrow;

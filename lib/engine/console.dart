@@ -228,12 +228,17 @@ String keyEventToString(KeyEvent event) {
       return "Left";
     case LogicalKeyboardKey.arrowRight:
       return "Right";
+    case LogicalKeyboardKey.pageUp:
+      return "PGUP";
+    case LogicalKeyboardKey.pageDown:
+      return "PGDN";
     case LogicalKeyboardKey.tab:
       return "Tab";
     case LogicalKeyboardKey.escape:
       return "Escape";
     case LogicalKeyboardKey.backspace:
       return "Backspace";
+    case LogicalKeyboardKey.numpadEnter:
     case LogicalKeyboardKey.enter:
       return "Enter";
     case LogicalKeyboardKey.shift:
