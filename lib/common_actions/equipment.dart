@@ -71,8 +71,8 @@ Future<void> equip(List<Item>? loot) async {
     mvaddstr(20, 1,
         "Press a number to drop that Squad member's Conservative weapon");
     addOptionText(21, 1, "S", "S - Liberally Strip a Squad member");
-    addOptionText(
-        22, 1, "Cursors", "Cursors - Increase or decrease ammo allocation");
+    addOptionText(22, 1, "Up", "Up - Increase ammo allocation");
+    addOptionText(22, 40, "Down", "Down - Decrease ammo allocation");
 
     if (site != null &&
         site.controller == SiteController.lcs &&
