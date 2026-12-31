@@ -864,6 +864,8 @@ Future<void> evasiverun() async {
 
   for (int i = encounter.length - 1; i >= 0; i--) {
     Creature e = encounter[i];
+    // A converted ally may still be in the encounter after a fight.
+    if (!e.alive || !e.isEnemy) continue;
     int chaser = e.attributeRoll(Attribute.agility);
 
     if (theirbest < chaser) theirbest = chaser;
@@ -906,10 +908,11 @@ Future<void> evasiverun() async {
   //This last loop can be used to have fast people in
   //your squad escape one by one just as the enemy
   //falls behind one by one
+  final pursuers = encounter.where((e) => e.alive && e.isEnemy).toList();
   int othersleft = 0;
   for (int i = squad.length - 1; i >= 0; i--) {
     Creature p = squad[i];
-    if (encounter.isEmpty) break;
+    if (pursuers.isEmpty) break;
     if (p.alive) {
       if (yourspeed[p]! > theirbest) {
         if (i == 0 && othersleft == 0) break;
@@ -942,7 +945,8 @@ Future<void> evasiverun() async {
       } else if (yourspeed[p]! < theirbest - 10) {
         clearMessageArea();
         String message = p.name;
-        switch (encounter[0].type.id) {
+        final captor = pursuers.first;
+        switch (captor.type.id) {
           case CreatureTypeIds.policeChief:
           case CreatureTypeIds.cop:
             message += " is seized, ";
@@ -978,9 +982,9 @@ Future<void> evasiverun() async {
 
         await captureCreature(p);
         // Most pursuers stop to make the arrest. Death squads and tanks keep up.
-        final captor = encounter.first.type;
-        if (captor.id != CreatureTypeIds.deathSquad && !captor.tank) {
-          encounter.removeAt(0);
+        if (captor.type.id != CreatureTypeIds.deathSquad && !captor.type.tank) {
+          pursuers.removeAt(0);
+          encounter.remove(captor);
         }
 
         printParty();
