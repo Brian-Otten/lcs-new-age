@@ -571,7 +571,10 @@ class Shop extends ShopOption {
           Key.a => "ammo",
           _ => "clothes",
         };
-        addstr("Really sell all $items? (Y)es to confirm.           ");
+        addstr("Really sell all $items?  ");
+        addInlineOptionText("Y", "Y - Yes");
+        addstr("   ");
+        addInlineOptionText("N", "N - No");
 
         if (await getKey() != Key.y) c = 0; //no sale
       }
@@ -611,15 +614,17 @@ class Shop extends ShopOption {
       int x = 1, y = 10;
 
       for (int l = page * 18; l < base.loot.length && l < page * 18 + 18; l++) {
+        final canSell = base.loot[l].isForSale;
         Color baseColor;
         if (selected[l] > 0) {
           baseColor = lightGreen;
-        } else if (base.loot[l].isForSale) {
+        } else if (canSell) {
           baseColor = lightGray;
         } else {
           baseColor = darkGray;
         }
-        mvaddstrc(y, x, baseColor, "${letterAPlus(l - page * 18)} - ");
+        final key = letterAPlus(l - page * 18);
+        mvaddstrc(y, x, baseColor, "$key - ");
         base.loot[l].printEquipTitle(baseColor: baseColor);
         setColor(baseColor);
         if (base.loot[l].stackSize > 1) {
@@ -629,6 +634,9 @@ class Shop extends ShopOption {
             addstr(" x");
           }
           addstr(base.loot[l].stackSize.toString());
+        }
+        if (canSell) {
+          registerMouseRegion(y, x, (console.x - x).clamp(0, 26), 1, key);
         }
 
         x += 26;
@@ -641,11 +649,11 @@ class Shop extends ShopOption {
       //PAGE UP
       setColor(lightGray);
       if (page > 0) {
-        mvaddstr(17, 1, previousPageStr);
+        addOptionText(17, 1, interfacePgUp, previousPageStr);
       }
       //PAGE DOWN
       if ((page + 1) * 18 < base.loot.length) {
-        mvaddstr(17, 53, nextPageStr);
+        addOptionText(17, 53, interfacePgDown, nextPageStr);
       }
 
       mvaddstrc(23, 1, lightGray, "Press a letter to select an item to sell.");
