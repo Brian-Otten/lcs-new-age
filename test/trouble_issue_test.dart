@@ -52,7 +52,7 @@ void main() {
           final influenced = politics.backgroundInfluence.entries
               .where((entry) => entry.value > 0)
               .map((entry) => entry.key);
-          expect(influenced, [abolished ? replacement : issue]);
+          expect(influenced, [if (abolished) replacement else issue]);
           expect(activist.juice, 1);
         },
       );
