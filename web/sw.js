@@ -3,11 +3,12 @@
 const RESOURCES = null; // build: manifest
 const VERSION = 'dev'; // build: version
 
-const CACHE_PREFIX = 'lcs-new-age-';
+// CacheStorage is shared by the origin. Do not evict other editions or
+// sibling deployments, even if they run an older Flutter service worker.
+const CACHE_PREFIX =
+    'lcs-terra-vitae:' + encodeURIComponent(self.registration.scope) + ':';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const MANIFEST_KEY = '__lcs-manifest__';
-const LEGACY_CACHES =
-    ['flutter-app-cache', 'flutter-temp-cache', 'flutter-app-manifest'];
 
 function resourceUrl(path) {
   return new URL(path, self.registration.scope).toString();
@@ -87,10 +88,7 @@ self.addEventListener('activate', (event) => {
     if (RESOURCES !== null) {
       const names = await caches.keys();
       await Promise.all(names.map(async (name) => {
-        const outdated =
-            (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) ||
-            LEGACY_CACHES.includes(name);
-        if (outdated) {
+        if (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) {
           await caches.delete(name);
         }
       }));

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:idb_shim/idb_browser.dart';
+import 'package:lcs_new_age/engine/installation.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/saveload/storage/game_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Web backend backed by a single IndexedDB database with one object store
 /// holding one record per save, keyed by gameId.
 class WebStorage implements GameStorage {
-  static const String _dbName = 'lcs_new_age';
   static const String _storeName = 'saves';
   static const int _version = 1;
 
@@ -20,7 +20,7 @@ class WebStorage implements GameStorage {
   @override
   Future<void> init() async {
     final idbFactory = getIdbFactory()!;
-    _db = await idbFactory.open(_dbName, version: _version,
+    _db = await idbFactory.open(installation.database, version: _version,
         onUpgradeNeeded: (event) {
       final Database db = event.database;
       if (!db.objectStoreNames.contains(_storeName)) {

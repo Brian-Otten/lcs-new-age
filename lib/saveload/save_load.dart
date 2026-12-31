@@ -8,6 +8,7 @@ import 'package:json_annotation/json_annotation.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/engine/installation.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/time.dart';
 import 'package:lcs_new_age/location/city.dart';
@@ -316,7 +317,7 @@ String backupFileName(SaveFile save, DateTime now) {
       .replaceAll(':', '_')
       .replaceAll('.', '-')
       .replaceAll('Z', '');
-  return 'lcsna_${founder}_$timestamp.json';
+  return '${installation.exportPrefix}_${founder}_$timestamp.json';
 }
 
 Future<void> backupSave(SaveFile selectedSave) async {
@@ -359,7 +360,7 @@ Future<SaveFile?> importSave() async {
     type: FileType.custom,
     allowedExtensions: ["json"],
     withData: true,
-    dialogTitle: "Select an LCS: New Age Save File",
+    dialogTitle: "Select a campaign backup",
   );
   if (result != null) {
     try {

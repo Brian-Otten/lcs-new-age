@@ -20,7 +20,7 @@ void main() {
     );
     expect(
       backupFileName(save, now),
-      'lcsna_unknown_2025_03_05-07_09_02-000.json',
+      'lcstv_preview_unknown_2025_03_05-07_09_02-000.json',
     );
   });
 
@@ -36,7 +36,7 @@ void main() {
     );
     expect(
       backupFileName(loaded, now),
-      'lcsna_moe_2025_03_05-07_09_02-000.json',
+      'lcstv_preview_moe_2025_03_05-07_09_02-000.json',
     );
   });
 }

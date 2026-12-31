@@ -89,12 +89,12 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "LCS New Age" "\0"
-            VALUE "FileDescription", "lcs_new_age" "\0"
+            VALUE "CompanyName", "LCS Terra Vitae" "\0"
+            VALUE "FileDescription", "lcs_terra_vitae_preview" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "lcs_new_age" "\0"
-            VALUE "OriginalFilename", "lcs_new_age.exe" "\0"
-            VALUE "ProductName", "lcs_new_age" "\0"
+            VALUE "InternalName", "lcs_terra_vitae_preview" "\0"
+            VALUE "OriginalFilename", "lcs_terra_vitae_preview.exe" "\0"
+            VALUE "ProductName", "lcs_terra_vitae_preview" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

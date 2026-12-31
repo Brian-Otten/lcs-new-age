@@ -1,6 +1,7 @@
 {
-    "name": "Liberal Crime Squad: New Age",
-    "short_name": "LCS:NA",
+    "name": "Terra Vitae • New Age engine preview",
+    "short_name": "LCS TV preview",
+    "scope": "./",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#111111",
