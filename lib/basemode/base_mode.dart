@@ -620,7 +620,7 @@ Future<bool> checkForVision() async {
         } else if (c.vacationDaysLeft > 0 &&
             cantSeeReason.index > CantSeeReason.dating.index) {
           cantSeeReason = CantSeeReason.dating;
-        } else if (c.hidingDaysLeft > 0 &&
+        } else if (c.inHiding &&
             cantSeeReason.index > CantSeeReason.hiding.index) {
           cantSeeReason = CantSeeReason.hiding;
         }

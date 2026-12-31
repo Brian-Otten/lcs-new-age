@@ -49,7 +49,7 @@ Future<void> reviewAssetsAndFormSquads() async {
       if (p.imprisoned) justice++; // Justice System
       if (p.sleeperAgent) sleepers++; // Sleepers
       if (!p.alive) dead++; // The Dead
-      if ((p.vacationDaysLeft > 0 || p.hidingDaysLeft > 0) && p.alive) {
+      if (!p.inTown && p.alive) {
         away++; // Away
       }
     }
@@ -223,7 +223,7 @@ Future<void> reviewMode(ReviewMode mode) async {
         case ReviewMode.dead:
           if (!p.alive) temppool.add(p);
         case ReviewMode.away:
-          if ((p.vacationDaysLeft > 0 || p.hidingDaysLeft > 0) && p.alive) {
+          if (!p.inTown && p.alive) {
             temppool.add(p);
           }
       }
