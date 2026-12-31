@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
+import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/engine/engine.dart';
@@ -567,17 +568,17 @@ void applyBugFixes(String version) {
     gameState.politics.backgroundInfluence[view] ??= 0;
   }
 
-  // The roster and character sheets read every current skill and crime.
-  // Leave raw save previews untouched and fill missing counts on load.
-  void complete<T>(Map<T, int> counts, List<T> keys) {
-    if (counts.length == keys.length) return;
+  // Restore absent character fields on load, leaving raw previews untouched.
+  void complete<T>(Map<T, int> values, List<T> keys, {int fallback = 0}) {
+    if (values.length == keys.length) return;
     for (final key in keys) {
-      counts[key] ??= 0;
+      values[key] ??= fallback;
     }
   }
 
   final people = poolAndProspects.followedBy(uniqueCreatures.allCreatures());
   for (final person in people) {
+    complete(person.rawAttributes, Attribute.values, fallback: 10);
     complete(person.rawSkill, Skill.values);
     complete(person.rawSkillXP, Skill.values);
     complete(person.wantedForCrimes, Crime.values);

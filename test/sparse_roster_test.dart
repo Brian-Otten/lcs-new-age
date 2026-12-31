@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/common_display/print_creature_info.dart';
 import 'package:lcs_new_age/common_display/print_party.dart';
+import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
@@ -55,6 +56,22 @@ void main() {
       expect(founder.skillXP(Skill.computers), greaterThan(0));
     },
   );
+
+  test('missing attributes use a new character’s defaults on load', () async {
+    await startWith({
+      'rawAttributes': {'heart': 14, 'agility': 6},
+    });
+    final founder = pool.first;
+    expect(founder.skillCap(Skill.computers), greaterThan(0));
+    expect(founder.rawAttributes[Attribute.heart], 14);
+    expect(founder.rawAttributes[Attribute.agility], 6);
+    expect(founder.rawAttributes[Attribute.intelligence], 10);
+    founder.adjustAttribute(Attribute.intelligence, 1);
+    final restored = GameState.fromJson(
+      jsonDecode(jsonEncode(gameState)) as Map<String, dynamic>,
+    );
+    expect(restored.lcs.pool.first.rawAttributes[Attribute.intelligence], 11);
+  });
 
   test(
     'the crime sheet accepts partial counts and preserves existing charges',
