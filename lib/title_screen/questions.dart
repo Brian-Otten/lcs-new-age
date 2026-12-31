@@ -319,7 +319,8 @@ Future<void> characterCreationQuestions(Creature founder, bool choose) async {
       _Option("I bought myself an assault rifle.  An AK-102.  Fully automatic.",
           "+1 Firearms, AK-102", () {
         founder.adjustSkill(Skill.firearms, 1);
-        founder.giveWeaponAndAmmo("WEAPON_AK102", 9);
+        founder.giveWeaponAndAmmo("WEAPON_AK102", 9,
+            lootPile: founder.base?.loot);
       }),
       _Option(
           "I celebrated.  I'd saved a thousand bucks!", "+1 Business, \$1000",
