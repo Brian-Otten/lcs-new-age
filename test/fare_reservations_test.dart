@@ -3,6 +3,7 @@ import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/advance_day.dart';
+import 'package:lcs_new_age/daily/hostages/ransom.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -39,6 +40,7 @@ void main() {
     first.addDistrict('Central', '').addSites([SiteType.homelessEncampment]);
     first.addDistrict('Outskirts', '', outOfTown: true).addSites([
       SiteType.warehouse,
+      SiteType.policeStation,
     ]);
     second.addDistrict('Downtown', '').addSites([SiteType.warehouse]);
     vehiclePool.add(Vehicle(VehicleTypeIds.suv)..location = sites.first);
@@ -58,6 +60,26 @@ void main() {
     pool.add(driver);
     return driver;
   }
+
+  test(
+    'a pre-trip arrest leaves the fare and car for the next squad',
+    () async {
+      final arrested = orderTrip(sites.last);
+      final next = orderTrip(sites.last);
+      ledger.forceSetFunds(100);
+
+      await handleRansomArrest(arrested, 0);
+      expect(squads.first.members, isEmpty);
+      await advanceSquads();
+
+      expect(arrested.site?.type, SiteType.policeStation);
+      expect(arrested.car, isNull);
+      expect(next.site, same(sites.last));
+      expect(next.car, same(vehiclePool.single));
+      expect(ledger.expense[Expense.travel], 100);
+      expect(ledger.funds, 0);
+    },
+  );
 
   test(
     'an unaffordable visit grants no experience and leaves the car available',
