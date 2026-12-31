@@ -28,7 +28,7 @@ void main() {
   });
 
   test('an exact whole-number ID remains safe to import', () async {
-    final save = decodeSaveForImport(await record(0.0));
+    final save = decodeSaveForImport(await record(0));
     expect(save.saveData['uniqueGameId'], int.parse(save.gameId));
   });
 }
