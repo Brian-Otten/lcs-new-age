@@ -377,8 +377,10 @@ class Creature {
   }
 
   bool canReload() {
-    return weapon.acceptableAmmo.contains(spareAmmo?.type) &&
-        (spareAmmo?.stackSize ?? 0) > 0;
+    final spare = spareAmmo;
+    return spare is Ammo &&
+        spare.stackSize > 0 &&
+        weapon.type.acceptsAmmo(spare.type);
   }
 
   bool reload(bool wasteful) {
@@ -834,7 +836,7 @@ class Creature {
   }
 
   void takeAmmo(Ammo ammo, List<Item>? lootPile, int count) {
-    if (weapon.acceptableAmmo.contains(ammo.type)) {
+    if (weapon.type.acceptsAmmo(ammo.type)) {
       Item? spare = spareAmmo;
       if (spare != null && spare.type == ammo.type) {
         int numToTake = min(

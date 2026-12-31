@@ -53,6 +53,14 @@ class WeaponType extends ItemType {
       attacks.map((attack) => attack.cartridge).nonNulls;
   Iterable<AmmoType> get acceptableAmmo => ammoTypes.values
       .where((at) => acceptableCartridge.contains(at.cartridge));
+
+  // For a known item, check this weapon's attacks instead of filtering the
+  // entire ammo catalog. Only a currently registered ammo type can match.
+  bool acceptsAmmo(ItemType? item) =>
+      item is AmmoType &&
+      ammoTypes[item.idName] == item &&
+      attacks.any((attack) => attack.cartridge == item.cartridge);
+
   int ammoCapacity = 1;
   bool canKeepOneInTheChamber = false;
 
