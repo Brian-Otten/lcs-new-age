@@ -396,9 +396,14 @@ Future<void> deleteSaveGameId(String gameId) async {
 String backupFileName(SaveFile save, DateTime now) {
   // The save manager also offers export when the world cannot be loaded.
   final state = save.gameState;
-  final founder = state == null
-      ? 'unknown'
-      : _nameOfFounder(state).toLowerCase().split(' ').first;
+  final first = state == null
+      ? ''
+      : _nameOfFounder(state).trim().split(RegExp(r'\s+')).first.toLowerCase();
+  // Keep the label portable across platforms. Fifty Unicode code points
+  // leave room for the prefix, timestamp and extension even in UTF-8.
+  final label = String.fromCharCodes(first.runes.take(50))
+      .replaceAll(RegExp(r'[\x00-\x1f<>:"/\\|?*]+'), '_');
+  final founder = label.isEmpty ? 'unknown' : label;
   final timestamp = now.toIso8601String()
       .replaceAll('-', '_')
       .replaceAll('T', '-')
