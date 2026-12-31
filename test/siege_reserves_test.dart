@@ -88,9 +88,9 @@ void main() {
       final other = Squad();
       squads.add(other);
       final defender = resident(team: defense);
-      resident()..location = sites.last;
-      resident()..alive = false;
-      resident()..align = Alignment.conservative;
+      resident().location = sites.last;
+      resident().alive = false;
+      resident().align = Alignment.conservative;
       final elsewhere = resident(team: other);
       final reserve = resident();
       autopromote(home);
