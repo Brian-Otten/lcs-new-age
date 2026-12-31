@@ -1002,6 +1002,7 @@ Future<void> assignNewBasesToTheSquadless() async {
     //PAGE DOWN (locations)
     if (c == Key.num0 && temploc.length > 9) {
       pageLoc = (pageLoc + 1) % (temploc.length / 9).ceil();
+      selectedbase = pageLoc * 9;
     }
     if (c >= Key.a && c <= Key.s) {
       int p = pageLib * 19 + c - Key.a;

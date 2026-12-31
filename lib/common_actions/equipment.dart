@@ -436,6 +436,7 @@ Future<void> equipmentBaseAssign() async {
     //PAGE DOWN (locations)
     if (c == Key.num0 && bases.length > 9) {
       pageLoc = (pageLoc + 1) % (bases.length / 9).ceil();
+      selectedbase = pageLoc * 9;
     }
 
     if (c == Key.t) assignments.toggleSort();
