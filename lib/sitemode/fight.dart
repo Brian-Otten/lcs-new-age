@@ -730,7 +730,8 @@ Future<bool> attack(
           break;
         }
       } else if (attackUsed.thrown) {
-        if (((a.spareAmmo?.stackSize ?? 0) + 1) - thrownweapons > 0) {
+        final available = a.weapon.stackSize + (a.spareAmmo?.stackSize ?? 0);
+        if (thrownweapons < available) {
           thrownweapons++;
         } else {
           break;
@@ -995,7 +996,12 @@ Future<bool> attack(
 
   for (; thrownweapons > 0; thrownweapons--) {
     if (a.hasThrownWeapon) a.readyAnotherThrowingWeapon();
-    a.dropWeapon();
+    final stack = a.equippedWeapon;
+    if (stack != null && stack.stackSize > 1) {
+      stack.stackSize--;
+    } else {
+      a.dropWeapon();
+    }
   }
 
   return true;
