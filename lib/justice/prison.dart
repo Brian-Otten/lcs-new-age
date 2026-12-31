@@ -236,21 +236,21 @@ Future<void> rehabilitation(Creature g) async {
   ];
 
   String experience = reeducationExperiences.random;
-  int juiceChange = 0;
-  int wisdomChange = 0;
-  bool renounced = false;
+  String suffix = "";
+  String? followUp;
 
   if (!g.attributeCheck(Attribute.heart, Difficulty.formidable)) {
     if (g.juice > 0 && oneIn(2)) {
-      juiceChange = -50;
+      int before = g.juice;
+      addjuice(g, -50, 0);
+      suffix = _juiceSuffix(g.juice - before);
     } else if (lcsRandom(15) > g.attribute(Attribute.wisdom) ||
         g.attribute(Attribute.wisdom) < g.attribute(Attribute.heart)) {
-      wisdomChange = 1;
+      g.adjustAttribute(Attribute.wisdom, 1);
+      suffix = " (+1 wisdom)";
     } else if (g.align == Alignment.liberal && g.seduced && oneIn(4)) {
-      addstr(g.name);
-      addstr(" only stays loyal to the LCS for ");
-      addstr(g.boss?.name ?? "the cause");
-      addstr(".");
+      followUp =
+          "${g.name} only stays loyal to the LCS for ${g.boss?.name ?? "the cause"}.";
     } else {
       //Rat out contact
       Creature? contact = g.boss;
@@ -260,19 +260,12 @@ Future<void> rehabilitation(Creature g) async {
       }
 
       g.die();
-      renounced = true;
+      followUp = "${g.name} renounces the LCS!";
     }
   }
 
-  if (wisdomChange != 0) {
-    await _prisonSceneLine("${g.name}$experience (+$wisdomChange wisdom)");
-  } else {
-    await _prisonSceneLine("${g.name}$experience${_juiceSuffix(juiceChange)}");
-  }
-  if (renounced) {
-    await _prisonSceneLine("${g.name} renounces the LCS!");
-  }
-  return;
+  await _prisonSceneLine("${g.name}$experience$suffix");
+  if (followUp != null) await _prisonSceneLine(followUp);
 }
 
 Future<void> laborCamp(Creature g) async {
