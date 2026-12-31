@@ -259,6 +259,23 @@ On a creature type, `<recruit_activity_difficulty>3</recruit_activity_difficulty
 - `professional="true"` multiplies earnings by one plus the professionalism of the worker's clothes. `influence` selects a skill for background influence. Use `none` to turn the check off.
 - **F** sets individual activity rates, training and risk, including patrols, mural work, aging, regrouping and the difficulty of treating wounds. Individual clothing, art and music rates multiply the shared arts rate in **6**. For a setting labeled “one in”, 1 means every time. A permitted 0 turns off the check. **7** controls the monthly rent day.
 
+## Pursuits, driving and crashes
+
+Use **N → F → Pursuit and driving** or **Crashes and foot chases** to change the number of pursuers, road hazards, handling, evasive driving, injury chances and foot pursuit. Driving and chase balance is saved with each campaign.
+
+[pursuits.xml](../assets/xml/pursuits.xml) controls what arrives. `default` handles activities and sites with no specific entry. `ccs` is an interception in a city with an active enemy base. Any site ID can have its own entry. The example below sends private security in one or two vans after a bank visit.
+
+```xml
+<pursuits>
+  <pursuit idname="bank" type="CREATURE_SECURITYGUARD" vehicles="VAN"
+           min="2" max="6" divisor="4" fleet="1 1 1-2 2" riders="3" surrender="true"/>
+</pursuits>
+```
+
+- `type` is a creature ID. The optional `deathSquads` and `gangUnits` substitutions apply in that order if active. `vehicles` lists one or more vehicle IDs separated by spaces. The pursuit uses one model chosen from the list. If omitted, `surrender` defaults to false.
+- The group starts at `min` plus a random number from zero through crime severity divided by `divisor`, rounded down. The result is capped at `max` and then adjusted by the campaign setting. A pursuit has 1–10 members, up to 12 for a CCS interception.
+- The first `fleet` slot gives the car count for one pursuer, the second for two, and so on. The last slot repeats for larger groups. Use a single number or a range. There must be a driver for each car, and at most four cars. Omitted fleets use the default entry's list. `riders` is the preferred passenger count per car, excluding the driver. Spare passengers share the available cars.
+
 ## Charges, trials and prison
 
 Use **N → F** to adjust charges and sentencing, judges and juries, courtroom defense and prison events. These settings include the heat multiplier, face covering benefit, charge cap, effect of public opinion on jurors, defense strength and skill weights, leniency, prison events, escape chances and death row timing. Set `capitalAllowed` to 0 to stop new death sentences. Existing sentences still follow the game's commutation rules.

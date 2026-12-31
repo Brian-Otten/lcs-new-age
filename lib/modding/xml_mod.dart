@@ -29,6 +29,7 @@ const xmlRows = {
   'gameplay': 'rule',
   'scenarios': 'scenario',
   'courses': 'course',
+  'pursuits': 'pursuit',
   'crimes': 'crime',
   'disguises': 'code',
   'siegeUnits': 'unit',

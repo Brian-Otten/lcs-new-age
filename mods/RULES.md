@@ -382,3 +382,43 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `prisonRaise` | 20 | 0–1000 | Juice earned in an ordinary prison event with a positive outcome. |
 | `prisonLoss` | 20 | 0–1000 | Juice lost in an ordinary prison event with a negative outcome. |
 | `breakoutJuice` | 50 | 0–1000 | Juice awarded to the member who escapes prison. |
+
+## Pursuit and driving
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `ccsPursuit` | 2 | 0–100 | One chance in this many of a CCS pursuit in cities with a hostile base during the attack phase. Zero disables interceptions. |
+| `pursuerScale` | 100% | 1–300 | Scale the number of pursuers after the crime roll. Groups always need a driver and still respect the encounter limit. |
+| `pursuitGap` | 6 | 1–15 | Starting distance in five-foot steps multiplied by the pursuer’s position in the convoy, before random variation. |
+| `pursuitSpread` | 8 | 0–15 | Multiply this by the car’s position and add a random number below that limit. Zero removes random spacing. |
+| `pursuitEscape` | 60 | 10–120 | Base lead needed to lose a pursuer in five-foot steps. The target grows with each evasive turn. |
+| `pursuitHealth` | 50% | 0–100 | Enemy drivers back off below this percent of their maximum blood. |
+| `drivingRandomness` | 13 | 1–100 | Random driving rolls start at zero and stay below this value before turn bonuses. |
+| `carHandling` | 2 | 0–10 | Multiplier on the car’s XML driving bonus before accounting for driver injuries. |
+| `drivingExperience` | 49 | 0–500 | Maximum random Driving experience earned on an evasive maneuver. |
+| `obstaclePeriod` | 3 | 0–100 | One chance in this many of a road obstacle after each driving turn. Zero prevents new obstacles. |
+| `dodgeDifficulty` | 7 | 0–40 | Driving difficulty to avoid an obstacle when the squad swerves or speeds up. |
+| `enemyDodgeDifficulty` | 7 | 0–40 | Driving difficulty for pursuers to swerve past an obstacle. |
+| `gunfightGap` | 4 | 0–50 | Maximum random five-foot steps a pursuer gains during a vehicle firefight. |
+| `chaseLead` | 1 | 0–20 | How much each turn boosts the squad’s driving score when pulling away. |
+| `carClosingGap` | 15 | 0–100 | Below this many five-foot steps, changes in distance are halved. Zero disables the effect. |
+
+## Crashes and foot chases
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `ramMargin` | 5 | 0–100 | A pursuer beating the squad’s driving roll by more than this forces a stop. Severe losses can cause a crash. |
+| `crashMargin` | 15 | 0–100 | If the pursuer wins by more than this margin, check for a crash before testing for a forced stop. |
+| `ramCrashInterval` | 3 | 0–100 | One chance in this many to crash after a severe loss. Otherwise the squad stops and continues on foot. Zero prevents this crash. |
+| `swerveMargin` | 5 | 0–100 | The squad has to beat a pursuer’s driving roll by more than this margin to send their car off the road. |
+| `crashTear` | 3 | 0–100 | One chance in this many of tearing each intact body part in a crash. Zero prevents tears. |
+| `crashCut` | 3 | 0–100 | One chance in this many of cutting each intact body part in a crash. Zero prevents cuts. |
+| `crashBruise` | 2 | 0–100 | One chance in this many of bruising each intact body part in a crash. Zero prevents bruises. |
+| `crashBlood` | 15 | 1–100 | Maximum immediate blood loss for each tear or cut sustained in a crash. |
+| `crashBleed` | 1 | 0–30 | Added bleeding from each tear or cut sustained in a crash. |
+| `crashBruiseBlood` | 5 | 1–100 | Maximum immediate blood loss from each crash bruise. |
+| `marketRisk` | 5 | 0–100 | One chance in this many of hitting a vendor if deliberately driving through a fruit stand. Zero prevents this accident. |
+| `footSprint` | 15 | 1–60 | When even the slowest squad member reaches this agility roll, the squad gets a sprint bonus. |
+| `footSprintBonus` | 4 | 0–40 | Maximum extra speed from a sprint in a foot chase. |
+| `tankEscape` | 10 | 1–100 | One chance in this many for a tank to lose track of a faster squad. Set to one for normal pursuit checks. |
+| `largeGap` | 30 | 1–150 | Beyond this many five-foot steps, distance changes are doubled. |

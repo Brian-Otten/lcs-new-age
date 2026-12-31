@@ -35,6 +35,7 @@ import 'package:lcs_new_age/newspaper/news_weights.dart';
 import 'package:lcs_new_age/newspaper/site_news.dart';
 import 'package:lcs_new_age/sitemode/disguise_rules.dart';
 import 'package:lcs_new_age/sitemode/encounter_tables.dart';
+import 'package:lcs_new_age/sitemode/pursuit_table.dart';
 import 'package:lcs_new_age/sitemode/shop.dart';
 import 'package:lcs_new_age/sitemode/shop_xml.dart';
 import 'package:lcs_new_age/sitemode/siege_units.dart';
@@ -78,6 +79,7 @@ const _content = [
   'gameplay',
   'scenarios',
   'courses',
+  'pursuits',
   'crimes',
   'disguises',
   'siege_units',
@@ -284,6 +286,11 @@ class PreparedGameData {
       data.clothes,
     );
     data.penalties = CriminalCode.read(catalog.rows('crimes'));
+    data.pursuitTable = PursuitTable.read(
+      catalog.rows('pursuits'),
+      data.creatures.keys.toSet(),
+      data.vehicles.keys.toSet(),
+    );
     data.curriculum = readCourses(catalog.rows('courses'));
     data.encounterTables = EncounterTables.read(
       catalog.rows('encounters'),
@@ -370,6 +377,7 @@ class PreparedGameData {
   late final SiegeUnits units;
   late final DisguiseTable dressCodes;
   late final CriminalCode penalties;
+  late final PursuitTable pursuitTable;
   late final Curriculum curriculum;
 
   void _validateLinks() {
@@ -465,6 +473,7 @@ class PreparedGameData {
     siegeUnits = units;
     disguises = dressCodes;
     criminalCode = penalties;
+    pursuits = pursuitTable;
     courses = curriculum;
     replace(weaponTypes, weapons);
     replace(ammoTypes, ammo);

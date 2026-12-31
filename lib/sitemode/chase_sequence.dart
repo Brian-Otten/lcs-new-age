@@ -12,7 +12,6 @@ import 'package:lcs_new_age/creature/body.dart';
 import 'package:lcs_new_age/creature/conversion.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
-import 'package:lcs_new_age/creature/difficulty.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
@@ -30,8 +29,8 @@ import 'package:lcs_new_age/sitemode/fight.dart';
 import 'package:lcs_new_age/sitemode/haul_kidnap.dart';
 import 'package:lcs_new_age/sitemode/map_specials.dart';
 import 'package:lcs_new_age/sitemode/miscactions.dart';
+import 'package:lcs_new_age/sitemode/pursuit_table.dart';
 import 'package:lcs_new_age/sitemode/site_display.dart';
-import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
@@ -123,8 +122,8 @@ class CarChaseAnimation {
       for (int x = 0; x < 80; x++) {
         addchar((t + x) % 3 == 0 ? "_" : " ");
       }
-      int yourCarX = 60 + chaseSequence.turn;
-      mvaddstrc(23, 60 + chaseSequence.turn, lightGreen, "o");
+      final yourCarX = (60 + chaseSequence.turn).clamp(0, console.width - 1);
+      mvaddstrc(23, yourCarX, lightGreen, "o");
       for (int i = 0; i < chaseSequence.enemycar.length; i++) {
         Vehicle v = chaseSequence.enemycar[i];
         int shownXPos = enemyCarShownPosition[v] ?? 71;
@@ -428,7 +427,7 @@ Future<ChaseOutcome> carChaseSequence() async {
           await combatRound(enemiesInNearestVehicle);
           for (Vehicle v in chaseSequence!.enemycar) {
             chaseSequence!.enemyCarDistance[v] =
-                (chaseSequence!.enemyCarDistance[v] ?? 70) - lcsRandom(5);
+                (chaseSequence!.enemyCarDistance[v] ?? 70) - lcsRandom(gameState.rules[Rule.gunfightGap]+1);
           }
           chase.turn--;
         }
@@ -465,7 +464,7 @@ Future<ChaseOutcome> carChaseSequence() async {
         }
       } else {
         //SET UP NEXT OBSTACLE
-        if (oneIn(3)) {
+        if (gameState.rules.chance(Rule.obstaclePeriod)) {
           obstacle = CarChaseObstacles.values.random;
         } else {
           obstacle = null;
@@ -621,7 +620,7 @@ Future<ChaseOutcome> footChaseSequence({
   }
 }
 
-const drivingRandomness = 13;
+int get drivingRandomness => gameState.rules[Rule.drivingRandomness];
 Future<void> evasivedrive(int turn) async {
   List<int> yourRolls = [], theirRolls = [];
   List<Vehicle> theirRollsCar = [];
@@ -631,7 +630,7 @@ Future<void> evasivedrive(int turn) async {
     if (p.alive && p.isDriver) {
       Vehicle v = p.car!;
       yourRolls.add(driveskill(p, v) + lcsRandom(drivingRandomness + turn));
-      p.train(Skill.driving, lcsRandom(50));
+      p.train(Skill.driving, lcsRandom(gameState.rules[Rule.drivingExperience]+1));
       if (yourworst > yourRolls.last) yourworst = yourRolls.last;
     }
   }
@@ -669,10 +668,11 @@ Future<void> evasivedrive(int turn) async {
   for (int i = 0; i < theirRolls.length; i++) {
     Vehicle enemyCar = theirRollsCar[i];
     // Update enemy car distance
-    int delta = yourworst - theirRolls[i] + turn;
+    final rules = gameState.rules;
+    int delta = yourworst - theirRolls[i] + turn * rules[Rule.chaseLead];
     int enemyCarDistance = chaseSequence!.enemyCarDistance[enemyCar] ?? 70;
-    if (enemyCarDistance < 15) delta ~/= 2;
-    if (enemyCarDistance > 30) delta *= 2;
+    if (enemyCarDistance < rules[Rule.carClosingGap]) delta ~/= 2;
+    if (enemyCarDistance > rules[Rule.largeGap]) delta *= 2;
     enemyCarDistance += delta;
     if (enemyCarDistance <= 0) enemyCarDistance = 0;
     debugPrint(
@@ -682,6 +682,7 @@ Future<void> evasivedrive(int turn) async {
 }
 
 Future<bool> enemyCarUpdate() async {
+  final rules = gameState.rules;
   void abandonCars() {
     vehiclePool
         .removeWhere((v) => chaseSequence?.friendcar.contains(v) ?? false);
@@ -699,8 +700,8 @@ Future<bool> enemyCarUpdate() async {
       continue;
     }
     int enemyCarDistance = chaseSequence!.enemyCarDistance[enemyCar] ?? 70;
-    if (enemyCarDistance >= 60 + chaseSequence!.turn ||
-        enemyCarDriver.blood < enemyCarDriver.maxBlood ~/ 2) {
+    if (enemyCarDistance >= rules[Rule.pursuitEscape] + chaseSequence!.turn ||
+        enemyCarDriver.blood < enemyCarDriver.maxBlood * rules[Rule.pursuitHealth] ~/ 100) {
       // You lost them
       await backOffEnemyCar(enemyCar);
     } else if (enemyCarDistance <= 0) {
@@ -736,7 +737,7 @@ Future<bool> enemyCarUpdate() async {
         await getKey();
         await crashfriendlycar(yourCar);
         return true;
-      } else if (attack > defense + 15) {
+      } else if (attack > defense + rules[Rule.crashMargin]) {
         mvaddstrc(
             10,
             1,
@@ -749,7 +750,7 @@ Future<bool> enemyCarUpdate() async {
             ].random);
         await getKey();
         chaseSequence!.crash();
-        if (oneIn(3)) {
+        if (rules.chance(Rule.ramCrashInterval)) {
           await crashfriendlycar(yourCar);
         } else {
           clearMessageArea();
@@ -771,7 +772,7 @@ Future<bool> enemyCarUpdate() async {
         }
         abandonCars();
         return true;
-      } else if (attack > defense + 5) {
+      } else if (attack > defense + rules[Rule.ramMargin]) {
         mvaddstrc(
             10,
             1,
@@ -787,7 +788,7 @@ Future<bool> enemyCarUpdate() async {
         await getKey();
         abandonCars();
         return true;
-      } else if (defense > attack + 5) {
+      } else if (defense > attack + rules[Rule.swerveMargin]) {
         mvaddstrc(
             10,
             1,
@@ -833,8 +834,8 @@ Future<void> evasiverun() async {
     }
   }
 
-  if (yourworst > 14) {
-    yourworst += lcsRandom(5);
+  if (yourworst >= gameState.rules[Rule.footSprint]) {
+    yourworst += lcsRandom(gameState.rules[Rule.footSprintBonus]+1);
 
     clearMessageArea();
     setColor(white);
@@ -863,7 +864,7 @@ Future<void> evasiverun() async {
     if (theirbest < chaser) theirbest = chaser;
     if (theirworst > chaser) theirworst = chaser;
 
-    if (e.type.tank && !oneIn(10)) {
+    if (e.type.tank && !gameState.rules.chance(Rule.tankEscape)) {
       clearMessageArea();
       mvaddstrc(9, 1, yellow, e.name);
       switch (lcsRandom(4)) {
@@ -992,7 +993,7 @@ Future<void> evasiverun() async {
 }
 
 int driveskill(Creature cr, Vehicle v) {
-  int driveskill = cr.skill(Skill.driving) + v.type.driveBonus * 2;
+  int driveskill = cr.skill(Skill.driving) + v.type.driveBonus * gameState.rules[Rule.carHandling];
   driveskill = healthmodroll(driveskill, cr);
   if (driveskill < 0) driveskill = 0;
   driveskill = (driveskill * cr.blood / cr.maxBlood * 2).round();
@@ -1055,116 +1056,34 @@ void makeChasers(SiteType? sitetype, int sitecrime) {
 
   if (sitecrime <= 0) return;
 
-  int n;
-
-  String cartype; //Temporary (transitionally) solution. -XML
-  int pnum;
-
-  chaseSequence!.canpullover = false;
-  // 50% of CCS harassing your teams once they reach the
-  // "attacks" stage (but not for activities, which are
-  // law enforcement response specific)
-  if (ccsState.index < CCSStrength.defeated.index &&
+  final rules = gameState.rules;
+  final intercepted = ccsState.index < CCSStrength.defeated.index &&
       ccsState.index >= CCSStrength.attacks.index &&
-      oneIn(2) &&
+      rules.chance(Rule.ccsPursuit) &&
       sitetype != null &&
-      activeSite?.city.sites.any((s) => s.controller == SiteController.ccs) ==
-          true) {
-    cartype = "PICKUP";
-    pnum = lcsRandom(sitecrime ~/ 5 + 1) + 1;
-    if (pnum > 12) pnum = 12;
-    for (n = 0; n < pnum; n++) {
-      encounter.add(Creature.fromId(CreatureTypeIds.ccsVigilante));
-    }
-  } else {
-    String creatureType;
-    switch (sitetype) {
-      case SiteType.armyBase:
-        cartype = "HMMWV";
-        pnum = lcsRandom(sitecrime ~/ 5 + 1) + 3;
-        creatureType = CreatureTypeIds.soldier;
-      case SiteType.whiteHouse:
-        cartype = "AGENTCAR";
-        pnum = lcsRandom(sitecrime ~/ 5 + 1) + 1;
-        if (pnum > 6) pnum = 6;
-        creatureType = CreatureTypeIds.secretService;
-      case SiteType.intelligenceHQ:
-        cartype = "AGENTCAR";
-        pnum = lcsRandom(sitecrime ~/ 5 + 1) + 1;
-        if (pnum > 6) pnum = 6;
-        creatureType = CreatureTypeIds.agent;
-      case SiteType.corporateHQ:
-      case SiteType.ceoHouse:
-        if (oneIn(2)) {
-          cartype = "SUV";
-        } else {
-          cartype = "JEEP";
-        }
-        pnum = lcsRandom(sitecrime ~/ 5 + 1) + 1;
-        if (pnum > 6) pnum = 6;
-        creatureType = CreatureTypeIds.merc;
-      case SiteType.amRadioStation:
-      case SiteType.cableNewsStation:
-        cartype = "PICKUP";
-        pnum = lcsRandom(sitecrime ~/ 3 + 1) + 1;
-        if (pnum > 18) pnum = 18;
-        creatureType = CreatureTypeIds.angryRuralMob;
-      case SiteType.drugHouse:
-        cartype = ["STATIONWAGON", "SPORTSCAR"].random;
-        pnum = lcsRandom(sitecrime ~/ 3 + 1) + 1;
-        if (pnum > 18) pnum = 18;
-        creatureType = CreatureTypeIds.gangMember;
-      default:
-        chaseSequence!.canpullover = true;
-        cartype = "POLICECAR";
-        pnum = lcsRandom(sitecrime ~/ 5 + 1) + 1;
-        if (pnum > 6) pnum = 6;
-        if (deathSquadsActive) {
-          creatureType = CreatureTypeIds.deathSquad;
-          // Uncomment this if we want death squads to not a viable surrender
-          // target; classically, you can surrender to a death squad member
-          // on the first round of combat.
-          //chaseSequence!.canpullover = false;
-        } else if (laws[Law.policeReform]! <= DeepAlignment.conservative) {
-          creatureType = CreatureTypeIds.gangUnit;
-        } else {
-          creatureType = CreatureTypeIds.cop;
-        }
-    }
-    if (pnum > ENCMAX) pnum = ENCMAX;
-    for (n = 0; n < pnum; n++) {
-      encounter.add(Creature.fromId(creatureType));
-    }
+      activeSite?.city.sites.any((s) => s.controller == SiteController.ccs) == true;
+  final group = pursuits.forSite(sitetype,ccs:intercepted);
+  final cartype = group.rollVehicle();
+  final pnum = group.rollCount(sitecrime);
+  final creatureType = group.type;
+  chaseSequence!.canpullover = group.surrender;
+  for (int n=0;n<pnum;n++) {
+    encounter.add(Creature.fromId(creatureType));
+  }
+  for (final pursuer in encounter) {
+    conservatize(pursuer);
   }
 
-  for (n = 0; n < pnum; n++) {
-    conservatize(encounter[n]);
-  }
-
-  //ASSIGN CARS TO CREATURES
-  int carnum;
-  if (pnum <= 2) {
-    carnum = 1;
-  } else if (pnum <= 3) {
-    carnum = lcsRandom(2) + 1;
-  } else if (pnum <= 5) {
-    carnum = lcsRandom(2) + 2;
-  } else if (pnum <= 7) {
-    carnum = lcsRandom(2) + 3;
-  } else {
-    carnum = 4;
-  }
-
+  final carnum = group.rollFleet(pnum);
   for (int c = 0; c < carnum; c++) {
-    //If car type is unknown, due to change in xml file, the game will crash here. -XML
-    Vehicle v = Vehicle(vehicleTypes[cartype]!.idName);
+    final v = Vehicle(cartype);
     chaseSequence!.enemycar.add(v);
-    chaseSequence!.enemyCarDistance[v] = 6 * (c + 1) + lcsRandom(8 * (c + 1));
-
-    for (n = 0; n < pnum; n++) {
-      if (encounter[n].carId == null) {
-        encounter[n].carId = v.id;
-        encounter[n].isDriver = true;
+    chaseSequence!.enemyCarDistance[v] =
+        rules[Rule.pursuitGap] * (c + 1) + lcsRandom(rules[Rule.pursuitSpread] * (c + 1));
+    for (final passenger in encounter) {
+      if (passenger.carId == null) {
+        passenger.carId = v.id;
+        passenger.isDriver = true;
         break;
       }
     }
@@ -1174,8 +1093,7 @@ void makeChasers(SiteType? sitetype, int sitecrime) {
 
   for (Creature e in encounter.where((e) => e.carId == null)) {
     int v;
-    int goal = 4;
-    if (cartype == "POLICECAR") goal = 2;
+    int goal = group.riders;
     while (!load.any((l) => l < goal)) {
       goal++;
     }
@@ -1234,7 +1152,7 @@ Future<bool> obstacledrive(
         clearMessageArea();
         mvaddstrc(9, 1, yellow, "Fruit smashes all over the windshield!");
         await getKey();
-        if (oneIn(5)) {
+        if (gameState.rules.chance(Rule.marketRisk)) {
           mvaddstrc(10, 1, red, "A fruit seller is squashed!");
           await getKey();
           criminalizeAll(squad.where((p) => p.isDriver), Crime.murder);
@@ -1264,7 +1182,7 @@ Future<bool> dodgedrive(
   for (Vehicle v in chaseSequence!.friendcar.toList()) {
     Creature? driver =
         squad.firstWhereOrNull((s) => s.carId == v.id && s.isDriver);
-    if (driver?.skillCheck(Skill.driving, Difficulty.easy) != true) {
+    if (driver?.skillCheck(Skill.driving, gameState.rules[Rule.dodgeDifficulty]) != true) {
       await crashfriendlycar(v);
       return true;
     }
@@ -1272,7 +1190,7 @@ Future<bool> dodgedrive(
   for (Vehicle v in chaseSequence!.enemycar.toList()) {
     Creature? driver =
         encounter.firstWhereOrNull((e) => e.carId == v.id && e.isDriver);
-    if (driver?.skillCheck(Skill.driving, Difficulty.easy) != true) {
+    if (driver?.skillCheck(Skill.driving, gameState.rules[Rule.enemyDodgeDifficulty]) != true) {
       await crashenemycar(v);
     }
   }
@@ -1282,6 +1200,7 @@ Future<bool> dodgedrive(
 }
 
 Future<void> crashfriendlycar(Vehicle v) async {
+  final rules = gameState.rules;
   addDramaToSiteStory(Drama.carCrash);
   const List<String> crashesFlavorText = [
     " slams into a building!",
@@ -1320,19 +1239,19 @@ Future<void> crashfriendlycar(Vehicle v) async {
         // If limb is intact
         if (p.alive && !w.missing) {
           // Inflict injuries
-          if (oneIn(3)) {
+          if (rules.chance(Rule.crashTear)) {
             w.torn = true;
-            w.bleeding += 1;
-            p.blood -= 1 + lcsRandom(15);
+            w.bleeding += rules[Rule.crashBleed];
+            p.blood -= 1 + lcsRandom(rules[Rule.crashBlood]);
           }
-          if (oneIn(3)) {
+          if (rules.chance(Rule.crashCut)) {
             w.cut = true;
-            w.bleeding += 1;
-            p.blood -= 1 + lcsRandom(15);
+            w.bleeding += rules[Rule.crashBleed];
+            p.blood -= 1 + lcsRandom(rules[Rule.crashBlood]);
           }
-          if (oneIn(2)) {
+          if (rules.chance(Rule.crashBruise)) {
             w.bruised = true;
-            p.blood -= 1 + lcsRandom(5);
+            p.blood -= 1 + lcsRandom(rules[Rule.crashBruiseBlood]);
           }
         }
       }

@@ -281,4 +281,36 @@
   <rule idname="prisonRaise" value="20"/>
   <rule idname="prisonLoss" value="20"/>
   <rule idname="breakoutJuice" value="50"/>
+  <!-- Pursuit and driving -->
+  <rule idname="ccsPursuit" value="2"/>
+  <rule idname="pursuerScale" value="100"/>
+  <rule idname="pursuitGap" value="6"/>
+  <rule idname="pursuitSpread" value="8"/>
+  <rule idname="pursuitEscape" value="60"/>
+  <rule idname="pursuitHealth" value="50"/>
+  <rule idname="drivingRandomness" value="13"/>
+  <rule idname="carHandling" value="2"/>
+  <rule idname="drivingExperience" value="49"/>
+  <rule idname="obstaclePeriod" value="3"/>
+  <rule idname="dodgeDifficulty" value="7"/>
+  <rule idname="enemyDodgeDifficulty" value="7"/>
+  <rule idname="gunfightGap" value="4"/>
+  <rule idname="chaseLead" value="1"/>
+  <rule idname="carClosingGap" value="15"/>
+  <!-- Crashes and foot chases -->
+  <rule idname="ramMargin" value="5"/>
+  <rule idname="crashMargin" value="15"/>
+  <rule idname="ramCrashInterval" value="3"/>
+  <rule idname="swerveMargin" value="5"/>
+  <rule idname="crashTear" value="3"/>
+  <rule idname="crashCut" value="3"/>
+  <rule idname="crashBruise" value="2"/>
+  <rule idname="crashBlood" value="15"/>
+  <rule idname="crashBleed" value="1"/>
+  <rule idname="crashBruiseBlood" value="5"/>
+  <rule idname="marketRisk" value="5"/>
+  <rule idname="footSprint" value="15"/>
+  <rule idname="footSprintBonus" value="4"/>
+  <rule idname="tankEscape" value="10"/>
+  <rule idname="largeGap" value="30"/>
 </gameplay>
