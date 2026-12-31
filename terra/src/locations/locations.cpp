@@ -582,17 +582,15 @@ void initlocation(Location &loc)
    case SITE_RESIDENTIAL_APARTMENT_UPSCALE:
       do {
          lastname(loc.name,true);
-         strcpy(loc.shortname,loc.name);
+         snprintf(loc.shortname,sizeof(loc.shortname),"%s Condos",loc.name);
          strcat(loc.name," Condominiums");
-         strcat(loc.shortname," Condos");
       } while(loc.duplicatelocation());
       break;
    case SITE_RESIDENTIAL_APARTMENT:
       do {
          lastname(loc.name,true);
-         strcpy(loc.shortname,loc.name);
+         snprintf(loc.shortname,sizeof(loc.shortname),"%s Apts",loc.name);
          strcat(loc.name," Apartments");
-         strcat(loc.shortname," Apts");
       } while(loc.duplicatelocation());
       break;
    case SITE_RESIDENTIAL_TENEMENT:

@@ -337,8 +337,10 @@ enum RentingTypes
 class Location
 {
 public:
-   char name[LOCATION_NAMELEN];
-   char shortname[LOCATION_SHORTNAMELEN];
+   char name[LOCATION_NAMELEN] = {};
+   // Generated residential labels can exceed the old 20-byte field.
+   // Keep the full label in memory. The save format still uses 20 bytes.
+   char shortname[LOCATION_NAMELEN] = {};
    char type;
    int city;
    int area;

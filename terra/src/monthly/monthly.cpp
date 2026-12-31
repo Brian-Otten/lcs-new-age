@@ -221,7 +221,7 @@ void passmonth(char &clearformess,char canseethings)
    }
    
    int mediabalance=0;
-   int issuebalance[VIEWNUM-6];
+   // The Terra Vitae view also runs through this calculation. Keep only the current value.
    //int stimulus=0;
    //double cost=0;
    //double tax=0;
@@ -243,11 +243,11 @@ void passmonth(char &clearformess,char canseethings)
       if(v==VIEW_CONSERVATIVECRIMESQUAD) continue;
       if(v!=VIEW_AMRADIO&&v!=VIEW_CABLENEWS)
       {
-         issuebalance[v] = libpower[v] - conspower;
-         mediabalance += issuebalance[v];
+         const int issuebalance = libpower[v] - conspower;
+         mediabalance += issuebalance;
          
          // Heavy randomization -- balance of power just biases the roll
-         int roll = issuebalance[v] + LCSrandom(400)-200;
+         int roll = issuebalance + LCSrandom(400)-200;
          
          // If +/-50 to either side, that side wins the tug-of-war
          //Terra Vitae: adjusted to account for strength of other factors

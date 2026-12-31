@@ -1,5 +1,7 @@
 # Preserve the supplied upstream line endings, legacy bytes and binary data.
 * -text
+.gitattributes text eol=lf
+src/** whitespace=cr-at-eol
 *.md text eol=lf
 *.json text eol=lf
 platform/** text eol=lf

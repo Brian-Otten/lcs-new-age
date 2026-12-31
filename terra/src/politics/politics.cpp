@@ -2744,11 +2744,13 @@ void daily_lobby_location(int locationid, char canseethings)
     
     
     
+    const int siteType = location[locationid]->type;
+    if (siteType < 0 || siteType >= SITENUM) return;
     for (int l = 0; l < lobbies.size(); l++)
     {
         localinfluence = abs(locationinfluence);
         
-        if (lobbies[l]->LobbyLocations[location[locationid]->type])
+        if (lobbies[l]->LobbyLocations[siteType])
         {
             if (LCSrandom(100) < localinfluence)
             {

@@ -89,6 +89,40 @@ public:
 };
 }
 
+// Residence names are generated from the same surname. A legacy label
+// such as "Saxe-Coburg-Gotha Apts" overwrote the following type byte.
+// Reconstruct only exact prefixes of the two known generated forms.
+static void restoreLocationLabel(Location& site, int index)
+{
+   if (!memchr(site.name, 0, sizeof(site.name)))
+      save_failure("Invalid location name in campaign.");
+   const size_t width = LOCATION_SHORTNAMELEN;
+   const string full(site.name);
+   const auto recover = [&](const string& suffix, const string& abbreviation, int type) {
+      if (full.size() <= suffix.size() ||
+          full.compare(full.size() - suffix.size(), suffix.size(), suffix) != 0)
+         return false;
+      const string label = full.substr(0, full.size() - suffix.size()) + abbreviation;
+      if (label.size() < width || label.size() >= sizeof(site.shortname)) return false;
+      const bool overflow = !memchr(site.shortname, 0, width);
+      const size_t prefix = overflow ? width : width - 1;
+      if (memcmp(site.shortname, label.data(), prefix) != 0) return false;
+      if (site.type != type && (!overflow || site.type != label.c_str()[width])) return false;
+      // The longest legacy label also put its terminator in the
+      // low byte of city. Children inherit their district's city.
+      if (overflow && label.size() >= width + sizeof(int) &&
+          site.parent >= 0 && site.parent < index && (site.city & 255) == 0)
+         site.city = location[site.parent]->city;
+      site.type = char(type);
+      memcpy(site.shortname, label.c_str(), label.size() + 1);
+      return true;
+   };
+   if (recover(" Condominiums", " Condos", SITE_RESIDENTIAL_APARTMENT_UPSCALE) ||
+       recover(" Apartments", " Apts", SITE_RESIDENTIAL_APARTMENT)) return;
+   if (site.type < 0 || site.type >= SITENUM || !memchr(site.shortname, 0, width))
+      save_failure("Invalid location type or short name in campaign.");
+}
+
 // TODO: It would be really cool to be able to "export" characters.
 
 /* handles saving */
@@ -217,7 +251,10 @@ void savegame(const char *str)
             fwrite(&location[l]->changes[l2],sizeof(sitechangest),1,h);
 
          fwrite(location[l]->name,sizeof(char),LOCATION_NAMELEN,h);
-         fwrite(location[l]->shortname,sizeof(char),LOCATION_SHORTNAMELEN,h);
+         char savedLabel[LOCATION_SHORTNAMELEN];
+         memcpy(savedLabel,location[l]->shortname,sizeof(savedLabel));
+         savedLabel[sizeof(savedLabel)-1]=0;
+         fwrite(savedLabel,sizeof(char),sizeof(savedLabel),h);
          fwrite(&location[l]->type,sizeof(char),1,h);
          fwrite(&location[l]->city,sizeof(int),1,h);
          fwrite(&location[l]->area,sizeof(int),1,h);
@@ -734,6 +771,7 @@ char load()
          input.read(&location[l]->area,sizeof(int),1);
          input.read(&location[l]->parent,sizeof(int),1);
          input.read(&location[l]->id,sizeof(int),1);
+         restoreLocationLabel(*location[l], l);
 
          input.read(&location[l]->renting,sizeof(int),1);
          input.read(&location[l]->newrental,sizeof(char),1);
@@ -1183,7 +1221,7 @@ char load()
 }
 
 
-/* deletes saveTV3.0.dat (used on endgame and for invalid save version) */
+/* deletes saveTV3.0.dat on an intentional campaign reset */
 void reset()
 {
     LCSDeleteFile("saveTV3.0.dat",LCSIO_PRE_HOME);

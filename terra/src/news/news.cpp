@@ -1263,7 +1263,7 @@ void displaystory(newsstoryst &ns,bool liberalguardian,int header)
                     strcat(story, "President ");
                     strcat(story, execname[0]);
                     strcat(story, " has declared a state of super-emergency, officially recognizing that the United States is now fighting a civil war. At this time, no fewer than ");
-                    sprintf(story, "%s%d", story, revolutionary_armies.size());
+                    strcat(story, tostring(long(revolutionary_armies.size())).c_str());
                     strcat(story, " factions are currently recognized. Among them are the ");
                     for (int a = 0; a < revolutionary_armies.size(); a++)
                     {
