@@ -707,8 +707,9 @@ Future<void> assembleSquad(Squad? cursquad) async {
       .where((p) => p.isActiveLiberal && (p.site == culloc || culloc == null))
       .toList();
 
-  Map<Creature, Squad?> oldSquads = Map.fromEntries(
-      temppool.map((p) => MapEntry(p, p.squad != cursquad ? p.squad : null)));
+  final selectedMember = activeSquadMember;
+  final oldSquads = <Creature, Squad>{};
+  final originalOrder = <Squad, List<Creature>>{};
 
   int page = 0, partysize;
 
@@ -857,6 +858,11 @@ Future<void> assembleSquad(Squad? cursquad) async {
             tempp.squad = oldSquads[tempp];
             cursquad.members.remove(tempp);
           } else if (partysize < 6) {
+            final source = tempp.squad;
+            if (source != null) {
+              oldSquads[tempp] = source;
+              originalOrder.putIfAbsent(source, () => source.members.toList());
+            }
             tempp.squad = cursquad;
           }
         }
@@ -899,8 +905,13 @@ Future<void> assembleSquad(Squad? cursquad) async {
     }
   }
 
-  //NUKE ALL EMPTY SQUADS
+  // The squad setter appends returning members. Restore their old positions
+  // even when several were borrowed and then returned in a different order.
+  originalOrder.forEach((source, order) {
+    source.members.sort((a, b) => order.indexOf(a).compareTo(order.indexOf(b)));
+  });
   cleanGoneSquads();
+  activeSquadMember = selectedMember;
 }
 
 /* base - review - assign new bases to the squadless */
