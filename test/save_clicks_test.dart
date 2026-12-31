@@ -49,6 +49,33 @@ void main() {
     expect(console.buffer[4][20].mouseClickKey, isNull);
   });
 
+  test('a long founder name stays inside its own clickable column', () {
+    pool.add(
+      Creature()
+        ..name = 'A' * 70
+        ..align = Alignment.liberal,
+    );
+    drawSaveRow(
+      3,
+      'B',
+      SaveFile(
+        gameId: '42',
+        version: '1.5.0',
+        saveData: {},
+        gameState: gameState,
+        lastPlayed: null,
+      ),
+    );
+    final row = console.buffer[3];
+    expect(row[48].mouseClickKey, 'B');
+    expect(row[49].mouseClickKey, isNull);
+    expect(row[50].glyph, 'U');
+    expect(row[57].mouseClickKey, isNull);
+    expect(row[69].mouseClickKey, isNull);
+    expect(row[70].glyph, '1');
+    expect(row[75].mouseClickKey, isNull);
+  });
+
   test('a broken record can still be selected for recovery', () {
     drawSaveRow(
       2,
