@@ -2271,8 +2271,7 @@ MajorEventContent generateMajorEventContent(
         FullName socialSecurityAdministrationSpokesperson = generateFullName(
           Gender.whiteMalePatriarch,
         );
-        String dateOfInsolvency = (DateTime.now().year + 5 + lcsRandom(5))
-            .toString();
+        final dateOfInsolvency = year + 5 + lcsRandom(5);
         return MajorEventContent(
           headline: "INSECURITY",
           storyText:
