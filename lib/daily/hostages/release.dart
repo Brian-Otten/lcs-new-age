@@ -50,6 +50,7 @@ Future<void> handleRelease(
       "aside from that, there's no change in the situation.",
     );
     await getKey();
+    _returnToWork(cr);
     return;
   }
 
@@ -138,19 +139,21 @@ Future<void> handleRelease(
     stats.recruits++;
     await getKey();
   } else {
-    // Otherwise they'll be released
-    pool.remove(cr);
-    cr.location = cr.workLocation;
-    // Make sure they recognize the LCS if they see them again
-    cr.formerHostage = true;
-    // Give them appropriate clothing and weapon in case they lost them
-    ClothingType? armorType = cr.type.randomArmor;
-    if (armorType != null && armorType.idName != "CLOTHING_NONE") {
-      cr.equippedClothing = Clothing(armorType.idName);
-    }
-    cr.type.randomWeaponFor(cr);
-    // Clear their kidnapping flags
-    cr.missing = false;
-    cr.kidnapped = false;
+    _returnToWork(cr);
   }
+}
+
+void _returnToWork(Creature cr) {
+  pool.remove(cr);
+  interrogationSessions.removeWhere((session) => session.hostageId == cr.id);
+  cr.location = cr.workLocation;
+  cr.formerHostage = true;
+  cr.missing = false;
+  cr.kidnapped = false;
+  // Give them appropriate clothing and weapon in case they lost them
+  ClothingType? armorType = cr.type.randomArmor;
+  if (armorType != null && armorType.idName != "CLOTHING_NONE") {
+    cr.equippedClothing = Clothing(armorType.idName);
+  }
+  cr.type.randomWeaponFor(cr);
 }

@@ -89,6 +89,7 @@ Future<void> tendHostage(InterrogationSession intr) async {
 
   if (cr.location == null) {
     pool.remove(cr);
+    interrogationSessions.remove(intr);
     return;
   }
 
@@ -125,6 +126,7 @@ Future<void> tendHostage(InterrogationSession intr) async {
       }
 
       pool.remove(cr);
+      interrogationSessions.remove(intr);
       return;
     }
 
