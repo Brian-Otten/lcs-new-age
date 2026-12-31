@@ -448,7 +448,7 @@ Future<ChaseOutcome> carChaseSequence() async {
     }
 
     if (timePassed) {
-      await creatureadvance();
+      // drivingupdate advances wounds before checking for surviving drivers.
       if (await drivingupdate()) {
         if (partyalive > 0) {
           animation.stop();
@@ -582,7 +582,6 @@ Future<ChaseOutcome> footChaseSequence({
           ranAway = true;
           await evasiverun();
           await enemyattack(encounter);
-          await creatureadvance();
         } else if (c == Key.f) {
           await combatRound(encounter);
         }
