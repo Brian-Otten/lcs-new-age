@@ -1,0 +1,204 @@
+<variants>
+  <!-- Effects run after the base creature type is rolled. Selection is first match.
+       A roll chooses by weight. A list of five weights follows DeepAlignment order. -->
+  <variant idname="civilian">
+    <if when="!alignment=liberal">
+      <select>
+        <case when="gunControl=moderate" oneIn="30"><weapon type="WEAPON_22_HANDGUN" ammo="1"/></case>
+        <case when="gunControl=conservative" oneIn="10"><weapon type="WEAPON_22_HANDGUN" ammo="2"/></case>
+        <case when="gunControl=archConservative">
+          <select>
+            <case oneIn="10"><weapon type="WEAPON_9MM_HANDGUN" ammo="2"/></case>
+            <case oneIn="9"><weapon type="WEAPON_45_HANDGUN" ammo="2"/></case>
+            <case oneIn="8"><weapon type="WEAPON_22_HANDGUN" ammo="2"/></case>
+          </select>
+        </case>
+      </select>
+    </if>
+  </variant>
+
+  <variant idname="besieger">
+    <alignment type="conservative"/>
+    <if when="unarmed">
+      <roll law="gunControl">
+        <case weight="10 9 8 7 6"><weapon type="WEAPON_9MM_HANDGUN WEAPON_22_REVOLVER"/></case>
+        <case weight="6 5 4 3 2"><weapon type="WEAPON_44_REVOLVER WEAPON_45_HANDGUN WEAPON_AR15 WEAPON_PUMP_SHOTGUN"/></case>
+        <case weight="2 1 0 0 0"><weapon type="WEAPON_AK102 WEAPON_M4 WEAPON_M7 WEAPON_MP5"/></case>
+      </roll>
+    </if>
+  </variant>
+
+  <variant idname="bouncer">
+    <if when="siteMode security">
+      <name text="Huge Bouncer"/>
+      <skill type="martialArts" min="3" max="5"/>
+    </if>
+    <select>
+      <case when="gunControl=archConservative"><weapon type="WEAPON_MP5"/></case>
+      <case when="gunControl=conservative"><weapon type="WEAPON_9MM_HANDGUN"/></case>
+      <case when="gunControl=moderate"><weapon type="WEAPON_22_HANDGUN"/></case>
+      <case><weapon type="WEAPON_NIGHTSTICK" ammo="0"/></case>
+    </select>
+    <select>
+      <case when="disguise">
+        <alignment type="conservative"/>
+        <infiltration min="0" max="30" step="10"/>
+      </case>
+      <case><alignment type="moderate"/></case>
+    </select>
+  </variant>
+  <variant idname="securityGuard">
+    <select>
+      <case when="gunControl=archConservative"><weapon type="WEAPON_MP5"/></case>
+      <case when="!gunControl=liberal !gunControl=eliteLiberal"><weapon type="WEAPON_9MM_HANDGUN"/></case>
+      <case><weapon type="WEAPON_NIGHTSTICK" ammo="0"/></case>
+    </select>
+  </variant>
+  <variant idname="science">
+    <use variant="civilian"/>
+    <if when="unarmed" oneIn="2"><weapon type="WEAPON_SYRINGE" ammo="0"/></if>
+  </variant>
+  <variant idname="conservativeJudge">
+    <select>
+      <case when="gunControl=archConservative" oneIn="3"><weapon type="WEAPON_44_REVOLVER"/></case>
+      <case oneIn="2"><weapon type="WEAPON_GAVEL" ammo="0"/></case>
+    </select>
+  </variant>
+  <variant idname="corporateCEO">
+    <identity title="CEO" gender="whiteMalePatriarch"/>
+  </variant>
+  <variant idname="nonUnionWorker">
+    <use variant="civilian"/>
+    <if when="unarmed"><weapon type="WEAPON_CHAIN" ammo="0"/></if>
+    <if when="alignment=liberal">
+      <select>
+        <case oneIn="2"><alignment type="moderate"/></case>
+        <case><alignment type="conservative"/></case>
+      </select>
+    </if>
+  </variant>
+  <variant idname="sweatshopWorker">
+    <crime type="illegalEntry"/>
+  </variant>
+  <variant idname="tank"><body type="tank"/></variant>
+  <variant idname="angryRuralMob">
+    <name text="Country Boy|Country Folk|Mountain Man|Rancher|Rural Fury|Homesteader|Hinterlander|Backroads Bully|Spittin' Mad|Heartlander|Hayseed|Small-Towner|Rustic"/>
+  </variant>
+
+  <variant idname="cop">
+    <select>
+      <case when="policeReform=eliteLiberal alignment=liberal" oneIn="3">
+        <alignment type="moderate"/>
+        <name text="Police Negotiator"/>
+        <skill type="persuasion" min="3" max="6"/>
+        <skill type="firearms" min="1" max="3"/>
+      </case>
+      <case>
+        <select>
+          <case oneIn="10"><weapon type="WEAPON_PUMP_SHOTGUN" reload="true"/></case>
+          <case><weapon type="WEAPON_9MM_HANDGUN" reload="true"/></case>
+        </select>
+        <clothes type="CLOTHING_POLICEUNIFORM" armor="ARMOR_HIDDEN"/>
+        <alignment type="conservative"/>
+        <skill type="firearms" min="3" max="6"/>
+        <skill type="martialArts" min="3" max="4"/>
+      </case>
+    </select>
+  </variant>
+
+  <variant idname="firefighter">
+    <select>
+      <case when="fahrenheit451">
+        <weapon type="WEAPON_FLAMETHROWER" reload="true"/>
+        <skill type="heavyWeapons" min="2" max="4"/>
+        <name text="Fireman"/>
+        <alignment type="conservative"/>
+      </case>
+      <case>
+        <weapon type="WEAPON_AXE" ammo="0"/>
+        <skill type="martialArts" min="2" max="4"/>
+        <name text="Firefighter"/>
+      </case>
+    </select>
+    <if when="alarm"><clothes type="CLOTHING_BUNKERGEAR"/></if>
+  </variant>
+  <variant idname="ccsVigilante">
+    <roll ccsWindow="5">
+      <case weight="3"><weapon type="WEAPON_9MM_HANDGUN" ammo="7"/></case>
+      <case><weapon type="WEAPON_44_REVOLVER" ammo="7"/></case>
+      <case><weapon type="WEAPON_PUMP_SHOTGUN" ammo="7"/></case>
+      <case><weapon type="WEAPON_AR15" ammo="7"/></case>
+      <case><weapon type="WEAPON_AR15" ammo="7"/><clothes type="CLOTHING_ARMYARMOR"/></case>
+      <case><weapon type="WEAPON_M4" ammo="7"/><clothes type="CLOTHING_ARMYARMOR"/></case>
+    </roll>
+    <if when="siteMode">
+      <select>
+        <case when="clothes=CLOTHING_ARMYARMOR"><name text="Soldier"/></case>
+        <case when="clothes=CLOTHING_HEAVYARMOR"><name text="CCS Heavy"/></case>
+        <case when="weapon=WEAPON_PUMP_SHOTGUN"><use variant="angryRuralMob"/></case>
+        <case oneIn="2"><use variant="angryRuralMob"/></case>
+        <case><name text="Biker|Transient|Crackhead|Fast Food Worker|Telemarketer|Office Worker|Mailman|Musician|Hairstylist|Bartender"/></case>
+      </select>
+    </if>
+  </variant>
+  <variant idname="ccsArchConservative">
+    <select>
+      <case when="siege"><name text="CCS Team Leader"/></case>
+      <case when="site=bunker"><name text="CCS Founder"/></case>
+      <case><name text="CCS Lieutenant"/></case>
+    </select>
+  </variant>
+
+  <variant idname="animalEquipment">
+    <if when="!animalsArePeople">
+      <money value="0"/>
+      <disarm/>
+    </if>
+  </variant>
+  <variant idname="genetic">
+    <select>
+      <case when="site=ceoHouse">
+        <name text="Pet "/>
+        <attribute type="charisma" value="10"/>
+      </case>
+      <case><name text=""/></case>
+    </select>
+    <roll>
+      <case><name text="Genetic Monster" append="true"/><body type="monster"/></case>
+      <case><name text="Flaming Rabbit" append="true"/><body type="flamingRabbit"/></case>
+      <case><name text="Genetic Nightmare" append="true"/><body type="monster"/></case>
+      <case><name text="Mad Cow" append="true"/><body type="madCow"/></case>
+      <case><name text="Giant Mosquito" append="true"/><body type="giantMosquito"/></case>
+      <case><name text="Six-legged Pig" append="true"/><body type="sixLeggedPig"/></case>
+      <case><name text="Purple Gorilla" append="true"/><body type="purpleGorilla"/></case>
+      <case><name text="Warped Bear" append="true"/><body type="warpedBear"/></case>
+      <case><name text="Writhing Mass" append="true"/><body type="monster"/></case>
+      <case><name text="Something Bad" append="true"/><body type="monster"/></case>
+      <case><name text="Pink Elephant" append="true"/><body type="pinkElephant"/></case>
+    </roll>
+    <use variant="animalEquipment"/>
+  </variant>
+  <variant idname="guardDog">
+    <body type="dog"/>
+    <use variant="animalEquipment"/>
+  </variant>
+
+  <variant idname="gangMember">
+    <if oneIn="2"><crime type="drugDistribution assault murder"/></if>
+    <if when="siteMode site=drugHouse !lcs"><alignment type="conservative" convert="true"/></if>
+  </variant>
+  <variant idname="crackhead">
+    <attribute type="heart" value="-2" add="true"/>
+    <attribute type="wisdom" value="-2" add="true"/>
+  </variant>
+  <variant idname="sexWorker">
+    <if oneIn="2"><crime type="prostitution"/></if>
+  </variant>
+  <variant idname="hippie">
+    <if oneIn="10"><crime type="drugDistribution"/></if>
+  </variant>
+  <variant idname="thief">
+    <if oneIn="4"><crime type="breakingAndEntering"/></if>
+    <if oneIn="4"><crime type="theft"/></if>
+  </variant>
+</variants>

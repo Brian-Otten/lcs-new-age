@@ -8,6 +8,8 @@
         Default: UNDEFINED
     <workplaces> (space-separated site IDs or none)
         Preferred local workplaces. Defaults to the encounter district.
+    <variant> (a variant ID from variants.xml or none)
+        Apply these effects after rolling a new creature's basic attributes.
     <roles> (space-separated role IDs or none)
         alwaysEnemy, majorEnemy, ruralMobFavorite, lawEnforcement, ccsMember, freeable
     <freeable_when> (law=level or none)
@@ -118,6 +120,7 @@ value if it should be constant.
 Elements marked as hardcoded may have their values overridden by the game.
 -->
     <creaturetype idname="CREATURE_BOUNCER">
+        <variant>bouncer</variant>
         <workplaces>barAndGrill</workplaces>
         <type_name>Club Security</type_name>
         <!-- <encounter_name> Hardcoded -->
@@ -140,6 +143,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <seethroughdisguise>  5</seethroughdisguise>
     </creaturetype>
     <creaturetype idname="CREATURE_SECURITYGUARD">
+        <variant>securityGuard</variant>
         <workplaces>upscaleApartment cosmeticsLab geneticsLab courthouse intelligenceHQ sweatshop dirtyIndustry nuclearPlant corporateHQ ceoHouse amRadioStation cableNewsStation barAndGrill bank insuranceOffice nursingHome</workplaces>
         <type_name>Security Guard</type_name>
         <!-- <weapon> Hardcoded -->
@@ -161,6 +165,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <can_perform_arrests>true</can_perform_arrests>
     </creaturetype>
     <creaturetype idname="CREATURE_SCIENTIST_LABTECH">
+        <variant>science</variant>
         <workplaces>cosmeticsLab geneticsLab nuclearPlant universityHospital</workplaces>
         <type_name>Lab Tech</type_name>
         <!-- <weapon> Hardcoded -->
@@ -179,6 +184,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         </skills>
     </creaturetype>
     <creaturetype idname="CREATURE_SCIENTIST_EMINENT">
+        <variant>science</variant>
         <workplaces>cosmeticsLab geneticsLab nuclearPlant universityHospital</workplaces>
         <roles>majorEnemy</roles>
         <death_opinion>genetics=3 animalResearch=3</death_opinion>
@@ -285,6 +291,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         </skills>
     </creaturetype>
     <creaturetype idname="CREATURE_CORPORATE_CEO">
+        <variant>corporateCEO</variant>
         <workplaces>corporateHQ</workplaces>
         <roles>majorEnemy</roles>
         <death_opinion>ceoSalary=5 corporateCulture=3</death_opinion>
@@ -408,6 +415,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <talkreceptive>1</talkreceptive>
     </creaturetype>
     <creaturetype idname="CREATURE_WORKER_SWEATSHOP">
+        <variant>sweatshopWorker</variant>
         <workplaces>sweatshop</workplaces>
         <roles>freeable</roles>
         <type_name>Sweatshop Worker</type_name>
@@ -422,6 +430,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <talkreceptive>1</talkreceptive>
     </creaturetype>
     <creaturetype idname="CREATURE_WORKER_FACTORY_NONUNION">
+        <variant>nonUnionWorker</variant>
         <workplaces>dirtyIndustry</workplaces>
         <type_name>Factory Worker</type_name>
         <encounter_name>Nonunion Worker</encounter_name>
@@ -557,6 +566,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <talkreceptive>1</talkreceptive>
     </creaturetype>
     <creaturetype idname="CREATURE_COP">
+        <variant>cop</variant>
         <workplaces>policeStation</workplaces>
         <roles>alwaysEnemy lawEnforcement</roles>
         <!-- A Police Officer can either be a normal Officer or a Negotiator.
@@ -703,6 +713,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <edgelord>true</edgelord>
     </creaturetype>
     <creaturetype idname="CREATURE_FIREFIGHTER">
+        <variant>firefighter</variant>
         <workplaces>fireStation</workplaces>
         <type_name>Firefighter</type_name>
         <!-- Hardcoded to Fireman if free speech law is arch conservative. -->
@@ -798,6 +809,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <recruit_activity_difficulty>6</recruit_activity_difficulty>
     </creaturetype>
     <creaturetype idname="CREATURE_JUDGE_CONSERVATIVE">
+        <variant>conservativeJudge</variant>
         <workplaces>courthouse</workplaces>
         <roles>majorEnemy</roles>
         <death_opinion>justices=5</death_opinion>
@@ -969,6 +981,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         </social_attack>
     </creaturetype>
     <creaturetype idname="CREATURE_GENETIC">
+        <variant>genetic</variant>
         <workplaces>geneticsLab ceoHouse</workplaces>
         <type_name>Genetic Monster</type_name>
         <!--<encounter_name> Hardcoded -->
@@ -992,6 +1005,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <!--<money> Hardcoded to 0 if animal research law is not L+.-->
     </creaturetype>
     <creaturetype idname="CREATURE_GUARDDOG">
+        <variant>guardDog</variant>
         <workplaces>prison intelligenceHQ ceoHouse armyBase</workplaces>
         <type_name>Canine Hero</type_name>
         <encounter_name>Guard Dog</encounter_name>
@@ -1154,6 +1168,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <recruit_activity_difficulty>1</recruit_activity_difficulty>
     </creaturetype>
     <creaturetype idname="CREATURE_GANGMEMBER">
+        <variant>gangMember</variant>
         <workplaces>drugHouse</workplaces>
         <type_name>Gang Member</type_name>
         <weapon>WEAPON_9MM_HANDGUN</weapon>
@@ -1175,6 +1190,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <recruit_activity_difficulty>2</recruit_activity_difficulty>
     </creaturetype>
     <creaturetype idname="CREATURE_CRACKHEAD">
+        <variant>crackhead</variant>
         <type_name>Drug Addict</type_name>
         <weapon>CIVILIAN</weapon>
         <weapon>WEAPON_SHANK</weapon>
@@ -1409,6 +1425,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <recruit_activity_difficulty>6</recruit_activity_difficulty>
     </creaturetype>
     <creaturetype idname="CREATURE_SEXWORKER">
+        <variant>sexWorker</variant>
         <workplaces>barAndGrill tenement drugHouse ceoHouse</workplaces>
         <type_name>Sex Worker</type_name>
         <weapon>CIVILIAN</weapon>
@@ -1493,6 +1510,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <talkreceptive>1</talkreceptive>
     </creaturetype>
     <creaturetype idname="CREATURE_TANK">
+        <variant>tank</variant>
         <workplaces>armyBase</workplaces>
         <type_name>M1 Abrams Tank</type_name>
         <encounter_name>M1 Abrams Tank</encounter_name>
@@ -1541,6 +1559,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <bodyguard>true</bodyguard>
     </creaturetype>
     <creaturetype idname="CREATURE_HICK">
+        <variant>angryRuralMob</variant>
         <type_name>Country Folk</type_name>
         <!-- <encounter_name> Hardcoded -->
         <weapon>WEAPON_PUMP_SHOTGUN</weapon>
@@ -1659,6 +1678,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <can_perform_arrests>true</can_perform_arrests>
     </creaturetype>
     <creaturetype idname="CREATURE_HIPPIE">
+        <variant>hippie</variant>
         <type_name>Hippie</type_name>
         <armor>CLOTHING_CLOTHES</armor>
         <age>18-57</age>
@@ -1876,6 +1896,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <recruit_activity_difficulty>4</recruit_activity_difficulty>
     </creaturetype>
     <creaturetype idname="CREATURE_THIEF">
+        <variant>thief</variant>
         <type_name>Professional Thief</type_name>
         <encounter_name>Socialite</encounter_name>
         <encounter_name>Clerk</encounter_name>
@@ -2163,6 +2184,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <talkreceptive>1</talkreceptive>
     </creaturetype>
     <creaturetype idname="CREATURE_CCS_VIGILANTE">
+        <variant>ccsVigilante</variant>
         <workplaces>bunker bombShelter barAndGrill</workplaces>
         <roles>ccsMember</roles>
         <type_name>CCS Member</type_name>
@@ -2201,6 +2223,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         <edgelord>true</edgelord>
     </creaturetype>
     <creaturetype idname="CREATURE_CCS_ARCHCONSERVATIVE">
+        <variant>ccsArchConservative</variant>
         <workplaces>bunker bombShelter barAndGrill</workplaces>
         <roles>majorEnemy ccsMember</roles>
         <type_name>CCS Leader</type_name>

@@ -76,6 +76,9 @@ void parseCreatureType(CreatureType type, XmlElement xml) {
   for (XmlElement element in xml.childElements) {
     String key = element.name.local;
     switch (key) {
+      case 'variant':
+        final id = element.innerText.trim();
+        type.variant = id == 'none' ? null : id;
       case 'workplaces':
         type.workplaces = _ids(key, element.innerText.trim(), {
           for (final site in SiteType.values.take(SiteType.downtown.index))

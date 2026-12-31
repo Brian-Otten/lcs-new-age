@@ -9,10 +9,24 @@
       <armor>CLOTHING_CLOTHES</armor>
       <weapon>WEAPON_GUITAR</weapon>
       <workplaces>publicPark juiceBar</workplaces>
+      <variant>busker</variant>
       <money>12-65</money>
       <talkreceptive>true</talkreceptive>
     </creaturetype>
   </creatures>
+  <variants>
+    <variant idname="busker">
+      <select>
+        <case when="site=publicPark !alarm">
+          <name text="Park Musician"/>
+          <skill type="music" value="10"/>
+        </case>
+        <case when="alarm">
+          <name text="Startled Musician"/>
+        </case>
+      </select>
+    </variant>
+  </variants>
   <loot>
     <loottype idname="LOOT_FLYER">
       <name>Local Concert Flyer</name>

@@ -70,6 +70,32 @@ These fields go inside a `creaturetype` in [creatures.xml](../assets/xml/creatur
 - `roles` can include `lawEnforcement`, `majorEnemy`, `alwaysEnemy`, `ccsMember`, `ruralMobFavorite` and `freeable`. An unconditional `freeable` role takes precedence over `freeable_when`, which checks a [law](../lib/politics/laws.dart) against one alignment.
 - `death_opinion` gives the [public opinion IDs](../lib/politics/views.dart) affected by this character's death and their base changes from −100 to 100.
 
+### Character variants
+
+A creature's `<variant>busker</variant>` runs the named definition in [variants.xml](../assets/xml/variants.xml) after the base attributes, skills and equipment are rolled. See [Street Music](street_music.xml) for an example. Use `<variant>none</variant>` to disable a built-in variant. A `variant` row in the `variants` table replaces its previous actions. Use `mode="merge"` to append more actions.
+
+```xml
+<variants>
+  <variant idname="busker">
+    <select>
+      <case when="site=publicPark !alarm">
+        <name text="Park Musician"/>
+        <skill type="music" value="10"/>
+      </case>
+      <case><name text="Touring Musician"/></case>
+    </select>
+  </variant>
+</variants>
+```
+
+- Actions run in order. `<use variant="civilian"/>` reuses a named group. `civilian` is also used by the `CIVILIAN` weapon choice. `besieger` equips ordinary attackers in a siege.
+- `if` runs its contents when all space-separated `when` conditions hold. `select` runs the first matching `case`. Either `if` or `case` may have `oneIn="3"` for a one-in-three chance after checking conditions. An unconditional case is the fallback.
+- Test `siteMode`, `alarm`, `security`, `siege`, `disguise`, `lcs`, `ccs`, `unarmed`, `fahrenheit451` or `animalsArePeople`. Match IDs with `site=bank`, `alignment=liberal`, `ccsState=active`, `clothes=CLOTHING_CLOTHES`, `weapon=WEAPON_GUITAR` or a law and level such as `gunControl=moderate`. Prefix a condition with `!` to invert it.
+- `roll` chooses a random `case` with relative `weight`, default 1. With `law="gunControl"` or another law, set one weight or five space-separated weights ordered from arch-conservative to elite liberal. `ccsWindow` draws from that many weighted slots starting at the current CCS stage. A roll beyond the last slot uses the last available outcome.
+- `weapon`, `clothes` and `crime` use `type` for an ID or space-separated random alternatives. Weapons accept `ammo` and `reload`. Clothing accepts an `armor` ID. `disarm` clears the equipped weapon.
+- `skill` and `attribute` use `type` and a fixed `value` or inclusive `min` and `max`. Attributes accept `add="true"` for changes. `money` uses the same fixed or ranged values. `infiltration` uses percentage `min`, `max` and optional `step`.
+- `name` chooses from `text="First|Second"` and accepts `append="true"`. `identity` generates a proper name with a `title` and optional `gender`. `alignment` sets a `type`, optionally performing full conversion with `convert="true"`. `body` chooses one of the existing [body types](../lib/creature/creature_variants.dart).
+
 ## Cities and locations
 
 Try [Rose City](rose_city.xml). Open **N → W** after applying it, cycle to Portland and pick the community internet café. The example uses Seattle as a template, edits two districts and adds one. Its changes to warehouses and cafés apply in all cities.

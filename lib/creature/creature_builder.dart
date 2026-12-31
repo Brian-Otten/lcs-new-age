@@ -5,6 +5,7 @@ import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/conversion.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
+import 'package:lcs_new_age/creature/creature_variants.dart';
 import 'package:lcs_new_age/creature/creature_work_locations.dart';
 import 'package:lcs_new_age/creature/gender.dart';
 import 'package:lcs_new_age/creature/hardcoded_creature_type_stuff.dart';
@@ -35,7 +36,8 @@ Creature creatureBuilder(Creature creature, {Alignment? align}) {
 
   creature.infiltration = type.infiltration.rollDouble() / 100;
 
-  applyHardcodedCreatureTypeStuff(creature, type);
+  if (type.id == CreatureTypeIds.prisoner) rollPrisonerBackground(creature);
+  if (type.variant case final variant?) creatureVariants[variant]!(creature);
 
   // Convert to Conservative if alienated
   if (mode == GameMode.site) {

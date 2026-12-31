@@ -25,6 +25,7 @@ const xmlRows = {
   'sites': 'site',
   'world': 'city',
   'maps': 'map',
+  'variants': 'variant',
 };
 
 typedef XmlKey = ({String table, String id});
@@ -256,6 +257,7 @@ class XmlCatalog {
               'newsWeights' ||
               'economy' ||
               'maps' ||
+              'variants' ||
               'encounters' ||
               'siteLoot' => 'replace',
               _ => 'merge',
@@ -319,7 +321,10 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
       }
     } else if (name == 'drop') {
       result.children.insert(first++, field.copy());
-    } else if (name == 'item' || name == 'department' || name == 'spawn') {
+    } else if (name == 'item' ||
+        name == 'department' ||
+        name == 'spawn' ||
+        before.localName == 'variant') {
       result.children.add(field.copy());
     } else if ((_groups.contains(name) ||
             name == 'armor' && before.localName == 'armorupgrade') &&

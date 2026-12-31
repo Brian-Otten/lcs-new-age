@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/creature_type_xml.dart';
+import 'package:lcs_new_age/creature/creature_variants.dart';
 import 'package:lcs_new_age/creature/juice_ranks.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/economy.dart';
@@ -64,6 +65,7 @@ const _content = [
   'origins',
   'sites',
   'world',
+  'variants',
 ];
 const _rules = {
   'economy': 'economy',
@@ -280,6 +282,16 @@ class PreparedGameData {
       ...data.maps.keys,
     });
     data.layout = readWorld(catalog.rows('world'), data.profiles);
+    data.variants = VariantReader(
+      data.weapons.keys.toSet(),
+      data.clothes.keys.toSet(),
+      data.armor.keys.toSet(),
+    ).read(catalog.rows('variants'));
+    for (final c in data.creatures.values) {
+      if (c.variant != null && !data.variants.containsKey(c.variant)) {
+        throw FormatException('Unknown variant "${c.variant}" on ${c.id}.');
+      }
+    }
     if (packs.isNotEmpty) data._validateLinks();
     return data;
   }
@@ -301,6 +313,7 @@ class PreparedGameData {
   late final Map<SiteType, SiteProfile> profiles;
   late final Map<String, CityPlan> layout;
   late final Map<String, XmlSiteMap> maps;
+  late final Map<String, CreatureEffect> variants;
 
   void _validateLinks() {
     void require(String owner, String target, Map<String, Object> table) {
@@ -406,5 +419,6 @@ class PreparedGameData {
     siteProfiles = profiles;
     worldCities = layout;
     xmlSiteMaps = maps;
+    creatureVariants = variants;
   }
 }

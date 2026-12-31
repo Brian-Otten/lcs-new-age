@@ -4,13 +4,13 @@ import 'dart:math';
 import 'package:lcs_new_age/creature/conversion.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
+import 'package:lcs_new_age/creature/creature_variants.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
-import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/sitemode/encounter_tables.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
@@ -181,44 +181,7 @@ Future<bool> addsiegeencounter(int type) async {
 }
 
 /* siege - makes sure that a besieging attacker is armed and conservative */
-void ensureIsArmed(Creature enemy) {
-  int lightgun = 8, mediumgun = 4, heavygun = 0, randomint = 0;
-
-  //Step one - besiegers conservative
-  enemy.align = Alignment.conservative;
-
-  //Now, find out if we need a weapon for this enemy
-  if (enemy.equippedWeapon != null) {
-    return; //No, already armed!
-  } else {
-    lightgun = max(0, lightgun - laws[Law.gunControl]!.index + 2);
-    mediumgun = max(0, mediumgun - laws[Law.gunControl]!.index + 2);
-    heavygun = max(0, heavygun - laws[Law.gunControl]!.index + 2);
-
-    randomint = lcsRandom(lightgun + mediumgun + heavygun);
-    if (randomint < lightgun) {
-      enemy.giveWeaponAndAmmo(
-        ["WEAPON_9MM_HANDGUN", "WEAPON_22_REVOLVER"].random,
-        4,
-      );
-    } else if (randomint < (lightgun + mediumgun)) {
-      enemy.giveWeaponAndAmmo(
-        [
-          "WEAPON_44_REVOLVER",
-          "WEAPON_45_HANDGUN",
-          "WEAPON_AR15",
-          "WEAPON_PUMP_SHOTGUN",
-        ].random,
-        4,
-      );
-    } else {
-      enemy.giveWeaponAndAmmo(
-        ["WEAPON_AK102", "WEAPON_M4", "WEAPON_M7", "WEAPON_MP5"].random,
-        4,
-      );
-    }
-  }
-}
+void ensureIsArmed(Creature enemy) => creatureVariants['besieger']!(enemy);
 
 void fillEncounter(String creature, int num) {
   for (int i = 0; i < num; i++) {

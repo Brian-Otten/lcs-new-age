@@ -1,7 +1,7 @@
 import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/creature.dart';
+import 'package:lcs_new_age/creature/creature_variants.dart';
 import 'package:lcs_new_age/creature/gender.dart';
-import 'package:lcs_new_age/creature/hardcoded_creature_type_stuff.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/items/attack.dart';
@@ -76,7 +76,7 @@ class CreatureType {
   WeaponType? randomWeaponFor(Creature cr) {
     String value = weaponTypeIds.randomOrNull ?? "";
     if (value == "CIVILIAN") {
-      giveCivilianWeapon(cr);
+      creatureVariants['civilian']!(cr);
     } else {
       cr.giveWeaponAndAmmo(value, 4);
     }
@@ -100,6 +100,7 @@ class CreatureType {
   bool edgelord = false;
 
   Set<SiteType> workplaces = const {};
+  String? variant;
   Set<CreatureRole> roles = const {};
   ({Law law, DeepAlignment level})? freeableWhen;
   Map<View, int> deathOpinion = const {};
