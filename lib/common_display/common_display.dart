@@ -612,6 +612,7 @@ Future<void> pagedInterface({
   required void Function(int y, String key, int index) lineBuilder,
   required Future<bool> Function(int index) onChoice,
   bool Function(int key)? onOtherKey,
+  int Function()? selectedRow,
 }) async {
   int page = 0;
   int pageCount = (count / pageSize).ceil();
@@ -659,8 +660,17 @@ Future<void> pagedInterface({
         }
       }
     }
+    final previous = selectedRow?.call();
     if (onOtherKey != null && onOtherKey(c)) return;
     if (isBackKey(c)) return;
+    // Follow a moved selection without undoing explicit page navigation.
+    final selected = selectedRow?.call();
+    if (selected != null &&
+        selected != previous &&
+        selected >= 0 &&
+        selected < count) {
+      page = selected ~/ pageSize;
+    }
   }
 }
 
