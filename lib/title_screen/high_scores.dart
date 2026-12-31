@@ -69,8 +69,6 @@ class HighScores {
     }
   }
 
-  bool _recovered = false;
-
   factory HighScores.read(SharedPreferences prefs) {
     if (prefs.get('scoreVersion') != scoreVersion) return HighScores();
     final raw = prefs.get('score');
@@ -83,6 +81,8 @@ class HighScores {
     }
     return HighScores().._recovered = true;
   }
+
+  bool _recovered = false;
 
   Future<void> write(SharedPreferences prefs) async {
     final version = prefs.get('scoreVersion');
