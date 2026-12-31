@@ -108,17 +108,7 @@ Future<void> advanceSquads() async {
       s.activity = Activity.none();
       continue;
     }
-    if (s.activity.type != ActivityType.none) {
-      for (Creature c in s.members) {
-        if (c.activity.type != ActivityType.none &&
-            c.activity.type != s.activity.type) {
-          await showMessage(
-            "${c.name} acted with ${s.name} instead of ${c.activity.description}.",
-          );
-        }
-        c.activity = s.activity;
-      }
-    }
+    int fare = 0;
     if (site != null) {
       if (site.isClosed || site.siege.underSiege) {
         await showMessage(
@@ -129,7 +119,7 @@ Future<void> advanceSquads() async {
       }
       // Earlier squads may already have spent the money available at planning
       // time. Check the fare before reserving vehicles or training drivers.
-      final fare = site.cityId == s.members.first.base?.cityId
+      fare = site.cityId == s.members.first.base?.cityId
           ? 0
           : s.members.length * intercityTicketPrice;
       if (fare > 0 && ledger.funds < fare) {
@@ -147,6 +137,20 @@ Future<void> advanceSquads() async {
         s.activity = Activity(ActivityType.none);
         continue;
       }
+    }
+    // Keep individual orders until the squad can actually carry out its plan.
+    if (s.activity.type != ActivityType.none) {
+      for (Creature c in s.members) {
+        if (c.activity.type != ActivityType.none &&
+            c.activity.type != s.activity.type) {
+          await showMessage(
+            "${c.name} acted with ${s.name} instead of ${c.activity.description}.",
+          );
+        }
+        c.activity = s.activity;
+      }
+    }
+    if (site != null) {
       if (site != s.members.first.base) {
         for (Creature driver in s.members.where(
           (m) => m.car != null && m.isDriver,

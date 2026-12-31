@@ -11,6 +11,7 @@ import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/vehicles/vehicle.dart';
@@ -86,6 +87,42 @@ void main() {
       },
     );
   }
+
+  for (final obstacle in ['closure', 'siege', 'unpaid fare', 'missing car']) {
+    test('a cancelled trip preserves individual orders after $obstacle', () async {
+      final destination = sites.last;
+      final driver = orderTrip(destination);
+      final task = Activity(ActivityType.study, skill: Skill.driving);
+      driver.activity = task;
+      ledger.forceSetFunds(100);
+      switch (obstacle) {
+        case 'closure':
+          destination.closed = 1;
+        case 'siege':
+          destination.siege.activeSiegeType = SiegeType.police;
+        case 'unpaid fare':
+          ledger.forceSetFunds(99);
+        case 'missing car':
+          vehiclePool.clear();
+      }
+
+      await advanceSquads();
+
+      expect(squads.single.activity.type, ActivityType.none);
+      expect(driver.activity, same(task));
+      expect(driver.site, same(sites.first));
+      expect(ledger.expense[Expense.travel], 0);
+    });
+  }
+
+  test('a completed visit still overrides individual orders', () async {
+    final driver = orderTrip(sites.last);
+    driver.activity = Activity(ActivityType.study, skill: Skill.driving);
+    ledger.forceSetFunds(100);
+    await advanceSquads();
+    expect(driver.site, same(sites.last));
+    expect(driver.activity.type, ActivityType.visit);
+  });
 
   test(
     'a pre-trip arrest leaves the fare and car for the next squad',
