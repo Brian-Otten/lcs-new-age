@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Skills are weighted by repetition. The five mood percentages go from
+     low to high public mood. Law percentages run from right to left. -->
+<fundraising>
+  <activity idname="donations" skills="persuasion streetSmarts" pay="50"
+            professional="true" mood="100 50 25 12.5 6.25"/>
+  <activity idname="sellTshirts" skills="tailoring business"
+            influence="tailoring" mood="100 100 50 25 25"/>
+  <activity idname="sellArt" skills="art business" influence="art"
+            mood="100 100 50 25 25"/>
+  <activity idname="sellMusic" skills="music streetSmarts"
+            influence="music" mood="100 100 50 25 25" noInstrument="25"/>
+  <activity idname="sellDrugs" skills="persuasion business streetSmarts"
+            pay="300" drugLaw="400 200 100 50 25"/>
+  <activity idname="prostitution" skills="seduction seduction streetSmarts business"/>
+</fundraising>

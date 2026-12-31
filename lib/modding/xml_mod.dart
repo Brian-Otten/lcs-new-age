@@ -29,6 +29,7 @@ const xmlRows = {
   'gameplay': 'rule',
   'scenarios': 'scenario',
   'courses': 'course',
+  'fundraising': 'activity',
 };
 
 typedef XmlKey = ({String table, String id});

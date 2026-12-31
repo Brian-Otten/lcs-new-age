@@ -6,7 +6,6 @@ import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/sitemode/chase_sequence.dart';
-import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Future<void> attemptArrest(Creature liberal, String? s) async {
   if (s != null) {
@@ -23,15 +22,17 @@ Future<void> attemptArrest(Creature liberal, String? s) async {
 Future<bool> checkForArrest(Creature liberal, String s) async {
   bool arrest = false;
 
-  if (liberal.indecent && oneIn(2)) {
+  if (liberal.indecent && gameState.rules.chance(Rule.indecencyDays)) {
     criminalize(liberal, Crime.disturbingThePeace);
 
     sitestory = NewsStory.prepare(NewsStories.arrestGoneWrong);
 
     arrest = true;
-  } else if (liberal.heat > liberal.skill(Skill.streetSmarts) * 10) {
-    liberal.train(Skill.streetSmarts, 5);
-    if (oneIn(50)) {
+  } else if (liberal.heat >
+      liberal.skill(Skill.streetSmarts) *
+          gameState.rules[Rule.heatPerStreetSkill]) {
+    liberal.train(Skill.streetSmarts, gameState.rules[Rule.heatCheckXp]);
+    if (gameState.rules.chance(Rule.heatCheckDays)) {
       sitestory = NewsStory.prepare(NewsStories.arrestGoneWrong);
       arrest = true;
     }

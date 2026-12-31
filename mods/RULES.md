@@ -115,6 +115,7 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `dieselPricePercent` | 100% | 0–500 | Scales the price of fuel after applying the current law. |
 | `dieselDays` | 5 | 1–99 | Number of generator days supplied by one fuel purchase. |
 | `flagPrice` | $20 | 0–999 | Price of a purchased flag. |
+| `rentDay` | 3 | 1–28 | Day of the month landlords collect rent. The month of a new lease is covered by the initial payment. |
 
 ## Politics and news
 
@@ -166,3 +167,82 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `contactLimit` | 10 | 1–10 | Maximum number of people a recruiter may find in one day. |
 | `mutantCommonDifficulty` | 2 | 1–9 | Search difficulty for mutants when they are common. |
 | `mutantRareDifficulty` | 6 | 1–9 | Search difficulty for mutants when possible but uncommon. |
+
+## Fundraising
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `fundraisingXp` | 5 | 0–500 | Base XP per skill weight in a fundraising job. Estimates never train the worker. |
+| `clothingIncomePercent` | 100% | 0–1000 | Extra income multiplier for selling clothes, applied together with the arts rate. |
+| `musicIncomePercent` | 100% | 0–1000 | Extra income multiplier for playing music, applied together with the arts rate. |
+| `artIncomePercent` | 100% | 0–1000 | Extra income multiplier for selling art, applied together with the arts rate. |
+| `sexWorkIncomePercent` | 100% | 0–1000 | Scales both projected and actual earnings. |
+| `clientDays` | 3 | 1–100 | Chance each work day is one in this many. The preview averages the payout over this interval. |
+| `influenceCheck` | 15 | 0–100 | Skill check for spreading ideas during fundraising. The fundraising table specifies the skill. |
+| `influencePoints` | 5 | 0–1000 | Background influence on a random issue after a successful cultural skill check. |
+
+## Street risks
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `streetAvoidance` | 9 | 0–100 | Difficulty to evade trouble while tagging, causing trouble, selling brownies or encountering a sting. |
+| `heatPerStreetSkill` | 10 | 0–1000 | Each Street Smarts level conceals this much heat from routine police checks. |
+| `heatCheckDays` | 50 | 0–10000 | When heat exceeds concealment, police stop a member on one in this many public activities. Zero disables it. |
+| `indecencyDays` | 2 | 0–10000 | Chance an indecent member attracts police attention during public activities. Zero disables it. |
+| `heatCheckXp` | 5 | 0–500 | Street Smarts XP for public work above the heat threshold. |
+| `brownieCheckDays` | 15 | 0–10000 | Base search interval under the strictest law. Doubles or triples with less strict laws. Zero disables it. |
+| `stingClients` | 50 | 0–10000 | Chance per client of a police sting. Zero disables it. |
+| `stingXp` | 25 | 0–500 | Street Smarts XP for avoiding a sting. |
+| `graffitiChecks` | 10 | 0–10000 | Chance of a patrol during graffiti work. Zero disables it. |
+| `troubleChecks` | 30 | 0–10000 | Chance of a Street Smarts check after trouble involving a crime. Zero disables it. |
+| `troubleArrests` | 4 | 0–10000 | After a failed check, police intervene one in this many times. Zero always gives a hardliner fight. |
+
+## Graffiti and activism
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `muralDays` | 3 | 1–1000 | Chance of completing a mural each day after starting it. |
+| `muralStart` | 30 | 0–10000 | Base interval for starting a mural before Art reduces it. Zero prevents new murals. |
+| `muralStartReduction` | 2 | 0–100 | Subtract this much from the starting interval per Art level. |
+| `muralStartFloor` | 5 | 1–1000 | Even skilled artists start a mural on at most one in this many days. |
+| `muralPowerDivisor` | 3 | 1–100 | Divide the Art roll by this number to get influence and Juice for a completed mural. |
+| `muralJuiceLimit` | 20 | 0–1000 | Multiply mural influence by this number to set the Juice cap for the reward. |
+| `muralArtXp` | 10 | 0–500 | Extra Art XP for beginning, working on or finishing a mural. |
+| `tagArtXp` | 5 | 0–500 | Extra Art XP for a routine tag. |
+| `graffitiArtXp` | 4 | 0–500 | Base Art XP for every day spent doing graffiti. |
+| `graffitiStreetXp` | 5 | 0–500 | Street Smarts XP for avoiding police while doing graffiti. |
+| `graffitiPoliceXp` | 20 | 0–500 | Street Smarts XP when a police patrol catches the artist. |
+| `tagApproval` | 8 | 0–1000 | Chance of a one-point approval gain when graffiti is not about an issue. Zero disables it. |
+| `troubleXp` | 5 | 0–500 | Street Smarts XP per person on a day causing trouble. |
+| `troubleJuiceCap` | 50 | 0–1000 | Juice limit for rewards from causing trouble. |
+
+## Wounds and care
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `medicalRoll` | 10 | 1–100 | Caregivers add a roll from zero to one below this number when treating a wound. |
+| `amputationDifficulty` | 12 | 0–100 | Medical skill plus the roll must beat this to stop bleeding from a lost limb. |
+| `bleedingDifficulty` | 8 | 0–100 | Medical skill plus the roll must beat this for each point of bleeding. |
+| `traumaDifficulty` | 14 | 0–100 | Base difficulty of stabilizing an organ or spinal injury. Severe injuries add a penalty. |
+| `amputationDamage` | 4 | 0–100 | Daily blood loss for each severed limb that could not be stabilized. |
+| `bleedingDamage` | 1 | 0–100 | Daily loss for each point of bleeding that could not be stopped. |
+| `traumaDamage` | 1 | 0–100 | Base daily blood loss from each untreated major injury, before organ-specific effects. |
+| `damageRiskRoll` | 20 | 0–100 | Health declines if a roll below this number beats medical skill after failed treatment. Zero disables it. |
+| `woundHealMargin` | 5 | 0–100 | Heal minor non-bleeding wounds when blood is within this many points of maximum. |
+| `injuryHealingPenalty` | 20% | 0–100 | Percent of the maximum blood unavailable to medical care per injury severity above one. |
+| `medicXpLimit` | 50 | 0–1000 | Maximum First Aid XP from a day's care at a safehouse. Zero disables this XP. |
+| `medicWorkPerXp` | 5 | 1–500 | Workload per point of First Aid XP, with at least one XP for active treatment. |
+| `traumaWork` | 25 | 0–1000 | Extra medical workload for each organ, bone or spinal injury treated. |
+
+## Aging and daily life
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `agingStart` | 60 | 0–200 | Roster members older than this face an additional aging check each day. |
+| `agingStep` | 5 | 1–100 | Each additional block of this many years adds another daily chance of health decline. |
+| `agingDays` | 1825 | 0–100000 | Each age check has a one in this many chance of health loss. Zero turns off age-related decline. |
+| `missingDelay` | 5 | 0–3650 | Minimum days since joining before a missing person can be reported kidnapped. |
+| `missingSpread` | 14 | 1–3650 | Add a random delay of zero to one less than this number to the report check each day. |
+| `returnDelay` | 3 | 1–365 | Base time before a dispersed member returns after contact with their leader is restored. |
+| `returnSpread` | 10 | 1–365 | Add a random wait of zero to one less than this many days when regrouping. |
+| `drivingXp` | 10 | 0–500 | Driving XP for taking the squad out by car. |

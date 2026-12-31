@@ -1,4 +1,5 @@
 import 'package:lcs_new_age/basemode/activities.dart';
+import 'package:lcs_new_age/daily/activities/fundraising_rules.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/utils/colors.dart';
@@ -113,8 +114,7 @@ Future<void> helpOnActivity(ActivityType type) async {
           "cause.\n\n"
           "This really doesn't do much if the public is Liberal. They're "
           "donating to politicians or whatever instead.\n\n"
-          "Persuasion and Street Smarts are essential when soliciting "
-          "donations. Also, try wearing a suit. For some reason, people give "
+          "Earnings depend on ${fundraisers[type]!.skillText}. Also, try wearing a suit. For some reason, people give "
           "more money if you look trustworthy, and trustworthy means rich. "
           "Honestly disgusting, but that's the system.");
     case ActivityType.sellTshirts:
@@ -128,7 +128,7 @@ Future<void> helpOnActivity(ActivityType type) async {
           "counterculture anymore, you can always just sell Che Guevara "
           "prints to hipsters who think undermining capitalism is buying "
           "a t-shirt.\n\n"
-          "Tailoring and Business will improve revenues.");
+          "Earnings depend on ${fundraisers[type]!.skillText}.");
     case ActivityType.sellMusic:
       _head("=== Perform Music ===");
       _body("Performing Music is a safe way to raise funds for the LCS. It is "
@@ -139,7 +139,7 @@ Future<void> helpOnActivity(ActivityType type) async {
           "is if you're just soliciting donations though. If protest songs "
           "don't hit like they used to, you can always just play covers of "
           "John Lennon's \"Imagine\".\n\n"
-          "Music and Business will improve revenues. Make sure to equip a "
+          "Earnings depend on ${fundraisers[type]!.skillText}. Make sure to equip a "
           "guitar. Drumming on buckets makes a lot less money.");
     case ActivityType.sellArt:
       _head("=== Sell Art ===");
@@ -150,12 +150,12 @@ Future<void> helpOnActivity(ActivityType type) async {
           "big buyers in Liberal society. This is less important than it "
           "is if you're just soliciting donations though. If rebel art goes "
           "out of style, you can always just draw people's fursonas.\n\n"
-          "Art and Business will improve revenues.");
+          "Earnings depend on ${fundraisers[type]!.skillText}.");
     case ActivityType.sellDrugs:
       _head("=== Selling Weed Brownies ===");
       _body("Selling Brownies on the street is an illegal but rewarding "
-          "way to make money. Money earned is based on the activist's "
-          "Persuasion, Street Smarts, and Business. It is significantly more "
+          "way to make money. Earnings depend on ${fundraisers[type]!.skillText}. "
+          "It is significantly more "
           "lucrative when drug laws are very Conservative, but so are the "
           "risks.\n\n"
           "Street Smarts is essential for avoiding the cops. If you're "
@@ -163,8 +163,7 @@ Future<void> helpOnActivity(ActivityType type) async {
     case ActivityType.prostitution:
       _head("=== Prostitution ===");
       _body("Prostitution is an illegal but rewarding way to make money. "
-          "The amount of money is based primarily on Seduction, but also "
-          "on Street Smarts and Business.\n\n"
+          "Earnings depend on ${fundraisers[type]!.skillText}.\n\n"
           "Sometimes your clients will be cops. Some of those cops are "
           "out to get you. Street Smarts is essential to avoid this.\n\n"
           "You are very vulnerable while doing this activity. If you get "

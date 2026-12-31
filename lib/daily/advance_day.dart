@@ -144,7 +144,7 @@ Future<void> advanceSquads() async {
         for (Creature driver in s.members.where(
           (m) => m.car != null && m.isDriver,
         )) {
-          driver.train(Skill.driving, 10);
+          driver.train(Skill.driving, gameState.rules[Rule.drivingXp]);
         }
       }
       if (fare > 0) {
@@ -236,8 +236,13 @@ Future<void> advanceRosterDay() async {
       c.daysSinceDeath++;
       continue;
     }
-    for (int i = 60; i < c.age; i += 5) {
-      if (oneIn(365 * 5)) {
+    final rules = gameState.rules;
+    for (
+      int i = rules[Rule.agingStart];
+      i < c.age;
+      i += rules[Rule.agingStep]
+    ) {
+      if (rules.chance(Rule.agingDays)) {
         if (c.health > 1) {
           c.permanentHealthDamage = c.permanentHealthDamage + 1;
         } else {
@@ -282,7 +287,8 @@ Future<void> advanceRosterDay() async {
       }
     }
     if (c.missing && !c.kidnapped) {
-      if (lcsRandom(14) + 5 < c.daysSinceJoined) {
+      if (lcsRandom(rules[Rule.missingSpread]) + rules[Rule.missingDelay] <
+          c.daysSinceJoined) {
         c.kidnapped = true;
         NewsStory.prepare(NewsStories.kidnapReport).cr = c;
       }
@@ -513,7 +519,9 @@ Future<void> dispersalCheck() async {
             // hiding at all, then have them discreetly return in a
             // couple of weeks
             if (p2.hidingDaysLeft < 0 && p.hidingDaysLeft == 0) {
-              p2.hidingDaysLeft = lcsRandom(10) + 3;
+              p2.hidingDaysLeft =
+                  lcsRandom(gameState.rules[Rule.returnSpread]) +
+                  gameState.rules[Rule.returnDelay];
             }
             changed = true; // Take note that another iteration is needed.
           }
@@ -704,6 +712,8 @@ Map<Site, int> medicalSupportBySite() {
 }
 
 Future<void> dailyHealing() async {
+  final rules = gameState.rules;
+  final roll = rules[Rule.medicalRoll];
   final medical = medicalSupportBySite();
   final injuries = {for (final site in medical.keys) site: 0};
 
@@ -757,8 +767,9 @@ Future<void> dailyHealing() async {
       if (p.site != null) {
         injuries[p.site!] = injuries[p.site]! + p.maxBlood - p.blood;
       }
-      // Cap blood at 100-injurylevel*20
-      double maxHealingProportion = 1 - (clinictime(p) - 1) * 0.2;
+      // Limit treatment until severe injuries have been stabilized.
+      final maxHealingProportion =
+          1 - (clinictime(p) - 1) * (rules[Rule.injuryHealingPenalty] / 100);
       int maxBlood = (p.maxBlood * maxHealingProportion).round();
       maxBlood = min(maxBlood, p.maxBlood);
       if (p.blood < maxBlood) {
@@ -780,15 +791,15 @@ Future<void> dailyHealing() async {
         // Limbs blown off
         if (w.nastyOff) {
           // Chance to stabilize/amputate wound
-          // Difficulty 12 (Will die if not treated)
-          if (p.site != null && medical[p.site]! + lcsRandom(10) > 12) {
+          final difficulty = rules[Rule.amputationDifficulty];
+          if (p.site != null &&
+              medical[p.site]! + lcsRandom(roll) > difficulty) {
             w.cleanOff = true;
             w.nastyOff = false;
             if (hospital) p.medicalBills += billFactor * 5;
           } else {
-            // Else take bleed damage (4)
-            damage += 4;
-            if (p.site != null && medical[p.site]! + 9 <= 12) {
+            damage += rules[Rule.amputationDamage];
+            if (p.site != null && medical[p.site]! + roll - 1 <= difficulty) {
               transfer = true; // Impossible to stabilize
             }
           }
@@ -796,20 +807,20 @@ Future<void> dailyHealing() async {
           // Bleeding wounds
           // Chance to stabilize wound
           for (int i = w.bleeding; i > 0; i--) {
-            // Difficulty 8 (1 in 10 of happening naturally)
-            if (p.site != null && (medical[p.site] ?? 0) + lcsRandom(10) > 8) {
+            if (p.site != null &&
+                (medical[p.site] ?? 0) + lcsRandom(roll) >
+                    rules[Rule.bleedingDifficulty]) {
               w.bleeding--;
               if (hospital) p.medicalBills += billFactor;
             } else {
-              // Else take bleed damage (1)
-              damage += 1;
+              damage += rules[Rule.bleedingDamage];
             }
           }
         }
         // Non-bleeding wounds
         else {
           // Erase wound if almost fully healed, but preserve loss of limbs.
-          if (p.blood >= p.maxBlood - 5) {
+          if (p.blood >= p.maxBlood - rules[Rule.woundHealMargin]) {
             w.heal();
           }
         }
@@ -825,24 +836,25 @@ Future<void> dailyHealing() async {
           Site? site = p.site;
           int medicalValue = medical[site] ?? 0;
           if (site != null) {
-            injuries[p.site!] = injuries[p.site]! + 25;
+            injuries[p.site!] = injuries[p.site]! + rules[Rule.traumaWork];
           }
           // Notably, return false if the injury is stabilized, true
           // if it remains untreated.
-          if (p.site != null &&
-              medicalValue + lcsRandom(10) > (14 + extraDifficulty)) {
+          final difficulty = rules[Rule.traumaDifficulty] + extraDifficulty;
+          if (p.site != null && medicalValue + lcsRandom(roll) > difficulty) {
             if (hospital) {
               p.medicalBills += billFactor * (10 * (extraDifficulty + 1));
             }
             return false; // stabilized
           } else {
             if (possiblePermanentDamage) {
-              if (p.site != null && lcsRandom(20) > medicalValue) {
+              if (p.site != null &&
+                  lcsRandom(rules[Rule.damageRiskRoll]) > medicalValue) {
                 p.permanentHealthDamage++;
               }
             }
-            damage += 1 + extraBleed;
-            if (medicalValue + 9 <= 14 + extraDifficulty) {
+            damage += rules[Rule.traumaDamage] + extraBleed;
+            if (medicalValue + roll - 1 <= difficulty) {
               transfer = true;
             }
             return true;
@@ -980,7 +992,13 @@ Future<void> dailyHealing() async {
       //Clear activity if their location doesn't have healing work to do
       if ((injuries[p.site] ?? 0) > 0) {
         //Give experience based on work done and current skill
-        p.train(Skill.firstAid, min(50, max(injuries[p.site]! ~/ 5, 1)));
+        p.train(
+          Skill.firstAid,
+          min(
+            rules[Rule.medicXpLimit],
+            max(injuries[p.site]! ~/ rules[Rule.medicWorkPerXp], 1),
+          ),
+        );
       }
     }
   }
@@ -998,7 +1016,9 @@ Future<void> advanceLocations() async {
 
         //If high security is supported, chance to throw guards everywhere
         final profile = l.type.profile;
-        if (profile.security > 0 && profile.reopenOneIn > 0 && oneIn(profile.reopenOneIn)) {
+        if (profile.security > 0 &&
+            profile.reopenOneIn > 0 &&
+            oneIn(profile.reopenOneIn)) {
           l.highSecurity = profile.securityDays;
         }
         //Else remodel the location, invalidate maps
@@ -1016,7 +1036,7 @@ Future<void> advanceLocations() async {
 }
 
 Future<void> collectRent() async {
-  if (day == 3 && !disbanding) {
+  if (day == gameState.rules[Rule.rentDay] && !disbanding) {
     final allSites = sites;
     if (allSites.isEmpty) return;
 

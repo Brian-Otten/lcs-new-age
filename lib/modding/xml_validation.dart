@@ -123,6 +123,7 @@ void validateModFields(XmlMod mod) {
         case 'maps':
         case 'variants':
         case 'gameplay':
+        case 'fundraising':
         case 'courses':
         case 'scenarios':
           // These have their own strict parser after cross-file resolution.

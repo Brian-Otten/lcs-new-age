@@ -191,6 +191,21 @@ The **3** menu sets teaching costs, workload, practice and class XP, and the lev
 
 On a creature type, `<recruit_activity_difficulty>3</recruit_activity_difficulty>` makes that profession a recruitment target. Use 1 for the easiest search, 9 for the hardest or 0 to remove it from the list. [Street Music](street_music.xml) demonstrates this with a recruitable busker and new Street Smarts classes.
 
+## Fundraising and daily life
+
+[fundraising.xml](../assets/xml/fundraising.xml) configures six jobs. The job preview, automatic selection, skill training and payout all use the same skills. Repeat a skill to weight it more and train it more often. Each job allows up to four distinct skills and eight entries in total. The following example makes live music pay 25% more, gives Music twice the weight of Street Smarts and removes the penalty for performing without an instrument.
+
+```xml
+<fundraising>
+  <activity idname="sellMusic" skills="music music streetSmarts"
+            pay="125" noInstrument="100"/>
+</fundraising>
+```
+
+- `pay`, `noInstrument`, `mood` and `drugLaw` use percentages. A value of 100 leaves the amount unchanged. The five `mood` rates run from low to high public mood. `thresholds` defaults to `10 35 65 90`. Crossing above each number moves to the next rate. The five `drugLaw` rates run from arch-conservative to elite liberal.
+- `professional="true"` multiplies earnings by one plus the professionalism of the worker's clothes. `influence` selects a skill for background influence. Use `none` to turn the check off.
+- **F** sets individual activity rates, training and risk, including patrols, mural work, aging, regrouping and the difficulty of treating wounds. Individual clothing, art and music rates multiply the shared arts rate in **6**. For a setting labeled “one in”, 1 means every time. A permitted 0 turns off the check. **7** controls the monthly rent day.
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.

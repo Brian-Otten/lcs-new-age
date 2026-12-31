@@ -11,6 +11,7 @@ import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/creature/sort_creatures.dart';
 import 'package:lcs_new_age/daily/activities/courses.dart';
 import 'package:lcs_new_age/daily/activities/fundraising.dart';
+import 'package:lcs_new_age/daily/activities/fundraising_rules.dart';
 import 'package:lcs_new_age/daily/activities/teaching.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -883,7 +884,12 @@ void _activityFooter(Creature cr) {
       );
     case ActivityType.donations:
       addstr(" solicit donations.");
-      mvaddstrc(23, 3, midGray, "Uses Persuasion and Street Smarts.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.graffiti:
       addstr(" spray graffiti.");
       mvaddstrc(23, 3, midGray, "Uses Art.");
@@ -898,7 +904,12 @@ void _activityFooter(Creature cr) {
       mvaddstrc(23, 3, midGray, "Uses Tailoring.");
     case ActivityType.prostitution:
       addstr(" have sex for money.");
-      mvaddstrc(23, 3, midGray, "Uses Seduction.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.recruiting:
       addstr(" recruit new members.");
       mvaddstrc(23, 3, midGray, "Uses Street Smarts to find likely recruits.");
@@ -909,16 +920,36 @@ void _activityFooter(Creature cr) {
       );
     case ActivityType.sellArt:
       addstr(" make and sell art.");
-      mvaddstrc(23, 3, midGray, "Uses Art and Business.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.sellDrugs:
       addstr(" bake and sell weed brownies.");
-      mvaddstrc(23, 3, midGray, "Uses Street Smarts and Business.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.sellMusic:
       addstr(" perform live music for money.");
-      mvaddstrc(23, 3, midGray, "Uses Music and Business.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.sellTshirts:
       addstr(" make and sell clothing.");
-      mvaddstrc(23, 3, midGray, "Uses Tailoring and Business.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.stealCars:
       addstr(" steal a car.");
       mvaddstrc(23, 3, midGray, "Uses Security and Street Smarts.");
