@@ -513,45 +513,41 @@ void knowmap(int locx, int locy, int locz) {
 }
 
 void cleanSiteblockRestrictions() {
-  // Clear out restrictions
-  // (This is a really inefficient algorithm, but doesn't seem to be a
-  // significant performance bottleneck.)
-  bool acted;
-  do {
-    acted = false;
-    for (SiteTile node in levelMap.range(2, 2, 0, MAPX - 2, MAPY - 2, MAPZ)) {
-      //Un-restrict blocks if they have neighboring
-      //unrestricted blocks
-      if (!node.door && !node.wall && node.restricted) {
-        if (node.neighbors().any((t) => !t.restricted && !t.wall)) {
-          node.restricted = false;
-          acted = true;
-          continue;
+  final opened = <SiteTile>[];
+
+  void update(SiteTile tile) {
+    if (!tile.restricted || tile.wall) return;
+    if (tile.door) {
+      final openAcross =
+          (!tile.left!.restricted && !tile.right!.restricted) ||
+          (!tile.up!.restricted && !tile.down!.restricted);
+      if (!openAcross) {
+        if (!tile.locked && tile.neighbors().any((n) => !n.restricted)) {
+          tile.locked = true;
         }
+        return;
       }
-      //Un-restrict and unlock doors if they lead between two
-      //unrestricted sections. If they lead between one
-      //unrestricted section and a restricted section, lock
-      //them instead.
-      else if (node.door && !node.wall && node.restricted) {
-        if ((node.left?.restricted != true && node.right?.restricted != true) ||
-            (node.up?.restricted != true && node.down?.restricted != true)) {
-          //Unrestricted on two opposite sides
-          //Unlock and unrestrict
-          node.locked = false;
-          node.restricted = false;
-          acted = true;
-          continue;
-        } else if (node.neighbors().any((n) => !n.restricted) && !node.locked) {
-          //Unrestricted on at least one side and I'm not locked
-          //Lock doors leading to restricted areas
-          node.locked = true;
-          acted = true;
-          continue;
-        }
-      }
+      tile.locked = false;
+    } else if (!tile.neighbors().any((n) => !n.restricted && !n.wall)) {
+      return;
     }
-  } while (acted);
+    tile.restricted = false;
+    opened.add(tile);
+  }
+
+  for (final tile in levelMap.range(2, 2, 0, MAPX - 2, MAPY - 2, MAPZ)) {
+    update(tile);
+  }
+  // Only a newly unrestricted tile can affect a neighbor. Keep the two-tile
+  // border as an input to the rules, never a target for changes.
+  while (opened.isNotEmpty) {
+    for (final tile in opened.removeLast().neighbors()) {
+      if (tile.x < 2 || tile.y < 2 || tile.x >= MAPX - 2 || tile.y >= MAPY - 2) {
+        continue;
+      }
+      update(tile);
+    }
+  }
 }
 
 void buildSiteFromTabScript(Site loc) {
