@@ -274,9 +274,8 @@ Future<void> congress() async {
           mvaddstrc(c * 3 + 3, 78, white, "VP");
         }
 
-        if (sw.elapsedMilliseconds < 2 * (l + 1)) {
-          await pause(sw.elapsedMilliseconds - 2 * (l + 1));
-        }
+        final remaining = 2 * (l + 1) - sw.elapsedMilliseconds;
+        if (remaining > 0) await pause(remaining);
       }
     }
 
