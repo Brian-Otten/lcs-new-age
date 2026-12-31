@@ -101,7 +101,7 @@ Future<void> titleScreen() async {
         if (lastGameId != null) {
           // Recheck storage in case another tab changed the save.
           final lastSave = await loadSaveById(lastGameId.toString());
-          if (lastSave?.gameState != null && await loadGameFromSave(lastSave!)) {
+          if (await openSavedCampaign(lastSave)) {
             mode = GameMode.base;
             await baseMode();
           }
