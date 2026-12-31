@@ -37,7 +37,7 @@ You can also write a small UTF-8 JSON file. This one doubles training XP and rem
 }
 ```
 
-Include `format` and `rules`. Omitted rules take their standard values. Keys are case-sensitive. The game rejects unknown keys, invalid IDs, fractions and out-of-range values before replacing your draft. Export a full preset to see every numeric key. Each setting's editor shows its key, limits and standard value. [The rule definitions](../lib/gamestate/game_rules.dart) list all ranges and effects.
+Include `format` and `rules`. Omitted rules take their standard values. Keys are case-sensitive. The game rejects unknown keys, invalid IDs, fractions and out-of-range values before replacing your draft. The [campaign rule reference](RULES.md) lists every numeric key, its limits, standard value and effect. You can also see these in the game or export a full preset.
 
 | Field | Accepted values |
 | --- | --- |
@@ -70,4 +70,4 @@ For example, replace the generator's existing row in `economy.xml` with this one
 
 Missing or malformed files fall back independently to built-in values. A bad rank table falls back as a whole. Other tables skip invalid entries and keep standard behavior for omitted IDs. The game logs warnings during startup.
 
-For development, follow the [build instructions](../README.md#contributing). After changing the save model run `dart run build_runner build`. Run `flutter test` with the original XML to check that the shipped data still matches the built-in defaults. Tests that assert the stock balance can fail intentionally with customized XML.
+For development, follow the [build instructions](../README.md#contributing). After changing the save model run `dart run build_runner build`. After editing [rule definitions](../lib/gamestate/game_rules.dart), run `dart run tool/write_rule_reference.dart` to refresh the reference. Run `flutter test` with the original XML to check that the shipped data still matches the built-in defaults. Tests that assert the stock balance can fail intentionally with customized XML.
