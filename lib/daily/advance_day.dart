@@ -693,7 +693,7 @@ Future<void> _dailyHealing() async {
 
   //HEAL PEOPLE AND TRAIN
   for (Creature p in pool) {
-    bool hospital = p.site?.type == SiteType.universityHospital;
+    final hospital = p.hospitalized;
     if (hospital) {
       p.daysHospitalized++;
     } else {
