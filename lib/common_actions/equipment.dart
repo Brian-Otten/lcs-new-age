@@ -136,6 +136,9 @@ Future<void> equip(List<Item>? loot) async {
             if (ammo != null) {
               loot.add(ammo.split(squaddie.weapon.type.ammoCapacity));
               if (ammo.stackSize == 0) squaddie.spareAmmo = null;
+            } else if (squaddie.weapon.type.thrown &&
+                squaddie.weapon.stackSize > 1) {
+              loot.add(squaddie.weapon.split(1));
             } else if (!squaddie.weapon.type.usesAmmo) {
               errmsg = "No ammo to drop!";
               continue;
@@ -147,7 +150,12 @@ Future<void> equip(List<Item>? loot) async {
             continue;
           }
           if (increaseammo) {
-            if (!squaddie.weapon.type.usesAmmo) {
+            final weapon = squaddie.weapon;
+            if (weapon.type.thrown && weapon.stackSize >= 10) {
+              errmsg = "Can't carry any more ammo.";
+              continue;
+            }
+            if (!weapon.type.usesAmmo && !weapon.type.thrown) {
               errmsg = "No ammo required!";
               continue;
             }
@@ -156,13 +164,9 @@ Future<void> equip(List<Item>? loot) async {
               if (squaddie.weapon.acceptableAmmo.contains(loot[sl].type)) {
                 slot = sl;
                 break;
-              } else if (loot[sl] is Weapon &&
-                  loot[sl].type == squaddie.weapon.type) {
-                Weapon w = loot[sl] as Weapon;
-                if (w.type.thrown) {
-                  slot = sl;
-                  break;
-                }
+              } else if (weapon.type.thrown && loot[sl].type == weapon.type) {
+                slot = sl;
+                break;
               }
             }
             if (slot == -1) {
