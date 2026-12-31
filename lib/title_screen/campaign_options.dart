@@ -222,8 +222,9 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
             );
             if (file == null) continue;
             final bytes = file.files.single.bytes;
-            if (bytes == null)
+            if (bytes == null) {
               throw const FormatException('Cannot read this file.');
+            }
             final imported = CampaignPreset.decode(utf8.decode(bytes));
             if (await _confirm(
               'Replace these choices with the imported preset?',

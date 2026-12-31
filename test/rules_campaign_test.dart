@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/skills.dart';
@@ -18,6 +19,36 @@ import 'package:lcs_new_age/title_screen/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_support.dart';
+
+class _PresetPicker extends FilePicker {
+  String? source;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async {
+    if (source == null) return null;
+    final bytes = utf8.encode(source!);
+    return FilePickerResult([
+      PlatformFile(
+        name: 'test.json',
+        size: bytes.length,
+        bytes: withData ? bytes : null,
+      ),
+    ]);
+  }
+}
 
 class _Input extends Console {
   _Input(this.keys);
@@ -49,6 +80,34 @@ void main() {
     });
     gameState = GameState();
   });
+
+  test(
+    'import replaces the draft only after validation and confirmation',
+    () async {
+      final picker = _PresetPicker();
+      FilePicker.platform = picker;
+      final draft = CampaignPreset()..rules[Rule.classFee] = 77;
+      await draft.saveDefaults();
+      console = _Input(['i', 'Enter']);
+      expect((await campaignOptions())!.encode(), draft.encode());
+
+      picker.source = '{"format":1,"rules":{"classFee":12,"maxBills":0}}';
+      final input = _Input(['i', 'Enter']);
+      console = input;
+      expect((await campaignOptions())!.encode(), draft.encode());
+      expect(input.screens.last, contains('Import failed'));
+
+      picker.source = File('mods/head_start.json').readAsStringSync();
+      console = _Input(['i', 'n', 'Enter']);
+      expect((await campaignOptions())!.encode(), draft.encode());
+      console = _Input(['i', 'y', 'Enter']);
+      expect(
+        (await campaignOptions())!.encode(),
+        CampaignPreset.decode(picker.source!).encode(),
+      );
+      expect((await CampaignPreset.loadDefaults()).encode(), draft.encode());
+    },
+  );
 
   test('every rule accepts its bounds and survives a save round trip', () {
     for (final rule in Rule.values) {

@@ -10,6 +10,10 @@ Liberal Crime Squad: New Age is a complete rewrite and port of Liberal Crime Squ
 
 New Age is additionally intended to be a Radical Design Departure, a Liberal Playground where Ashley S. Fox can unleash new and inadvisable design ideas on the game.
 
+## Custom campaigns
+
+Choose **N** to adjust gameplay for a single campaign or **O → G** to set defaults for future games. The [modding guide](mods/README.md) covers the menu, JSON presets, editable XML tables and a [sample campaign](mods/head_start.json).
+
 ## Contributing
 
 Liberal Crime Squad: New Age welcomes the efforts of Liberal Freedom Fighters who wish to contribute to its development. 
@@ -29,4 +33,4 @@ Liberal Crime Squad: New Age welcomes the efforts of Liberal Freedom Fighters wh
     -  For website builds (change or remove --base-href to suit your hosting choices)  
 `flutter build web --source-maps --base-href /lcs-new-age`  
     -  For a windows build  
-    `flutter build windows` 
+    `flutter build windows`
