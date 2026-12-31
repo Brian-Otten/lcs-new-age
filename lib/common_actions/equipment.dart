@@ -35,7 +35,7 @@ Future<void> equip(List<Item>? loot) async {
     page = min(page, (loot.length - 1) ~/ 18);
     erase();
     mvaddstrc(0, 0, lightGray, "Equip the Squad");
-    printParty();
+    printParty(fullParty: true);
 
     if (errmsg != null) {
       move(8, 20);
