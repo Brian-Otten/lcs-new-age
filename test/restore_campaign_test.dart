@@ -10,7 +10,7 @@ import 'test_support.dart';
 
 void main() {
   setUpAll(ensureGameDataLoaded);
-  tearDown(() => reseedRNG());
+  tearDown(reseedRNG);
 
   test('reading stored politics and slogan does not roll fresh defaults', () {
     final campaign = GameState();
