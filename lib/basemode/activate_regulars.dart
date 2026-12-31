@@ -557,7 +557,8 @@ Future<void> _selectClothingToMake(Creature cr) async {
     footerPrompt: "Press a Letter to select a Type of Clothing",
     pageSize: 12,
     count: craftable.length,
-    showBackButton: selectedClothingIndex != -1,
+    showBackButton: false,
+    selectedRow: () => selectedClothingIndex,
     lineBuilder: (y, key, index) {
       int difficulty = minDifficulty(craftable[index]);
       bool selected = selectedClothingIndex == index;
