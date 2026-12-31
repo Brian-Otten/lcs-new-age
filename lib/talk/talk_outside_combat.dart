@@ -42,58 +42,22 @@ Future<bool> talkOutsideCombat(Creature a, Creature tk) async {
   addOptionText(console.y + 1, 1, "C",
       "C - On second thought, don't say anything$whileNaked.");
 
-  if (tk.type.id == CreatureTypeIds.landlord) {
-    if (activeSite?.controller == SiteController.unaligned) {
-      addOptionText(14, 1, "D", "D - Rent a room$whileNaked.");
-    } else if (activeSite?.controller == SiteController.lcs) {
-      addOptionText(14, 1, "D", "D - Stop renting a room$whileNaked.");
-    }
-  } else if (tk.type.id == CreatureTypeIds.gangMember ||
-      tk.type.id == CreatureTypeIds.merc) {
-    addOptionText(14, 1, "D", "D - Buy weapons$whileNaked.");
-  } else if (tk.type.id == CreatureTypeIds.bankTeller) {
-    addOptionText(14, 1, "D", "D - Rob the bank$whileNaked.");
+  final option = switch (tk.type.id) {
+    CreatureTypeIds.landlord when activeSite?.controller == SiteController.unaligned =>
+      (label: 'Rent a room', action: heyIWantToRentARoom),
+    CreatureTypeIds.landlord when activeSite?.controller == SiteController.lcs =>
+      (label: 'Stop renting a room', action: heyIWantToCancelMyRoom),
+    CreatureTypeIds.gangMember || CreatureTypeIds.merc =>
+      (label: 'Buy weapons', action: heyINeedAGun),
+    CreatureTypeIds.bankTeller =>
+      (label: 'Rob the bank', action: talkToBankTeller),
+    _ => null,
+  };
+  if (option != null) {
+    addOptionText(14, 1, "D", "D - ${option.label}$whileNaked.");
   }
 
-  // relationship/recruits status
-  String recruitOverview = "";
-  if (a.subordinatesLeft <= 0) {
-    recruitOverview +=
-        "&m${a.name} cannot manage any${a.maxSubordinates > 0 ? " more " : " "}subordinates";
-    if (a.scheduledMeetings > 0) {
-      recruitOverview +=
-          ", but still has &W${a.scheduledMeetings}&m meeting${a.scheduledMeetings > 1 ? "s" : ""} scheduled";
-    }
-  } else {
-    recruitOverview +=
-        "&w${a.name} can manage &W${a.subordinatesLeft}&w more subordinate${a.subordinatesLeft > 1 ? "s" : ""}";
-    if (a.scheduledMeetings > 0) {
-      recruitOverview +=
-          ", and has &W${a.scheduledMeetings}&w meeting${a.scheduledMeetings > 1 ? "s" : ""} scheduled";
-    }
-  }
-  recruitOverview += ". ";
-  if (a.relationshipsLeft <= 0) {
-    recruitOverview +=
-        "&m${a.gender.heSheCap} cannot maintain any${a.maxRelationships > 0 ? " more " : " "}relationships";
-    if (a.scheduldeDates > 0) {
-      recruitOverview +=
-          ", but still has &W${a.scheduldeDates}&m hot date${a.scheduldeDates > 1 ? "s" : ""} lined up. ";
-    } else {
-      recruitOverview += ". ";
-    }
-  } else {
-    recruitOverview +=
-        "&w${a.gender.heSheCap} can maintain &W${a.relationshipsLeft}&w more relationship${a.relationshipsLeft > 1 ? "s" : ""}";
-    if (a.scheduldeDates == 0) {
-      recruitOverview += ". ";
-    } else {
-      recruitOverview +=
-          ", and has &W${a.scheduldeDates}&w hot date${a.scheduldeDates > 1 ? "s" : ""} lined up. ";
-    }
-  }
-
-  addparagraph(console.y + 2, 1, recruitOverview);
+  addparagraph(console.y + 2, 1, _recruitOverview(a));
 
   while (true) {
     int c = await getKey();
@@ -106,20 +70,37 @@ Future<bool> talkOutsideCombat(Creature a, Creature tk) async {
       case Key.c:
         return false;
       case Key.d:
-        if (tk.type.id == CreatureTypeIds.landlord &&
-            activeSite?.controller == SiteController.unaligned) {
-          return heyIWantToRentARoom(a, tk);
-        } else if (tk.type.id == CreatureTypeIds.landlord &&
-            activeSite?.controller == SiteController.lcs) {
-          return heyIWantToCancelMyRoom(a, tk);
-        } else if (tk.type.id == CreatureTypeIds.gangMember ||
-            tk.type.id == CreatureTypeIds.merc) {
-          return heyINeedAGun(a, tk);
-        } else if (tk.type.id == CreatureTypeIds.bankTeller) {
-          return talkToBankTeller(a, tk);
-        }
+        if (option != null) return option.action(a, tk);
     }
   }
+}
+
+String _recruitOverview(Creature speaker) {
+  // These getters scan the roster or scheduled sessions.
+  final slots = speaker.subordinatesLeft;
+  final relationships = speaker.relationshipsLeft;
+  final meetings = speaker.scheduledMeetings;
+  final dates = speaker.scheduldeDates;
+  final pronoun = speaker.gender.heSheCap;
+
+  String scheduled(int remaining, int count) => remaining <= 0
+      ? ', but still has &W$count&m'
+      : ', and has &W$count&w';
+
+  String recruits = slots <= 0
+      ? "&m${speaker.name} cannot manage any${speaker.maxSubordinates > 0 ? ' more' : ''} subordinates"
+      : "&w${speaker.name} can manage &W$slots&w more subordinate${slots > 1 ? 's' : ''}";
+  if (meetings > 0) {
+    recruits += "${scheduled(slots, meetings)} meeting${meetings > 1 ? 's' : ''} scheduled";
+  }
+
+  String partners = relationships <= 0
+      ? "&m$pronoun cannot maintain any${speaker.maxRelationships > 0 ? ' more' : ''} relationships"
+      : "&w$pronoun can maintain &W$relationships&w more relationship${relationships > 1 ? 's' : ''}";
+  if (dates > 0) {
+    partners += "${scheduled(relationships, dates)} hot date${dates > 1 ? 's' : ''} lined up";
+  }
+  return '$recruits. $partners. ';
 }
 
 Future<bool> wannaHearSomethingDisturbing(Creature a, Creature tk) async {
