@@ -51,17 +51,7 @@ void updateCcsStrength() {
         if (politics.publicMood() > gameState.rules[Rule.ccsActiveMood] ||
             timedEscalation(gameState.rules[Rule.ccsActiveYears]) ||
             ccsAggressive) {
-          for (Site s in sites.where(
-            (s) =>
-                s.controller == SiteController.unaligned &&
-                [
-                  SiteType.barAndGrill,
-                  SiteType.bombShelter,
-                  SiteType.bunker,
-                ].contains(s.type),
-          )) {
-            s.controller = SiteController.ccs;
-          }
+          assignCCSBases();
           ccsState = CCSStrength.active;
           if (!ccsInPublicEye) {
             publicOpinion[View.ccsHated] = politics.publicMood();

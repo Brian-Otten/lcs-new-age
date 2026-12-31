@@ -51,6 +51,20 @@ You can import related files together. For example, a store can sell an item def
 - A loot table can fall back to another table with `base`. For a shared die roll, set `draw` on the table and `slot` on each conditional drop. `independent="true"` gives a special find priority while still rolling the usual find. `trimByGunLaw="true"` removes up to four entries from the end of a list as gun control increases.
 - For clothing and weapons, `damagedOneIn` and `loadedOneIn` default to 3 and 2. Zero disables the roll. A weapon with `<found_loaded>true</found_loaded>` always starts loaded when found if it uses ammunition.
 
+## Cities and locations
+
+Try [Rose City](rose_city.xml). Open **N → W** after applying it, cycle to Portland and pick the community internet café. The example uses Seattle as a template, edits two districts and adds one. Its changes to warehouses and cafés apply in all cities.
+
+- [world.xml](../assets/xml/world.xml) builds new campaigns in file order. Give a city a unique `idname` of up to six characters, a `name` and a `description`. Optional `hospital` and `hospitalShort` label the university hospital. Use `base="SEA"` to inherit Seattle's districts, or define the districts yourself.
+- A district matches by `id` within its city. Set `name`, `short`, optional `outOfTown="true"` and a space-separated `sites` list. Setting `sites` replaces the whole list. Repeated sites are allowed. Use `enabled="false"` on a city or district to omit it. Use `mode="replace"` on a city to start its definition over.
+- Each city needs a starting base, `homelessEncampment`, `policeStation`, `universityHospital`, `courthouse` and `prison`. The world needs a `whiteHouse`, `ceoHouse` and at least one CCS base. Limits are 24 cities, 24 districts per city, 48 sites per district and 1000 sites overall.
+- [sites.xml](../assets/xml/sites.xml) controls each site type. Set `startingBase` for initial LCS control or `ccsBase` to assign it to the CCS when active. The number of target bases follows the actual world. `claimable` lets the LCS take an unaligned site after a major incident. `ccsCanCapture` permits a CCS takeover after a lost siege. `upgradable` enables investment.
+- Set `security` to 0, 1 or 2. `reopenOneIn` sets the chance of high security when a site reopens (0 disables it). `securityDays` sets the timer and `securityDecayOneIn` controls the daily chance to tick down. `reportsCrime` controls whether the site reports potential crimes. `crimeResponse` and `closedDays` affect the response to a lesser incident.
+- `protection` sets protection against heat from 0 to 95. `frontProtection` is the minimum for a discreet site or one with a business front. `discreet` hides a new site and `front` gives it a permanent business front.
+- `name` and `shortName` override generated labels. `mapped` starts a site with floor plans. `map` selects a bundled layout from `Bank`, `BarAndGrill`, `BombShelter`, `Bunker`, `Church`, `Courthouse`, `NuclearPlant` or `WhiteHouse`. Use `map=""` for procedural generation. Saved tile changes use coordinates from the previous layout, so change maps before starting a campaign.
+
+Existing saves keep their generated cities, locations, ownership, names and current timers. Live site properties such as protection and future security changes follow the enabled XML.
+
 ## Founder stories
 
 Try [The Bike Shop](bike_shop.xml). It adds a sixth answer to the career question and a new question about a van or tailoring supplies. Look in [origins.xml](../assets/xml/origins.xml) for all ten original questions and the effects of their answers.
@@ -84,7 +98,7 @@ Press **N** at the title screen. **A**, **B** and **C** cycle the original clima
 | 5 | Healing, medical support, hospitalization and bills | 0 | Detection, surprise attacks, armor and damage |
 | L | Starting laws | P | Initial support for each issue |
 | S | Founder skills | G | Gear at the first safehouse |
-| Q | Childhood answers | | |
+| Q | Childhood answers | W | Home, maps, transport and upgrades |
 
 Select a row by letter or click. **[** and **]** change pages. Type a number, use **+** and **−** for single steps, or press **Left** and **Right** for steps of ten. **R** restores a value. **Enter** applies it and **Esc** cancels. In a list, **Enter** goes back. Green values and counts mark changes from the standard game. Starting laws cycle through five levels and back to the selected climate.
 
@@ -121,6 +135,10 @@ Include `format` and `rules`. Omitted rules take their standard values. Keys are
 | `skills` | [Skill IDs](../lib/creature/skills.dart) mapped to 0–20 before origin bonuses |
 | `supplies` | [Item IDs](../assets/xml/) mapped to quantities of 1–99. Add ammunition separately. Omit money and placeholder items. |
 | `answers` | [Origin question IDs](../assets/xml/origins.xml) mapped to enabled answer IDs |
+| `city` and `base` | A city code and an available starting site type. Omit for the first available. **E** during creation can still change city. |
+| `maps` | `normal`, `district`, `city` or `world`. Adds to any maps from XML and origin choices. |
+| `vehicle` | [Vehicle ID](../assets/xml/vehicles.xml) for an extra vehicle at the first base |
+| `upgrades` | A list of [upgrade IDs](../lib/location/compound_upgrades.dart) installed free at the first base, even at a camp. Choose at most one of `aaGun` and `solarPanels`. |
 
 The optional maps apply once. Specified laws and issue support override the chosen starting climate. The birthday savings choice gives at least the configured amount and never takes away starting cash. The gang origin brings up to five members alongside the founder. Modded prices can make buying and reselling profitable.
 

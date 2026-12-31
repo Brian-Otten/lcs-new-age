@@ -6,6 +6,9 @@ import 'package:file_saver/file_saver.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_rules.dart';
+import 'package:lcs_new_age/location/compound_upgrades.dart';
+import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/world_layout.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/views.dart';
@@ -13,6 +16,7 @@ import 'package:lcs_new_age/title_screen/campaign_preset.dart';
 import 'package:lcs_new_age/title_screen/origins.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
+import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 
 String _fit(String text, int width) =>
     text.length <= width ? text : '${text.substring(0, width - 3)}...';
@@ -107,6 +111,7 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
     category(17, 3, 'S', 'Founder skills', preset.skills.length);
     category(17, 42, 'G', 'Starting gear', preset.supplies.length);
     category(18, 3, 'Q', 'Childhood answers', preset.answers.length);
+    category(18, 42, 'W', 'Home and transport', preset.locationChanges);
     addOptionText(19, 3, 'I', 'I - Import preset');
     addOptionText(19, 26, 'E', 'E - Export preset');
     addOptionText(19, 49, 'R', 'R - Reset all');
@@ -233,6 +238,8 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
             hint:
                 'Preselected answers skip their question during character creation.',
           );
+        case Key.w:
+          await _home(preset);
         case Key.i:
           try {
             final file = await FilePicker.platform.pickFiles(
@@ -283,6 +290,99 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
           }
           status = 'Could not save defaults. Retry or export your preset.';
       }
+    }
+  }
+}
+
+Future<void> _home(CampaignPreset preset) async {
+  T next<T>(List<T> options, T current) =>
+      options[(options.indexOf(current) + 1) % options.length];
+  final vehicles = <String?>[null, ...vehicleTypes.keys];
+  final cities = <String?>[null, ...worldCities.keys];
+  while (true) {
+    erase();
+    mvaddstrc(1, 4, lightGreen, 'Home and transport');
+    mvaddstrc(
+      2,
+      4,
+      midGray,
+      'Select a row to cycle choices. Free upgrades apply to your first base.',
+    );
+    void option(int row, String name, String value, bool changed) {
+      final key = String.fromCharCode(Key.a + row).toUpperCase();
+      final y = row + (row < 4 ? 4 : 6);
+      addOptionText(y, 4, key, '$key - $name');
+      mvaddstrc(y, 36, changed ? lightGreen : white, _fit(value, 40));
+      registerMouseRegion(y, 4, 73, 1, key);
+    }
+
+    final city = preset.cityPlan;
+    option(
+      0,
+      'City',
+      preset.city == null ? '${city.name} (default)' : city.name,
+      preset.city != null,
+    );
+    option(
+      1,
+      'Starting base',
+      preset.base?.profile.name ?? preset.base?.name ?? 'First available',
+      preset.base != null,
+    );
+    option(
+      2,
+      'Building maps',
+      preset.maps.label,
+      preset.maps != StartingMaps.normal,
+    );
+    option(
+      3,
+      'Extra vehicle',
+      vehicleTypes[preset.vehicle]?.longName ?? 'None',
+      preset.vehicle != null,
+    );
+    mvaddstrc(
+      9,
+      4,
+      midGray,
+      'Installed upgrades     Solar panels and the AA gun share the roof.',
+    );
+    for (final u in CompoundUpgrade.values) {
+      final enabled = preset.upgrades.contains(u);
+      option(u.index + 4, u.label, enabled ? 'Installed' : 'Off', enabled);
+    }
+    addOptionText(21, 4, 'R', 'R - Reset home and transport');
+    addBackButton(y: 23, x: 4);
+    final key = await getKey();
+    if (isBackKey(key)) return;
+    if (key == Key.a) {
+      preset.city = next(cities, preset.city);
+      if (!preset.availableBases.contains(preset.base)) preset.base = null;
+    } else if (key == Key.b) {
+      preset.base = next(<SiteType?>[
+        null,
+        ...preset.availableBases,
+      ], preset.base);
+    } else if (key == Key.c) {
+      preset.maps = next(StartingMaps.values, preset.maps);
+    } else if (key == Key.d) {
+      preset.vehicle = next(vehicles, preset.vehicle);
+    } else if (key == Key.r) {
+      preset.city = null;
+      preset.base = null;
+      preset.maps = StartingMaps.normal;
+      preset.vehicle = null;
+      preset.upgrades.clear();
+    } else if (key >= Key.e && key < Key.e + CompoundUpgrade.values.length) {
+      final u = CompoundUpgrade.values[key - Key.e];
+      if (preset.upgrades.remove(u)) continue;
+      if (u == CompoundUpgrade.solarPanels) {
+        preset.upgrades.remove(CompoundUpgrade.aaGun);
+      }
+      if (u == CompoundUpgrade.aaGun) {
+        preset.upgrades.remove(CompoundUpgrade.solarPanels);
+      }
+      preset.upgrades.add(u);
     }
   }
 }

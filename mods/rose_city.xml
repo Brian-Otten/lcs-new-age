@@ -1,0 +1,18 @@
+<mod id="rose-city" name="Rose City" version="1">
+  <!-- A fifth city. Inherit the Seattle layout and change just two districts. -->
+  <world>
+    <city idname="PDX" name="Portland, OR" description="Rivers, bridges and bookshops"
+          base="SEA" hospital="Rose City Medical Center" hospitalShort="Rose City">
+      <district id="downtown" name="Downtown Portland"/>
+      <district id="outskirts" name="Columbia Gorge" sites="prison nuclearPlant publicPark"/>
+      <district id="pearl" short="Pearl" name="Pearl District"
+                sites="apartment juiceBar veganCoOp internetCafe"/>
+    </city>
+  </world>
+  <!-- Site properties apply in every city. -->
+  <sites>
+    <site idname="warehouse" protection="45" mapped="true"/>
+    <site idname="internetCafe" startingBase="true" upgradable="true"
+          name="Community Internet Cafe" shortName="Net Cafe"/>
+  </sites>
+</mod>

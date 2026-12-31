@@ -8,6 +8,8 @@ import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
+import 'package:lcs_new_age/location/compound_upgrades.dart';
+import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/views.dart';
@@ -312,6 +314,87 @@ void main() {
     expect(input.screens.single, contains('invalid'));
     expect(gameState.rules.toJson(), GameRules().toJson());
   });
+
+  test(
+    'home options support clicks, keyboard, presets, setup and saved starting gear',
+    () async {
+      final input = _Input([
+        (18, 44),
+        'a',
+        'a',
+        (5, 37),
+        'c',
+        'c',
+        'd',
+        'i',
+        'j',
+        'k',
+        'Enter',
+        'Enter',
+      ]);
+      console = input;
+      final selected = (await setupNewGame())!;
+      expect(selected.city, 'NYC');
+      expect(selected.base, SiteType.warehouse);
+      expect(selected.maps, StartingMaps.city);
+      expect(selected.upgrades, {
+        CompoundUpgrade.generator,
+        CompoundUpgrade.aaGun,
+      });
+      expect(selected.vehicle, isNotNull);
+      final saved = CampaignPreset.decode(selected.encode());
+      expect(saved.encode(), selected.encode());
+      makeWorld();
+      console = _Input([
+        'Enter',
+        ...List.filled(8, 'a'),
+        'c',
+        'b',
+        'Enter',
+        'Enter',
+      ]);
+      await makeCharacter(preset: saved);
+      final home = pool.first.base!;
+      expect(home.city.shortName, 'NYC');
+      expect(home.type, SiteType.warehouse);
+      expect(home.compound.generator, isTrue);
+      expect(home.compound.aaGun, isTrue);
+      expect(home.compound.solarPanels, isFalse);
+      expect(home.city.sites.every((s) => s.mapped), isTrue);
+      expect(cities.first.sites.any((s) => s.mapped), isFalse);
+      expect(
+        vehiclePool.any(
+          (v) => v.typeName == saved.vehicle && v.location == home,
+        ),
+        isTrue,
+      );
+      expect(input.keys, isEmpty);
+      await saved.saveDefaults();
+      console = _Input(['w', 'r', 'Enter', 'Enter']);
+      expect((await campaignOptions())!.locationChanges, 0);
+    },
+  );
+
+  test(
+    'home presets reject incompatible upgrades and unavailable locations',
+    () {
+      for (final entry in [
+        '"city":"XXX"',
+        '"base":"bank"',
+        '"base":"Warehouse"',
+        '"vehicle":"XYZ"',
+        '"maps":"everything"',
+        '"upgrades":["solarPanels","aaGun"]',
+        '"upgrades":["cameras","cameras"]',
+        '"upgrades":["unknown"]',
+      ]) {
+        expect(
+          () => CampaignPreset.decode('{"format":1,"rules":{},$entry}'),
+          throwsFormatException,
+        );
+      }
+    },
+  );
 
   test(
     'sample mod starts a custom campaign and survives actual character creation',

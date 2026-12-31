@@ -22,9 +22,23 @@ const xmlRows = {
   'encounters': 'pool',
   'siteLoot': 'table',
   'origins': 'question',
+  'sites': 'site',
+  'world': 'city',
 };
 
 typedef XmlKey = ({String table, String id});
+
+String xmlLabel(XmlElement e, String key, int max, {String? or}) {
+  final value = (e.getAttribute(key) ?? or ?? '').trim();
+  if (value.isEmpty ||
+      value.length > max ||
+      value.codeUnits.any((unit) => unit < 32 || unit == 127)) {
+    throw FormatException(
+      'Expected $key of 1 to $max characters on <${e.localName}>.',
+    );
+  }
+  return value;
+}
 
 int xmlInt(XmlElement e, String key, int min, int max, {int? or}) {
   final raw = e.getAttribute(key);
@@ -280,11 +294,11 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
   for (final field in patch.childElements) {
     final name = field.localName;
     final old = result.findElements(name).toList();
-    // In a merging shop the provided items/departments extend the inventory.
-    if (name == 'answer' && before.localName == 'question') {
+    if ((name == 'answer' && before.localName == 'question') ||
+        (name == 'district' && before.localName == 'city')) {
       final id = field.getAttribute('id');
-      if (!replaced.add('answer.$id')) {
-        throw FormatException('Duplicate answer ID "$id".');
+      if (!replaced.add('$name.$id')) {
+        throw FormatException('Duplicate $name ID "$id".');
       }
       final previous = old.where((a) => a.getAttribute('id') == id).firstOrNull;
       if (previous == null) {

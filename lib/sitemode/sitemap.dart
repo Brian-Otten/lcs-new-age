@@ -778,40 +778,7 @@ void clearSecurityFromLCSSafehouses(Site loc) {
   }
 }
 
-String dameMapNameForSiteType(SiteType type) => switch (type) {
-  SiteType.tenement => "ApartmentIndustrial",
-  SiteType.apartment => "ApartmentUniversity",
-  SiteType.upscaleApartment => "ApartmentDowntown",
-  SiteType.warehouse => "Warehouse",
-  SiteType.homelessEncampment => "HomelessCamp",
-  SiteType.drugHouse => "CrackHouse",
-  SiteType.barAndGrill => "BarAndGrill",
-  SiteType.bombShelter => "BombShelter",
-  SiteType.bunker => "Bunker",
-  SiteType.cosmeticsLab => "CosmeticsLab",
-  SiteType.geneticsLab => "GeneticsLab",
-  SiteType.policeStation => "PoliceStation",
-  SiteType.courthouse => "Courthouse",
-  SiteType.prison => "Prison",
-  SiteType.intelligenceHQ => "IntelligenceHQ",
-  SiteType.armyBase => "ArmyBase",
-  SiteType.fireStation => "FireStation",
-  SiteType.sweatshop => "Sweatshop",
-  SiteType.dirtyIndustry => "Factory",
-  SiteType.corporateHQ => "CorporateHQ",
-  SiteType.ceoHouse => "CEOHouse",
-  SiteType.amRadioStation => "RadioStation",
-  SiteType.cableNewsStation => "CableNews",
-  SiteType.juiceBar => "JuiceBar",
-  SiteType.internetCafe => "InternetCafe",
-  SiteType.latteStand => "LatteStand",
-  SiteType.veganCoOp => "VeganCoOp",
-  SiteType.publicPark => "Park",
-  SiteType.bank => "Bank",
-  SiteType.nuclearPlant => "NuclearPlant",
-  SiteType.whiteHouse => "WhiteHouse",
-  _ => "",
-};
+String dameMapNameForSiteType(SiteType type) => type.profile.map;
 
 Future<bool> tryBuildSiteFromDAME(Site loc) async {
   String mapName = dameMapNameForSiteType(loc.type);

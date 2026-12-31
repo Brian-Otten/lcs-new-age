@@ -25,6 +25,7 @@ import 'package:lcs_new_age/title_screen/title_screen.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/debug_flags.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/vehicles/vehicle.dart';
 
 Future<CampaignPreset?> setupNewGame() async {
   final preset = await campaignOptions();
@@ -122,7 +123,10 @@ Future<void> makeCharacter({CampaignPreset? preset}) async {
   }
 
   bool letMeChoose = true;
-  City startingCity = cities.first;
+  City startingCity = cities.firstWhere(
+    (c) => c.shortName == preset?.city,
+    orElse: () => cities.first,
+  );
   Map<Gender, String> first = {
     Gender.male: firstName(Gender.male),
     Gender.female: firstName(Gender.female),
@@ -238,13 +242,34 @@ Future<void> makeCharacter({CampaignPreset? preset}) async {
   founder.squad = squads.first;
   activeSquad = squads.first;
   pool.add(founder);
-  founder.location = sites.firstWhere(
-    (l) => l.city == startingCity && l.controller == SiteController.lcs,
+  final homes = startingCity.sites.where((site) => site.isSafehouse);
+  // The E key still lets the player choose a different city at creation.
+  founder.location = homes.firstWhere(
+    (site) => site.type == preset?.base,
+    orElse: () => homes.first,
   );
   founder.base = founder.site;
   founder.base!.compound.rations += rules[Rule.startingRations];
   founder.base!.compound.diesel += rules[Rule.startingDiesel];
   if (preset != null) {
+    final home = founder.base!;
+    final mapped = switch (preset.maps) {
+      StartingMaps.normal => const <Site>[],
+      StartingMaps.district => home.district.sites,
+      StartingMaps.city => home.city.sites,
+      StartingMaps.world => sites,
+    };
+    for (final site in mapped) {
+      site.mapped = true;
+    }
+    for (final upgrade in preset.upgrades) {
+      upgrade.installOn(home);
+    }
+    if (preset.vehicle case final type?) {
+      final car = Vehicle(type)..location = home;
+      vehiclePool.add(car);
+      founder.preferredCarId = car.id;
+    }
     for (final supply in preset.supplies.entries) {
       founder.base!.loot.add(Item(supply.key, stackSize: supply.value));
     }

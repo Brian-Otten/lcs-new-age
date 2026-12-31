@@ -3,11 +3,25 @@ import 'dart:convert';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_rules.dart';
 import 'package:lcs_new_age/items/item_type.dart';
+import 'package:lcs_new_age/location/compound_upgrades.dart';
+import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/world_layout.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/title_screen/origins.dart';
+import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+enum StartingMaps {
+  normal('No extra maps'),
+  district('Home district'),
+  city('Home city'),
+  world('All cities');
+
+  const StartingMaps(this.label);
+  final String label;
+}
 
 /// The starting overrides are applied once, then the world itself and its
 /// ongoing GameRules are persisted in the normal campaign save.
@@ -29,6 +43,11 @@ class CampaignPreset {
       'skills',
       'supplies',
       'answers',
+      'city',
+      'base',
+      'maps',
+      'vehicle',
+      'upgrades',
     };
     for (final key in data.keys) {
       if (!fields.contains(key)) throw FormatException('Unknown field $key.');
@@ -87,6 +106,48 @@ class CampaignPreset {
       }
       preset.answers[question.id] = id;
     });
+    if (data.containsKey('city')) {
+      final city = worldCities[data['city']];
+      if (city == null) throw const FormatException('Unknown starting city.');
+      preset.city = city.id;
+    }
+    if (data.containsKey('base')) {
+      final base = SiteType.values.asNameMap()[data['base']];
+      if (base == null || !preset.availableBases.contains(base)) {
+        throw const FormatException('Starting base unavailable in this city.');
+      }
+      preset.base = base;
+    }
+    if (data.containsKey('maps')) {
+      preset.maps =
+          StartingMaps.values.asNameMap()[data['maps']] ??
+          (throw const FormatException('Unknown starting maps.'));
+    }
+    if (data.containsKey('vehicle')) {
+      final vehicle = vehicleTypes[data['vehicle']];
+      if (vehicle == null) {
+        throw const FormatException('Unknown starting vehicle.');
+      }
+      preset.vehicle = vehicle.idName;
+    }
+    if (data.containsKey('upgrades')) {
+      final keys = data['upgrades'];
+      if (keys is! List) {
+        throw const FormatException('Expected an upgrade list.');
+      }
+      for (final key in keys) {
+        final upgrade = CompoundUpgrade.values.asNameMap()[key];
+        if (upgrade == null || !preset.upgrades.add(upgrade)) {
+          throw FormatException('Unknown or duplicate upgrade $key.');
+        }
+      }
+      if (preset.upgrades.containsAll([
+        CompoundUpgrade.solarPanels,
+        CompoundUpgrade.aaGun,
+      ])) {
+        throw const FormatException('Only one rooftop upgrade fits.');
+      }
+    }
     return preset;
   }
 
@@ -103,6 +164,23 @@ class CampaignPreset {
   final skills = <Skill, int>{};
   final supplies = <String, int>{};
   final answers = <String, String>{};
+  String? city;
+  SiteType? base;
+  String? vehicle;
+  StartingMaps maps = StartingMaps.normal;
+  final upgrades = <CompoundUpgrade>{};
+
+  CityPlan get cityPlan => worldCities[city] ?? worldCities.values.first;
+
+  Set<SiteType> get availableBases => cityPlan.districts
+      .expand((d) => d.sites)
+      .where((type) => type.profile.startingBase)
+      .toSet();
+
+  int get locationChanges =>
+      [city, base, vehicle].whereType<Object>().length +
+      (maps == StartingMaps.normal ? 0 : 1) +
+      upgrades.length;
 
   String encode() => const JsonEncoder.withIndent('  ').convert({
     'format': 1,
@@ -112,6 +190,11 @@ class CampaignPreset {
     'skills': {for (final e in skills.entries) e.key.name: e.value},
     'supplies': supplies,
     if (answers.isNotEmpty) 'answers': answers,
+    if (city != null) 'city': city,
+    if (base != null) 'base': base!.xmlId,
+    if (maps != StartingMaps.normal) 'maps': maps.name,
+    if (vehicle != null) 'vehicle': vehicle,
+    if (upgrades.isNotEmpty) 'upgrades': [for (final u in upgrades) u.name],
   });
 
   static Future<CampaignPreset> loadDefaults() async {

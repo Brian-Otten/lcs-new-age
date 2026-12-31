@@ -114,7 +114,7 @@ Future<void> surrenderAndDie(Site loc) async {
 
   if (loc.siege.activeSiegeType == SiegeType.ccs &&
       loc.rent == 0 &&
-      loc.type == SiteType.warehouse) {
+      loc.type.profile.ccsCanCapture) {
     loc.controller = SiteController.ccs;
   }
 

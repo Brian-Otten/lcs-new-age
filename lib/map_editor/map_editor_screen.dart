@@ -7,6 +7,7 @@ import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/site_profile.dart';
 import 'package:lcs_new_age/main.dart';
 import 'package:lcs_new_age/map_editor/editor_tools.dart';
 import 'package:lcs_new_age/map_editor/map_canvas.dart';
@@ -62,6 +63,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
 
   // Records which sites ship a bundled map, so the dropdown can flag them.
   Future<void> _loadMapStatus() async {
+    if (siteProfiles.isEmpty) await ensureEditorProfiles();
     final List<String> assets = (await assetManifest).listAssets();
     final Set<SiteType> withMap = <SiteType>{};
     for (final SiteType t in sites) {

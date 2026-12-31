@@ -46,29 +46,46 @@ enum CompoundUpgrade {
     }
   }
 
-  /// Remove this upgrade from [loc] (used when a safehouse is dismantled).
-  void removeFrom(Site loc) {
+  String get label => switch (this) {
+    fortify => 'Fortifications',
+    cameras => 'Security cameras',
+    boobyTraps => 'Booby traps',
+    bollards => 'Vehicle barriers',
+    generator => 'Diesel generator',
+    solarPanels => 'Solar panels',
+    aaGun => 'Anti-aircraft gun',
+    videoRoom => 'Video studio',
+    hackerDen => 'Hacker den',
+    businessFront => 'Business front',
+  };
+
+  void installOn(Site loc) => _set(loc, true);
+
+  /// Remove this upgrade when a safehouse is dismantled.
+  void removeFrom(Site loc) => _set(loc, false);
+
+  void _set(Site loc, bool installed) {
     switch (this) {
       case CompoundUpgrade.fortify:
-        loc.compound.fortified = false;
+        loc.compound.fortified = installed;
       case CompoundUpgrade.cameras:
-        loc.compound.cameras = false;
+        loc.compound.cameras = installed;
       case CompoundUpgrade.boobyTraps:
-        loc.compound.boobyTraps = false;
+        loc.compound.boobyTraps = installed;
       case CompoundUpgrade.bollards:
-        loc.compound.bollards = false;
+        loc.compound.bollards = installed;
       case CompoundUpgrade.generator:
-        loc.compound.generator = false;
+        loc.compound.generator = installed;
       case CompoundUpgrade.solarPanels:
-        loc.compound.solarPanels = false;
+        loc.compound.solarPanels = installed;
       case CompoundUpgrade.aaGun:
-        loc.compound.aaGun = false;
+        loc.compound.aaGun = installed;
       case CompoundUpgrade.videoRoom:
-        loc.compound.videoRoom = false;
+        loc.compound.videoRoom = installed;
       case CompoundUpgrade.hackerDen:
-        loc.compound.hackerDen = false;
+        loc.compound.hackerDen = installed;
       case CompoundUpgrade.businessFront:
-        loc.businessFront = false;
+        loc.businessFront = installed;
     }
   }
 }

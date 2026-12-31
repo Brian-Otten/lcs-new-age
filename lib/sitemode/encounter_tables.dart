@@ -28,7 +28,7 @@ class _Context {
   bool get lcs => activeSite?.controller == SiteController.lcs;
   bool get ccsControlled => activeSite?.controller == SiteController.ccs;
   bool get ccsBase =>
-      ccsControlled && (site != SiteType.barAndGrill || security);
+      ccsControlled && (!site.profile.front || security);
   late final bool localCCS =
       ccsState.index < CCSStrength.defeated.index &&
       ccsState.index > CCSStrength.inHiding.index &&

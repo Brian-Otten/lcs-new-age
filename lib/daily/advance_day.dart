@@ -997,8 +997,9 @@ Future<void> advanceLocations() async {
         l.changes.clear();
 
         //If high security is supported, chance to throw guards everywhere
-        if (securityable(l.type) > 0 && oneIn(2)) {
-          l.highSecurity = 60;
+        final profile = l.type.profile;
+        if (profile.security > 0 && profile.reopenOneIn > 0 && oneIn(profile.reopenOneIn)) {
+          l.highSecurity = profile.securityDays;
         }
         //Else remodel the location, invalidate maps
         else {
@@ -1006,8 +1007,8 @@ Future<void> advanceLocations() async {
         }
       }
     } else if (l.highSecurity > 0) {
-      // Bank will remain on high security much longer
-      if (l.type != SiteType.bank || oneIn(5)) {
+      final decay = l.type.profile.securityDecayOneIn;
+      if (decay == 1 || oneIn(decay)) {
         l.highSecurity--;
       }
     }

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/site_profile.dart';
 import 'package:lcs_new_age/map_editor/editor_tools.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_dame.dart';
@@ -72,6 +73,8 @@ class MapEditorController extends ChangeNotifier {
   // has no custom map file.
   Future<void> loadSiteType(SiteType type) async {
     siteType = type;
+    if (siteProfiles.isEmpty) await ensureEditorProfiles();
+    if (type != siteType) return;
     final String name = dameMapNameForSiteType(type);
     bool loaded = false;
     if (name.isNotEmpty) {
@@ -84,7 +87,7 @@ class MapEditorController extends ChangeNotifier {
         tile.siegeflag = 0;
       }
     }
-    mapBaseName = name.isNotEmpty ? name : 'CustomMap';
+    mapBaseName = name.isNotEmpty ? name : type.profile.template ?? 'CustomMap';
     floorCount = _detectFloorCount();
     currentFloor = 0;
     _undo.clear();

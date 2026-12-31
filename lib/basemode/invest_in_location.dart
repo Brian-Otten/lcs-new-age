@@ -25,8 +25,7 @@ Future<void> investInLocation(Site loc) async {
     printLocation(loc);
     // Register the price and action together when drawing an enabled choice.
     final offers = <int, (int, void Function())>{};
-    void offer(int row, String key, CompoundUpgrade upgrade, String label,
-        void Function() install) {
+    void offer(int row, String key, CompoundUpgrade upgrade, String label) {
       if (upgrade.isActiveOn(loc)) return;
       final price = upgrade.price;
       final affordable = ledger.funds >= price;
@@ -35,7 +34,7 @@ Future<void> investInLocation(Site loc) async {
           : "$price";
       addOptionText(row, 1, key, "$key - $label (\$$amount)",
           enabledWhen: affordable);
-      if (affordable) offers[key.codePoint] = (price, install);
+      if (affordable) offers[key.codePoint] = (price, () => upgrade.installOn(loc));
     }
 
     if (loc.upgradable) {
@@ -45,34 +44,27 @@ Future<void> investInLocation(Site loc) async {
         SiteType.bombShelter => "Fortify the bomb shelter entrances",
         _ => "Fortify the compound for a siege",
       };
-      offer(8, "W", CompoundUpgrade.fortify, fortifyText,
-          () => compound.fortified = true);
+      offer(8, "W", CompoundUpgrade.fortify, fortifyText);
       offer(9, "C", CompoundUpgrade.cameras,
-          "Place Security Cameras around the compound",
-          () => compound.cameras = true);
+          "Place Security Cameras around the compound");
       offer(10, "T", CompoundUpgrade.boobyTraps,
-          "Place Booby Traps throughout the compound",
-          () => compound.boobyTraps = true);
+          "Place Booby Traps throughout the compound");
       offer(11, "B", CompoundUpgrade.bollards,
-          "Install heavy Bollards to keep vehicles away",
-          () => compound.bollards = true);
+          "Install heavy Bollards to keep vehicles away");
       offer(12, "G", CompoundUpgrade.generator,
-          "Install a backup diesel generator for the compound",
-          () => compound.generator = true);
+          "Install a backup diesel generator for the compound");
       if (!compound.aaGun && !compound.solarPanels) {
         offer(13, "P", CompoundUpgrade.solarPanels,
-            "Install a battery and Solar Panel array on the roof",
-            () => compound.solarPanels = true);
+            "Install a battery and Solar Panel array on the roof");
         offer(14, "A", CompoundUpgrade.aaGun,
             laws[Law.gunControl] == DeepAlignment.archConservative
                 ? "Install a perfectly legal Anti-Aircraft gun on the roof"
-                : "Install and conceal an illegal Anti-Aircraft gun on the roof",
-            () => compound.aaGun = true);
+                : "Install and conceal an illegal Anti-Aircraft gun on the roof");
       }
       offer(15, "V", CompoundUpgrade.videoRoom,
-          "Prepare a room as a Video Studio", () => compound.videoRoom = true);
+          "Prepare a room as a Video Studio");
       offer(16, "H", CompoundUpgrade.hackerDen,
-          "Prepare a room as a Hacker Den", () => compound.hackerDen = true);
+          "Prepare a room as a Hacker Den");
       if (!loc.businessFront && !loc.discreet) {
         addOptionText(
           17,

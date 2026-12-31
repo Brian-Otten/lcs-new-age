@@ -20,6 +20,8 @@ import 'package:lcs_new_age/items/money.dart';
 import 'package:lcs_new_age/items/weapon_type.dart';
 import 'package:lcs_new_age/items/weapon_type_xml.dart';
 import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/site_profile.dart';
+import 'package:lcs_new_age/location/world_layout.dart';
 import 'package:lcs_new_age/modding/xml_mod.dart';
 import 'package:lcs_new_age/modding/xml_validation.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
@@ -59,6 +61,8 @@ const _content = [
   'encounters',
   'site_loot',
   'origins',
+  'sites',
+  'world',
 ];
 const _rules = {
   'economy': 'economy',
@@ -154,6 +158,7 @@ Future<void> loadRuleTables(Future<String> Function(String) read) async {
 
 late XmlCatalog bundledXml;
 late Set<String> bundledFlagAssets;
+late Set<String> bundledMaps;
 
 /// The catalog is parsed once per launch. No file reads, live mutations or
 /// input prompts are needed to try an alternative combination of mods.
@@ -166,9 +171,13 @@ Future<void> loadXmlData() async {
     final source = await rootBundle.loadString('assets/xml/$file.xml');
     readTable(catalog.records, XmlDocument.parse(source).rootElement);
   }
-  bundledFlagAssets = (await AssetManifest.loadFromAssetBundle(
+  final assets = (await AssetManifest.loadFromAssetBundle(
     rootBundle,
-  )).listAssets().where((p) => p.startsWith('assets/flags/')).toSet();
+  )).listAssets().toSet();
+  bundledFlagAssets = assets
+      .where((p) => p.startsWith('assets/flags/'))
+      .toSet();
+  bundledMaps = mapAssetNames(assets);
   bundledXml = catalog;
   PreparedGameData.fromMods(const []).publish();
 }
@@ -261,6 +270,8 @@ class PreparedGameData {
       'vehicles': data.vehicles.keys.toSet(),
       'armorupgrades': data.armor.keys.toSet(),
     }).read(catalog.rows('origins'));
+    data.profiles = readSiteProfiles(catalog.rows('sites'), bundledMaps);
+    data.layout = readWorld(catalog.rows('world'), data.profiles);
     if (packs.isNotEmpty) data._validateLinks();
     return data;
   }
@@ -279,6 +290,8 @@ class PreparedGameData {
   late final EncounterTables encounterTables;
   late final SiteLoot drops;
   late final Map<String, OriginQuestion> origins;
+  late final Map<SiteType, SiteProfile> profiles;
+  late final Map<String, CityPlan> layout;
 
   void _validateLinks() {
     void require(String owner, String target, Map<String, Object> table) {
@@ -381,5 +394,7 @@ class PreparedGameData {
     encounters = encounterTables;
     siteLoot = drops;
     originQuestions = origins;
+    siteProfiles = profiles;
+    worldCities = layout;
   }
 }

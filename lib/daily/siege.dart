@@ -909,8 +909,8 @@ Future<void> siegeTurn() async {
       );
 
       if (l.siege.activeSiegeType == SiegeType.ccs &&
-          l.type == SiteType.warehouse) {
-        l.controller = SiteController.ccs; // CCS Captures warehouse
+          l.type.profile.ccsCanCapture) {
+        l.controller = SiteController.ccs;
       }
 
       await getKey();
@@ -1945,7 +1945,7 @@ Future<void> conquerTextCCS() async {
   mvaddstrc(1, 26, lightGreen, "* * * * *   VICTORY   * * * * *");
 
   String text = "";
-  if (ccsBaseKills < 3) {
+  if (ccsBaseKills < ccsBasesToDefeat) {
     if (ccsSiegeConverts > 10) {
       text +=
           "Music still ringing in their ears, the squad revels in "

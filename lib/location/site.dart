@@ -16,6 +16,7 @@ import 'package:lcs_new_age/location/district.dart';
 import 'package:lcs_new_age/location/location.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/siege.dart';
+import 'package:lcs_new_age/location/world_layout.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
@@ -36,7 +37,8 @@ class Site extends Location {
       districtId = district?.id ?? _worldDistricts.firstOrNull?.id ?? -1,
       id = gameState.nextSiteId++,
       mapseed = nextRngSeed {
-    if (type == SiteType.homelessEncampment || type == SiteType.warehouse) {
+    mapped = type.profile.mapped;
+    if (type.profile.startingBase) {
       controller = SiteController.lcs;
     }
     if (discreet) hidden = true;
@@ -74,11 +76,7 @@ class Site extends Location {
     int target =
         ccsReach *
         creaturesPresent.where((e) => e.isCriminal && e.isActiveLiberal).length;
-    if ([
-      SiteType.barAndGrill,
-      SiteType.bombShelter,
-      SiteType.bunker,
-    ].contains(type)) {
+    if (type.profile.ccsBase) {
       target *= 3;
     }
     return target;
@@ -91,12 +89,7 @@ class Site extends Location {
   FlagType? get flyingFlag => hasFlag ? flagTypes[flyingFlagId] : null;
   @JsonKey(includeToJson: true, includeFromJson: true, defaultValue: false)
   bool _businessFront = false;
-  bool get businessFront {
-    if (type == SiteType.barAndGrill) {
-      return true;
-    }
-    return _businessFront;
-  }
+  bool get businessFront => type.profile.front || _businessFront;
 
   set businessFront(bool value) {
     _businessFront = value;
@@ -147,25 +140,8 @@ class Site extends Location {
   @JsonKey()
   String? frontShortName;
 
-  bool get upgradable {
-    switch (type) {
-      case SiteType.warehouse:
-      case SiteType.barAndGrill:
-      case SiteType.bombShelter:
-      case SiteType.bunker:
-      case SiteType.drugHouse:
-        return true;
-      default:
-        return false;
-    }
-  }
-
-  bool get discreet {
-    if (type == SiteType.bombShelter || type == SiteType.bunker) {
-      return true;
-    }
-    return false;
-  }
+  bool get upgradable => type.profile.upgradable;
+  bool get discreet => type.profile.discreet;
 
   void rename(String name, String shortName) {
     this.name = name;
@@ -213,12 +189,9 @@ class Site extends Location {
   int get foodDaysLeft => foodSupply.days;
 
   int get heatProtection {
-    int protection = 15;
-    if (type == SiteType.homelessEncampment) protection = 3;
-    if (type == SiteType.tenement) protection = 30;
-    if (type == SiteType.apartment) protection = 60;
-    if (type == SiteType.upscaleApartment || discreet || businessFront) {
-      protection = 80;
+    int protection = type.profile.protection;
+    if (discreet || businessFront) {
+      protection = max(protection, type.profile.frontProtection);
     }
     int flagSecrecy = flagSecrecyWhenFlying(flyingFlag);
     if (flagSecrecy > 0) protection += flagSecrecy;
@@ -235,7 +208,7 @@ class Site extends Location {
     newRental = false;
     heat = 0;
     closed = 0;
-    mapped = false;
+    mapped = type.profile.mapped;
     highSecurity = 0;
     changes.clear();
     compound = Compound();
@@ -270,7 +243,21 @@ enum SiteController { lcs, ccs, unaligned }
 Site? findSiteInSameCity(City? city, SiteType type) =>
     city?.sites.firstWhereOrNull((e) => e.type == type);
 
+void assignCCSBases() {
+  for (final s in sites) {
+    if (s.controller == SiteController.unaligned && s.type.profile.ccsBase) {
+      s.controller = SiteController.ccs;
+    }
+  }
+}
+
+int get ccsBasesToDefeat =>
+    max(1, sites.where((s) => s.type.profile.ccsBase).length);
+
 void initSiteName(Site loc) {
+  // A custom world may contain more locations than unique name combinations.
+  int attempts = 0;
+  bool needsName() => ++attempts < 128 && loc.isDuplicateLocation();
   // NOTE: make sure to keep code here matching code in updateworld_laws() in
   // monthly.cpp for when names are changed
   switch (loc.type) {
@@ -305,23 +292,9 @@ void initSiteName(Site loc) {
         loc.shortName = "Prison";
       }
     case SiteType.universityHospital:
-      switch (loc.cityId) {
-        case 1: // Seattle
-          loc.name = "UW Medical Center";
-          loc.shortName = "UW Medical";
-        case 2: // New York
-          loc.name = "NewYork-Presbyterian Hospital";
-          loc.shortName = "NYP Hospital";
-        case 3: // Los Angeles
-          loc.name = "LA General Medical Center";
-          loc.shortName = "LA General";
-        case 4: // Washington DC
-          loc.name = "MedStar Washington";
-          loc.shortName = "MedStar";
-        default: // It is a mystery
-          loc.name = "University Hospital";
-          loc.shortName = "Hospital";
-      }
+      final code = cities.firstWhereOrNull((c) => c.id == loc.cityId)?.shortName;
+      final city = worldCities[code];
+      loc.rename(city?.hospital ?? "University Hospital", city?.hospitalShort ?? "Hospital");
     case SiteType.nursingHome:
       const adjective = [
         "Happy",
@@ -409,7 +382,7 @@ void initSiteName(Site loc) {
         final (building, shortName) = buildings.random;
         loc.name = "$adjective $building";
         loc.shortName = shortName;
-      } while (loc.isDuplicateLocation());
+      } while (needsName());
     case SiteType.dirtyIndustry:
       switch (lcsRandom(5)) {
         case 0:
@@ -428,13 +401,13 @@ void initSiteName(Site loc) {
         String name = lastName();
         loc.shortName = "Condos";
         loc.name = "$name Condominiums";
-      } while (loc.isDuplicateLocation());
+      } while (needsName());
     case SiteType.apartment:
       do {
         String name = lastName();
         loc.shortName = "Apartment";
         loc.name = "$name Apartments";
-      } while (loc.isDuplicateLocation());
+      } while (needsName());
     case SiteType.tenement:
       do {
         String name;
@@ -443,7 +416,7 @@ void initSiteName(Site loc) {
         } while (name.length > 7);
         loc.name = "$name St. Housing Projects";
         loc.shortName = "Projects";
-      } while (loc.isDuplicateLocation());
+      } while (needsName());
     case SiteType.geneticsLab:
       loc.name = "${lastName()} Genetics";
       loc.shortName = "Genetics";
@@ -485,7 +458,7 @@ void initSiteName(Site loc) {
             loc.name += "Drug House";
             loc.shortName = "Drug House";
           }
-        } while (loc.isDuplicateLocation());
+        } while (needsName());
       }
     case SiteType.juiceBar:
       const adj = ["Natural", "Harmonious", "Restful", "Healthy", "New You"];
@@ -529,4 +502,7 @@ void initSiteName(Site loc) {
     default:
       break;
   }
+  final profile = loc.type.profile;
+  loc.name = profile.name ?? loc.name;
+  loc.shortName = profile.shortName ?? loc.shortName;
 }
