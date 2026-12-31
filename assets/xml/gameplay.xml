@@ -1,0 +1,95 @@
+<gameplay>
+  <!-- Numeric defaults for new campaigns. See mods/RULES.md for limits. -->
+  <!-- Main options -->
+  <rule idname="politicalClimate" value="0"/>
+  <rule idname="opposition" value="1"/>
+  <rule idname="initiative" value="0"/>
+  <!-- Starting conditions -->
+  <rule idname="startingCash" value="7"/>
+  <rule idname="birthdaySavings" value="1000"/>
+  <rule idname="startingRations" value="0"/>
+  <rule idname="startingDiesel" value="0"/>
+  <rule idname="startingDebt" value="0"/>
+  <rule idname="startingFame" value="0"/>
+  <rule idname="startingApproval" value="5"/>
+  <rule idname="gangSize" value="4"/>
+  <rule idname="manifestoJuice" value="50"/>
+  <!-- Founder attributes -->
+  <rule idname="founderHeart" value="8"/>
+  <rule idname="founderWisdom" value="1"/>
+  <rule idname="founderIntelligence" value="5"/>
+  <rule idname="founderAgility" value="5"/>
+  <rule idname="founderStrength" value="5"/>
+  <rule idname="founderCharisma" value="5"/>
+  <!-- Skills and training -->
+  <rule idname="skillXpPercent" value="100"/>
+  <rule idname="skillXpBase" value="100"/>
+  <rule idname="skillXpStep" value="10"/>
+  <rule idname="classFee" value="30"/>
+  <rule idname="artsTeachingCost" value="2"/>
+  <rule idname="covertTeachingCost" value="6"/>
+  <rule idname="combatTeachingCost" value="10"/>
+  <!-- Recruitment and leadership -->
+  <rule idname="founderRecruitBonus" value="6"/>
+  <rule idname="recruitBonus" value="0"/>
+  <rule idname="recruiterSharePercent" value="20"/>
+  <rule idname="founderSuccessionJuice" value="100"/>
+  <rule idname="promotionJuice" value="1"/>
+  <rule idname="seducedPromotionJuice" value="100"/>
+  <rule idname="recruitmentSupplies" value="50"/>
+  <!-- Health and recovery -->
+  <rule idname="baseHealing" value="1"/>
+  <rule idname="careHealing" value="1"/>
+  <rule idname="firstAidPerBlood" value="3"/>
+  <rule idname="hospitalSkill" value="16"/>
+  <rule idname="outsideCareSkill" value="6"/>
+  <rule idname="maxHospitalDays" value="60"/>
+  <rule idname="hospitalBillPercent" value="100"/>
+  <!-- Money and trade -->
+  <rule idname="intercityTicketPrice" value="100"/>
+  <rule idname="attorneyFee" value="5000"/>
+  <rule idname="donationIncomePercent" value="100"/>
+  <rule idname="artsIncomePercent" value="100"/>
+  <rule idname="brownieIncomePercent" value="100"/>
+  <rule idname="shopPricePercent" value="100"/>
+  <rule idname="vehiclePricePercent" value="100"/>
+  <rule idname="pawnValuePercent" value="100"/>
+  <!-- Safehouses and supplies -->
+  <rule idname="rentPercent" value="100"/>
+  <rule idname="upgradeCostPercent" value="100"/>
+  <rule idname="rationPrice" value="150"/>
+  <rule idname="rationPackSize" value="20"/>
+  <rule idname="dieselPricePercent" value="100"/>
+  <rule idname="dieselDays" value="5"/>
+  <rule idname="flagPrice" value="20"/>
+  <!-- Politics and news -->
+  <rule idname="majorEventDays" value="15"/>
+  <rule idname="majorEventPower" value="20"/>
+  <rule idname="interestRetention" value="50"/>
+  <rule idname="influenceRetention" value="66"/>
+  <rule idname="mediaPressure" value="100"/>
+  <rule idname="maxBills" value="3"/>
+  <rule idname="maxCourtCases" value="6"/>
+  <rule idname="publicPressure" value="150"/>
+  <!-- CCS activity -->
+  <rule idname="ccsActiveYears" value="1"/>
+  <rule idname="ccsAttackYears" value="2"/>
+  <rule idname="ccsSiegeYears" value="3"/>
+  <rule idname="ccsActiveMood" value="60"/>
+  <rule idname="ccsAttackMood" value="80"/>
+  <rule idname="ccsSiegeMood" value="90"/>
+  <rule idname="ccsEscalationMonths" value="3"/>
+  <rule idname="ccsStrikeDays" value="30"/>
+  <rule idname="ccsBackerDays" value="30"/>
+  <rule idname="ccsRaidDays" value="75"/>
+  <!-- Stealth and combat -->
+  <rule idname="partyStealthPenalty" value="1"/>
+  <rule idname="suspicionPenalty" value="6"/>
+  <rule idname="suspicionTime" value="20"/>
+  <rule idname="suspicionLoss" value="5"/>
+  <rule idname="sneakAttackBonus" value="100"/>
+  <rule idname="damageVariance" value="80"/>
+  <rule idname="armorWear" value="30"/>
+  <rule idname="armorProtection" value="80"/>
+  <rule idname="bruiseProtection" value="50"/>
+</gameplay>

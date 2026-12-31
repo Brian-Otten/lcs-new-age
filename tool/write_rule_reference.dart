@@ -3,12 +3,27 @@ import 'dart:io';
 import 'package:lcs_new_age/gamestate/game_rules.dart';
 
 /// Run from the repository root after changing any rule definitions.
-void main() {
+void main(List<String> args) {
+  if (args.contains('--xml')) {
+    final xml = StringBuffer()
+      ..writeln('<gameplay>')
+      ..writeln(
+        '  <!-- Numeric defaults for new campaigns. See mods/RULES.md for limits. -->',
+      );
+    for (final group in RuleGroup.values) {
+      xml.writeln('  <!-- ${group.label} -->');
+      for (final rule in group.rules) {
+        xml.writeln('  <rule idname="${rule.name}" value="${rule.standard}"/>');
+      }
+    }
+    xml.writeln('</gameplay>');
+    File('assets/xml/gameplay.xml').writeAsStringSync(xml.toString());
+  }
   final doc = StringBuffer()
     ..writeln('# Campaign rule reference')
     ..writeln()
     ..writeln(
-      'Put these keys inside the `rules` object of a '
+      'Put these keys in [gameplay.xml](../assets/xml/gameplay.xml) or inside the `rules` object of a '
       '[gameplay preset](README.md#share-a-preset). '
       'Use whole numbers without currency or percent signs. '
       'Both ends of each range are allowed. '
@@ -16,7 +31,8 @@ void main() {
     )
     ..writeln()
     ..writeln(
-      'For example, `"skillXpPercent": 150` gives 50% more skill XP. '
+      'For example, `<rule idname="skillXpPercent" value="150"/>` in XML or '
+      '`"skillXpPercent": 150` in JSON gives 50% more skill XP. '
       'The [Head Start preset](head_start.json) shows how to combine '
       'rules with starting laws, public opinion, skills and gear.',
     )

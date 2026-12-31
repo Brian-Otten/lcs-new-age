@@ -83,8 +83,9 @@ class VariantReader {
 
   _Check _condition(String part) {
     if (part.startsWith('!')) {
-      if (part.startsWith('!!'))
+      if (part.startsWith('!!')) {
         throw FormatException('Invalid condition $part.');
+      }
       final check = _condition(part.substring(1));
       return (c) => !check(c);
     }
@@ -345,8 +346,8 @@ class VariantReader {
         final convert = xmlBool(node, 'convert', or: false);
         if (!convert) return (c) => c.align = align;
         return switch (align) {
-          Alignment.conservative => (c) => conservatize(c),
-          Alignment.liberal => (c) => liberalize(c),
+          Alignment.conservative => conservatize,
+          Alignment.liberal => liberalize,
           Alignment.moderate => throw const FormatException(
             'Moderate alignment cannot use convert.',
           ),

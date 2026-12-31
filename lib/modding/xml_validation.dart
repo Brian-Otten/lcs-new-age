@@ -122,6 +122,8 @@ void validateModFields(XmlMod mod) {
         case 'world':
         case 'maps':
         case 'variants':
+        case 'gameplay':
+        case 'scenarios':
           // These have their own strict parser after cross-file resolution.
           checkContainer(row);
           continue;

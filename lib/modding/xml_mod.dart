@@ -26,6 +26,8 @@ const xmlRows = {
   'world': 'city',
   'maps': 'map',
   'variants': 'variant',
+  'gameplay': 'rule',
+  'scenarios': 'scenario',
 };
 
 typedef XmlKey = ({String table, String id});
@@ -257,6 +259,7 @@ class XmlCatalog {
               'newsWeights' ||
               'economy' ||
               'maps' ||
+              'gameplay' ||
               'variants' ||
               'encounters' ||
               'siteLoot' => 'replace',
@@ -299,12 +302,16 @@ XmlElement _merge(XmlElement before, XmlElement patch) {
     final name = field.localName;
     final old = result.findElements(name).toList();
     if ((name == 'answer' && before.localName == 'question') ||
-        (name == 'district' && before.localName == 'city')) {
-      final id = field.getAttribute('id');
+        (name == 'district' && before.localName == 'city') ||
+        before.localName == 'scenario') {
+      final match = before.localName == 'scenario' ? 'idname' : 'id';
+      final id = field.getAttribute(match);
       if (!replaced.add('$name.$id')) {
         throw FormatException('Duplicate $name ID "$id".');
       }
-      final previous = old.where((a) => a.getAttribute('id') == id).firstOrNull;
+      final previous = old
+          .where((a) => a.getAttribute(match) == id)
+          .firstOrNull;
       if (previous == null) {
         result.children.add(field.copy());
       } else {

@@ -142,6 +142,35 @@ The `origins` table matches each `question` by `idname` and its `answer` childre
 
 With **N → Q** or **O → G → Q**, choose any answers you want to apply automatically. Questions left open use the ordinary choice or random mode. A preset can store `"answers": {"birthday": "c", "career": "d"}` to start with birthday savings and the manifesto.
 
+## New-game rules and scenarios in XML
+
+[gameplay.xml](../assets/xml/gameplay.xml) gives the numeric defaults for new games. Supply just the keys you want to change from the [rule reference](RULES.md). [scenarios.xml](../assets/xml/scenarios.xml) adds editable starting points under **N → D**. The special `default` scenario opens automatically unless you saved personal settings for the enabled mod list.
+
+```xml
+<mod id="evening-classes" name="Evening Classes">
+  <gameplay>
+    <rule idname="classFee" value="10"/>
+  </gameplay>
+  <scenarios>
+    <scenario idname="default" vehicle="VAN" maps="district">
+      <rule idname="startingCash" value="525"/>
+    </scenario>
+    <scenario idname="volunteer" name="Volunteer tutor"
+              description="Teach in New York and start with a small emergency fund."
+              city="NYC" base="warehouse" upgrades="generator cameras">
+      <rule idname="startingCash" value="250"/>
+      <law idname="healthcare" value="liberal"/>
+      <opinion idname="healthcare" value="60"/>
+      <skill idname="teaching" value="6"/>
+      <supply idname="CLOTHING_CLOTHES" value="3"/>
+      <answer idname="birth" value="a"/>
+    </scenario>
+  </scenarios>
+</mod>
+```
+
+Each scenario starts from `gameplay` and adds its own fields. In this example both starts get cheaper classes. Only the default gets a van. Later files merge a scenario by ID, matching its entries by tag and `idname`. Set `mode="replace"` to discard the previous scenario definition. The field names, limits and IDs follow the [preset reference](#share-a-preset).
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.
@@ -153,13 +182,15 @@ Press **N** at the title screen. **A**, **B** and **C** cycle the original clima
 | 3 | XP gain, level thresholds and class costs | 8 | News, public interest, bills and the Court |
 | 4 | Recruiting capacity, juice shares and succession | 9 | CCS escalation, attacks and raids |
 | 5 | Healing, medical support, hospitalization and bills | 0 | Detection, surprise attacks, armor and damage |
+| D | Choose an editable scenario | | |
 | L | Starting laws | P | Initial support for each issue |
 | S | Founder skills | G | Gear at the first safehouse |
 | Q | Childhood answers | W | Home, maps, transport and upgrades |
 
 Select a row by letter or click. **[** and **]** change pages. Type a number, use **+** and **−** for single steps, or press **Left** and **Right** for steps of ten. **R** restores a value. **Enter** applies it and **Esc** cancels. In a list, **Enter** goes back. Green values and counts mark changes from the standard game. Starting laws cycle through five levels and back to the selected climate.
 
-- To keep a setup for future games, press **O → G** at the title, make your changes and press **Enter** to save. Defaults belong to this browser profile and game address.
+- To keep a setup for future games, press **O → G** at the title, make your changes and press **Enter** to save. Defaults belong to this browser profile, game address and ordered list of enabled mod IDs. A content-only mod with no set of saved preferences can reuse your unmodded defaults.
+- **D** selects a scenario and **Y** confirms it. Choosing **Current XML defaults** loads the initial values from the enabled files even if you have saved other preferences.
 - **N** starts with those defaults. Changes there affect only the campaign you start. **Esc** cancels setup. **R**, then **Y** resets the whole draft to standard values.
 - **E** exports the current setup as JSON. **I** opens a preset. After validation, **Y** replaces your draft, including any selections you already made.
 - A saved campaign keeps its own numeric rules. Starting choices become part of the world, people and inventory. Older saves use standard rules even if you have changed the defaults. Older builds may discard custom rules when they save a campaign again.
@@ -218,4 +249,4 @@ For example, replace the generator's existing row in `economy.xml` with this one
 
 Missing or malformed files fall back independently to built-in values. A bad rank table falls back as a whole. Other tables skip invalid entries and keep standard behavior for omitted IDs. The game logs warnings during startup.
 
-For development, follow the [build instructions](../README.md#contributing). After changing the save model run `dart run build_runner build`. After editing [rule definitions](../lib/gamestate/game_rules.dart), run `dart run tool/write_rule_reference.dart` to refresh the reference. Run `flutter test` with the original XML to check that the shipped data still matches the built-in defaults. Tests that assert the stock balance can fail intentionally with customized XML.
+For development, follow the [build instructions](../README.md#contributing). After changing the save model run `dart run build_runner build`. After editing [rule definitions](../lib/gamestate/game_rules.dart), run `dart run tool/write_rule_reference.dart` to refresh the reference. Include `--xml` to regenerate the bundled gameplay defaults from the rule definitions. That option overwrites `assets/xml/gameplay.xml`. Run `flutter test` with the original XML to check that the shipped data still matches the built-in defaults. Tests that assert the stock balance can fail intentionally with customized XML.

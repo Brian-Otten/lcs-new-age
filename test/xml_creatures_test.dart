@@ -39,7 +39,7 @@ void main() {
   });
 
   test('stock workplaces and special roles can change independently', () {
-    final id = CreatureTypeIds.policeChief;
+    const id = CreatureTypeIds.policeChief;
     final original = creatureTypes[id]!;
     expect(original.majorEnemy && original.lawEnforcement, isTrue);
     expect(original.deathOpinion, {View.policeBehavior: 5});

@@ -106,6 +106,7 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
           .length;
       category(10 + i % 5, i < 5 ? 3 : 42, groupKeys[i], group.label, count);
     }
+    category(15, 3, 'D', 'Campaign scenarios', 0);
     category(16, 3, 'L', 'Starting laws', preset.laws.length);
     category(16, 42, 'P', 'Public opinion', preset.opinion.length);
     category(17, 3, 'S', 'Founder skills', preset.skills.length);
@@ -164,6 +165,12 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
       );
     } else {
       switch (key) {
+        case Key.d:
+          final selected = await _selectScenario(preset);
+          if (selected != null) {
+            preset = selected;
+            status = 'Scenario loaded. You can still change any option.';
+          }
         case Key.l:
           await _list<Law>(
             'Starting laws',
@@ -289,6 +296,53 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
             // Keep the draft available for retry or export.
           }
           status = 'Could not save defaults. Retry or export your preset.';
+      }
+    }
+  }
+}
+
+Future<CampaignPreset?> _selectScenario(CampaignPreset draft) async {
+  final list = campaignScenarios.values.toList();
+  if (list.isEmpty) return null;
+  final current = draft.encode();
+  const size = 7;
+  final pages = (list.length + size - 1) ~/ size;
+  int page = 0;
+  while (true) {
+    final visible = list.skip(page * size).take(size).toList();
+    erase();
+    mvaddstrc(0, 3, lightGreen, 'CAMPAIGN SCENARIOS');
+    mvaddstrc(
+      2,
+      3,
+      lightGray,
+      'Pick a starting point, then change any setting. Green matches your draft.',
+    );
+    for (final (i, item) in visible.indexed) {
+      final y = 4 + 2 * i;
+      final key = String.fromCharCode(Key.a + i).toUpperCase();
+      mvaddstrc(y, 3, blue, '$key - ');
+      addstrc(item.source == current ? lightGreen : white, item.name);
+      mvaddstrc(y + 1, 7, midGray, item.description);
+      registerMouseRegion(y, 3, 74, 2, key);
+    }
+    if (pages > 1) addPageButtons(y: 19, x: 3, current: page + 1, max: pages);
+    mvaddstrc(
+      21,
+      3,
+      midGray,
+      'To add scenarios, open XML Mods at the title screen.',
+    );
+    addBackButton(y: 23, x: 3);
+    final key = await getKey();
+    if (isBackKey(key)) return null;
+    if (pages > 1 && isPageUp(key)) page = (page - 1) % pages;
+    if (pages > 1 && isPageDown(key)) page = (page + 1) % pages;
+    if (key >= Key.a && key < Key.a + visible.length) {
+      final choice = visible[key - Key.a];
+      if (choice.source == current) return null;
+      if (await _confirm('Replace this draft with ${choice.name}?')) {
+        return choice.create();
       }
     }
   }

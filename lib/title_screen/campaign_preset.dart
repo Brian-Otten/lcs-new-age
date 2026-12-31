@@ -23,13 +23,37 @@ enum StartingMaps {
   final String label;
 }
 
+/// Used while validating XML before the candidate's registries go live.
+typedef PresetDefinitions = ({
+  Set<String> supplies,
+  Set<String> vehicles,
+  Map<String, OriginQuestion> questions,
+  Map<String, Set<SiteType>> homes,
+});
+
+/// A scenario is a frozen starting point. Each selection gets a fresh draft.
+class CampaignScenario {
+  const CampaignScenario(this.name, this.description, this.source);
+  final String name, description, source;
+
+  CampaignPreset create() => CampaignPreset.decode(source);
+}
+
+Map<String, CampaignScenario> campaignScenarios = const {};
+String campaignModList = '';
+
 /// The starting overrides are applied once, then the world itself and its
 /// ongoing GameRules are persisted in the normal campaign save.
 class CampaignPreset {
   CampaignPreset();
 
-  factory CampaignPreset.decode(String source) {
-    final data = jsonDecode(source);
+  factory CampaignPreset.decode(String source) =>
+      CampaignPreset.fromData(jsonDecode(source));
+
+  factory CampaignPreset.fromData(
+    Object? data, {
+    PresetDefinitions? definitions,
+  }) {
     if (data is! Map<String, dynamic> ||
         data['format'] != 1 ||
         data['rules'] is! Map<String, dynamic>) {
@@ -94,26 +118,33 @@ class CampaignPreset {
     read('skills', Skill.values.asNameMap(), (skill, value) {
       preset.skills[skill] = number(skill.name, value, 0, maxSkill);
     });
-    read('supplies', {for (final item in supplyTypes) item.idName: item}, (
-      item,
-      value,
-    ) {
-      preset.supplies[item.idName] = number(item.idName, value, 1, maxStack);
+    final supplies =
+        definitions?.supplies ?? supplyTypes.map((i) => i.idName).toSet();
+    read('supplies', {for (final id in supplies) id: id}, (id, value) {
+      preset.supplies[id] = number(id, value, 1, maxStack);
     });
-    read('answers', originQuestions, (question, id) {
+    read('answers', definitions?.questions ?? originQuestions, (question, id) {
       if (id is! String || !question.answers.any((a) => a.id == id)) {
         throw FormatException('Unknown answer for ${question.id}.');
       }
       preset.answers[question.id] = id;
     });
     if (data.containsKey('city')) {
-      final city = worldCities[data['city']];
-      if (city == null) throw const FormatException('Unknown starting city.');
-      preset.city = city.id;
+      final id = data['city'];
+      if (id is! String ||
+          !(definitions?.homes.containsKey(id) ??
+              worldCities.containsKey(id))) {
+        throw const FormatException('Unknown starting city.');
+      }
+      preset.city = id;
     }
     if (data.containsKey('base')) {
       final base = SiteType.values.asNameMap()[data['base']];
-      if (base == null || !preset.availableBases.contains(base)) {
+      final homes = definitions?.homes;
+      final choices = homes == null
+          ? preset.availableBases
+          : (homes[preset.city] ?? homes.values.first);
+      if (base == null || !choices.contains(base)) {
         throw const FormatException('Starting base unavailable in this city.');
       }
       preset.base = base;
@@ -124,11 +155,13 @@ class CampaignPreset {
           (throw const FormatException('Unknown starting maps.'));
     }
     if (data.containsKey('vehicle')) {
-      final vehicle = vehicleTypes[data['vehicle']];
-      if (vehicle == null) {
+      final id = data['vehicle'];
+      if (id is! String ||
+          !(definitions?.vehicles.contains(id) ??
+              vehicleTypes.containsKey(id))) {
         throw const FormatException('Unknown starting vehicle.');
       }
-      preset.vehicle = vehicle.idName;
+      preset.vehicle = id;
     }
     if (data.containsKey('upgrades')) {
       final keys = data['upgrades'];
@@ -153,10 +186,15 @@ class CampaignPreset {
 
   static const maxSkill = 20;
   static const maxStack = 99;
-  static const _preferenceKey = 'newGamePreset';
-  static Iterable<ItemType> get supplyTypes => itemTypes.values.where(
-    (item) => !item.isMoney && !item.idName.endsWith('_NONE'),
-  );
+  static const _standardKey = 'newGamePreset';
+  static String get _preferenceKey => campaignModList.isEmpty
+      ? _standardKey
+      : '$_standardKey.mods.$campaignModList';
+
+  static bool canSupply(ItemType item) =>
+      !item.isMoney && !item.idName.endsWith('_NONE');
+  static Iterable<ItemType> get supplyTypes =>
+      itemTypes.values.where(canSupply);
 
   final rules = GameRules();
   final laws = <Law, DeepAlignment>{};
@@ -199,8 +237,18 @@ class CampaignPreset {
 
   static Future<CampaignPreset> loadDefaults() async {
     final prefs = await SharedPreferences.getInstance();
-    final source = prefs.get(_preferenceKey);
-    return source is String ? CampaignPreset.decode(source) : CampaignPreset();
+    final personal = prefs.get(_preferenceKey);
+    if (personal is String) return CampaignPreset.decode(personal);
+    final active = campaignScenarios['default'];
+    if (active != null && active.source != CampaignPreset().encode()) {
+      return active.create();
+    }
+    // A content-only mod can reuse ordinary preferences. Edits are saved
+    // under the mod list so custom item IDs never break unmodded starts.
+    final standard = prefs.get(_standardKey);
+    return standard is String
+        ? CampaignPreset.decode(standard)
+        : CampaignPreset();
   }
 
   Future<bool> saveDefaults() async {

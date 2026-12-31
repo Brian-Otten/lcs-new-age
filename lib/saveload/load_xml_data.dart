@@ -35,6 +35,8 @@ import 'package:lcs_new_age/sitemode/site_loot.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
 import 'package:lcs_new_age/sitemode/xml_maps.dart';
+import 'package:lcs_new_age/title_screen/campaign_preset.dart';
+import 'package:lcs_new_age/title_screen/campaign_scenarios.dart';
 import 'package:lcs_new_age/title_screen/origins.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type_xml.dart';
@@ -66,6 +68,8 @@ const _content = [
   'sites',
   'world',
   'variants',
+  'gameplay',
+  'scenarios',
 ];
 const _rules = {
   'economy': 'economy',
@@ -292,6 +296,23 @@ class PreparedGameData {
         throw FormatException('Unknown variant "${c.variant}" on ${c.id}.');
       }
     }
+    data.modList = packs.map((pack) => pack.id).join('+');
+    data.scenarios =
+        readScenarios(catalog.rows('gameplay'), catalog.rows('scenarios'), (
+          supplies: data.items.values
+              .where(CampaignPreset.canSupply)
+              .map((i) => i.idName)
+              .toSet(),
+          vehicles: data.vehicles.keys.toSet(),
+          questions: data.origins,
+          homes: {
+            for (final city in data.layout.values)
+              city.id: city.districts
+                  .expand((d) => d.sites)
+                  .where((t) => data.profiles[t]!.startingBase)
+                  .toSet(),
+          },
+        ));
     if (packs.isNotEmpty) data._validateLinks();
     return data;
   }
@@ -314,6 +335,8 @@ class PreparedGameData {
   late final Map<String, CityPlan> layout;
   late final Map<String, XmlSiteMap> maps;
   late final Map<String, CreatureEffect> variants;
+  late final Map<String, CampaignScenario> scenarios;
+  late final String modList;
 
   void _validateLinks() {
     void require(String owner, String target, Map<String, Object> table) {
@@ -420,5 +443,7 @@ class PreparedGameData {
     worldCities = layout;
     xmlSiteMaps = maps;
     creatureVariants = variants;
+    campaignScenarios = scenarios;
+    campaignModList = modList;
   }
 }
