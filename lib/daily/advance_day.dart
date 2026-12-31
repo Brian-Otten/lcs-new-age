@@ -45,7 +45,7 @@ Future<void> advanceDay() async {
     p.carId = null;
   }
   if (!disbanding) {
-    _moveSquadlessToBases();
+    moveSquadlessToBases();
     await _tendHostages();
     await _advanceSquads();
   }
@@ -75,22 +75,20 @@ Future<void> _tendHostages() async {
   }
 }
 
-void _moveSquadlessToBases() {
+void moveSquadlessToBases() {
   for (Creature c in pool) {
     if (c.squad != null || !c.isActiveLiberal) continue;
-    if (c.location != c.base &&
-        (c.base?.siege.underSiege == true || c.base == null)) {
-      if (c.location == null && c.base == null) {
-        c.base = sites.firstWhere((l) => l.type == SiteType.homelessEncampment);
-      } else {
-        c.base = sites.firstWhere(
-          (l) =>
-              l.city == c.location?.city &&
-              l.type == SiteType.homelessEncampment,
-        );
-      }
+    final location = c.location;
+    var base = c.base;
+    if (base == null || (location != base && base.siege.underSiege)) {
+      // Members returning without a location may still have a home city.
+      final city = location?.city ?? base?.city;
+      base = city == null
+          ? sites.firstWhereOrNull((l) => l.type == SiteType.homelessEncampment)
+          : findSiteInSameCity(city, SiteType.homelessEncampment);
+      c.base = base;
     }
-    if (c.base != null && !c.imprisoned) c.location = c.base;
+    if (base != null) c.location = base;
   }
 }
 
