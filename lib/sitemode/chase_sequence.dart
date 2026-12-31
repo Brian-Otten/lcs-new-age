@@ -968,10 +968,9 @@ Future<void> evasiverun() async {
         }
 
         await captureCreature(p);
-        // Death squads don't mess around, and don't fall behind when executing your people
-        // Tanks don't stop either.
-        if (encounter[0].type.id != CreatureTypeIds.deathSquad &&
-            encounter[0].type.tank) {
+        // Most pursuers stop to make the arrest. Death squads and tanks keep up.
+        final captor = encounter.first.type;
+        if (captor.id != CreatureTypeIds.deathSquad && !captor.tank) {
           encounter.removeAt(0);
         }
 
