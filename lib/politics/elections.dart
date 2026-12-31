@@ -11,32 +11,22 @@ import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
-DeepAlignment getVoter([PoliticalParty? party]) {
-  DeepAlignment voterAlignment = DeepAlignment.moderate;
-  for (int i = 0; i < 2; i++) {
-    var weights =
-        politics.voterSpread(politics.publicOpinion[View.issues.random]!);
-    if (party == politics.presidentParty) {
-      // Less moderate when in power
-      weights[DeepAlignment.moderate] = weights[DeepAlignment.moderate]! / 2;
-    }
-    if (party == PoliticalParty.republican) {
-      // No liberals in the GOP
-      weights[DeepAlignment.liberal] = 0;
-      weights[DeepAlignment.eliteLiberal] = 0;
-    } else if (party == PoliticalParty.democrat) {
-      // No conservatives in the Democratic Party
-      weights[DeepAlignment.conservative] = 0;
-      weights[DeepAlignment.archConservative] = 0;
-    }
-    DeepAlignment viewOnIssue = lcsRandomWeighted(weights);
-    if (voterAlignment < viewOnIssue) {
-      voterAlignment = DeepAlignment.values[voterAlignment.index + 1];
-    } else if (voterAlignment > viewOnIssue) {
-      voterAlignment = DeepAlignment.values[voterAlignment.index - 1];
-    }
+Map<DeepAlignment, double> _voterWeights(View issue, PoliticalParty? party) {
+  final weights = politics.voterSpread(politics.publicOpinion[issue]!);
+  if (party == politics.presidentParty) {
+    // Less moderate when in power
+    weights[DeepAlignment.moderate] = weights[DeepAlignment.moderate]! / 2;
   }
-  return voterAlignment;
+  if (party == PoliticalParty.republican) {
+    // No liberals in the GOP
+    weights[DeepAlignment.liberal] = 0;
+    weights[DeepAlignment.eliteLiberal] = 0;
+  } else if (party == PoliticalParty.democrat) {
+    // No conservatives in the Democratic Party
+    weights[DeepAlignment.conservative] = 0;
+    weights[DeepAlignment.archConservative] = 0;
+  }
+  return weights;
 }
 
 Future<void> elections() async {
@@ -70,6 +60,24 @@ Future<void> presidentialElection() async {
     move(2, 0);
     addstr(
         "After a long primary campaign, the people have rallied around two leaders...");
+  }
+
+  // The issue weights are constant for this election. Keep the two parties'
+  // primary weights separate from each other and from the general election.
+  final polls = <(View, PoliticalParty?), Map<DeepAlignment, double>>{};
+  DeepAlignment getVoter([PoliticalParty? party]) {
+    DeepAlignment voterAlignment = DeepAlignment.moderate;
+    for (int i = 0; i < 2; i++) {
+      final issue = View.issues.random;
+      final weights = polls[(issue, party)] ??= _voterWeights(issue, party);
+      DeepAlignment viewOnIssue = lcsRandomWeighted(weights);
+      if (voterAlignment < viewOnIssue) {
+        voterAlignment = DeepAlignment.values[voterAlignment.index + 1];
+      } else if (voterAlignment > viewOnIssue) {
+        voterAlignment = DeepAlignment.values[voterAlignment.index - 1];
+      }
+    }
+    return voterAlignment;
   }
 
   //Primaries
