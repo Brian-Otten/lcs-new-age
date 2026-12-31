@@ -111,6 +111,7 @@ class SaveFile {
     required this.gameId,
     required this.lastPlayed,
     this.gameState,
+    this.recoveryText,
   });
   factory SaveFile.fromJson(Map<String, dynamic> json) {
     // Older (pre-1.0.2) saves stored saveData as a JSON-encoded string rather
@@ -135,6 +136,25 @@ class SaveFile {
       if (played is! String || DateTime.tryParse(played) == null)
         'lastPlayed': null,
     });
+  }
+
+  /// Stored text may be truncated or contain an unreadable legacy body.
+  /// Keep the exact source available for export, keyed by its actual slot.
+  factory SaveFile.fromStoredText(String key, String source) {
+    try {
+      return SaveFile.fromStorage(key, jsonDecode(source) as Map<String, dynamic>);
+    } on FormatException {
+      // Invalid JSON in the outer record or legacy saveData string.
+    } on TypeError {
+      // The record is JSON but does not have the expected shape.
+    }
+    return SaveFile(
+      gameId: key,
+      version: 'ERROR',
+      saveData: const {},
+      lastPlayed: null,
+      recoveryText: source,
+    );
   }
 
   Map<String, dynamic> toJson() => _$SaveFileToJson(this);
@@ -165,6 +185,8 @@ class SaveFile {
   final DateTime? lastPlayed;
   @JsonKey(includeToJson: false, includeFromJson: false)
   final GameState? gameState;
+  @JsonKey(includeToJson: false, includeFromJson: false)
+  final String? recoveryText;
 }
 
 String _nameOfFounder(GameState gameState) {
@@ -343,11 +365,13 @@ String backupFileName(SaveFile save, DateTime now) {
   return 'lcsna_${founder}_$timestamp.json';
 }
 
+Uint8List saveExportBytes(SaveFile save) =>
+    utf8.encode(save.recoveryText ?? jsonEncode(save.toJson()));
+
 Future<void> backupSave(SaveFile selectedSave) async {
-  String json = jsonEncode(selectedSave.toJson());
   await FileSaver.instance.saveFile(
     name: backupFileName(selectedSave, DateTime.now()),
-    bytes: const Utf8Encoder().convert(json),
+    bytes: saveExportBytes(selectedSave),
   );
 }
 
@@ -422,7 +446,7 @@ Future<void> saveGameFile(SaveFile saveFile) async {
 
 Future<SaveFile?> loadSaveById(String gameId) async {
   final save = await _storage.loadGame(gameId);
-  if (save == null) return null;
+  if (save == null || save.recoveryText != null) return save;
   try {
     return SaveFile(
       version: save.version,

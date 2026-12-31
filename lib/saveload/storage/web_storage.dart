@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:idb_shim/idb_browser.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
 import 'package:lcs_new_age/saveload/storage/game_storage.dart';
@@ -56,15 +55,7 @@ class WebStorage implements GameStorage {
     final txn = _database.transaction(_storeName, idbModeReadOnly);
     final store = txn.objectStore(_storeName);
     final dynamic data = await store.getObject(gameId);
-    if (data == null) return null;
-
-    try {
-      return SaveFile.fromStorage(
-          gameId, jsonDecode(data as String) as Map<String, dynamic>);
-    } catch (e) {
-      debugPrint('Error loading save game $gameId: $e');
-      return null;
-    }
+    return data is String ? SaveFile.fromStoredText(gameId, data) : null;
   }
 
   @override
