@@ -45,7 +45,11 @@ Future<void> loadXmlData() async {
       case 'shop':
         parseShop(shopTypes[id] ?? Shop(id), element);
       case 'clothingtype':
-        parseClothingType(clothingTypes[id] ?? ClothingType(id), element);
+        parseClothingType(
+          clothingTypes[id] ?? ClothingType(id),
+          element,
+          (parent) => catalog.lookup('clothingtype', parent)!,
+        );
       case 'armorupgrade':
         parseArmorUpgrade(armorUpgrades[id] ?? ArmorUpgrade(id), element);
       case 'loottype':

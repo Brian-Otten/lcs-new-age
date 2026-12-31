@@ -171,6 +171,16 @@ class ContentCatalog {
   }
 
   void _validateReferences() {
+    // The item serializer uses a bare ID, even though the catalog keys
+    // include the kind. Two kinds cannot claim the same serialized name.
+    const itemKinds = {
+      'loottype',
+      'flagtype',
+      'clothingtype',
+      'weapontype',
+      'ammotype',
+    };
+    final itemIds = <String, String>{};
     final cartridges = {
       for (final entry in entries.where((e) => e.localName == 'ammotype'))
         entry.getElement('cartridge')?.innerText,
@@ -186,7 +196,21 @@ class ContentCatalog {
         }
       }
 
+      if (itemKinds.contains(type)) {
+        final previous = itemIds[id];
+        if (previous != null) {
+          invalid('item ID is shared by <$previous> and <$type>');
+        }
+        itemIds[id] = type;
+      }
+
       switch (type) {
+        case 'flagtype':
+          final asset = element.getElement('asset')?.innerText;
+          if (asset == null ||
+              !RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.svg$').hasMatch(asset)) {
+            invalid('expected an SVG filename in <asset>');
+          }
         case 'creaturetype':
           for (final w in element.findElements('weapon')) {
             if (w.innerText != 'CIVILIAN' && w.innerText.isNotEmpty) {
@@ -233,6 +257,36 @@ class ContentCatalog {
             }
           }
       }
+    }
+    _validateClothingInheritance();
+  }
+
+  /// Parent references were checked above. A chain may point forward, but
+  /// cannot reach itself, even via a parent supplied by another layer.
+  void _validateClothingInheritance() {
+    final complete = <String>{};
+    final visiting = <String>{};
+    void visit(String id) {
+      if (complete.contains(id)) return;
+      if (!visiting.add(id)) {
+        final source = _sources[('clothingtype', id)];
+        final chain = [...visiting, id].join(' -> ');
+        throw FormatException(
+          '$source — circular clothing inheritance: $chain',
+        );
+      }
+      for (final reference in lookup(
+        'clothingtype',
+        id,
+      )!.findElements('modification_of')) {
+        visit(reference.innerText);
+      }
+      visiting.remove(id);
+      complete.add(id);
+    }
+
+    for (final (kind, id) in _entries.keys) {
+      if (kind == 'clothingtype') visit(id);
     }
   }
 }

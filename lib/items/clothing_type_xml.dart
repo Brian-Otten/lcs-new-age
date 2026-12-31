@@ -3,13 +3,11 @@ import 'package:lcs_new_age/items/clothing_type.dart';
 import 'package:lcs_new_age/saveload/parse_value.dart';
 import 'package:xml/xml.dart';
 
-Map<String, XmlElement> originalXml = {};
-
-void parseClothingType(ClothingType clothing, XmlElement xml,
-    {bool modifying = false}) {
-  if (!modifying) {
-    originalXml[clothing.idName] = xml;
-  }
+void parseClothingType(
+  ClothingType clothing,
+  XmlElement xml,
+  XmlElement Function(String) resolveParent,
+) {
   for (XmlElement element in xml.childElements) {
     String key = element.name.local;
     switch (key) {
@@ -69,13 +67,11 @@ void parseClothingType(ClothingType clothing, XmlElement xml,
           }
         }
       case "modification_of":
-        if (originalXml.containsKey(element.innerText)) {
-          parseClothingType(clothing, originalXml[element.innerText]!,
-              modifying: true);
-        } else {
-          debugPrint("Modification of ${element.innerText} could not be "
-              "completed because ${element.innerText} was not found");
-        }
+        parseClothingType(
+          clothing,
+          resolveParent(element.innerText),
+          resolveParent,
+        );
       case "professionalism":
         clothing.professionalism =
             int.tryParse(element.innerText) ?? clothing.professionalism;

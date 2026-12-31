@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/content/content_catalog.dart';
+import 'package:lcs_new_age/items/clothing_type.dart';
+import 'package:lcs_new_age/items/clothing_type_xml.dart';
+import 'package:lcs_new_age/items/item_type.dart';
 import 'package:xml/xml.dart';
 
 void main() {
@@ -96,11 +99,48 @@ void main() {
     },
   );
 
+  test(
+    'clothing can inherit from a later entry in the finished pack',
+    () async {
+      final catalog = await load({
+        'example': '''
+        <add>
+          <clothingtype idname="CHILD">
+            <modification_of>PARENT</modification_of>
+            <name>Child</name>
+          </clothingtype>
+          <clothingtype idname="PARENT"><name>Parent</name><durability>9</durability></clothingtype>
+        </add>
+        <patch><clothingtype idname="PARENT"><durability>12</durability></clothingtype></patch>
+      ''',
+      });
+      final clothing = ClothingType('CHILD');
+      addTearDown(() {
+        clothingTypes.remove('CHILD');
+        itemTypes.remove('CHILD');
+      });
+      XmlElement resolve(String id) => catalog.lookup('clothingtype', id)!;
+      parseClothingType(clothing, resolve('CHILD'), resolve);
+      expect(clothing.name, 'Child');
+      expect(clothing.durability, 12);
+    },
+  );
+
   const mistakes = <String, String>{
     'Circular pack': '<include pack="example"/>',
     'Missing pack': '<include/>',
     'unknown definition': '<add><mystery idname="X"/></add>',
     'duplicates': '<add><weapontype idname="WEAPON_NONE"/></add>',
+    'item ID is shared':
+        '<add><loottype idname="WEAPON_NONE"><name>Bad</name></loottype></add>',
+    'circular clothing inheritance': '''
+      <add>
+        <clothingtype idname="A"><modification_of>B</modification_of></clothingtype>
+        <clothingtype idname="B"><modification_of>A</modification_of></clothingtype>
+      </add>
+    ''',
+    'SVG filename':
+        '<add><flagtype idname="BAD"><asset>../name.svg</asset></flagtype></add>',
     'cannot replace': '<replace><loottype idname="ABSENT"/></replace>',
     'cannot patch missing <typo>':
         '<patch><weapontype idname="WEAPON_NONE"><typo>bad</typo></weapontype></patch>',
