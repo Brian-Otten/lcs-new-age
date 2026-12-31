@@ -10,16 +10,15 @@ import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
 
 Future<void> mediaOverview() async {
-  List<NewsStory> newsArchive = gameState.newsArchive.reversed.toList();
-  bool redraw = true;
-  while (redraw) {
-    redraw = false;
+  final archive = gameState.newsArchive;
+  NewsStory articleAt(int index) => archive[archive.length - 1 - index];
+  final publicMood = gameState.politics.publicMood();
+  final lcsSupport = gameState.politics.lcsApproval();
+
+  void drawSummary() {
     erase();
-    double publicMood = gameState.politics.publicMood();
-    double lcsSupport = gameState.politics.lcsApproval();
-    makeDelimiter(y: 20);
     mvaddstrx(21, 0,
-        "&G${gameState.politics.publicMood().toStringAsFixed(1)}%&w of people have Liberal views");
+        "&G${publicMood.toStringAsFixed(1)}%&w of people have Liberal views");
     String lcsSupportColorKey = lcsSupport >= publicMood
         ? ColorKey.lightGreen
         : lcsSupport < publicMood - 20
@@ -33,84 +32,78 @@ Future<void> mediaOverview() async {
         "  LCS activities will inspire supporters, but may alienate detractors.");
     mvaddstrx(24, 0,
         "  Avoiding violence will increase public support for your actions.");
-
-    await pagedInterface(
-      headerPrompt: "Media Overview",
-      headerKey: {4: "HEADLINE", 40: "DATE", 53: "SOURCE", 72: "IMPACT"},
-      footerPrompt: "Press a Letter to read a news article",
-      count: gameState.newsArchive.length,
-      pageSize: 17,
-      lineBuilder: (y, key, index) {
-        NewsStory ns = newsArchive[index];
-        String headline = ns.headline;
-        if (headline.isEmpty) {
-          switch (ns.type) {
-            case NewsStories.squadSiteAction:
-              String name = "";
-              if (ns.loc != null) {
-                name = squadStoryTextLocation(ns, false, includeOpening: false);
-              }
-              if (ns.liberalSpin) {
-                headline = "LCS Action $name";
-              } else {
-                headline = "LCS Rampage $name";
-              }
-            case NewsStories.squadKilledInSiteAction:
-              headline = "Tragic LCS Strike";
-            case NewsStories.ccsKilledInSiteAction:
-              headline = "CCS Squad KIA";
-            case NewsStories.ccsSiteAction:
-              String name = "";
-              if (ns.loc != null) {
-                name = squadStoryTextLocation(ns, true, includeOpening: false);
-              }
-              if (ns.liberalSpin) {
-                headline = "CCS Action $name";
-              } else {
-                headline = "CCS Rampage $name";
-              }
-            default:
-              headline = ns.body.split("\n").first.split(" - ").last;
-          }
-        }
-        if (headline.length > 32) {
-          headline = "${headline.substring(0, 32).trim()}...";
-        }
-        DateTime date = ns.date;
-        String dateString =
-            "${getMonthShort(date.month)} ${date.day}, ${date.year}";
-        mvaddstrc(y, 40, lightGray, dateString);
-        Map<View, double> impact = ns.effects;
-        double totalImpact = impact.entries
-            .where((e) => e.key != View.lcsKnown)
-            .fold(0, (a, b) => a + b.value);
-        String headlineColorKey =
-            ns.unread ? ColorKey.lightBlue : ColorKey.lightGray;
-        addOptionText(y, 0, key, "$key - &$headlineColorKey$headline");
-        mvaddstrc(y, 53, ns.publicationAlignment.color, ns.publicationName);
-        if (totalImpact > 0) {
-          mvaddstrc(y, 72, lightGreen, "+${totalImpact.toStringAsFixed(1)}%");
-        } else if (totalImpact < 0) {
-          mvaddstrc(y, 72, red, "${totalImpact.toStringAsFixed(1)}%");
-        } else {
-          mvaddstrc(y, 72, lightGray, "N/A");
-        }
-      },
-      onChoice: (index) async {
-        if (index < newsArchive.length) {
-          NewsStory ns = newsArchive[index];
-          await readNewsStory(ns);
-          redraw = true;
-          return true;
-        }
-        return false;
-      },
-      onOtherKey: (key) {
-        if (isBackKey(key)) return true;
-        return false;
-      },
-    );
   }
+
+  drawSummary();
+  await pagedInterface(
+    headerPrompt: "Media Overview",
+    headerKey: {4: "HEADLINE", 40: "DATE", 53: "SOURCE", 72: "IMPACT"},
+    footerPrompt: "Press a Letter to read a news article",
+    count: archive.length,
+    pageSize: 17,
+    lineBuilder: (y, key, index) {
+      NewsStory ns = articleAt(index);
+      String headline = ns.headline;
+      if (headline.isEmpty) {
+        switch (ns.type) {
+          case NewsStories.squadSiteAction:
+            String name = "";
+            if (ns.loc != null) {
+              name = squadStoryTextLocation(ns, false, includeOpening: false);
+            }
+            if (ns.liberalSpin) {
+              headline = "LCS Action $name";
+            } else {
+              headline = "LCS Rampage $name";
+            }
+          case NewsStories.squadKilledInSiteAction:
+            headline = "Tragic LCS Strike";
+          case NewsStories.ccsKilledInSiteAction:
+            headline = "CCS Squad KIA";
+          case NewsStories.ccsSiteAction:
+            String name = "";
+            if (ns.loc != null) {
+              name = squadStoryTextLocation(ns, true, includeOpening: false);
+            }
+            if (ns.liberalSpin) {
+              headline = "CCS Action $name";
+            } else {
+              headline = "CCS Rampage $name";
+            }
+          default:
+            headline = ns.body.split("\n").first.split(" - ").last;
+        }
+      }
+      if (headline.length > 32) {
+        headline = "${headline.substring(0, 32).trim()}...";
+      }
+      DateTime date = ns.date;
+      String dateString =
+          "${getMonthShort(date.month)} ${date.day}, ${date.year}";
+      mvaddstrc(y, 40, lightGray, dateString);
+      Map<View, double> impact = ns.effects;
+      double totalImpact = impact.entries
+          .where((e) => e.key != View.lcsKnown)
+          .fold(0, (a, b) => a + b.value);
+      String headlineColorKey =
+          ns.unread ? ColorKey.lightBlue : ColorKey.lightGray;
+      addOptionText(y, 0, key, "$key - &$headlineColorKey$headline");
+      mvaddstrc(y, 53, ns.publicationAlignment.color, ns.publicationName);
+      if (totalImpact > 0) {
+        mvaddstrc(y, 72, lightGreen, "+${totalImpact.toStringAsFixed(1)}%");
+      } else if (totalImpact < 0) {
+        mvaddstrc(y, 72, red, "${totalImpact.toStringAsFixed(1)}%");
+      } else {
+        mvaddstrc(y, 72, lightGray, "N/A");
+      }
+    },
+    onChoice: (index) async {
+      await readNewsStory(articleAt(index));
+      drawSummary();
+      // Let the same pager redraw so the next shortcut uses the same page.
+      return false;
+    },
+  );
 }
 
 Future<void> readNewsStory(NewsStory ns) async {
