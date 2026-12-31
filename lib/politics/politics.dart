@@ -11,9 +11,17 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 part 'politics.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(constructor: '_restore')
 class Politics {
-  Politics();
+  Politics()
+      : publicOpinion = {
+          for (View v in View.values) v: 35 + lcsRandomDouble(20)
+        },
+        execName = {
+          for (Exec e in Exec.values)
+            e: generateFullName(Gender.whiteMalePatriarch)
+        };
+  Politics._restore(this.publicOpinion, this.execName);
   factory Politics.newGame() {
     Politics p = Politics();
     p.publicOpinion[View.lcsKnown] = 0;
@@ -72,29 +80,27 @@ class Politics {
       _$PoliticsFromJson(json);
   Map<String, dynamic> toJson() => _$PoliticsToJson(this);
 
-  Map<View, double> publicOpinion = {
-    for (View v in View.values) v: 35 + lcsRandomDouble(20)
-  };
-  Map<View, int> publicInterest = {for (View v in View.values) v: 0};
-  Map<View, int> backgroundInfluence = {for (View v in View.values) v: 0};
-  Map<Law, DeepAlignment> laws = {
+  Map<View, double> publicOpinion;
+  late Map<View, int> publicInterest = {for (View v in View.values) v: 0};
+  late Map<View, int> backgroundInfluence = {for (View v in View.values) v: 0};
+  late Map<Law, DeepAlignment> laws = {
     for (Law l in Law.values) l: DeepAlignment.conservative
   };
-  List<DeepAlignment> senate = List.generate(100, (s) {
+  late List<DeepAlignment> senate = List.generate(100, (s) {
     if (s < 40) return DeepAlignment.archConservative;
     if (s < 55) return DeepAlignment.conservative;
     if (s < 65) return DeepAlignment.moderate;
     if (s < 80) return DeepAlignment.liberal;
     return DeepAlignment.eliteLiberal;
   });
-  List<DeepAlignment> house = List.generate(435, (h) {
+  late List<DeepAlignment> house = List.generate(435, (h) {
     if (h < 170) return DeepAlignment.archConservative;
     if (h < 230) return DeepAlignment.conservative;
     if (h < 260) return DeepAlignment.moderate;
     if (h < 310) return DeepAlignment.liberal;
     return DeepAlignment.eliteLiberal;
   });
-  List<DeepAlignment> court = List.generate(9, (j) {
+  late List<DeepAlignment> court = List.generate(9, (j) {
     if (j < 2) return DeepAlignment.archConservative;
     if (j < 6) return DeepAlignment.conservative;
     if (j < 8) return DeepAlignment.liberal;
@@ -107,12 +113,10 @@ class Politics {
       return generateFullName(Gender.nonbinary);
     }
   }).toList();
-  Map<Exec, DeepAlignment> exec = {
+  late Map<Exec, DeepAlignment> exec = {
     for (Exec e in Exec.values) e: DeepAlignment.archConservative
   };
-  Map<Exec, FullName> execName = {
-    for (Exec e in Exec.values) e: generateFullName(Gender.whiteMalePatriarch)
-  };
+  Map<Exec, FullName> execName;
   int execTerm = 1;
   PoliticalParty presidentParty = PoliticalParty.republican;
   String oldPresidentName = "Donald J. Trump";
