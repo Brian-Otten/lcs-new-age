@@ -3,6 +3,8 @@ import 'package:lcs_new_age/basemode/activate_regulars.dart';
 import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
+import 'package:lcs_new_age/daily/activities/solo_activities.dart';
+import 'package:lcs_new_age/daily/advance_day.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -38,7 +40,10 @@ void main() {
     gameState = GameState();
     final city = City('Test', 'T', '');
     cities.add(city);
-    city.addDistrict('Center', '').addSites([SiteType.warehouse]);
+    city.addDistrict('Center', '').addSites([
+      SiteType.warehouse,
+      SiteType.warehouse,
+    ]);
     sites.first.compound.hackerDen = true;
     member = Creature()
       ..name = 'Tester'
@@ -76,6 +81,29 @@ void main() {
 
     sites.first.compound.hackerDen = true;
     expect(await assignInBulk(), 'A');
+    expect(member.activity.type, ActivityType.ccfraud);
+  });
+
+  test('relocation to a base without a den cancels the existing order',
+      () async {
+    member.rawSkill[Skill.computers] = 1;
+    await assignInBulk();
+    expect(member.activity.type, ActivityType.ccfraud);
+    final funds = ledger.funds;
+    member.base = sites.last;
+    moveSquadlessToBases();
+    console = _Input([' ']);
+    await soloActivities(false);
+    expect(member.activity.type, ActivityType.none);
+    expect(member.skillXP(Skill.computers), 0);
+    expect(ledger.funds, funds);
+  });
+
+  test('an order at a base that still has its den remains active', () async {
+    member.rawSkill[Skill.computers] = 1;
+    await assignInBulk();
+    console = _Input([' ']);
+    await soloActivities(false);
     expect(member.activity.type, ActivityType.ccfraud);
   });
 }
