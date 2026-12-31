@@ -365,9 +365,9 @@ Future<void> winCheck() async {
   if (exec.values.any((e) => e != DeepAlignment.eliteLiberal)) return;
   if (ccsActive) return;
   await liberalAgenda(AgendaVibe.liberalVictory);
-  await saveHighScore(Ending.victory);
+  final yourScore = await saveHighScore(Ending.victory);
   await deleteSaveGame();
-  await viewHighScores();
+  await viewHighScores(yourScore);
   endGame();
 }
 
