@@ -88,6 +88,30 @@ void main() {
     expect(defendant.site, same(defendant.base));
   });
 
+  for (final witnesses in [1, 2]) {
+    test('a sleeper judge reports blocked testimony (count $witnesses)', () async {
+      pool.add(Creature()
+        ..typeId = CreatureTypeIds.liberalJudge
+        ..sleeperAgent = true
+        ..location = court
+        ..infiltration = 1);
+      defendant.confessions = witnesses;
+      defendant.rawSkill[Skill.law] = 50;
+      await trial(defendant);
+      final expected = witnesses == 1 ? 'an ex-LCS member' : '2 ex-LCS members';
+      expect(input.messages.join(), contains('The judge has blocked $expected'));
+      expect(input.messages.join(), isNot(contains('will testify against')));
+      expect(defendant.confessions, 0);
+    });
+  }
+
+  test('ordinary testimony is still announced without a sleeper judge', () async {
+    defendant.confessions = 1;
+    defendant.rawSkill[Skill.law] = 50;
+    await trial(defendant);
+    expect(input.messages.join(), contains('A former LCS member will testify'));
+  });
+
   test(
     'only the local judge intervenes before an acquittal returns the defendant home',
     () async {
