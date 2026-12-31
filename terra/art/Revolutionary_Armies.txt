@@ -1,0 +1,282 @@
+# Revolutionary_Armies.txt
+# This file is necessary for Terra Vitae 3.x because it includes the revolutionary armies that spawn in-game if the game enters civil war mode. This file can be modified mid-game, but it is only read when civil war starts, and will not change armies once civil war has begun. It can, however, be modified to change what armies appear in multiple successive civil wars, if the game lasts that long.
+# The instructions below describe how to use this file to create new revolutionary armies of your own design, as well as create a standard army.
+
+
+#### INSTRUCTIONS AND SAMPLE ARMY ####
+
+# Any line beginning with a number-sign character ("#") is a comment and will not be used. The same is true of any line that is entirely blank (such as the next one). A "line" in this case is what would be a paragraph in any other word processor: it ends in a carriage return. Any command (i.e. not a comment) must not have any spaces before characters begin, or it will cause bugs.
+
+# Any new army must be created using the NewArmy command. The format is NewArmy <base alignment> <army name>. <base alignment> is a two-character string that determines what stance the army will have on every law in the game. <army name> is the name of the army, which can include spaces. There must be a space after NewArmy and a space after <base alignment>. Options for <base alignment> are as follows:
+# C+ - all laws arch-conservative.
+# C= - all laws (regular) conservative.
+# m= - all laws moderate.
+# L= - all laws (regular) liberal.
+# L+ - all laws elite liberal.
+# S+ - all laws Stalinist (about 3/4 arch-conservative; 1/4 elite liberal).
+# S= - does what to S+, C= does to C+ and L= does to L+.
+# S- - Libertarian (opposite of Stalinist)
+# C/ - "constitutional" conservative, basically what a conservative supreme court justice will vote for with most laws being conservative, but laws having to do with free speech being moderate and gun control being arch-conservative.
+# m/ - "constitutional" moderate, like constitutional conservative but uses moderate as the base with free speech one step more liberal and gun control one step more conservative.
+# L/ - "constitutional" liberal, like other constitutional alignments but centered on liberalism.
+# N+ - "naturalist", a.k.a. Terra Vitae's preferred alignment. All laws except gun control, military spending, and nuclear power are elite liberal; those three are arch-conservative.
+# N= - moderate naturalist, like C=, L=, and S= but for N.
+# N- - anti-naturalist, opposite of naturalist.
+# R0 - random; position on every law is totally randomized!
+# R+ - random extreme; position on every law will be either arch-conservative or elite liberal, but each law will be random!
+
+# The NewArmy command will create a new army. You MUST use the EndArmy command before adding a new army or else you will overwrite the current one!
+
+
+## OTHER COMMANDS ##
+# LAW_<law> <alignment> changes an army's law preference. The alignments are C+, C=, m=, L=, and L+. These work the same as in the NewArmy command, but only for specific laws.
+# CREATURE_<class> <+/-> adds or removes a creature class to the army. A + adds the creature type; a - removes it.
+# FACTION_<name> <+/=/-> changes an army's stance toward factions. By default, an army is friendly toward factions that share its alignment, and hostile to directly-opposed alignments, and neutral to all others; C+ is friendly to the CCS and hostile to the LCS; L+ is friendly to the LCS and hostile to the CCS; N+ is friendly to Terra Vitae; N- is hostile to Terra Vitae. All other factions lack specified alignments and armies default to neutral towards them. Adding a + command here will make the army friendly to the faction indicated, as well as add classes to the faction, if any (e.g. the CIA is composed of Agents), although it will NOT include any unique or boss-level units (Terra Vitae leaders, supervillains, Mafia dons, corporate CEOs, or CCS leaders). A = command will make the army neutral. A - command will make the army hostile. Faction options are LCS, CCS, CHURCH, CIA, CORP, FIRE, GANG, RADIO, CABLE, ICA, MAFIA, POLICE, DEATH, SUPERHERO, SUPERCRIME, SUPERVILLAIN, SPORT, TV, and MURDER.
+# Lobby <name> adds the named lobby to the faction. The lobby name may have spaces, and must not have underscores ("_"), even though the lobby name in Lobbies.txt does have underscores (this is because underscores in Lobbies.txt are changed to spaces when lobbies are added to the game). A + indicates that the army is supported by the most liberal alignment for this lobby; - is for most conservative; = if the army is supported by the lobby if the lobby is neither in its most liberal state nor its most conservative state. Adding a lobby will also by default add all creatures appropriate to the lobby as well.
+# MissionSkill <name> <direction> adds a secret mission NEC antagonist to a revolutionary army's list of influences. <name> is the skill in question that is relevant to the secret mission (e.g. Science, Stealth, etc.), and <direction> is either a + or a - key, with a + denoting that completing the secret mission will aid the army, and - indicating that it will harm the army.
+# EndArmy adds the current army to the army list and does not add a new one. You MUST use this command before you create a NewArmy.
+
+
+## WORKED EXAMPLE ##
+# The following is an example army that is commented. This example we will create the national army of the United States, who will patriotically uphold the constitution above all enemies, foreign and domestic. For this reason, it will have the constitutional moderate alignment: free speech and related laws will be liberal, gun control conservative, and all others moderate. This army will be composed of soldiers and military officers.
+
+NewArmy m= United States Army
+
+# You will notice that this example used m= as its starting alignment instead of m/. This is deliberate; while it would be simpler to use m/, the object of this example is to provide an example. For this reason, we will be using individual law commands to change the laws to what they should be.
+
+LAW_FREESPEECH L=
+LAW_FLAGBURNING L=
+LAW_RELIGION L=
+LAW_GUNCONTROL C=
+
+# Now for creatures.
+
+CREATURE_SOLDIER +
+CREATURE_MILITARYOFFICER +
+
+# The United States Army is hostile to all enemies of the U.S., as noted. This includes both LCS and CCS terrorists. Terra Vitae at least pretends to not be terrorist, so the army is neutral to them.
+
+FACTION_LCS -
+FACTION_CCS -
+# Right now there is no Stalinist Comrade Squad as a faction in-game, so armies cannot be hostile to it. If there ever is, though...!
+# FACTION_SCS -
+
+# Now that we're done, we use EndArmy so that we can add the remaining armies!
+
+EndArmy
+
+
+
+# This army in general represents the interests of big business, and is styled as a private military contractor.
+NewArmy C= American Military Security, Inc.
+LAW_ANIMALRESEARCH C+
+LAW_CIVILRIGHTS m=
+LAW_CORPORATE C+
+LAW_DEATHPENALTY m=
+LAW_DRUGS L+
+LAW_ELECTIONS C+
+LAW_FREESPEECH C=
+LAW_GAY m=
+LAW_GUNCONTROL C+
+LAW_IMMIGRATION L+
+LAW_LABOR C+
+LAW_MILITARY C+
+LAW_POLLUTION C+
+LAW_PRISONS C+
+LAW_PRIVACY C+
+LAW_WOMEN m=
+Lobby - Military Industrial Complex
+Lobby - Prison Industrial Complex
+FACTION_CORP +
+FACTION_ICA +
+FACTION_LCS -
+FACTION_TV -
+Mission Psychology -
+Mission Security -
+Mission Business -
+EndArmy
+
+
+#This army is mainly in favor of accumulation of governmental power. This makes it friendly to factions that are secret or overt arms of the government (police, CIA, CCS), despite its largely Stalinist agenda (don't want corporate interests with their own agendas!)
+NewArmy S+ Federal Government Security Board
+FACTION_CCS +
+FACTION_DEATH +
+FACTION_FIRE +
+FACTION_LCS -
+FACTION_POLICE +
+FACTION_TV -
+Mission Computers -
+Mission Seduction -
+Mission Persuasion -
+Mission Driving -
+EndArmy
+
+
+#This army represents evangelical Christian militias.
+NewArmy C= Warriors Bound By Faith
+LAW_CIVILRIGHTS C+
+LAW_ELECTIONS C+
+LAW_GAY C+
+LAW_GUNCONTROL C+
+LAW_RELIGION C+
+LAW_SEXUALFREEDOM C+
+LAW_SUPERHUMANS C+
+LAW_TAX L=
+LAW_WOMEN C+
+FACTION_CABLE +
+FACTION_CHURCH +
+FACTION_LCS -
+FACTION_CABLE +
+FACTION_TV -
+CREATURE_CCS_VIGILANTE +
+Mission Teaching -
+Mission Religion -
+Mission Tailoring -
+EndArmy
+
+
+#This army represents corrupt military officers and government officials bribed by organized crime.
+NewArmy m/ Army of Fortune
+LAW_ELECTIONS C+
+LAW_LABOR C+
+LAW_POLICEBEHAVIOR C=
+LAW_DEATHPENALTY L+
+LAW_TAX C+
+LAW_DRUGS C+
+LAW_PRISONS C=
+FACTION_GANGS +
+FACTION_ICA +
+FACTION_MAFIA +
+CREATURE_SOLDIER +
+CREATURE_MILITARYOFFICER +
+Mission Persuasion -
+Mission Street Sense -
+Mission Business -
+EndArmy
+
+
+#This army represents a militia supported by various criminal and downtrodden organizations.
+NewArmy L+ The Underdogs
+LAW_GUNCONTROL C+
+FACTION_GANGS +
+FACTION_LCS +
+FACTION_MAFIA +
+FACTION_CORPS -
+CREATURE_SOLDIER +
+Mission Persuasion +
+Mission Religion +
+Mission Street Sense +
+Mission Stealth +
+EndArmy
+
+
+#This army represents a neofascist attempt to perfect the human race through superior bodies and conditioning.
+NewArmy C+ The New Men
+LAW_WOMEN C=
+FACTION_CCS +
+FACTION_SPORTS +
+FACTION_SUPERHERO +
+FACTION_SUPERCRIME +
+Mission Seduction -
+Mission Religion -
+Mission Street Sense -
+Mission Stealth -
+Mission Tailoring -
+EndArmy
+
+
+#This army should be self-explanatory.
+NewArmy S+ Union Sov. Soc. Restoration
+FACTION_CCS -
+FACTION_LCS -
+CREATURE_SOLDIER +
+CREATURE_TANK +
+Mission Religion -
+Mission Street Sense +
+Mission Driving -
+Mission Stealth -
+EndArmy
+
+
+#This army is largely in favor of saving the environment and thus allied to Terra Vitae, but is far more militaristic and less interested in social issues than the LCS. They also support nuclear power because nuclear power does not produce greenhouse emissions.
+NewArmy L= Earth Liberation Front
+LAW_BIODIVERSITY L+
+LAW_CORPORATE L+
+LAW_DEATHPENALTY m=
+LAW_GUNCONTROL C+
+LAW_MILITARY C+
+LAW_NUCLEARPOWER C+
+LAW_POLICEBEHAVIOR C=
+Lobby + Sierra Club
+Lobby - National Rifle Association
+FACTION_CCS -
+FACTION_CORPS -
+FACTION_TV +
+Mission Science +
+Mission Computers +
+Mission Security +
+Mission Tailoring +
+EndArmy
+
+
+#This army supports modern recreations of ancient, nature-loving religions. It wants to save nature, but tends to be less pro-science.
+NewArmy m/ New Druidic Revolutionary Army
+LAW_AMERINDIANS L+
+LAW_BIODIVERSITY L+
+LAW_CIVILRIGHTS L+
+LAW_RELIGION L+
+LAW_SEXUALFREEDOM L+
+LAW_SUPERHUMANS L+
+LAW_UNITEDNATIONS L+
+LAW_WOMEN L+
+Lobby + Black Lives Matter
+FACTION_CCS -
+FACTION_CHURCH -
+FACTION_TV +
+CREATURE_AMATEURMAGICIAN +
+CREATURE_PRIEST +
+CREATURE_NUN +
+Mission Science +
+Mission Seduction +
+Mission First Aid +
+Mission Business +
+EndArmy
+
+
+# This army is inspired by ECOMCON in the movie Seven Days in May, although modified slightly to make it less specific to that film.
+# This army uses a lobby, the Military Industrial Complex. This obviates the need for soldiers as the lobby includes them.
+NewArmy C= Emergency Corrections Control Unit
+LAW_UNITEDNATIONS C+
+LAW_ELECTIONS C+
+LAW_PRISONS C+
+LAW_TORTURE C+
+LAW_PRIVACY C+
+Lobby - Military Industrial Complex
+FACTION_LCS -
+FACTION_CCS -
+FACTION_POLICE -
+FACTION_DEATH -
+EndArmy
+
+# This army is supported by the New Earth Conspiracy, although it may not be the only such army!
+NewArmy S+ Earth for Humanity Front
+LAW_CIVILRIGHTS m=
+LAW_CORPORATE C+
+LAW_IMMIGRATION m=
+LAW_WOMEN C=
+FACTION_TV -
+CREATURE_MERC +
+CREATURE_SOLDIER +
+Mission Science -
+Mission Computers -
+Mission Security -
+Mission Street Sense -
+Mission First Aid -
+Mission Driving -
+Mission Stealth -
+Mission Tailoring -
+EndArmy
+
+
+
+

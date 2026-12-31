@@ -1,0 +1,5 @@
+# Preserve the supplied upstream line endings, legacy bytes and binary data.
+* -text
+*.md text eol=lf
+*.json text eol=lf
+platform/** text eol=lf
