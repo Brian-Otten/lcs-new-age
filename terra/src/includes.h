@@ -1396,7 +1396,7 @@ char squadhasitem(squadst &sq,int type,int subtype);
  stringconversion.cpp
 */
 std::string tostring(long i);
-inline const char* toCstring(long i) { return tostring(i).c_str(); }
+// Numeric defaults must keep their owning string alive until input returns.
 /* Tries to determine boolean value of a string. Returns 1 for true, 0 for false
    and -1 if unable to determine. */
 int stringtobool(std::string boolstr);

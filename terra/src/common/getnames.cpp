@@ -777,51 +777,22 @@ std::string cityname()
 /* Allow the player to enter a name with an optional default */
 void enter_name(int y,int x,char *name,int len,const char* defname)
 {
-   //The code below in comments is buggy and causes a segmentation fault for unknown reasons. This bug is new and probably results from a recompiling of the Curses libraries. This code seems to work by comparison.
-   
-   char inputname[len];
-   char outputname[len];
-   
-   strcpy(inputname, name);
-   strcpy(outputname, defname);
-   
-   
+   if(!name || len<=0) return;
+   // The default may point to the destination. Preserve it across input.
+   const std::string fallback = defname ? defname : "";
+   std::vector<char> input(len,0);
    refresh();
    keypad(stdscr,FALSE);
    raw_output(FALSE);
    echo();
    curs_set(1);
-   
-  // move (2, 0);
-  // scanf("%39s", inputname);
-   
-   mvgetnstr(y,x,inputname,len-1); //-1 because 'len' is normally the full space available and we need one for a terminator.
-   
+   mvgetnstr(y,x,input.data(),len-1);
    curs_set(0);
    noecho();
    raw_output(TRUE);
    keypad(stdscr,TRUE);
-   
-   if (strcmp(inputname, "") == 0)
-      strcpy(inputname, outputname);
-   
-   
-   strcpy(name, inputname);
-   
-   /*
-   refresh();
-   keypad(stdscr,FALSE);
-   raw_output(FALSE);
-   echo();
-   curs_set(1);
-   mvgetnstr(y,x,name,len-1); //-1 because 'len' is normally the full space available and we need one for a terminator.
-   curs_set(0);
-   noecho();
-   raw_output(TRUE);
-   keypad(stdscr,TRUE);
-   if((defname!=NULL)&&(strncmp(name,"",len-1)==0)) strncpy(name,defname,len-1);
-   name[len-1]='\0';
-    */
+   const char* value = input[0] ? input.data() : fallback.c_str();
+   snprintf(name,len,"%s",value);
 }
 
 

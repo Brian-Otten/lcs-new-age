@@ -3,16 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:lcs_new_age/engine/changelog.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/console_char.dart';
-import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/game_options.dart';
 import 'package:pixel_snap/material.dart';
 
 class ConsoleWidget extends StatefulWidget {
-  const ConsoleWidget(this.console, {super.key});
+  const ConsoleWidget(this.console, {super.key, this.captureTab = false});
   static final GlobalKey<State<ConsoleWidget>> globalKey =
       GlobalKey<State<ConsoleWidget>>();
   final Console console;
+  final bool captureTab;
 
   void requestFocus() {
     (globalKey.currentState as _ConsoleWidgetState?)?.requestConsoleFocus();
@@ -23,6 +23,7 @@ class ConsoleWidget extends StatefulWidget {
 }
 
 class _ConsoleWidgetState extends State<ConsoleWidget> {
+  Console get console => widget.console;
   late final FocusNode focusNode;
   late final FocusAttachment focusAttachment;
   final FocusNode keyboardInputFocusNode = FocusNode();
@@ -104,7 +105,7 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
         ![
           LogicalKeyboardKey.altLeft,
           LogicalKeyboardKey.altRight,
-          LogicalKeyboardKey.tab,
+          if (!widget.captureTab) LogicalKeyboardKey.tab,
           LogicalKeyboardKey.shiftLeft,
           LogicalKeyboardKey.shiftRight,
           LogicalKeyboardKey.controlLeft,
@@ -389,7 +390,7 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
     } else {
       List<String> characters = text.split("").sublist(1);
       for (String character in characters) {
-        if (character.codePoint >= 32 && character.codePoint <= 126) {
+        if (character.codeUnitAt(0) >= 32 && character.codeUnitAt(0) <= 126) {
           console.keyEvent(KeyDownEvent(
             logicalKey: LogicalKeyboardKey.keyA,
             physicalKey: PhysicalKeyboardKey.keyA,

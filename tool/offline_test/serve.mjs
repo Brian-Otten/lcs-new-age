@@ -7,7 +7,7 @@ const mime = {
   '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png',
   '.ico': 'image/x-icon', '.xml': 'application/xml', '.svg': 'image/svg+xml',
   '.css': 'text/css', '.md': 'text/markdown', '.txt': 'text/plain',
-  '.otf': 'font/otf', '.ttf': 'font/ttf',
+  '.otf': 'font/otf', '.ttf': 'font/ttf', '.ogg': 'audio/ogg', '.csv': 'text/csv',
 };
 
 export async function serve(root, basePath = '/', port = 0) {

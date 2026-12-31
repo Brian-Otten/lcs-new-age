@@ -66,6 +66,9 @@
 //somebody claims squads don't move (sounds like older version bug, they haven't told me version)
 
 #include <includes.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 Log gamelog; //The gamelog.
 Log xmllog; // Log for xml errors or bad values.
@@ -564,7 +567,12 @@ void end_game(int err)
    music.quit(); // shut down music
 
    endwin();
+#ifdef __EMSCRIPTEN__
+   // ccall holds the worker alive until the last Asyncify continuation ends.
+   emscripten_force_exit(err);
+#else
    exit(err);
+#endif
 }
 
 template<class Type>

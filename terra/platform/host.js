@@ -1,0 +1,67 @@
+// UI thread. Rendering and keyboard focus are owned by New Age's Flutter
+// console. The simulation owns timing, key interpretation and music choice.
+'use strict';
+(function (root) {
+  let worker, ended = false;
+  const audio = new Audio();
+  audio.loop = true;
+  audio.volume = 0.5;
+  audio.preload = 'auto';
+
+  function playIfAllowed() {
+    if (!audio.hasAttribute('src') || !audio.paused) return;
+    audio.play().catch(error => {
+      // Autoplay may be blocked until the next trusted keyboard/pointer event.
+      if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
+        console.warn('Terra Vitae music:', error.message);
+      }
+    });
+  }
+  function music(path) {
+    audio.pause();
+    audio.removeAttribute('src');
+    if (path && /^\.\/art\/ogg\/[A-Za-z0-9_-]+\.ogg$/.test(path)) {
+      audio.src = new URL('terra/' + path.slice(2), document.baseURI).href;
+      playIfAllowed();
+    } else {
+      audio.load();
+    }
+  }
+  function start(draw, status) {
+    if (worker) return;
+    function finish(message) {
+      worker?.terminate();
+      worker = null;
+      music(null);
+      ended = true;
+      status(message + '\nPress Enter to reload.');
+    }
+    function error(message) {
+      finish('Terra Vitae stopped.\n' + message);
+    }
+    window.addEventListener('keydown', playIfAllowed, true);
+    window.addEventListener('pointerdown', playIfAllowed, true);
+    try {
+      worker = new Worker(new URL('terra/worker.js', document.baseURI), {name:'Terra Vitae'});
+    } catch (reason) {
+      error(reason.message);
+      return;
+    }
+    worker.onerror = event => error(event.message || 'Unable to start the game worker.');
+    worker.onmessage = ({data}) => {
+      switch (data.type) {
+        case 'frame': draw(data.bytes, data.position); break;
+        case 'music': music(data.data); break;
+        case 'volume': audio.volume = Math.max(0, Math.min(1, data.data)); break;
+        case 'exit': finish('Terra Vitae closed.'); break;
+        case 'error': error(data.data); break;
+      }
+    };
+  }
+  function input(key, repeat) {
+    if (ended && key === 10 && !repeat) location.reload();
+    else if (worker) worker.postMessage({type:'key', key, repeat});
+  }
+
+  root.terraHost = {start, input};
+})(globalThis);

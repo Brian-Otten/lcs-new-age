@@ -1,0 +1,110 @@
+// Real C++ entry point and real in-memory files. The only accelerated part
+// of these tests is the terminal's wall-clock delay between animation frames.
+'use strict';
+const assert = require('node:assert/strict');
+const {run, keys, DATA} = require('../terra_console.cjs');
+const saveName = 'saveTV3.0.dat';
+const title = 'Liberal Crime Squad - Terra Vitae mod';
+const hq = 'Live to fight EVIL another day';
+const transcript = [];
+
+async function play(options) {
+  const {
+    first = true, steps = 2, advanced = '', choice = 'a',
+    name = 'TestFounder', data, save = {}, inspect = () => {},
+  } = options;
+  let files = save, snapshots = 0, exited = false;
+  let count = 0, days = 0, initial, last, prompt = '', repeats = 0;
+  let startup = true, configured = false, typed = false, alias = [];
+  const tracks = new Set();
+  const modes = keys(advanced);
+  await run({
+    save, data,
+    music(filename) {
+      if (filename) tracks.add(filename);
+    },
+    exit(status) {
+      assert.equal(status, 0);
+      exited = true;
+    },
+    persist(current) {
+      if (current[saveName]) {
+        const bytes = Buffer.from(current[saveName]);
+        assert.equal(bytes.readInt32LE(0), 40705);
+        assert.ok(bytes.length > 1024);
+        snapshots++;
+      }
+      files = current;
+    },
+    input(state) {
+      const {text, cursor, memfs} = state;
+      assert.ok(++count < 600 + 80 * steps, 'unexpected number of prompts');
+      if (text === prompt) repeats++;
+      else repeats = 0;
+      prompt = text;
+      transcript.push(text.trim().replace(/\s+/g,' ').slice(0, 90));
+      if (transcript.length > 12) transcript.shift();
+      if (process.env.TV_TRACE) console.log(count, transcript.at(-1));
+      if (repeats > 7) throw new Error('Unresponsive prompt:\n' + text);
+      if (startup) {
+        startup = false;
+        assert.ok(text.includes(title), text);
+        const xml = memfs.readFile(DATA + 'xmllog', {encoding:'utf8'});
+        assert.doesNotMatch(xml, /Failed to load/i);
+        return 32;
+      }
+      if (text.includes('Advanced Gameplay Options')) {
+        assert.ok(first, 'Expected existing campaign on reload');
+        configured = true;
+        return modes.shift() ?? 32;
+      }
+      if (text.includes('Insight into a Revolution:')) return choice.charCodeAt(0);
+      if (text.includes('What is your name to the People?')) {
+        if (!typed) {
+          typed = true;
+          alias = keys(name + 'z<Backspace><Enter>');
+        }
+        assert.ok(cursor >= 0);
+        return alias.shift() ?? assert.fail('Alias entry did not complete');
+      }
+      if (text.includes(hq)) {
+        const line = text.split('\n')[0];
+        assert.ok(text.includes(name), 'Founder missing:\n' + text);
+        if (!initial) initial = line;
+        last = line;
+        inspect({...state, days, files});
+        if (days === steps) return 120; // Save and quit.
+        days++;
+        return 119; // Wait one day.
+      }
+      if (cursor >= 0) return 10;
+      return 32;
+    },
+  });
+  assert.equal(exited, true);
+  assert.equal(configured, first);
+  assert.equal(typed, first);
+  assert.ok(tracks.has('./art/ogg/titlemode.ogg'));
+  assert.ok(last);
+  assert.ok(snapshots >= 1);
+  assert.ok(files[saveName] && files['TVRecord.txt'].length > 0);
+  return {files, initial, last, days, snapshots, tracks};
+}
+
+async function verify({steps = 2, advanced = '', choice = 'a', data} = {}) {
+  const fresh = await play({steps, advanced, choice, data});
+  console.log('Saved', steps, 'days,', fresh.snapshots, 'snapshots,',
+    fresh.files[saveName].length, 'bytes.', fresh.last.trim());
+  const loaded = await play({first:false, steps:1, save:fresh.files, data});
+  assert.equal(loaded.initial, fresh.last, 'Date, location or cash diverged after reload');
+  assert.notEqual(loaded.initial, loaded.last, 'The saved campaign did not advance');
+  console.log('Reloaded in a new instance and advanced.', loaded.last.trim());
+}
+module.exports = {play, verify};
+if (require.main === module) {
+  verify({steps:Number(process.argv[2] || 2), advanced:process.argv[3],
+    choice:process.argv[4], data:process.env.TV_TEST_DATA}).catch(e => {
+    console.error(transcript, e);
+    process.exitCode = 1;
+  });
+}

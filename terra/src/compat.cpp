@@ -76,6 +76,7 @@ int stricmp(const char *str1,const char *str2)
 }
 #endif
 
+#ifndef __EMSCRIPTEN__ // The web host supplies monotonic alarms.
 #ifdef Linux // BSD and SVr4 too
 
 int init_alarm=0; // Flag to indicate if alarmHandler() has been registered.
@@ -144,6 +145,8 @@ void alarmwait()
    if(timer_now.it_interval.tv_sec||timer_now.it_interval.tv_usec>100||timer_now.it_value.tv_sec||timer_now.it_value.tv_usec>100) pause();
    #endif
 }
+
+#endif
 
 void pause_ms(int t)
 {

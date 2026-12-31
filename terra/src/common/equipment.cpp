@@ -72,7 +72,7 @@ long prompt_amount(long min, long max)
    addstr("     How many?          ");
 
    char str[100];
-   enter_name(8,30,str,100,toCstring(max));
+   enter_name(8,30,str,100,tostring(max).c_str());
 
    int amount=atoi(str);
    amount=MAX(amount, min);

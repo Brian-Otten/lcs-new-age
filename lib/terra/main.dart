@@ -1,0 +1,93 @@
+import 'dart:js_interop';
+
+import 'package:flutter/material.dart';
+import 'package:lcs_new_age/engine/console_widget.dart';
+import 'package:lcs_new_age/terra/terminal.dart';
+import 'package:lcs_new_age/utils/game_options.dart';
+
+@JS('terraHost.start')
+external void _start(JSFunction draw, JSFunction status);
+
+@JS('terraHost.input')
+external void _input(int key, bool repeat);
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Terra Vitae has its own keyboard-only input protocol. Do not synthesize
+  // New Age's fallback mouse commands or read its saved interface settings.
+  gameOptions.mouseInput = false;
+  runApp(
+    const MaterialApp(
+      title: 'Terra Vitae',
+      debugShowCheckedModeBanner: false,
+      home: _Game(),
+    ),
+  );
+}
+
+class _Game extends StatefulWidget {
+  const _Game();
+
+  @override
+  State<_Game> createState() => _GameState();
+}
+
+class _GameState extends State<_Game> {
+  // dart2js disallows tear-offs of external JS members.
+  // ignore: unnecessary_lambdas
+  late final _terminal = TerraConsole((key, repeat) => _input(key, repeat));
+  late final _view = ConsoleWidget(
+    _terminal,
+    key: ConsoleWidget.globalKey,
+    captureTab: true,
+  );
+  String? _message = 'Loading Terra Vitae…';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _view.requestFocus();
+      _start(_draw.toJS, _status.toJS);
+    });
+  }
+
+  void _draw(JSUint8Array bytes, int position) {
+    if (!mounted) return;
+    if (_message != null) setState(() => _message = null);
+    _terminal.render(bytes.toDart, position);
+  }
+
+  void _status(String message) {
+    if (mounted) setState(() => _message = message);
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      _view,
+      if (_message != null)
+        ColoredBox(
+          color: Colors.black,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                _message!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'SourceCodePro',
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.normal,
+                  decoration: TextDecoration.none,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+}
