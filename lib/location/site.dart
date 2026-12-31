@@ -94,7 +94,17 @@ class Site extends Location {
     return _businessFront;
   }
 
-  set businessFront(bool value) => _businessFront = value;
+  set businessFront(bool value) {
+    _businessFront = value;
+    if (!value) {
+      // Older saves stored the alias in the site's own short name.
+      if (frontName != null && frontShortName == null) {
+        shortName = type.shortName;
+      }
+      frontName = null;
+      frontShortName = null;
+    }
+  }
   @JsonKey()
   int closed = 0;
   bool get isClosed => closed > 0;
