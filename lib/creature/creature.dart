@@ -836,26 +836,17 @@ class Creature {
   void takeAmmo(Ammo ammo, List<Item>? lootPile, int count) {
     if (weapon.acceptableAmmo.contains(ammo.type)) {
       Item? spare = spareAmmo;
+      final capacity = 9 * weapon.type.ammoCapacity;
+      final amount = min(count, min(ammo.stackSize, capacity));
+      if (amount <= 0) return;
       if (spare != null && spare.type == ammo.type) {
-        int numToTake = min(
-          count,
-          9 * weapon.type.ammoCapacity - spare.stackSize,
-        );
-        if (numToTake > 0) {
-          spare.stackSize += numToTake;
-          ammo.stackSize -= numToTake;
-        }
+        final transfer = min(amount, capacity - spare.stackSize);
+        if (transfer <= 0) return;
+        spare.stackSize += transfer;
+        ammo.stackSize -= transfer;
       } else {
         dropAmmo(lootPile: lootPile);
-        spareAmmo =
-            ammo.split(
-                  [
-                    9 * weapon.type.ammoCapacity,
-                    ammo.stackSize,
-                    count,
-                  ].reduce(min),
-                )
-                as Ammo;
+        spareAmmo = ammo.split(amount) as Ammo;
       }
     }
   }
