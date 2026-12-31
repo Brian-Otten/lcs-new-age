@@ -366,14 +366,7 @@ Future<bool> loadGameFromSave(SaveFile selectedSave) async {
   if (!selectedSave.canLoad) return false;
   final previous = gameState;
   try {
-    final preview = selectedSave.gameState;
-    if (preview == null) {
-      // Isolate ID allocation during direct reads, as we do for imports.
-      gameState = GameState();
-      gameState = GameState.fromJson(selectedSave.saveData);
-    } else {
-      gameState = preview;
-    }
+    gameState = selectedSave.gameState ?? GameState.fromJson(selectedSave.saveData);
     // A readable preview can still lack a location needed for an upgrade.
     applyBugFixes(selectedSave.version);
     return true;
@@ -445,11 +438,10 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
     throw const FormatException('Invalid save version.');
   }
 
-  // Constructors allocate IDs from the global game. Validate against a
-  // scratch world so a rejected import cannot advance the current counters.
+  // Saved IDs belong to the decoded world. Only the version upgrades
+  // need to run with that campaign selected.
   final previous = gameState;
   try {
-    gameState = GameState();
     final state = GameState.fromJson(save.saveData);
     // The generated reader truncates numeric IDs to an int. Check the
     // original value too, before an import can replace an existing slot.
