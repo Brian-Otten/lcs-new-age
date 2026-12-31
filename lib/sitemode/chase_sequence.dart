@@ -226,6 +226,16 @@ Future<void> handleChaseSquadOptions(int c) async {
   }
 }
 
+void _resistArrest(Drama drama) {
+  if (!encounter.any((e) => e.type.lawEnforcement)) return;
+  sitestory?.drama.add(drama);
+  criminalizeAll(squad, Crime.resistingArrest);
+  // Death squads accept surrender only before the squad resists.
+  if (encounter.any((e) => e.type.id == CreatureTypeIds.deathSquad)) {
+    chaseSequence!.canpullover = false;
+  }
+}
+
 Future<ChaseOutcome> carChaseSequence() async {
   ChaseSequence chase = chaseSequence!;
   await reloadparty(false);
@@ -398,10 +408,7 @@ Future<ChaseOutcome> carChaseSequence() async {
     } else if (obstacle == null) {
       bool actionTaken = [Key.d, Key.f].contains(c);
       if (actionTaken) {
-        if (encounter.any((e) => e.type.lawEnforcement)) {
-          sitestory?.drama.add(Drama.carChase);
-          criminalizeAll(squad, Crime.resistingArrest);
-        }
+        _resistArrest(Drama.carChase);
         if (c == Key.d) {
           chase.turn++;
           await evasivedrive(chase.turn);
@@ -573,14 +580,7 @@ Future<ChaseOutcome> footChaseSequence({
         return ChaseOutcome.capture;
       }
       if (c == Key.d || c == Key.f) {
-        if (encounter.any((e) => e.type.lawEnforcement)) {
-          sitestory?.drama.add(Drama.footChase);
-          criminalizeAll(squad, Crime.resistingArrest);
-          if (encounter.any((e) => e.type.id == CreatureTypeIds.deathSquad)) {
-            // Death squads: Resist arrest and now they just want to kill you
-            chaseSequence!.canpullover = false;
-          }
-        }
+        _resistArrest(Drama.footChase);
         if (c == Key.d) {
           ranAway = true;
           await evasiverun();
