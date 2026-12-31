@@ -68,7 +68,7 @@ class SembastStorage implements GameStorage {
 
     try {
       final data = jsonDecode(record['data']! as String);
-      return SaveFile.fromJson(data as Map<String, dynamic>);
+      return SaveFile.fromStorage(gameId, data as Map<String, dynamic>);
     } catch (e) {
       debugPrint('Error loading save game $gameId: $e');
       return null;

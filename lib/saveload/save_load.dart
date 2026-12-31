@@ -113,10 +113,25 @@ class SaveFile {
     // number, but migrating between save formats could cause this to be already
     // decoded regardless of version.
     if (json["saveData"] is String) {
-      json["saveData"] = jsonDecode(json["saveData"] as String);
+      json = {...json, "saveData": jsonDecode(json["saveData"] as String)};
     }
     return _$SaveFileFromJson(json);
   }
+
+  /// Stored records have an independent key. Keep a damaged header available
+  /// for export or deletion, without relaxing validation of imported files.
+  factory SaveFile.fromStorage(String key, Map<String, dynamic> json) {
+    final version = json['version'];
+    final played = json['lastPlayed'];
+    return SaveFile.fromJson({
+      ...json,
+      'gameId': key,
+      'version': version is String && json['gameId'] == key ? version : 'ERROR',
+      if (played is! String || DateTime.tryParse(played) == null)
+        'lastPlayed': null,
+    });
+  }
+
   Map<String, dynamic> toJson() => _$SaveFileToJson(this);
 
   final String gameId;
