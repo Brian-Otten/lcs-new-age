@@ -1515,6 +1515,13 @@ Future<ChaseOutcome> soloChaseSequence(Creature cr, int pursuitStrength,
 
   if (ret.won) {
     cr.squadId = oldSquad?.id;
+    // Gear removed in the chase equipment screen is still being carried.
+    // Return it to the original squad or unload it for a solo operative.
+    if (oldSquad != null) {
+      oldSquad.loot.addAll(sq.loot);
+    } else {
+      (cr.base ?? cr.site)?.addLootAndProcessMoney(sq.loot);
+    }
   } else {
     oldSquad?.members.remove(cr);
   }
