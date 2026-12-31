@@ -207,10 +207,9 @@ enum ReviewMode {
 }
 
 Future<void> reviewMode(ReviewMode mode) async {
+  int page = 0;
   List<Creature> temppool = [];
   Creature? swap;
-  int swapPos = 0;
-  int page = 0;
 
   void buildTempPool() {
     // Dispersal can remove more than the selected member.
@@ -663,54 +662,29 @@ Future<void> reviewMode(ReviewMode mode) async {
       setColor(white);
       addstr("Choose squad member to replace ");
 
-      if (swap == null) {
-        int c = await getKey();
-
-        if (isBackKey(c)) break;
-
-        if (c < Key.a || c > Key.s) continue; // Not within correct range
-
-        // Get first member to swap
-        int p = page * 19 + c - Key.a;
-
-        if (p < temppool.length) swap = temppool[swapPos = p];
-      } else {
-        // non-null swap
+      if (swap != null) {
         addstr(swap.name);
         addstr(" with");
+      }
 
-        int c = await getKey();
+      final key = await getKey();
+      if (isBackKey(key)) break;
+      if (key < Key.a || key > Key.s) continue;
+      final position = page * 19 + key - Key.a;
+      if (position >= temppool.length) continue;
 
-        if (isBackKey(c)) break;
-
-        if (c < Key.a || c > Key.s) continue; // Not within correct range
-
-        Creature? swap2;
-
-        int p = page * 19 + c - Key.a;
-
-        if (p < temppool.length && temppool[p] != swap) {
-          swap2 = temppool[p];
-
-          for (int i = 0; i < pool.length; i++) {
-            if (pool[i].id == swap.id) {
-              pool.removeAt(i);
-              break;
-            }
-          }
-
-          for (int i = 0; i < pool.length; i++) {
-            if (pool[i].id == swap2.id) {
-              pool.insert(i + (swapPos < p ? 1 : 0), swap);
-              break;
-            }
-          }
-
-          temppool.removeAt(swapPos);
-          temppool.insert(p, swap);
-
-          swap = null;
-        }
+      final target = temppool[position];
+      if (swap == null) {
+        swap = target;
+      } else if (target != swap) {
+        // Sorting between selections can move the chosen member. Use the
+        // current row to decide which side of the target to place it on.
+        final movingDown = temppool.indexOf(swap) < position;
+        pool.remove(swap);
+        pool.insert(pool.indexOf(target) + (movingDown ? 1 : 0), swap);
+        temppool.remove(swap);
+        temppool.insert(position, swap);
+        swap = null;
       }
     }
 
