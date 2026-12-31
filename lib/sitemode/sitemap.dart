@@ -297,6 +297,16 @@ class SiteTileChange {
   int flag;
 }
 
+void resetSiteMap({bool fillWithWalls = false}) {
+  for (final tile in levelMap.all) {
+    tile.flag = fillWithWalls ? SITEBLOCK_BLOCK : 0;
+    tile.special = TileSpecial.none;
+    tile.siegeflag = 0;
+    tile.bloodCounter = 0;
+    tile.inLOS = false;
+  }
+}
+
 Future<void> initsite(Site loc) async {
   //PREP
   if (activeSquad == null) return;
@@ -312,13 +322,7 @@ Future<void> initsite(Site loc) async {
 
   // Try to load from a map file
   bool loaded = await tryBuildSiteFromDAME(loc);
-  if (!loaded) {
-    for (SiteTile tile in levelMap.all) {
-      tile.flag = SITEBLOCK_BLOCK;
-      tile.special = TileSpecial.none;
-      tile.siegeflag = 0;
-    }
-  }
+  if (!loaded) resetSiteMap(fillWithWalls: true);
   if (loaded) {
     clearSecurityFromLCSSafehouses(loc);
   } else if (!oldMapMode) {
