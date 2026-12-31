@@ -46,8 +46,15 @@ class Creature {
     return creatureBuilder(Creature._(creatureTypes[typeId]!), align: align);
   }
   Creature._(this.type);
-  factory Creature.fromJson(Map<String, dynamic> json) =>
-      _$CreatureFromJson(json);
+  factory Creature.fromJson(Map<String, dynamic> json) {
+    final creature = _$CreatureFromJson(json);
+    final oldArmor = json['equippedArmor'];
+    if (!json.containsKey('equippedClothing') &&
+        oldArmor is Map<String, dynamic>) {
+      creature.equippedClothing = Clothing.fromJson(oldArmor);
+    }
+    return creature;
+  }
   Map<String, dynamic> toJson() => _$CreatureToJson(this);
 
   int id = gameState.nextCreatureId++;
