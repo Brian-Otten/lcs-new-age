@@ -90,16 +90,13 @@ enum SitemapScripts { room, hallwayYAxis, stairs, stairsRandom }
 
 List<ConfigSiteMap> sitemaps = [];
 
-// Builds a site based on the name provided
-void buildSite(String name) {
-  for (int i = 0; i < sitemaps.length; i++) {
-    if (sitemaps[i].name == name) {
-      sitemaps[i].build();
-      return;
-    }
+// Return the unique locations so derived maps also leave them intact.
+Set<SiteTile> buildSite(String name) {
+  for (final map in sitemaps) {
+    if (map.name == name) return map.build();
   }
   // Backup: use a generic
-  buildSite("GENERIC_UNSECURE");
+  return buildSite("GENERIC_UNSECURE");
 }
 
 // - configurable is a base class object for anything
@@ -143,11 +140,19 @@ class ConfigSiteMap extends Configurable {
     }
   }
 
-  void build() {
-    if (parent != null) buildSite(parent!);
-    for (int step = 0; step < commands.length; step++) {
-      commands[step].build();
+  Set<SiteTile> build() {
+    final reserved = parent == null ? <SiteTile>{} : buildSite(parent!);
+    for (final command in commands) {
+      if (command is ConfigSiteUnique) {
+        final tile = command.build();
+        if (tile != null) reserved.add(tile);
+      } else if (command is ConfigSiteSpecial) {
+        command.build(reserved: reserved);
+      } else {
+        command.build();
+      }
     }
+    return reserved;
   }
 
   late String name;
@@ -502,11 +507,14 @@ class ConfigSiteSpecial extends ConfigSiteCommand {
   }
 
   @override
-  void build() {
+  void build({Set<SiteTile> reserved = const {}}) {
     for (int x = xstart; x <= xend; x++) {
       for (int y = ystart; y <= yend; y++) {
         for (int z = zstart; z <= zend; z++) {
-          if (lcsRandom(freq) == 0) levelMap[x][y][z].special = special;
+          // Keep the same random draws even when a UNIQUE occupies this tile.
+          if (lcsRandom(freq) != 0) continue;
+          final tile = levelMap[x][y][z];
+          if (!reserved.contains(tile)) tile.special = special;
         }
       }
     }
@@ -540,7 +548,7 @@ class ConfigSiteUnique extends ConfigSiteCommand {
   }
 
   @override
-  void build() {
+  SiteTile? build() {
     int x, y, z;
     cleanSiteblockRestrictions();
 
@@ -575,9 +583,9 @@ class ConfigSiteUnique extends ConfigSiteCommand {
       y = choice.y;
       z = choice.z;
     } else {
-      return;
+      return null;
     }
-    levelMap[x][y][z].special = unique;
+    return levelMap[x][y][z]..special = unique;
   }
 
   int xstart, xend, ystart, yend, zstart, zend;
