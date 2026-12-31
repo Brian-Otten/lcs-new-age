@@ -75,7 +75,10 @@ Future<void> doActivityTrouble(List<Creature> trouble) async {
         juiceval = 2;
         crime = Crime.assault;
       case View.deathPenalty:
-        if (laws[Law.deathPenalty] == DeepAlignment.eliteLiberal) continue;
+        if (laws[Law.deathPenalty] == DeepAlignment.eliteLiberal) {
+          issue = null;
+          continue;
+        }
         message += "distributed fliers graphically illustrating executions!";
         if (noProfanity) {
           juiceval = 2;
@@ -84,7 +87,10 @@ Future<void> doActivityTrouble(List<Creature> trouble) async {
           juiceval = 1;
         }
       case View.torture:
-        if (laws[Law.torture] == DeepAlignment.eliteLiberal) continue;
+        if (laws[Law.torture] == DeepAlignment.eliteLiberal) {
+          issue = null;
+          continue;
+        }
         message += "distributed fliers graphically illustrating CIA torture!";
         if (noProfanity) {
           juiceval = 2;
