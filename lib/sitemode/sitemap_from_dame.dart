@@ -77,10 +77,13 @@ Future<MapDocument?> loadMapDocument(String name) async {
   if (name.isEmpty) return null;
   final custom = _overrides[name];
   if (custom != null) return custom;
+  final pending = _bundledMaps[name] ??= _readBundledMap(name);
   try {
-    return await (_bundledMaps[name] ??= _readBundledMap(name));
+    return await pending;
   } catch (error) {
-    _bundledMaps.remove(name);
+    _bundledMaps.removeWhere(
+      (key, future) => key == name && identical(future, pending),
+    );
     rethrow;
   }
 }
