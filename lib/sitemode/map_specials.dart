@@ -560,10 +560,13 @@ Future<void> specialLabGeneticCagedAnimals() async {
     juiceparty(5, 200);
     sitestory!.drama.add(Drama.freeMonsters);
     if (oneIn(2)) {
+      // fillEncounter appends to anyone already at the cage.
+      final firstFreed = encounter.length;
       fillEncounter(CreatureTypeIds.genetic, lcsRandom(6) + 1);
-      if (squad.isNotEmpty && encounter.isNotEmpty) {
-        await talk(squad.first, encounter.first);
-        if (encounter.first.align == Alignment.conservative) {
+      if (squad.isNotEmpty) {
+        final monster = encounter[firstFreed];
+        await talk(squad.first, monster);
+        if (monster.align == Alignment.conservative) {
           siteAlarm = true;
         } else if (siteAlarmTimer > 1) {
           siteAlarmTimer = 1;
