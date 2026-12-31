@@ -366,13 +366,13 @@ Future<ChaseOutcome> carChaseSequence() async {
 
     if (c == Key.e) {
       await equip(activeSquad!.loot);
-    } else if (c == Key.b) {
+    } else if (c == Key.b && obstacle == null) {
       vehiclePool.removeWhere((v) => chaseSequence!.friendcar.contains(v));
       for (Creature p in squad) {
         p.carId = -1;
       }
       return footChaseSequence();
-    } else if (c == Key.p) {
+    } else if (c == Key.p && obstacle == null) {
       if (chaseSequence!.canpullover) {
         await chaseGiveUp();
         mode = GameMode.base;
