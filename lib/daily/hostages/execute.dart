@@ -4,7 +4,6 @@ import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/daily/hostages/tend_hostage.dart';
 import 'package:lcs_new_age/daily/hostages/traumatize.dart';
 import 'package:lcs_new_age/engine/engine.dart';
-import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
@@ -38,7 +37,6 @@ Future<int> handleExecution(
     //delete interrogation information
     setColor(purple);
     cr.die();
-    stats.kills++;
     String method = [
       "burning photos of Ronald Reagan in front of ${cr.gender.himHer}.",
       "telling ${cr.gender.himHer} that taxes have been increased.",
