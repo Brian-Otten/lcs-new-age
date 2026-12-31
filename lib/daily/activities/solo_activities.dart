@@ -58,7 +58,8 @@ Future<void> soloActivities(bool disbanding) async {
         p.base?.compound.videoRoom != true) {
       p.activity = Activity.none();
     }
-    if (p.activity.type == ActivityType.hacking &&
+    if ((p.activity.type == ActivityType.hacking ||
+            p.activity.type == ActivityType.ccfraud) &&
         p.base?.compound.hackerDen != true) {
       p.activity = Activity.none();
     }
