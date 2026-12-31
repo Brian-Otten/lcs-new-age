@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/saveload/load_cpc_images.dart';
 import 'package:lcs_new_age/saveload/load_xml_data.dart';
@@ -14,10 +15,41 @@ class EndGameException implements Exception {
 }
 
 Future<void> launchGame() async {
-  await loadXmlData();
-  await loadCpcGraphics();
-  await gameOptions.load();
-  await initStorage();
+  var step = 'game data';
+  try {
+    await loadXmlData();
+    step = 'graphics';
+    await loadCpcGraphics();
+    step = 'preferences';
+    await gameOptions.load();
+    step = 'campaign storage';
+    await initStorage();
+  } catch (error, trace) {
+    debugPrint('Startup failed at $step: $error\n$trace');
+    // A bad mod must never leave the player at a frozen loading screen
+    // or launch the normal game with only part of the catalog populated.
+    erase();
+    mvaddstrc(2, 2, red, 'Unable to load $step');
+    setColor(white);
+    final message = error.toString().replaceAll(RegExp(r'\s+'), ' ');
+    for (var i = 0; i < message.length && i < 76 * 14; i += 76) {
+      mvaddstr(
+        4 + i ~/ 76,
+        2,
+        message.substring(i, min(i + 76, message.length)),
+      );
+    }
+    mvaddstrc(
+      20,
+      2,
+      lightGray,
+      step == 'game data'
+          ? 'Check the content pack with tool/check_content.dart and rebuild.'
+          : 'Check storage access and restart. Keep your saved data.',
+    );
+    refresh();
+    return;
+  }
   while (true) {
     try {
       await titleScreen();
@@ -29,8 +61,12 @@ Future<void> launchGame() async {
 
 Future<void> errorScreen(Error e, {bool willContinue = false}) async {
   erase();
-  mvaddstrc(0, 0, red,
-      "CRASH REPORT:  A screenshot of this will help the developer fix this bug.");
+  mvaddstrc(
+    0,
+    0,
+    red,
+    "CRASH REPORT:  A screenshot of this will help the developer fix this bug.",
+  );
   String message = e.toString();
   mvaddstrc(1, 0, yellow, message);
   StackTrace? trace = await convertStackTrace(e.stackTrace);
@@ -69,11 +105,19 @@ Future<void> errorScreen(Error e, {bool willContinue = false}) async {
     y++;
   }
   if (willContinue) {
-    mvaddstrc(24, 0, lightGreen,
-        "Press any key to continue the game after this Conservative interruption.");
+    mvaddstrc(
+      24,
+      0,
+      lightGreen,
+      "Press any key to continue the game after this Conservative interruption.",
+    );
   } else {
-    mvaddstrc(24, 0, lightGreen,
-        "Press any key to restart the game after this Conservative interruption.");
+    mvaddstrc(
+      24,
+      0,
+      lightGreen,
+      "Press any key to restart the game after this Conservative interruption.",
+    );
   }
   checkKey();
   await Future.delayed(const Duration(milliseconds: 250));

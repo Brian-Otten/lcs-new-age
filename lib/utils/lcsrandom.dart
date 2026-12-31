@@ -22,6 +22,19 @@ extension RollIntervalDouble on (double, double) {
 }
 
 void reseedRNG({int? seed}) => _rng = Random(seed);
+
+/// Run synchronous validation without consuming any draws from the campaign.
+/// Restoring a newly drawn seed would itself move the original stream forward.
+T withValidationRandom<T>(T Function() validate) {
+  final live = _rng;
+  try {
+    _rng = Random(0);
+    return validate();
+  } finally {
+    _rng = live;
+  }
+}
+
 int lcsRandom(int max) {
   if (max < 0) {
     return -_rng.nextInt(-max);

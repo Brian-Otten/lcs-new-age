@@ -25,6 +25,7 @@ import 'package:lcs_new_age/title_screen/launch_game.dart';
 import 'package:lcs_new_age/title_screen/title_screen.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
+import 'package:lcs_new_age/utils/lcsrandom.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 part 'save_load.g.dart';
@@ -320,39 +321,56 @@ String backupFileName(SaveFile save, DateTime now) {
   return '${installation.exportPrefix}_${founder}_$timestamp.json';
 }
 
+/// Profile tags live on external backups. The database is already per profile.
+Uint8List encodeBackup(SaveFile save, {Installation? profile}) {
+  final pack = (profile ?? installation).pack;
+  return utf8.encode(jsonEncode({
+    ...save.toJson(),
+    if (pack.isNotEmpty) 'contentPack': pack,
+  }));
+}
+
 Future<void> backupSave(SaveFile selectedSave) async {
-  String json = jsonEncode(selectedSave.toJson());
   await FileSaver.instance.saveFile(
     name: backupFileName(selectedSave, DateTime.now()),
-    bytes: const Utf8Encoder().convert(json),
+    bytes: encodeBackup(selectedSave),
   );
 }
 
-SaveFile decodeSaveForImport(Uint8List? bytes) {
+SaveFile decodeSaveForImport(Uint8List? bytes, {Installation? profile}) {
   if (bytes == null) {
     throw const FormatException('Could not read the selected file.');
   }
-  final Map<String, dynamic> data = jsonDecode(utf8.decode(bytes));
+  final data = jsonDecode(utf8.decode(bytes));
+  if (data is! Map<String, dynamic>) {
+    throw const FormatException('Expected a campaign backup.');
+  }
+  final pack = data['contentPack'];
+  if (pack != null && pack != (profile ?? installation).pack) {
+    throw FormatException('Use the original content pack to open this save: $pack');
+  }
   final save = SaveFile.fromJson(data);
-  if (save.version.split('.').any((part) => int.tryParse(part) == null)) {
+  if (!save.hasValidVersion) {
     throw const FormatException('Invalid save version.');
   }
 
   // Constructors allocate IDs from the global game. Validate against a
   // scratch world so a rejected import cannot advance the current counters.
-  final previous = gameState;
-  try {
-    gameState = GameState();
-    final state = GameState.fromJson(save.saveData);
-    if (state.uniqueGameId.toString() != save.gameId) {
-      throw const FormatException('The campaign and save IDs do not match.');
+  return withValidationRandom(() {
+    final previous = gameState;
+    try {
+      gameState = GameState();
+      final state = GameState.fromJson(save.saveData);
+      if (state.uniqueGameId.toString() != save.gameId) {
+        throw const FormatException('The campaign and save IDs do not match.');
+      }
+      gameState = state;
+      applyBugFixes(save.version);
+      return save;
+    } finally {
+      gameState = previous;
     }
-    gameState = state;
-    applyBugFixes(save.version);
-  } finally {
-    gameState = previous;
-  }
-  return save;
+  });
 }
 
 Future<SaveFile?> importSave() async {

@@ -3,8 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lcs_new_age/engine/installation.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
+import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 import 'test_support.dart';
 
@@ -28,10 +30,50 @@ void main() {
       null,
       Uint8List.fromList([0xff]),
       utf8.encode('{'),
+      utf8.encode('[]'),
     ]) {
       expect(() => decodeSaveForImport(bytes), throwsFormatException);
     }
   });
+
+  test(
+    'profile-specific exports are rejected by a different installation',
+    () async {
+      final bytes = await File('test/saves/moe_1_5.json').readAsBytes();
+      final raw = decodeSaveForImport(bytes);
+      final pack = Installation('demo');
+      final exported = encodeBackup(raw, profile: pack);
+      expect(
+        () => decodeSaveForImport(exported, profile: Installation('other')),
+        throwsFormatException,
+      );
+      expect(
+        () => decodeSaveForImport(exported, profile: Installation('')),
+        throwsFormatException,
+      );
+      expect(decodeSaveForImport(exported, profile: pack).gameId, raw.gameId);
+      expect(decodeSaveForImport(bytes, profile: pack).gameId, raw.gameId);
+    },
+  );
+
+  test(
+    'successful and rejected validation leave the next game rolls intact',
+    () async {
+      final bytes = await File('test/saves/moe_1_5.json').readAsBytes();
+      final Map<String, dynamic> damaged = jsonDecode(utf8.decode(bytes));
+      damaged['gameId'] = 'mismatched';
+      List<int> rolls() => List.generate(20, (_) => lcsRandom(10000));
+      reseedRNG(seed: 124);
+      final expected = rolls();
+      reseedRNG(seed: 124);
+      decodeSaveForImport(bytes);
+      expect(
+        () => decodeSaveForImport(utf8.encode(jsonEncode(damaged))),
+        throwsFormatException,
+      );
+      expect(rolls(), expected);
+    },
+  );
 
   test(
     'reject an unreadable world, invalid version, or mismatched ID',
