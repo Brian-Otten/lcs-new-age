@@ -287,8 +287,9 @@ Future<void> ballotMeasures() async {
   Map<Law, int> lawdir = {for (var law in Law.values) law: 0};
 
   //DETERMINE PROPS
+  final support = politics.pollLawSupport();
   for (Law l in Law.values) {
-    double pmood = politics.publicSupportForLaw(l);
+    double pmood = support[l]!;
     int pvote = 0;
     for (int i = 0; i < 4; i++) {
       if (lcsRandom(100) < pmood) pvote++;
@@ -358,7 +359,7 @@ Future<void> ballotMeasures() async {
     for (int p = 0; p < pnum; p++) {
       bool yeswin = false;
       bool recount = false;
-      double mood = politics.publicSupportForLaw(prop[p]);
+      double mood = support[prop[p]]!;
       if (lcsRandom(100) < mood ? propdir[p] == 1 : propdir[p] == -1) {
         yesVotesP[p]++;
       }

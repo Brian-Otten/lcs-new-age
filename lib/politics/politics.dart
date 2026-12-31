@@ -338,6 +338,11 @@ class Politics {
         Law.retirement => [View.retirement],
       };
 
+  // Public opinion stays fixed during a vote, but can change between votes.
+  Map<Law, double> pollLawSupport() => {
+        for (final law in Law.values) law: publicSupportForLaw(law),
+      };
+
   double publicSupportForLaw(Law law) {
     List<View> views = viewsForLaw(law);
     return views
