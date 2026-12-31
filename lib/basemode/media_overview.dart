@@ -7,7 +7,6 @@ import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/newspaper/squad_story_text.dart';
 import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/utils/colors.dart';
-import 'package:lcs_new_age/utils/interface_options.dart';
 
 Future<void> mediaOverview() async {
   final archive = gameState.newsArchive;
