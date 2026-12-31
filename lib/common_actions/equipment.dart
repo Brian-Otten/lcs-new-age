@@ -57,14 +57,7 @@ Future<void> equip(List<Item>? loot) async {
       }
     }
 
-    //PAGE UP
-    if (page > 0) {
-      mvaddstr(17, 1, previousPageStr);
-    }
-    //PAGE DOWN
-    if ((page + 1) * 18 < loot.length) {
-      mvaddstr(17, 53, nextPageStr);
-    }
+    _inventoryPages(page, loot.length);
 
     mvaddstrc(19, 1, lightGray, "Press a letter to equip a Liberal item");
     mvaddstr(20, 1,
@@ -276,6 +269,13 @@ Future<void> equip(List<Item>? loot) async {
   }
 }
 
+void _inventoryPages(int page, int count) {
+  if (page > 0) addOptionText(17, 1, interfacePgUp, previousPageStr);
+  if ((page + 1) * 18 < count) {
+    addOptionText(17, 53, interfacePgDown, nextPageStr);
+  }
+}
+
 /* lets you pick stuff to stash/retrieve from one location to another */
 Future<void> moveLoot(List<Item> dest, List<Item> source) async {
   int page = 0;
@@ -293,7 +293,7 @@ Future<void> moveLoot(List<Item> dest, List<Item> source) async {
 
     for (int l = page * 18; l < source.length && l < page * 18 + 18; l++) {
       String str = letterAPlus(l - page * 18, capitalize: true);
-      mvaddstrc(y, x, lightGray, "$str - ");
+      addOptionText(y, x, str, "$str - ");
 
       Color baseColor = selected[l] > 0 ? lightGreen : lightGray;
       source[l].printEquipTitle(baseColor: baseColor);
@@ -309,6 +309,7 @@ Future<void> moveLoot(List<Item> dest, List<Item> source) async {
         s += source[l].stackSize.toString();
       }
       addstrc(baseColor, s);
+      registerMouseRegion(y, x, min(26, console.x - x), 1, str);
 
       x += 26;
       if (x > 53) {
@@ -317,15 +318,7 @@ Future<void> moveLoot(List<Item> dest, List<Item> source) async {
       }
     }
 
-    //PAGE UP
-    setColor(lightGray);
-    if (page > 0) {
-      mvaddstr(17, 1, previousPageStr);
-    }
-    //PAGE DOWN
-    if ((page + 1) * 18 < source.length) {
-      mvaddstr(17, 53, nextPageStr);
-    }
+    _inventoryPages(page, source.length);
 
     mvaddstrc(23, 1, lightGray, "Press a letter to select an item.");
     addOptionText(24, 1, "Enter", "Enter - Done");
