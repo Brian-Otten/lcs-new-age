@@ -196,24 +196,30 @@ void drawTileContent(SiteTile tile) {
             tile.inLOS;
     setColor(lightGray);
     if (tile.wall) {
-      Color bg = darkGray;
-      if (canSeeFoes) {
-        bg = lightGray;
-      }
+      final bg = canSeeFoes ? lightGray : darkGray;
       if (tile.burning) {
         setColor(orange, background: bg);
         addchar("¤");
-      } else if (tile.neighbors().any((t) => t.megaBloody)) {
-        bg = darkRed;
-        setColor(bg, background: bg);
-        addchar(" ");
-      } else if (tile.neighbors().any((t) => t.graffitiLCS)) {
+        return;
+      }
+
+      // Blood takes precedence over all graffiti, regardless of direction.
+      int markings = 0;
+      for (final neighbor in tile.neighbors()) {
+        if (neighbor.megaBloody) {
+          setColor(darkRed, background: darkRed);
+          addchar(" ");
+          return;
+        }
+        markings |= neighbor.flag;
+      }
+      if (markings & SITEBLOCK_GRAFFITI != 0) {
         setColor(green, background: bg);
         addchar("L");
-      } else if (tile.neighbors().any((t) => t.graffitiCCS)) {
+      } else if (markings & SITEBLOCK_GRAFFITI_CCS != 0) {
         setColor(darkRed, background: bg);
         addchar("C");
-      } else if (tile.neighbors().any((t) => t.graffitiOther)) {
+      } else if (markings & SITEBLOCK_GRAFFITI_OTHER != 0) {
         setColor(black, background: bg);
         // Gang graffiti
         addchar("g");
