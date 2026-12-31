@@ -310,12 +310,13 @@ Future<void> _squadDepart(Squad s, Site site) async {
     if (!raidableSafehouses.contains(site.type)) {
       c = Key.s;
     } else {
-      mvaddstrc(
-        8,
-        1,
-        white,
-        "Why is the squad here?   (S)afe House, to cause (T)rouble, or (B)oth?",
-      );
+      eraseLine(8);
+      mvaddstrc(8, 1, white, "Why is the squad here?   ");
+      addInlineOptionText("S", "S - Safe House");
+      addstr("   ");
+      addInlineOptionText("T", "T - Trouble");
+      addstr("   ");
+      addInlineOptionText("B", "B - Both");
       do {
         c = await getKey();
       } while (c != Key.s && c != Key.b && c != Key.t);
