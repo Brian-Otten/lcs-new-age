@@ -280,8 +280,7 @@ Future<void> runTelevisionNewsStories() async {
             ),
       );
 
-      newsStories[n].unread = false;
-      archiveNewsStory(newsStories[n]);
+      publishDailyStory(newsStories[n]);
       newsStories.removeAt(n);
     }
   }

@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
-import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/newspaper/ccs_storyline.dart';
@@ -124,18 +123,11 @@ void assignPublicationsToNewspaperStories() {
       Publication.conservativeStar: csChance,
     });
 
-    // Criminalize for profanity only if published by Liberal Guardian
-    if (ns.publication == Publication.liberalGuardian && noProfanity) {
-      criminalizeAll(publishers, Crime.unlawfulSpeech);
-    }
-
     // Set positive value based on publication alignment and story type
     if (ns.publicationAlignment == DeepAlignment.eliteLiberal) {
-      // Liberal publications always have liberal bias
-      ns.liberalSpin = true;
+      _applyPublicationBias(ns, liberalSpin: true);
     } else if (ns.publicationAlignment == DeepAlignment.archConservative) {
-      // Conservative publications always have conservative bias
-      ns.liberalSpin = false;
+      _applyPublicationBias(ns, liberalSpin: false);
     } else if (ns.publicationAlignment == DeepAlignment.moderate) {
       // CCS actions are generated later, when their priority is set.
       if (ns.type == NewsStories.squadSiteAction ||
@@ -144,6 +136,15 @@ void assignPublicationsToNewspaperStories() {
       }
     }
   }
+}
+
+void _applyPublicationBias(NewsStory ns, {required bool liberalSpin}) {
+  if (ns.type == NewsStories.majorEvent &&
+      ns.view != null &&
+      !majorEventAllowed(ns.view!, liberalSpin: liberalSpin)) {
+    return;
+  }
+  ns.liberalSpin = liberalSpin;
 }
 
 Future<void> generateRandomEventNewsStories() async {
@@ -192,8 +193,7 @@ Future<void> displayNewsStories() async {
         .where((entry) => entry.value != beforeOpinion[entry.key])
         .map((entry) =>
             MapEntry(entry.key, entry.value - beforeOpinion[entry.key]!)));
-    n.unread = false;
-    archiveNewsStory(n);
+    publishDailyStory(n);
   }
 }
 

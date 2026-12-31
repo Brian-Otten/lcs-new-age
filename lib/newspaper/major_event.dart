@@ -38,56 +38,38 @@ void applyMajorEventOpinion(NewsStory story) {
 
 NewsStory randomMajorEventStory() {
   NewsStory ns = NewsStory.unpublished(NewsStories.majorEvent);
-  while (true) {
+  do {
     ns.view = View.issues.random;
-    ns.liberalSpin = oneIn(2) ? true : false;
-
-    // News stories that don't apply when the law is extreme -- covering
-    // nuclear power when it's banned, police corruption when it doesn't
-    // exist, out of control pollution when it's under control, etc.
-    if (ns.liberalSpin) {
-      Law? law = switch (ns.view) {
-        View.womensRights => Law.genderEquality,
-        View.deathPenalty => Law.deathPenalty,
-        View.nuclearPower => Law.nuclearPower,
-        View.animalResearch => Law.animalRights,
-        View.policeBehavior => Law.policeReform,
-        View.intelligence => Law.privacy,
-        View.sweatshops => Law.labor,
-        View.pollution => Law.pollution,
-        View.corporateCulture => Law.corporate,
-        View.ceoSalary => Law.corporate,
-        View.healthcare => Law.healthcare,
-        View.retirement => Law.retirement,
-        View.housing => Law.housing,
-        _ => null,
-      };
-      DeepAlignment banAlignment = DeepAlignment.eliteLiberal;
-      if (ns.view == View.womensRights) {
-        banAlignment = DeepAlignment.archConservative;
-      }
-      if (law != null) {
-        if (laws[law] == banAlignment) continue;
-      }
-    } else {
-      Law? law = switch (ns.view) {
-        View.womensRights => Law.genderEquality,
-        View.amRadio => Law.freeSpeech,
-        View.animalResearch => Law.animalRights,
-        View.housing => Law.housing,
-        View.healthcare => Law.healthcare,
-        _ => null,
-      };
-      DeepAlignment banAlignment = DeepAlignment.eliteLiberal;
-      if (law == Law.freeSpeech) banAlignment = DeepAlignment.archConservative;
-      if (law != null) {
-        if (laws[law] == banAlignment) continue;
-      }
-    }
-
-    break;
-  }
+    ns.liberalSpin = oneIn(2);
+  } while (!majorEventAllowed(ns.view!, liberalSpin: ns.liberalSpin));
   return ns;
+}
+
+// A change of spin can describe a different event, such as a new execution
+// instead of a call to bring back the death penalty.
+bool majorEventAllowed(View view, {required bool liberalSpin}) {
+  final law = switch (view) {
+    View.womensRights => Law.genderEquality,
+    View.animalResearch => Law.animalRights,
+    View.healthcare => Law.healthcare,
+    View.housing => Law.housing,
+    View.amRadio when !liberalSpin => Law.freeSpeech,
+    View.deathPenalty when liberalSpin => Law.deathPenalty,
+    View.nuclearPower when liberalSpin => Law.nuclearPower,
+    View.policeBehavior when liberalSpin => Law.policeReform,
+    View.intelligence when liberalSpin => Law.privacy,
+    View.sweatshops when liberalSpin => Law.labor,
+    View.pollution when liberalSpin => Law.pollution,
+    View.corporateCulture || View.ceoSalary when liberalSpin => Law.corporate,
+    View.retirement when liberalSpin => Law.retirement,
+    _ => null,
+  };
+  if (law == null) return true;
+  final bannedAt =
+      law == Law.freeSpeech || (view == View.womensRights && liberalSpin)
+          ? DeepAlignment.archConservative
+          : DeepAlignment.eliteLiberal;
+  return laws[law] != bannedAt;
 }
 
 const int pictureMutantBeast = 0;
@@ -150,7 +132,7 @@ MajorEventContent generateMajorEventContent(
   NewsStory ns,
 ) {
   bool zeroCensorship =
-      laws[Law.freeSpeech] == DeepAlignment.archConservative ||
+      laws[Law.freeSpeech] == DeepAlignment.eliteLiberal ||
       ns.publicationAlignment == DeepAlignment.eliteLiberal;
   bool maxCensorship = noProfanity && !zeroCensorship;
 
@@ -180,7 +162,7 @@ MajorEventContent generateMajorEventContent(
         }
         FullName doctor = generateFullName(Gender.female);
         FullName perpetrator = generateFullName(Gender.male);
-        String abortions = switch (laws[Law.genderEquality]) {
+        String abortions = switch (laws[Law.abortion]) {
           DeepAlignment.archConservative => "illegal abortion-murders",
           DeepAlignment.conservative => "illegal abortions",
           DeepAlignment.moderate => "semi-legal abortions",

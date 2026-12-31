@@ -297,7 +297,7 @@ Future<bool> loadGameMenu() async {
   }
 }
 
-Future<bool> loadGame(SaveFile selectedSave) async {
+bool _drawSaveActions(SaveFile selectedSave) {
   final missing = selectedSave.modStatus.blocked;
   final broken = selectedSave.gameState == null && missing == null;
   String brokenText = broken ? "Damaged " : "";
@@ -338,7 +338,15 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   addOptionText(y++, 1, "D", "D - Delete Save");
   addOptionText(y++, 1, "E", "E - Export Save File");
   addBackButton(y: y + 1, x: 1);
+  return canLoad;
+}
+
+Future<bool> loadGame(
+  SaveFile selectedSave, {
+  Future<void> Function(SaveFile) exportSave = backupSave,
+}) async {
   while (true) {
+    final canLoad = _drawSaveActions(selectedSave);
     int c = await getKey();
     if (c == Key.l && canLoad) {
       return await openSavedCampaign(selectedSave);
@@ -346,7 +354,11 @@ Future<bool> loadGame(SaveFile selectedSave) async {
       await deleteSave(selectedSave);
       return false;
     } else if (c == Key.e) {
-      await backupSave(selectedSave);
+      try {
+        await exportSave(selectedSave);
+      } catch (error) {
+        await _showFileError('exporting', error);
+      }
     } else if (c == Key.q || isBackKey(c)) {
       return false;
     }
@@ -418,9 +430,14 @@ Future<void> deleteSaveGameId(String gameId) async {
 String backupFileName(SaveFile save, DateTime now) {
   // The save manager also offers export when the world cannot be loaded.
   final state = save.gameState;
-  final founder = state == null
-      ? 'unknown'
-      : _nameOfFounder(state).toLowerCase().split(' ').first;
+  final first = state == null
+      ? ''
+      : _nameOfFounder(state).trim().split(RegExp(r'\s+')).first.toLowerCase();
+  // Keep the label portable across platforms. Fifty Unicode code points
+  // leave room for the prefix, timestamp and extension even in UTF-8.
+  final label = String.fromCharCodes(first.runes.take(50))
+      .replaceAll(RegExp(r'[\x00-\x1f<>:"/\\|?*]+'), '_');
+  final founder = label.isEmpty ? 'unknown' : label;
   final timestamp = now.toIso8601String()
       .replaceAll('-', '_')
       .replaceAll('T', '-')
@@ -472,37 +489,44 @@ SaveFile decodeSaveForImport(Uint8List? bytes) {
   return save;
 }
 
-Future<SaveFile?> importSave() async {
-  FilePickerResult? result = await FilePicker.platform.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: ["json"],
-    withData: true,
-    dialogTitle: "Select an LCS: New Age Save File",
-  );
-  if (result != null) {
-    try {
-      final saveFile = decodeSaveForImport(result.files.single.bytes);
-      if (!await storeImportedSave(saveFile, _storage)) return null;
-      erase();
-      mvaddstrc(1, 1, lightGray, "Save imported successfully.");
-      addOptionText(3, 1, "Any Key", "Any Key - Continue");
-      await getKey();
-      return saveFile;
-    } catch (e) {
-      erase();
-      mvaddstrc(1, 1, lightGray, "Error importing save: $e");
-      if (e is Error) {
-        addOptionText(3, 1, "R", "R - Generate a Crash Report");
-        addOptionText(4, 1, "Any Other Key",
-            "Any Other Key - Return to the title screen");
-      } else {
-        addOptionText(3, 1, "Any Key", "Any Key - Return to the title screen");
-      }
-      int c = await getKey();
-      if (c == Key.r && e is Error) await errorScreen(e);
-      return null;
-    }
+Future<void> _showFileError(String action, Object error) async {
+  final detail = error.toString().replaceAll(RegExp(r'\s+'), ' ');
+  erase();
+  mvaddstrc(1, 1, orange, "Error $action save");
+  mvaddstrc(2, 1, lightGray,
+      detail.length <= 78 ? detail : "${detail.substring(0, 75)}...");
+  if (error is Error) {
+    addOptionText(4, 1, "R", "R - Generate a Crash Report");
+    addOptionText(5, 1, "Any Other Key", "Any Other Key - Return");
   } else {
+    addOptionText(4, 1, "Any Key", "Any Key - Return");
+  }
+  final key = await getKey();
+  if (key == Key.r && error is Error) await errorScreen(error);
+}
+
+Future<FilePickerResult?> _pickSave() => FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ["json"],
+      withData: true,
+      dialogTitle: "Select an LCS: New Age Save File",
+    );
+
+Future<SaveFile?> importSave({
+  Future<FilePickerResult?> Function() pick = _pickSave,
+}) async {
+  try {
+    final result = await pick();
+    if (result == null || result.files.isEmpty) return null;
+    final saveFile = decodeSaveForImport(result.files.single.bytes);
+    if (!await storeImportedSave(saveFile, _storage)) return null;
+    erase();
+    mvaddstrc(1, 1, lightGray, "Save imported successfully.");
+    addOptionText(3, 1, "Any Key", "Any Key - Continue");
+    await getKey();
+    return saveFile;
+  } catch (error) {
+    await _showFileError('importing', error);
     return null;
   }
 }
@@ -531,11 +555,8 @@ Future<void> saveGameFile(SaveFile saveFile) async {
   await _storage.saveGame(saveFile);
 }
 
-Future<SaveFile?> loadSaveById(String gameId) async {
-  final save = await _storage.loadGame(gameId);
-  if (save == null || save.recoveryText != null || save.modStatus.blocked != null) {
-    return save;
-  }
+SaveFile _preview(SaveFile save) {
+  if (save.recoveryText != null || save.modStatus.blocked != null) return save;
   try {
     return SaveFile(
       version: save.version,
@@ -545,18 +566,19 @@ Future<SaveFile?> loadSaveById(String gameId) async {
       gameState: GameState.fromJson(save.saveData),
     );
   } catch (e) {
-    debugPrint('Error loading save game $gameId: $e');
+    debugPrint('Error loading save game ${save.gameId}: $e');
     return save;
   }
 }
 
-Future<List<SaveFile>> loadGameList() async {
-  final saveFiles = <SaveFile>[];
-  for (final gameId in await _storage.listGameIds()) {
-    final save = await loadSaveById(gameId);
-    if (save != null) saveFiles.add(save);
-  }
-  return saveFiles;
+Future<SaveFile?> loadSaveById(String gameId) async {
+  final save = await _storage.loadGame(gameId);
+  return save == null ? null : _preview(save);
+}
+
+Future<List<SaveFile>> loadGameList({GameStorage? storage}) async {
+  final saves = await (storage ?? _storage).loadGames();
+  return saves.map(_preview).toList();
 }
 
 Future<void> deleteSaveGame() async {

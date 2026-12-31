@@ -174,7 +174,7 @@ void _agendaPage(AgendaPage page, AgendaVibe vibe) {
       _pollsPage(0);
     case AgendaPage.pollsB:
       mvaddstr(2, 0, "Page 3 of 5 - Opinion Polling (Part 2)");
-      _pollsPage(13);
+      _pollsPage(14); // Part 1 uses rows 8 through 21.
     case AgendaPage.lawsA:
       mvaddstr(2, 0, "Page 4 of 5 - Active Laws (Part 1)");
       _lawsPage(0, vibe);

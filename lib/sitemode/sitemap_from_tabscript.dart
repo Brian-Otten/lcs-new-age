@@ -90,16 +90,13 @@ enum SitemapScripts { room, hallwayYAxis, stairs, stairsRandom }
 
 List<ConfigSiteMap> sitemaps = [];
 
-// Builds a site based on the name provided
-void buildSite(String name) {
-  for (int i = 0; i < sitemaps.length; i++) {
-    if (sitemaps[i].name == name) {
-      sitemaps[i].build();
-      return;
-    }
+// Return the unique locations so derived maps also leave them intact.
+Set<SiteTile> buildSite(String name) {
+  for (final map in sitemaps) {
+    if (map.name == name) return map.build();
   }
   // Backup: use a generic
-  buildSite("GENERIC_UNSECURE");
+  return buildSite("GENERIC_UNSECURE");
 }
 
 // - configurable is a base class object for anything
@@ -143,11 +140,19 @@ class ConfigSiteMap extends Configurable {
     }
   }
 
-  void build() {
-    if (parent != null) buildSite(parent!);
-    for (int step = 0; step < commands.length; step++) {
-      commands[step].build();
+  Set<SiteTile> build() {
+    final reserved = parent == null ? <SiteTile>{} : buildSite(parent!);
+    for (final command in commands) {
+      if (command is ConfigSiteUnique) {
+        final tile = command.build();
+        if (tile != null) reserved.add(tile);
+      } else if (command is ConfigSiteSpecial) {
+        command.build(reserved: reserved);
+      } else {
+        command.build();
+      }
     }
+    return reserved;
   }
 
   late String name;
@@ -399,82 +404,32 @@ class ConfigSiteScript extends ConfigSiteCommand {
     }
   }
 
-  /* generates randomly placed stairs, one up and one down per z-level except
-      for top and bottom where there only be one down respectively one up. */
+  // Choose each stairwell from matching, open tiles on both floors.
   void generateStairsRandom(int rx, int ry, int rz, int dx, int dy, int dz) {
-    int x, y, z;
-    List<(int, int)> secure = [],
-        secureAbove = [],
-        unsecure = [],
-        unsecureAbove = [];
-    bool validTile(int x, int y, int z) =>
-        !levelMap[x][y][z].losObstructed &&
-        !levelMap[x][y][z].outdoor &&
-        levelMap[x][y][z].special == TileSpecial.none;
-    // Look through bottom level for secure and unsecure tiles.
-    for (int xi = xstart; xi <= xend; xi++) {
-      for (int yi = ystart; yi <= yend; yi++) {
-        if (validTile(xi, yi, zstart)) {
-          if (levelMap[xi][yi][zstart].restricted) {
-            secure.add((xi, yi));
-          } else {
-            unsecure.add((xi, yi));
+    bool available(SiteTile tile) =>
+        !tile.losObstructed && !tile.outdoor && tile.special == TileSpecial.none;
+
+    for (int z = rz; z < rz + dz; z++) {
+      final secure = <SiteTile>[];
+      final unsecure = <SiteTile>[];
+      for (int x = rx; x <= rx + dx; x++) {
+        for (int y = ry; y <= ry + dy; y++) {
+          final below = levelMap[x][y][z];
+          final above = levelMap[x][y][z + 1];
+          if (below.restricted != above.restricted ||
+              !available(below) ||
+              !available(above)) {
+            continue;
           }
+          (below.restricted ? secure : unsecure).add(below);
         }
       }
-    }
-    for (int zi = zstart + 1; zi <= zend; zi++) {
-      // Look through level above for secure and unsecure tiles.
-      for (int xi = xstart; xi <= xend; xi++) {
-        for (int yi = ystart; yi <= yend; yi++) {
-          if (validTile(xi, yi, zi)) {
-            if (levelMap[xi][yi][zi].restricted) {
-              secureAbove.add((xi, yi));
-            } else {
-              unsecureAbove.add((xi, yi));
-            }
-          }
-        }
-      }
-      // Stairs in secure areas should only lead into secure areas.
-      // Removing secure tiles without secure tiles above them.
-      secure.removeWhere(
-        (element) =>
-            !secureAbove.any((e) => e.$1 == element.$1 && e.$2 == element.$2),
-      );
-      // Stairs in unsecure areas should only lead into unsecure areas.
-      // Removing unsecure tiles without unsecure tiles above them.
-      unsecure.removeWhere(
-        (element) =>
-            !unsecureAbove.any((e) => e.$1 == element.$1 && e.$2 == element.$2),
-      );
-      // Place stairs in secure area if possible, otherwise unsecure area.
-      if (secure.isNotEmpty) {
-        (x, y) = secure.random;
-        z = zi - 1;
-        // The tile receiving the stairs down will not eligible for stairs
-        // up later.
-        secureAbove.removeWhere(
-          (element) => element.$1 == x && element.$2 == y,
-        );
-      } else if (unsecure.isNotEmpty) {
-        (x, y) = unsecure.random;
-        z = zi - 1;
-        // The tile receiving the stairs down will not eligible for stairs
-        // up later.
-        unsecureAbove.removeWhere(
-          (element) => element.$1 == x && element.$2 == y,
-        );
-      } else {
-        continue; //Nowhere to place stairs.
-      }
-      levelMap[x][y][z].special = TileSpecial.stairsUp;
-      levelMap[x][y][z + 1].special = TileSpecial.stairsDown;
-      // Move up on level for next iteration.
-      secure = secureAbove;
-      secureAbove.clear();
-      unsecure = unsecureAbove;
-      unsecureAbove.clear();
+
+      final stair = (secure.isNotEmpty ? secure : unsecure).randomOrNull;
+      if (stair == null) continue;
+      stair.special = TileSpecial.stairsUp;
+      // The next pass sees this landing as occupied, preserving the way down.
+      levelMap[stair.x][stair.y][z + 1].special = TileSpecial.stairsDown;
     }
   }
 }
@@ -552,11 +507,14 @@ class ConfigSiteSpecial extends ConfigSiteCommand {
   }
 
   @override
-  void build() {
+  void build({Set<SiteTile> reserved = const {}}) {
     for (int x = xstart; x <= xend; x++) {
       for (int y = ystart; y <= yend; y++) {
         for (int z = zstart; z <= zend; z++) {
-          if (lcsRandom(freq) == 0) levelMap[x][y][z].special = special;
+          // Keep the same random draws even when a UNIQUE occupies this tile.
+          if (lcsRandom(freq) != 0) continue;
+          final tile = levelMap[x][y][z];
+          if (!reserved.contains(tile)) tile.special = special;
         }
       }
     }
@@ -590,7 +548,7 @@ class ConfigSiteUnique extends ConfigSiteCommand {
   }
 
   @override
-  void build() {
+  SiteTile? build() {
     int x, y, z;
     cleanSiteblockRestrictions();
 
@@ -625,9 +583,9 @@ class ConfigSiteUnique extends ConfigSiteCommand {
       y = choice.y;
       z = choice.z;
     } else {
-      return;
+      return null;
     }
-    levelMap[x][y][z].special = unique;
+    return levelMap[x][y][z]..special = unique;
   }
 
   int xstart, xend, ystart, yend, zstart, zend;

@@ -169,7 +169,11 @@ Future<void> specialBouncerAssessSquad() async {
   encounter.clear();
 
   specialBouncerGreetSquad();
-  if (encounter.isEmpty) return;
+  if (encounter.isEmpty) {
+    // An abandoned post must stop forcing the bouncer action each turn.
+    currentTile.special = TileSpecial.none;
+    return;
+  }
 
   printEncounter();
   Creature? sleeper = pool.firstWhereOrNull(
@@ -1292,10 +1296,14 @@ Future<void> specialInsuranceClaimsTerminal() async {
   );
   if (!approve) return;
 
-  // Best hacker in the squad works the terminal.
-  Creature hacker = squad
-      .sortedBy<num>((a) => a.skillRoll(Skill.computers))
-      .last;
+  final candidates = squad.where((member) => member.alive).toList();
+  if (candidates.isEmpty) return;
+  Creature hacker = candidates.first;
+  if (candidates.length > 1) {
+    // Roll once per candidate and keep the last member on a tie.
+    final scores = candidates.map((c) => c.skillRoll(Skill.computers)).toList();
+    hacker = candidates[scores.lastIndexOf(scores.max)];
+  }
   bool success = hacker.skillCheck(
     Skill.computers,
     gameState.rules[Rule.claimDifficulty],
@@ -1560,7 +1568,7 @@ Future<void> specialSecurity(bool metaldetect) async {
     // Size up the squad for entry
     for (Creature s in squad) {
       // Nudity gets blocked always
-      if (s.equippedClothing == null && s.type.animal) reject(REJECTED_NUDE);
+      if (s.indecent) reject(REJECTED_NUDE);
       if (!autoAdmit) {
         // Having an employee badge will bypass most checks even
         // if the security guard doesn't work for you
@@ -1882,7 +1890,6 @@ Future<void> specialBankTeller() async {
   }
 }
 
-int _specialBankMoneySWATCounter = 0;
 Future<void> specialBankMoney() async {
   levelMap[locx][locy][locz].special = TileSpecial.none;
   final cash = gameState.rules[Rule.vaultCash];
@@ -1897,7 +1904,7 @@ Future<void> specialBankMoney() async {
   }
   siteCrime += gameState.rules[Rule.vaultCrime];
 
-  if (postAlarmTimer <= 80) _specialBankMoneySWATCounter = 0;
+  if (postAlarmTimer <= 80) bankSwatResponses = 0;
 
   if (!siteAlarm && siteAlarmTimer != 0) {
     siteAlarmTimer = 0;
@@ -1910,15 +1917,15 @@ Future<void> specialBankMoney() async {
   } else if (siteAlarm &&
       postAlarmTimer > 80 &&
       oneIn(2) &&
-      _specialBankMoneySWATCounter < 2) {
+      bankSwatResponses < 2) {
     setColor(red);
     move(10, 1);
-    if (_specialBankMoneySWATCounter > 0) {
+    if (bankSwatResponses > 0) {
       addstr("Another SWAT team moves in!!");
     } else {
       addstr("A SWAT team storms the vault!!");
     }
-    _specialBankMoneySWATCounter++;
+    bankSwatResponses++;
     for (int i = 0; i < 9; i++) {
       encounter.add(Creature.fromId(CreatureTypeIds.swat));
     }

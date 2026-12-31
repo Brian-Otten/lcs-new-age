@@ -294,7 +294,7 @@ class Shop extends ShopOption {
       if (allowSelling) {
         setColor(lightGray);
         addOptionText(y++, 1, "S", "S - Sell something",
-            enabledWhen: customers.members[0].base?.loot.isNotEmpty == true);
+            enabledWhen: buyer.base?.loot.isNotEmpty == true);
       }
 
       addOptionText(++y, 1, "0", "0 - Show the squad's Liberal status",
@@ -321,7 +321,7 @@ class Shop extends ShopOption {
       } else if (c == Key.s &&
           allowSelling &&
           buyer.base?.loot.isNotEmpty == true) {
-        await sellLoot(customers);
+        await sellLoot(customers, buyer: buyer);
       } else if (c == Key.m && sellMasks && ledger.funds >= economy.mask) {
         await maskselect(buyer);
       } else if (c == Key.b) {
@@ -528,7 +528,9 @@ class Shop extends ShopOption {
     return member;
   }
 
-  Future<void> sellLoot(Squad customers) async {
+  Future<void> sellLoot(Squad customers, {Creature? buyer}) async {
+    final base = (buyer ?? customers.members.first).base;
+    if (base == null) return;
     int partysize = squadsize(customers);
 
     while (true) {
@@ -537,7 +539,6 @@ class Shop extends ShopOption {
       locHeader();
       printParty();
 
-      Site base = customers.members[0].base!;
       bool lootAvailable = base.loot.isNotEmpty;
 
       addOptionText(10, 1, "E", "E - Look over Equipment");
@@ -576,14 +577,17 @@ class Shop extends ShopOption {
           Key.a => "ammo",
           _ => "clothes",
         };
-        addstr("Really sell all $items? (Y)es to confirm.           ");
+        addstr("Really sell all $items?  ");
+        addInlineOptionText("Y", "Y - Yes");
+        addstr("   ");
+        addInlineOptionText("N", "N - No");
 
         if (await getKey() != Key.y) c = 0; //no sale
       }
 
       if (!lootAvailable) continue;
       final proceeds = c == Key.f
-          ? await fenceselect(customers)
+          ? await fenceselect(base)
           : pawnAll(base.loot, c);
       if (proceeds > 0) {
         mvaddstrc(8, 1, white, "You add \$$proceeds to Liberal Funds.");
@@ -593,10 +597,8 @@ class Shop extends ShopOption {
     }
   }
 
-  Future<int> fenceselect(Squad customers) async {
+  Future<int> fenceselect(Site base) async {
     int ret = 0, page = 0;
-
-    Site base = customers.members[0].base!;
 
     consolidateLoot(base.loot);
 
@@ -616,15 +618,17 @@ class Shop extends ShopOption {
       int x = 1, y = 10;
 
       for (int l = page * 18; l < base.loot.length && l < page * 18 + 18; l++) {
+        final canSell = base.loot[l].isForSale;
         Color baseColor;
         if (selected[l] > 0) {
           baseColor = lightGreen;
-        } else if (base.loot[l].isForSale) {
+        } else if (canSell) {
           baseColor = lightGray;
         } else {
           baseColor = darkGray;
         }
-        mvaddstrc(y, x, baseColor, "${letterAPlus(l - page * 18)} - ");
+        final key = letterAPlus(l - page * 18);
+        mvaddstrc(y, x, baseColor, "$key - ");
         base.loot[l].printEquipTitle(baseColor: baseColor);
         setColor(baseColor);
         if (base.loot[l].stackSize > 1) {
@@ -634,6 +638,9 @@ class Shop extends ShopOption {
             addstr(" x");
           }
           addstr(base.loot[l].stackSize.toString());
+        }
+        if (canSell) {
+          registerMouseRegion(y, x, (console.x - x).clamp(0, 26), 1, key);
         }
 
         x += 26;
@@ -646,17 +653,19 @@ class Shop extends ShopOption {
       //PAGE UP
       setColor(lightGray);
       if (page > 0) {
-        mvaddstr(17, 1, previousPageStr);
+        addOptionText(17, 1, interfacePgUp, previousPageStr);
       }
       //PAGE DOWN
       if ((page + 1) * 18 < base.loot.length) {
-        mvaddstr(17, 53, nextPageStr);
+        addOptionText(17, 53, interfacePgDown, nextPageStr);
       }
 
       mvaddstrc(23, 1, lightGray, "Press a letter to select an item to sell.");
-      addOptionText(24, 1, "Enter", "Enter - Done");
+      addOptionText(24, 1, "Enter", "Enter - Sell");
+      addOptionText(24, 40, "Esc", "Esc - Cancel");
 
       int c = await getKey();
+      if (c == Key.escape) return 0;
 
       if (c >= Key.a && c <= Key.r) {
         int slot = c - Key.a + page * 18;

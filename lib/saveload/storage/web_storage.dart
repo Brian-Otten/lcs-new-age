@@ -59,11 +59,18 @@ class WebStorage implements GameStorage {
   }
 
   @override
-  Future<List<String>> listGameIds() async {
+  Future<List<SaveFile>> loadGames() async {
     final txn = _database.transaction(_storeName, idbModeReadOnly);
     final store = txn.objectStore(_storeName);
-    final keys = await store.getAllKeys();
-    return keys.map((k) => k.toString()).toList();
+    final keys = (await store.getAllKeys()).whereType<String>().toList();
+    // Queue every read while this transaction is active. Another tab can
+    // change the saves between transactions, even before the list is drawn.
+    final records = await Future.wait(keys.map(store.getObject));
+    await txn.completed;
+    return [
+      for (int i = 0; i < keys.length; i++)
+        if (records[i] case String data) SaveFile.fromStoredText(keys[i], data),
+    ];
   }
 
   @override

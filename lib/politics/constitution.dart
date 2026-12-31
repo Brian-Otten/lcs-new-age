@@ -409,12 +409,14 @@ Future<bool> ratifyConstitutionalAmendment(
     mvaddstrc(0, 0, white, "The Ratification Process:");
   }
 
+  // Senators use the same national poll, even when states vote on one issue.
+  late final generalMood = politics.publicMood();
   //THE STATE VOTE WILL BE BASED ON VIEW OF LAW
   double mood;
   if (lawview != null) {
     mood = politics.publicSupportForLaw(lawview);
   } else {
-    mood = politics.publicMood();
+    mood = generalMood;
   }
   //OR OF A PARTICULAR ISSUE
   if (view != null) mood = politics.publicOpinion[view] ?? mood;
@@ -447,7 +449,7 @@ Future<bool> ratifyConstitutionalAmendment(
       if (level.index == vote) yesVotesHouse++;
 
       if (l == house.length - 1) {
-        if (yesVotesHouse >= house.length * 3 / 4) {
+        if (yesVotesHouse >= house.length * 2 / 3) {
           yesWinHouse = true;
         }
       }
@@ -475,9 +477,9 @@ Future<bool> ratifyConstitutionalAmendment(
       if (l % 4 == 0 && s < senate.length) {
         vote = senate[s++].index;
         if (vote >= 1 && vote <= 3) {
-          if (politics.publicMood() < 15) {
+          if (generalMood < 15) {
             vote += lcsRandom(2) - 1;
-          } else if (politics.publicMood() > 85) {
+          } else if (generalMood > 85) {
             vote += lcsRandom(2);
           } else {
             vote += lcsRandom(3) - 1;
@@ -582,8 +584,12 @@ Future<bool> ratifyConstitutionalAmendment(
         addstr("Nay");
       }
 
+      if (s == states.length - 1) {
+        ratified = yesstate >= states.length * 3 / 4;
+      }
+
       if (canSeeThings) {
-        if (s == states.length - 1 && yesstate >= states.length * 2 / 3) {
+        if (ratified) {
           setColor(level.color);
         } else if (s == states.length - 1) {
           setColor(darkGray);
@@ -592,7 +598,7 @@ Future<bool> ratifyConstitutionalAmendment(
         }
         mvaddstr(23, 50, "$yesstate Yea");
 
-        if (s == states.length - 1 && yesstate >= states.length * 2 / 3) {
+        if (ratified) {
           setColor(darkGray);
         } else if (s == states.length - 1) {
           setColor(white);
@@ -606,8 +612,6 @@ Future<bool> ratifyConstitutionalAmendment(
         }
       }
     }
-
-    if (yesstate >= states.length * 2 / 3) ratified = true;
   }
 
   if (ratified) politics.constitutionalAmendments++;

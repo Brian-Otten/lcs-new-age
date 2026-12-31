@@ -50,6 +50,7 @@ Future<void> siteMode(Site loc) async {
   siteAlarm = false;
   siteAlarmTimer = -1;
   postAlarmTimer = 0;
+  bankSwatResponses = 0;
   siteOnFire = false;
   siteAlienated = SiteAlienation.none;
   siteCrime = 0;

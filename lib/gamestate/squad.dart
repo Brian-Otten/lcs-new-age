@@ -9,30 +9,35 @@ import 'package:lcs_new_age/location/site.dart';
 
 part 'squad.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(constructor: '_restore')
 class Squad {
   Squad({int? id}) : id = id ?? gameState.nextSquadId++;
+  Squad._restore(this.id);
   factory Squad.temporary() => Squad(id: -1);
   factory Squad.fromJson(Map<String, dynamic> json) => _$SquadFromJson(json);
   Map<String, dynamic> toJson() => _$SquadToJson(this);
-  int id = -1;
+  int id;
   String name = "";
 
   List<Creature>? _members;
   @JsonKey(includeFromJson: false, includeToJson: false)
-  List<Creature> get members {
-    _members ??= __memberIds
-            ?.map((id) => pool.firstWhereOrNull((e) => e.id == id))
-            .nonNulls
-            .toList() ??
-        [];
-    return _members!;
+  List<Creature> get members => _members ??=
+      _resolve((id) => pool.firstWhereOrNull((person) => person.id == id));
+
+  void restoreMembers(Map<int, Creature> roster) {
+    _members ??= _resolve((id) => roster[id]);
   }
 
-  List<int>? __memberIds;
+  List<Creature> _resolve(Creature? Function(int) find) {
+    final ids = _storedIds;
+    _storedIds = null;
+    return ids?.map(find).nonNulls.toList() ?? [];
+  }
+
+  List<int>? _storedIds;
   @JsonKey(includeFromJson: true, includeToJson: true, name: "members")
   List<int> get _memberIds => members.map((e) => e.id).toList();
-  set _memberIds(List<int> value) => __memberIds = value;
+  set _memberIds(List<int> value) => _storedIds = value;
 
   Activity activity = Activity.none();
   List<Item> loot = [];

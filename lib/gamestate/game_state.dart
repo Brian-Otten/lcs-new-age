@@ -60,12 +60,18 @@ class GameState {
   bool ccsAggressive = false;
 
   List<City> cities = [];
+  Iterable<District> get _districts => cities.expand((city) => city.districts);
+  Iterable<Site> get _sites => _districts.expand((district) => district.sites);
+  Iterable<Location> get _locations sync* {
+    yield* _sites;
+    yield* _districts;
+    yield* cities;
+  }
+
   @JsonKey(includeFromJson: false, includeToJson: false)
-  List<District> get districts =>
-      cities.expand((city) => city.districts).toList();
+  List<District> get districts => _districts.toList();
   @JsonKey(includeFromJson: false, includeToJson: false)
-  List<Site> get sites =>
-      districts.expand((district) => district.sites).toList();
+  List<Site> get sites => _sites.toList();
 
   // Avoid flattening the whole world for each individual lookup. The live
   // district lists also include sites added while upgrading older saves.
@@ -147,6 +153,8 @@ class GameState {
   @JsonKey(includeFromJson: false, includeToJson: false)
   int postAlarmTimer = 0;
   @JsonKey(includeFromJson: false, includeToJson: false)
+  int bankSwatResponses = 0;
+  @JsonKey(includeFromJson: false, includeToJson: false)
   SiteAlienation siteAlienated = SiteAlienation.none;
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool siteOnFire = false;
@@ -177,7 +185,7 @@ class GameState {
   @JsonKey(includeFromJson: false, includeToJson: false)
   Map<String, Site>? _siteMap;
   Map<String, Site> get siteMap {
-    _siteMap ??= {for (var site in sites) site.idString: site};
+    _siteMap ??= {for (final site in _sites) site.idString: site};
     return _siteMap!;
   }
 
@@ -185,7 +193,7 @@ class GameState {
   Map<String, Location>? _locationMap;
   Map<String, Location> get locationMap {
     _locationMap ??= {
-      for (var location in allLocations) location.idString: location,
+      for (final location in _locations) location.idString: location,
     };
     return _locationMap!;
   }
@@ -214,9 +222,7 @@ Iterable<Creature> get poolAndProspects => pool
 List<Site> get sites => gameState.sites;
 Map<String, Site> get siteMap => gameState.siteMap;
 
-Iterable<Location> get allLocations => Iterable.castFrom<Site, Location>(
-  gameState.sites,
-).followedBy(gameState.districts).followedBy(gameState.cities);
+Iterable<Location> get allLocations => gameState._locations;
 Map<String, Location> get locationMap => gameState.locationMap;
 
 int get month => gameState.date.month;
@@ -392,6 +398,8 @@ int get siteAlarmTimer => gameState.siteAlarmTimer;
 set siteAlarmTimer(int value) => gameState.siteAlarmTimer = value;
 int get postAlarmTimer => gameState.postAlarmTimer;
 set postAlarmTimer(int value) => gameState.postAlarmTimer = value;
+int get bankSwatResponses => gameState.bankSwatResponses;
+set bankSwatResponses(int value) => gameState.bankSwatResponses = value;
 int get ccsBaseKills => gameState.ccsBaseKills;
 set ccsBaseKills(int value) => gameState.ccsBaseKills = value;
 int get ccsSiegeKills => gameState.ccsSiegeKills;
