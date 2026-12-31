@@ -1258,7 +1258,6 @@ Future<bool> dodgedrive(
         squad.firstWhereOrNull((s) => s.carId == v.id && s.isDriver);
     if (driver?.skillCheck(Skill.driving, Difficulty.easy) != true) {
       await crashfriendlycar(v);
-      sitestory?.drama.add(Drama.carCrash);
       return true;
     }
   }
@@ -1267,7 +1266,6 @@ Future<bool> dodgedrive(
         encounter.firstWhereOrNull((e) => e.carId == v.id && e.isDriver);
     if (driver?.skillCheck(Skill.driving, Difficulty.easy) != true) {
       await crashenemycar(v);
-      sitestory!.drama.add(Drama.carCrash);
     } else {
       chaseSequence!.enemyCarDistance.updateAll((key, value) => value + 3);
     }
@@ -1276,7 +1274,7 @@ Future<bool> dodgedrive(
 }
 
 Future<void> crashfriendlycar(Vehicle v) async {
-  sitestory?.drama.add(Drama.carCrash);
+  addDramaToSiteStory(Drama.carCrash);
   const List<String> crashesFlavorText = [
     " slams into a building!",
     " skids out and crashes!",
@@ -1408,7 +1406,7 @@ Future<void> crashfriendlycar(Vehicle v) async {
 }
 
 Future<void> crashenemycar(Vehicle v) async {
-  sitestory?.drama.add(Drama.carCrash);
+  addDramaToSiteStory(Drama.carCrash);
   int victimsum = 0;
   for (int i = encounter.length - 1; i >= 0; i--) {
     Creature p = encounter[i];
