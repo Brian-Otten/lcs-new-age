@@ -62,6 +62,7 @@ function showUpdateOverlay() {
 }
 
 async function applyPendingServiceWorkerUpdate() {
+  if (navigator.onLine === false && navigator.serviceWorker.controller) return;
   const reg = await navigator.serviceWorker.register('sw.js');
   if (!navigator.serviceWorker.controller) {
     return;

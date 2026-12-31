@@ -4,6 +4,7 @@
 (function (root) {
   let worker, ended = false;
   const audio = new Audio();
+  let decoder, decodedUrl;
   audio.loop = true;
   audio.volume = 0.5;
   audio.preload = 'auto';
@@ -18,11 +19,30 @@
     });
   }
   function music(path) {
+    decoder?.terminate();
+    decoder = null;
     audio.pause();
     audio.removeAttribute('src');
+    if (decodedUrl) URL.revokeObjectURL(decodedUrl);
+    decodedUrl = null;
     if (path && /^\.\/art\/ogg\/[A-Za-z0-9_-]+\.ogg$/.test(path)) {
-      audio.src = new URL('terra/' + path.slice(2), document.baseURI).href;
-      playIfAllowed();
+      const url = new URL('terra/' + path.slice(2), document.baseURI).href;
+      if (audio.canPlayType('audio/ogg; codecs=vorbis')) {
+        audio.src = url;
+        playIfAllowed();
+      } else {
+        const job = new Worker(new URL('terra/vorbis.js', document.baseURI), {name:'Vorbis'});
+        decoder = job;
+        job.onmessage = ({data}) => {
+          if (decoder !== job) return;
+          decoder = null;
+          if (data.error) { console.warn('Terra Vitae music:', data.error); return; }
+          decodedUrl = URL.createObjectURL(new Blob([data.bytes], {type:'audio/wav'}));
+          audio.src = decodedUrl;
+          playIfAllowed();
+        };
+        job.postMessage(url);
+      }
     } else {
       audio.load();
     }

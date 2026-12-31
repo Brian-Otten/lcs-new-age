@@ -24,13 +24,34 @@ try {
   });
   // Observe terminal output at the worker boundary. All input goes through
   // the real browser keyboard, FocusNode, ConsoleWidget and Dart bridge.
-  await context.addInitScript(() => {
-    window.observed = {frame:0, text:'', tracks:[], position:-1, exited:false, error:null};
+  await context.addInitScript(forceCodec => {
+    window.observed = {frame:0, text:'', tracks:[], position:-1, exited:false, error:null,
+      playable:[], audioErrors:[], pcm:0,
+      audioContext: !!(window.AudioContext || window.webkitAudioContext)};
     const output = window.observed;
+    window.Audio = new Proxy(window.Audio, {
+      construct(ctor, args) {
+        const element = Reflect.construct(ctor, args);
+        if (forceCodec) {
+          const canPlayType = element.canPlayType.bind(element);
+          element.canPlayType = type => type.includes('ogg') ? '' : canPlayType(type);
+        }
+        element.addEventListener('canplay', () => output.playable.push(element.duration));
+        element.addEventListener('error', () => {
+          if (element.hasAttribute('src')) output.audioErrors.push(element.error?.code);
+        });
+        return element;
+      },
+    });
     const OriginalWorker = window.Worker;
     window.Worker = class extends OriginalWorker {
       constructor(url, options) {
         super(url, options);
+        if (options?.name === 'Vorbis') this.addEventListener('message', ({data}) => {
+          if (data.bytes && new DataView(data.bytes).getUint32(0) === 0x52494646) {
+            output.pcm = data.bytes.byteLength;
+          }
+        });
         if (options?.name !== 'Terra Vitae') return;
         this.addEventListener('message', ({data}) => {
           if (data.type === 'music') output.tracks.push(data.data);
@@ -49,7 +70,7 @@ try {
         });
       }
     };
-  });
+  }, process.argv.includes('--codec'));
   page = await context.newPage();
   page.on('requestfailed', r => console.warn('Request failed', r.url(), r.failure()?.errorText));
   page.on('pageerror', e => { errors.push(e.message); console.error(e); });
@@ -68,6 +89,22 @@ try {
     assert.equal(state.error, null);
     assert.ok(state.tracks.some(s => s?.endsWith('titlemode.ogg')));
   }
+  async function checkAudio() {
+    await page.waitForFunction(() => observed.playable.length || observed.audioErrors.length,
+      null, {timeout:20000});
+    const state = await result();
+    if (engine === 'webkit' && process.platform === 'win32' && !state.audioContext &&
+        state.audioErrors.length && state.audioErrors.every(code => code === 4)) {
+      // Playwright's Windows WebKit lacks both Web Audio and a working media
+      // backend, including for a standalone PCM WAV. Verify decoding separately.
+      assert.ok(state.pcm > 44100);
+      console.log('SKIP playback on Windows WebKit without a media device. PCM bytes:', state.pcm);
+      return;
+    }
+    assert.deepEqual(state.audioErrors, []);
+    assert.ok(state.playable.some(seconds => seconds > 1));
+    if (process.argv.includes('--codec')) assert.ok(state.pcm > 44100);
+  }
   async function press(key) {
     const before = (await result()).frame;
     await page.keyboard.press(key, {delay:35});
@@ -80,6 +117,7 @@ try {
   }
   await page.goto(origin+base);
   await waitForTitle();
+  await checkAudio();
   await capture('title');
   assert.match((await press('m')).text, /turn on some Music/);
   assert.match((await press('m')).text, /turn off the Music/);
@@ -106,7 +144,22 @@ try {
   assert.ok(state.text.includes(hq), state.text);
   assert.match(state.text, /1 test +/);
   await capture('hq');
-  for (let day=2;day<=3;day++) {
+  if (process.argv.includes('--site')) {
+    assert.match((await press('f')).text, /Where will the Squad go/);
+    await press('a');
+    assert.match((await press('e')).text, /Going to Bank/);
+    state = await press('w');
+    for (let i=0;!state.text.includes('G - Get Loot') && i<12;i++) state=await press('Space');
+    assert.match(state.text, /G - Get Loot/);
+    await capture('bank');
+    await press('m');
+    await capture('map');
+    await press('Space');
+    state = await press('w');
+    for (let i=0;!state.text.includes(hq) && i<12;i++) state=await press('Space');
+    assert.match(state.text, /Jan\. 2, 2009/);
+  }
+  for (let day=process.argv.includes('--site') ? 3 : 2;day<=3;day++) {
     state = await press('w');
     for (let i=0;!state.text.includes(hq) && i<12;i++) state=await press('Space');
     assert.ok(state.text.includes('Jan. '+day+', 2009'), state.text);
@@ -124,6 +177,7 @@ try {
   assert.equal(state.text.split('\n')[0], header);
   assert.match(state.text, /1 test +/);
   assert.ok(state.text.includes(hq), state.text);
+  await checkAudio();
   await capture('reloaded');
   state = await press('w');
   for (let i=0;!state.text.includes(hq) && i<12;i++) state=await press('Space');
