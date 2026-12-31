@@ -648,9 +648,11 @@ class Shop extends ShopOption {
       }
 
       mvaddstrc(23, 1, lightGray, "Press a letter to select an item to sell.");
-      addOptionText(24, 1, "Enter", "Enter - Done");
+      addOptionText(24, 1, "Enter", "Enter - Sell");
+      addOptionText(24, 40, "Esc", "Esc - Cancel");
 
       int c = await getKey();
+      if (c == Key.escape) return 0;
 
       if (c >= Key.a && c <= Key.r) {
         int slot = c - Key.a + page * 18;
