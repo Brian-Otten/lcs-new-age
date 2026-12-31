@@ -23,6 +23,16 @@ void imprison(Creature g) {
   g.location = findSiteInSameCity(g.location?.city, SiteType.prison);
 }
 
+void clearDeceasedPrisoners() {
+  // Prison events already applied the death and recorded the martyr.
+  for (Creature p in pool) {
+    if (!p.alive && p.site?.type == SiteType.prison) {
+      p.squad = null;
+      p.location = null;
+    }
+  }
+}
+
 String _juiceSuffix(int delta) {
   if (delta == 0) return "";
   return delta > 0 ? " (+$delta juice)" : " ($delta juice)";
@@ -493,7 +503,7 @@ void escape(Creature g, bool withFriends) {
   if (withFriends) {
     int numEscaped = 0;
     for (Creature p in pool) {
-      if (p.location == prison && !p.sleeperAgent) {
+      if (p.alive && !p.sleeperAgent && p.location == prison) {
         criminalize(p, Crime.escapingPrison);
         p.location = g.location;
         numEscaped++;
