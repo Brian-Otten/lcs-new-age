@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
-import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
@@ -123,11 +122,6 @@ void assignPublicationsToNewspaperStories() {
       Publication.conservativeStar: csChance,
     });
 
-    // Criminalize for profanity only if published by Liberal Guardian
-    if (ns.publication == Publication.liberalGuardian && noProfanity) {
-      criminalizeAll(publishers, Crime.unlawfulSpeech);
-    }
-
     // Set positive value based on publication alignment and story type
     if (ns.publicationAlignment == DeepAlignment.eliteLiberal) {
       // Liberal publications always have liberal bias
@@ -210,8 +204,7 @@ Future<void> displayNewsStories() async {
         .where((entry) => entry.value != beforeOpinion[entry.key])
         .map((entry) =>
             MapEntry(entry.key, entry.value - beforeOpinion[entry.key]!)));
-    n.unread = false;
-    archiveNewsStory(n);
+    publishDailyStory(n);
   }
 }
 
