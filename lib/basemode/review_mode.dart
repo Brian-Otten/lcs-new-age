@@ -616,7 +616,6 @@ Future<void> reviewMode(ReviewMode mode) async {
               eraseArea(startY: 22);
               tempp.die();
               cleanGoneSquads();
-              stats.kills++;
 
               move(22, 0);
               addstr(nearbyBoss.name);
