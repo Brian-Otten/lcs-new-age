@@ -770,26 +770,19 @@ Future<void> _siteModeAux() async {
       }
 
       if (enemy && (c == Key.f)) {
-        // Cops can subdue and arrest the squad.
-        bool subdue = false;
-        for (int i = 0; i < encounter.length; i++) {
-          if (encounter[i].blood > 60 &&
-              (encounter[i].type.id == CreatureTypeIds.cop ||
-                  encounter[i].type.id == CreatureTypeIds.policeChief ||
-                  encounter[i].type.id == CreatureTypeIds.swat)) {
-            subdue = true;
-            // Don't subdue squad if someone is still in good condition.
-            for (int j = 0; j < activeSquad!.livingMembers.length; j++) {
-              if (squad[j].blood > 40) {
-                subdue = false;
-                break;
-              }
-            }
-            break;
-          }
-        }
-
-        if (subdue) {
+        // Only hostile police can subdue the squad, and only if nobody
+        // still standing is in good condition.
+        final canArrest = encounter.any(
+          (e) =>
+              e.alive &&
+              e.isEnemy &&
+              e.blood > 60 &&
+              (e.type.id == CreatureTypeIds.cop ||
+                  e.type.id == CreatureTypeIds.policeChief ||
+                  e.type.id == CreatureTypeIds.swat),
+        );
+        if (canArrest &&
+            activeSquad!.livingMembers.every((p) => p.blood <= 40)) {
           await _fightSubdued();
         } else {
           await combatRound(encounter);
