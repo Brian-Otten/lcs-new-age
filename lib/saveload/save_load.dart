@@ -327,7 +327,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   while (true) {
     int c = await getKey();
     if (c == Key.l && canLoad) {
-      return await loadGameFromSave(selectedSave);
+      return await openSavedCampaign(selectedSave);
     } else if (c == Key.d) {
       await deleteSave(selectedSave);
       return false;
@@ -339,17 +339,37 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   }
 }
 
+Future<bool> openSavedCampaign(SaveFile? save) async {
+  if (save?.gameState != null && await loadGameFromSave(save!)) return true;
+  erase();
+  mvaddstrc(1, 1, orange, "This campaign could not be opened.");
+  mvaddstrc(3, 1, lightGray,
+      "If the save is listed in Load & Manage Saves, export a copy for recovery.");
+  addBackButton(y: 5, x: 1);
+  await getKey();
+  return false;
+}
+
 Future<bool> loadGameFromSave(SaveFile selectedSave) async {
   if (!selectedSave.canLoad) return false;
-  if (selectedSave.gameState == null) {
-    debugPrint("Loading game data from ${selectedSave.version}");
-    gameState = GameState.fromJson(selectedSave.saveData);
-  } else {
-    debugPrint("Loading game from ${selectedSave.version}");
-    gameState = selectedSave.gameState!;
+  final previous = gameState;
+  try {
+    final preview = selectedSave.gameState;
+    if (preview == null) {
+      // Isolate ID allocation during direct reads, as we do for imports.
+      gameState = GameState();
+      gameState = GameState.fromJson(selectedSave.saveData);
+    } else {
+      gameState = preview;
+    }
+    // A readable preview can still lack a location needed for an upgrade.
+    applyBugFixes(selectedSave.version);
+    return true;
+  } catch (error, stack) {
+    gameState = previous;
+    debugPrint("Error opening save ${selectedSave.gameId}: $error\n$stack");
+    return false;
   }
-  applyBugFixes(selectedSave.version);
-  return true;
 }
 
 Future<void> deleteSave(SaveFile selectedSave) async {
