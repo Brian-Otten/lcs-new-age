@@ -261,10 +261,7 @@ Future<ChaseOutcome> carChaseSequence() async {
     if (partyalive == 0) {
       //DESTROY ALL CARS BROUGHT ALONG WITH PARTY
       vehiclePool.removeWhere((v) => chaseSequence!.friendcar.contains(v));
-      for (Creature p in squad) {
-        p.die();
-        p.location = null;
-      }
+      clearDefeatedSquad();
       addOptionText(9, 1, "C", "C - Reflect on your Conservative driving.");
       printChaseEncounter();
       while (await getKey() != Key.c) {}
@@ -547,12 +544,7 @@ Future<ChaseOutcome> footChaseSequence({
     if (partyalive == 0) {
       //DESTROY ALL CARS BROUGHT ALONG WITH PARTY
       vehiclePool.removeWhere((v) => chaseSequence!.friendcar.contains(v));
-
-      for (Creature p in squad) {
-        p.die();
-        p.location = null;
-        p.squad = null;
-      }
+      clearDefeatedSquad();
 
       mvaddstrc(
           9, 1, lightGray, "C - Reflect on your Conservative ineptitude.");

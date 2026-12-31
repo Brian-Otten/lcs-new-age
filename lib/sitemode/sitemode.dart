@@ -421,11 +421,7 @@ Future<void> _siteModeAux() async {
         }
       }
 
-      for (Creature p in squad) {
-        p.die();
-        p.location = null;
-      }
-      squad.clear();
+      clearDefeatedSquad();
 
       addOptionText(9, 1, "C", "C - Reflect on your Conservative ineptitude");
     }
