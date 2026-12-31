@@ -239,15 +239,15 @@ class Clothing extends Item {
     if (bodyArmor > other.bodyArmor) return 1;
     if (headArmor < other.headArmor) return -1;
     if (headArmor > other.headArmor) return 1;
-    for (String key in _limbArmor.keys) {
-      int comp = _limbArmor[key]!
-          .compareTo(other._limbArmor[key] ?? other.maxLimbArmor);
-      if (comp != 0) return comp;
-    }
-    for (String key in other._limbArmor.keys) {
-      int comp =
-          (_limbArmor[key] ?? maxLimbArmor).compareTo(other._limbArmor[key]!);
-      if (comp != 0) return comp;
+    // Compare the same limb first regardless of the order the suits were hit.
+    if (_limbArmor.isNotEmpty || other._limbArmor.isNotEmpty) {
+      final keys = {..._limbArmor.keys, ...other._limbArmor.keys}.toList()
+        ..sort();
+      for (final key in keys) {
+        final left = _limbArmor[key] ?? maxLimbArmor;
+        final right = other._limbArmor[key] ?? other.maxLimbArmor;
+        if (left != right) return left.compareTo(right);
+      }
     }
     if (bloody && !other.bloody) return -1;
     if (!bloody && other.bloody) return 1;
