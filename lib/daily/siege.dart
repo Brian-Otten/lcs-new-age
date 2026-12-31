@@ -31,6 +31,7 @@ import 'package:lcs_new_age/sitemode/chase_sequence.dart';
 import 'package:lcs_new_age/sitemode/fight.dart';
 import 'package:lcs_new_age/sitemode/miscactions.dart';
 import 'package:lcs_new_age/sitemode/newencounter.dart';
+import 'package:lcs_new_age/sitemode/siege_units.dart';
 import 'package:lcs_new_age/sitemode/site_display.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemode.dart';
@@ -40,6 +41,7 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 /* siege - updates upcoming sieges */
 Future<void> siegeCheck() async {
+  final rules = gameState.rules;
   if (disbanding) return;
 
   // Group residents during upkeep. Keep references so later raids see changes
@@ -75,7 +77,8 @@ Future<void> siegeCheck() async {
       (s) => s.type == SiteType.policeStation,
     );
     if (policeStation == null) continue;
-    final stationStaff = residents[policeStation.idString] ?? const <Creature>[];
+    final stationStaff =
+        residents[policeStation.idString] ?? const <Creature>[];
     bool policeChiefCompromised = stationStaff.any(
       (p) => p.sleeperAgent && p.type.id == CreatureTypeIds.policeChief,
     );
@@ -162,7 +165,7 @@ Future<void> siegeCheck() async {
         if (policeChiefCompromised &&
             l.siege.escalationState.index <
                 SiegeEscalation.nationalGuard.index) {
-          huntingSpeed = (huntingSpeed / 5).ceil();
+          huntingSpeed = (huntingSpeed / rules[Rule.chiefSlowdown]).ceil();
         }
       }
       if (l.siege.timeUntilCops > 0) {
@@ -272,15 +275,17 @@ Future<void> siegeCheck() async {
         l.siege.timeUntilCops = l.siege.timeUntilCops + 1;
       } else if (l.siege.timeUntilCops == -1) {
         // Begin planning siege if high heat on location
-        if (huntingSpeed > 0 && (oneIn(60 ~/ huntingSpeed))) {
+        if (huntingSpeed > 0 &&
+            rules[Rule.policeRaidDays] > 0 &&
+            oneIn(max(1, rules[Rule.policeRaidDays] ~/ huntingSpeed))) {
           // Set time until siege is carried out
-          l.siege.timeUntilCops += 2 + lcsRandom(6);
+          l.siege.timeUntilCops = 1 + lcsRandom(rules[Rule.policeDelay]);
         }
       }
 
       //COPS RAID THIS LOCATION
       if (l.siege.timeUntilCops == 0) {
-        l.siege.timeUntilCops = -5;
+        l.siege.timeUntilCops = -rules[Rule.policeCooldown];
         l.heat = 0;
 
         if (numpres > 0) {
@@ -383,10 +388,7 @@ Future<void> siegeCheck() async {
 
       //OTHER OFFENDABLE ENTITIES
       //CORPS
-      int targetHeatFromCorps = present.fold(
-        0,
-        (t, c) => t + c.offendedCorps,
-      );
+      int targetHeatFromCorps = present.fold(0, (t, c) => t + c.offendedCorps);
       if (l.extraHeatFromCorps < targetHeatFromCorps) {
         l.extraHeatFromCorps++;
       } else if (l.extraHeatFromCorps > targetHeatFromCorps) {
@@ -396,12 +398,12 @@ Future<void> siegeCheck() async {
           l.siege.timeuntilcorps == -1 &&
           !l.siege.underSiege &&
           offendedCorps &&
-          oneIn(30) &&
+          rules.chance(Rule.corpRaidDays) &&
           numpres > 0) {
-        l.siege.timeuntilcorps = lcsRandom(3) + 1;
+        l.siege.timeuntilcorps = lcsRandom(rules[Rule.raidDelay]) + 1;
 
         // CEO sleepers may give a warning before corp raids
-        if (ceoSleeper != null || oneIn(5)) {
+        if (ceoSleeper != null || rules.chance(Rule.raidWarning)) {
           erase();
           mvaddstrc(8, 1, white, "You have received ");
           if (ceoSleeper != null) {
@@ -478,10 +480,7 @@ Future<void> siegeCheck() async {
       }
 
       //MEDICAL INDUSTRY
-      // Unpaid hospital bills among the Liberals sheltering here put a target
-      // on the safehouse: one point of heat for every $1000 of medical debt.
-      // While healthcare law is anything short of universal (Elite Liberal),
-      // the medical industry will eventually send debt collectors after the LCS.
+      // Debt is a risk when the healthcare and gun laws permit a collection raid.
       int unpaidMedicalBills = present
           .where((p) => p.alive && p.align == Alignment.liberal)
           .fold(0, (t, p) => t + p.medicalBills);
@@ -489,8 +488,9 @@ Future<void> siegeCheck() async {
       // beyond what the LCS could pay add no heat. If you can't pay, they
       // won't come after you.
       int collectibleDebt = min(unpaidMedicalBills, ledger.funds);
-      int extraHeatFromMedical = collectibleDebt ~/ 1000;
-      bool enoughMedicalDebt = collectibleDebt >= 5000;
+      int extraHeatFromMedical = collectibleDebt ~/ rules[Rule.debtPerHeat];
+      bool enoughMedicalDebt =
+          collectibleDebt >= rules[Rule.medicalDebtThreshold];
       bool medicalLawHostile =
           laws[Law.healthcare]! <= DeepAlignment.conservative &&
           laws[Law.gunControl]! <= DeepAlignment.conservative;
@@ -499,14 +499,14 @@ Future<void> siegeCheck() async {
           l.heat + extraHeatFromMedical > l.heatProtection &&
           l.siege.timeuntilmedical == -1 &&
           !l.siege.underSiege &&
-          oneIn(30) &&
+          rules.chance(Rule.collectorDays) &&
           numpres > 0) {
-        l.siege.timeuntilmedical = lcsRandom(3) + 1;
+        l.siege.timeuntilmedical = lcsRandom(rules[Rule.raidDelay]) + 1;
         Creature? medicalSleeper = pool.firstWhereOrNull(
           (p) => p.sleeperAgent && p.type.id == CreatureTypeIds.insuranceCEO,
         );
         // Occasional advance warning before the raid.
-        if (medicalSleeper != null || oneIn(5)) {
+        if (medicalSleeper != null || rules.chance(Rule.raidWarning)) {
           erase();
           String message = "";
           message = "You have received ";
@@ -586,7 +586,7 @@ Future<void> siegeCheck() async {
         l.siege.underAttack = true;
         l.siege.lightsOff = false;
         l.siege.camerasOff = false;
-        l.siege.timeuntilmedical = -60;
+        l.siege.timeuntilmedical = -rules[Rule.collectorCooldown];
       } else if (l.siege.timeuntilmedical == 0) {
         // Silently call off foiled medical raids
         l.siege.timeuntilmedical = -1;
@@ -603,9 +603,9 @@ Future<void> siegeCheck() async {
         if (l.heat + l.extraHeatFromCCS > l.heatProtection &&
             l.siege.timeuntilccs == -1 &&
             !l.siege.underSiege &&
-            oneIn(60) &&
+            rules.chance(Rule.enemyCcsDays) &&
             numpres > 0) {
-          l.siege.timeuntilccs = lcsRandom(3) + 1;
+          l.siege.timeuntilccs = lcsRandom(rules[Rule.raidDelay]) + 1;
           // CCS sleepers may give a warning before raids
           Creature? ccsSleeper = pool.firstWhereOrNull(
             (p) => p.sleeperAgent && p.type.ccsMember,
@@ -638,7 +638,7 @@ Future<void> siegeCheck() async {
           );
           await getKey();
 
-          if (!l.compound.bollards && oneIn(5)) {
+          if (!l.compound.bollards && rules.chance(Rule.vehicleBomb)) {
             // CCS Carbombs safehouse!!
             erase();
             mvaddstrc(
@@ -715,10 +715,7 @@ Future<void> siegeCheck() async {
       }
 
       //CIA
-      int targetHeatFromCIA = present.fold(
-        0,
-        (t, c) => t + c.offendedCIA,
-      );
+      int targetHeatFromCIA = present.fold(0, (t, c) => t + c.offendedCIA);
       if (l.extraHeatFromCIA < targetHeatFromCIA) {
         l.extraHeatFromCIA++;
       } else if (l.extraHeatFromCIA > targetHeatFromCIA) {
@@ -728,9 +725,9 @@ Future<void> siegeCheck() async {
           l.siege.timeuntilcia == -1 &&
           !l.siege.underSiege &&
           offendedCia &&
-          oneIn(30) &&
+          rules.chance(Rule.agencyRaidDays) &&
           numpres > 0) {
-        l.siege.timeuntilcia = lcsRandom(3) + 1;
+        l.siege.timeuntilcia = lcsRandom(rules[Rule.raidDelay]) + 1;
         Creature? agentsleeper = pool.firstWhereOrNull(
           (p) => p.sleeperAgent && p.type.id == CreatureTypeIds.agent,
         );
@@ -820,7 +817,7 @@ Future<void> siegeCheck() async {
       if (l.heat + l.extraHeatFromRuralMobs > l.heatProtection &&
           !l.siege.underSiege &&
           offendedAngryRuralMobs &&
-          oneIn(30) &&
+          rules.chance(Rule.mobRaidDays) &&
           numpres > 0) {
         erase();
         setColor(red);
@@ -870,7 +867,8 @@ Future<void> siegeCheck() async {
   int? bestScore;
   for (final p in site.creaturesPresent) {
     if (!p.alive || p.align != Alignment.liberal) continue;
-    final skill = p.attribute(Attribute.intelligence) +
+    final skill =
+        p.attribute(Attribute.intelligence) +
         p.skill(Skill.persuasion) +
         p.skill(Skill.business) +
         p.skill(Skill.science) +
@@ -888,6 +886,7 @@ Future<void> siegeCheck() async {
 
 /* siege - updates sieges in progress */
 Future<void> siegeTurn() async {
+  final rules = gameState.rules;
   if (disbanding) return;
 
   for (Site l in sites.where((l) => l.siege.underSiege)) {
@@ -960,7 +959,11 @@ Future<void> siegeTurn() async {
       for (Creature p in pool) {
         if (!p.alive || p.location != l) continue;
 
-        if (starving) p.blood -= lcsRandom(8) + 4;
+        if (starving) {
+          p.blood -=
+              lcsRandom(rules[Rule.starvationSpread]) +
+              rules[Rule.starvationDamage];
+        }
 
         // Check if liberal starved to death.
         if (p.blood <= 0) {
@@ -974,8 +977,7 @@ Future<void> siegeTurn() async {
           : "troops";
 
       //ATTACK!
-      bool attack = false;
-      if (oneIn(12)) attack = true;
+      final attack = rules.chance(Rule.breachDays);
 
       if (attack) {
         await showMessage(
@@ -988,14 +990,14 @@ Future<void> siegeTurn() async {
         //CUT LIGHTS
         if (!l.siege.lightsOff &&
             !(l.compound.generator || l.compound.solarPanels) &&
-            oneIn(10)) {
+            rules.chance(Rule.blackoutDays)) {
           nothingBadHappened = false;
           await showMessage("The $cops have cut the lights!");
           l.siege.lightsOff = true;
         }
 
         //SNIPER
-        if (!l.compound.fortified && oneIn(2)) {
+        if (!l.compound.fortified && rules.chance(Rule.sniperDays)) {
           nothingBadHappened = false;
 
           Creature? target = pool
@@ -1032,7 +1034,7 @@ Future<void> siegeTurn() async {
             await showMessage(
               "The thunder of the anti-aircraft gun shakes the compound!",
             );
-            if (!oneIn(5)) {
+            if (!rules.chance(Rule.aaFailure)) {
               hit = false;
               if (oneIn(2)) {
                 await showMessage(
@@ -1043,10 +1045,10 @@ Future<void> siegeTurn() async {
                   "Hit! One of the bombers slams into to the ground.",
                 );
                 await showMessage(
-                  "It's all over the TV. Everyone in the Liberal Crime Squad gains 20 juice!",
+                  "It's all over the TV. The whole squad gains ${rules[Rule.aaJuice]} Juice!",
                 );
                 for (Creature p in pool) {
-                  addjuice(p, 20, 1000);
+                  addjuice(p, rules[Rule.aaJuice], 1000);
                 }
               }
             } else {
@@ -1111,7 +1113,7 @@ Future<void> siegeTurn() async {
 
         if (l.compound.bollards &&
             l.siege.escalationState.index >= SiegeEscalation.tanks.index &&
-            oneIn(5)) {
+            rules.chance(Rule.engineerDays)) {
           nothingBadHappened = false;
 
           //ENGINEERS
@@ -1127,7 +1129,9 @@ Future<void> siegeTurn() async {
         //NEED GOOD THINGS TO BALANCE THE BAD
 
         // ELITE REPORTER SNEAKS IN
-        if (oneIn(10) && nothingBadHappened && liberalcount > 0) {
+        if (rules.chance(Rule.reporterDays) &&
+            nothingBadHappened &&
+            liberalcount > 0) {
           final interview = chooseSiegeInterviewee(l);
           if (interview == null) continue;
           final speaker = interview.speaker;
@@ -1459,64 +1463,39 @@ Future<void> siegeDefeat() async {
 
 enum SallyForthResult { defeated, escaped, brokeSiege }
 
-// Siege -- Mass combat outside safehouse
+/// Assemble the force separately from the chase. In the camp, only the
+/// people behind the police line are bystanders eligible to lend a hand.
+void prepareSortie(Site loc) {
+  activeSite = loc;
+  encounter.clear();
+  final sweep =
+      loc.siege.escalationState == SiegeEscalation.police &&
+      loc.type == SiteType.homelessEncampment;
+  siegeUnits.addSortie(sweep: sweep);
+  if (!sweep || encounter.length >= ENCMAX) return;
+  final officers = encounter.length;
+  prepareEncounter(
+    loc.type,
+    false,
+    addToExisting: true,
+    num: ENCMAX - officers,
+  );
+  if (encounter.length < ENCMAX) {
+    prepareEncounter(
+      loc.type,
+      true,
+      addToExisting: true,
+      num: ENCMAX - encounter.length,
+    );
+  }
+  for (final bystander in encounter.skip(officers)) {
+    bystander.align = Alignment.liberal;
+  }
+}
+
 Future<SallyForthResult> sallyForthPart3(Site loc) async {
   await reloadparty(false);
-  Siege siege = loc.siege;
-  activeSite = loc;
-
-  encounter.clear();
-
-  // M1 Tank
-  if (siege.escalationState.index >= SiegeEscalation.tanks.index) {
-    encounter.add(Creature.fromId(CreatureTypeIds.tank));
-  }
-  if (siege.escalationState == SiegeEscalation.police) {
-    if (loc.type == SiteType.homelessEncampment) {
-      // Regular cops sweeping the homeless camp
-      for (int e = 0; e < 6; e++) {
-        if (deathSquadsActive) {
-          encounter.add(Creature.fromId(CreatureTypeIds.deathSquad));
-        } else if (gangUnitsActive) {
-          encounter.add(Creature.fromId(CreatureTypeIds.gangUnit));
-        } else {
-          encounter.add(Creature.fromId(CreatureTypeIds.cop));
-        }
-      }
-      // Bystanders that might help out
-      prepareEncounter(loc.type, false, addToExisting: true, num: 4);
-      if (encounter.length < ENCMAX) {
-        prepareEncounter(
-          loc.type,
-          true,
-          addToExisting: true,
-          num: ENCMAX - encounter.length,
-        );
-      }
-      for (int e = 6; e < encounter.length; e++) {
-        encounter[e].align = Alignment.liberal;
-      }
-    } else {
-      // SWAT teams
-      for (int e = 0; e < ENCMAX; e++) {
-        encounter.add(Creature.fromId(CreatureTypeIds.swat));
-      }
-    }
-  } else if (siege.escalationState.index >=
-      SiegeEscalation.nationalGuard.index) {
-    // Military
-    for (int e = 0; e < ENCMAX; e++) {
-      if (siege.escalationState.index >= SiegeEscalation.bombers.index) {
-        if (e < 2) {
-          encounter.add(Creature.fromId(CreatureTypeIds.tank));
-        } else {
-          encounter.add(Creature.fromId(CreatureTypeIds.soldier));
-        }
-      } else {
-        encounter.add(Creature.fromId(CreatureTypeIds.soldier));
-      }
-    }
-  }
+  prepareSortie(loc);
 
   chaseSequence = ChaseSequence(loc);
   ChaseOutcome outcome = await footChaseSequence(
@@ -1882,7 +1861,9 @@ Future<void> escapeSiege(bool won) async {
 
       //BASE EVERYONE LEFT AT HOMELESS CAMP
       p.squad = null;
-      p.hidingDaysLeft = lcsRandom(3) + 2;
+      p.hidingDaysLeft =
+          lcsRandom(gameState.rules[Rule.escapeSpread]) +
+          gameState.rules[Rule.escapeDays];
       if (p.align == Alignment.liberal) {
         // not a hostage
         p.location = null;

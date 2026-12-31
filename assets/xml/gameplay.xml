@@ -173,4 +173,36 @@
   <rule idname="returnDelay" value="3"/>
   <rule idname="returnSpread" value="10"/>
   <rule idname="drivingXp" value="10"/>
+  <!-- Siege encounters -->
+  <rule idname="siegeGroupSize" value="100"/>
+  <rule idname="heavySize" value="100"/>
+  <rule idname="siegeWounds" value="50"/>
+  <rule idname="siegeBleeding" value="1"/>
+  <rule idname="starvationDamage" value="4"/>
+  <rule idname="starvationSpread" value="8"/>
+  <rule idname="breachDays" value="12"/>
+  <rule idname="blackoutDays" value="10"/>
+  <rule idname="sniperDays" value="2"/>
+  <rule idname="engineerDays" value="5"/>
+  <rule idname="reporterDays" value="10"/>
+  <rule idname="aaFailure" value="5"/>
+  <rule idname="aaJuice" value="20"/>
+  <rule idname="escapeDays" value="2"/>
+  <rule idname="escapeSpread" value="3"/>
+  <!-- Raid frequency and heat -->
+  <rule idname="policeRaidDays" value="60"/>
+  <rule idname="policeDelay" value="6"/>
+  <rule idname="policeCooldown" value="5"/>
+  <rule idname="chiefSlowdown" value="5"/>
+  <rule idname="corpRaidDays" value="30"/>
+  <rule idname="collectorDays" value="30"/>
+  <rule idname="medicalDebtThreshold" value="5000"/>
+  <rule idname="debtPerHeat" value="1000"/>
+  <rule idname="collectorCooldown" value="60"/>
+  <rule idname="enemyCcsDays" value="60"/>
+  <rule idname="vehicleBomb" value="5"/>
+  <rule idname="agencyRaidDays" value="30"/>
+  <rule idname="mobRaidDays" value="30"/>
+  <rule idname="raidDelay" value="3"/>
+  <rule idname="raidWarning" value="5"/>
 </gameplay>

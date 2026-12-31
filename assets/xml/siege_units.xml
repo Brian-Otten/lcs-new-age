@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Siege attackers, defenders at reinforced locations and heavy units.
+     Attributes fall back to the default group size. A first unit is rolled
+     only if the encounter is empty. Matching spawns share a weighted draw. -->
+<siegeUnits>
+  <unit idname="default" min="4" max="6">
+    <spawn type="CREATURE_CCS_VIGILANTE" when="ccs"/>
+    <spawn type="CREATURE_DEATHSQUAD" when="!ccs deathSquads"/>
+    <spawn type="CREATURE_SWAT" when="!ccs !deathSquads"/>
+  </unit>
+  <unit idname="heavy" min="1" max="1">
+    <spawn type="CREATURE_TANK"/>
+  </unit>
+
+  <unit idname="siege.police" variant="besieger">
+    <spawn type="CREATURE_SWAT" when="police !deathSquads"/>
+    <spawn type="CREATURE_DEATHSQUAD" when="police deathSquads"/>
+    <spawn type="CREATURE_SOLDIER" when="nationalGuard"/>
+    <spawn type="CREATURE_SOLDIER" when="tanks"/>
+    <spawn type="CREATURE_SEAL" when="bombers"/>
+  </unit>
+  <unit idname="siege.cia" variant="besieger">
+    <spawn type="CREATURE_AGENT"/>
+  </unit>
+  <unit idname="siege.angryRuralMob" variant="besieger">
+    <spawn type="CREATURE_HICK" weight="9"/>
+    <spawn type="CREATURE_NEONAZI" weight="1"/>
+  </unit>
+  <unit idname="siege.corporateMercs" variant="besieger">
+    <spawn type="CREATURE_MERC"/>
+  </unit>
+  <unit idname="siege.medicalDebtCollectors" variant="collector">
+    <spawn type="CREATURE_ACTUARY"/>
+    <spawn type="CREATURE_CPA"/>
+    <spawn type="CREATURE_CLAIMS_ADJUSTER"/>
+    <spawn type="CREATURE_AUDITOR"/>
+    <spawn type="CREATURE_OFFICEWORKER"/>
+  </unit>
+  <unit idname="siege.ccs" variant="besieger">
+    <spawn type="CREATURE_CCS_VIGILANTE"/>
+  </unit>
+  <unit idname="site.armyBase" first="CREATURE_TANK" firstOneIn="2">
+    <spawn type="CREATURE_SOLDIER"/>
+  </unit>
+  <unit idname="site.intelligenceHQ">
+    <spawn type="CREATURE_AGENT"/>
+  </unit>
+  <unit idname="site.corporateHQ">
+    <spawn type="CREATURE_MERC"/>
+  </unit>
+  <unit idname="site.ceoHouse">
+    <spawn type="CREATURE_MERC"/>
+  </unit>
+  <unit idname="site.amRadioStation">
+    <spawn type="CREATURE_HICK"/>
+  </unit>
+  <unit idname="site.cableNewsStation">
+    <spawn type="CREATURE_HICK"/>
+  </unit>
+  <unit idname="site.policeStation">
+    <spawn type="CREATURE_DEATHSQUAD" when="deathSquads"/>
+    <spawn type="CREATURE_SWAT" when="!deathSquads"/>
+  </unit>
+  <unit idname="site.drugHouse" variant="hostileGang">
+    <spawn type="CREATURE_GANGMEMBER"/>
+  </unit>
+
+  <!-- Sallying forth uses fixed forces. Tank and bomber assaults include
+       a vanguard in addition to the ten-slot force in the stock campaign. -->
+  <unit idname="sortie.sweep" min="6" max="6">
+    <spawn type="CREATURE_DEATHSQUAD" when="deathSquads"/>
+    <spawn type="CREATURE_GANGUNIT" when="!deathSquads gangUnits"/>
+    <spawn type="CREATURE_COP" when="!deathSquads !gangUnits"/>
+  </unit>
+  <unit idname="sortie.police" min="10" max="10">
+    <spawn type="CREATURE_SWAT"/>
+  </unit>
+  <unit idname="sortie.nationalGuard" min="10" max="10">
+    <spawn type="CREATURE_SOLDIER"/>
+  </unit>
+  <unit idname="sortie.tanks" min="11" max="11" first="CREATURE_TANK">
+    <spawn type="CREATURE_SOLDIER"/>
+  </unit>
+  <unit idname="sortie.bombers" min="11" max="11" first="CREATURE_TANK" firstCount="3">
+    <spawn type="CREATURE_SOLDIER"/>
+  </unit>
+</siegeUnits>

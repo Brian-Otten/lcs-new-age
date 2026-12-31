@@ -35,6 +35,7 @@ import 'package:lcs_new_age/newspaper/site_news.dart';
 import 'package:lcs_new_age/sitemode/encounter_tables.dart';
 import 'package:lcs_new_age/sitemode/shop.dart';
 import 'package:lcs_new_age/sitemode/shop_xml.dart';
+import 'package:lcs_new_age/sitemode/siege_units.dart';
 import 'package:lcs_new_age/sitemode/site_loot.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
@@ -75,6 +76,7 @@ const _content = [
   'gameplay',
   'scenarios',
   'courses',
+  'siege_units',
   'fundraising',
 ];
 const _rules = {
@@ -304,6 +306,11 @@ class PreparedGameData {
       data.clothes.keys.toSet(),
       data.armor.keys.toSet(),
     ).read(catalog.rows('variants'));
+    data.units = SiegeUnits.read(
+      catalog.rows('siegeUnits'),
+      data.creatures.keys.toSet(),
+      data.variants,
+    );
     for (final c in data.creatures.values) {
       if (c.variant != null && !data.variants.containsKey(c.variant)) {
         throw FormatException('Unknown variant "${c.variant}" on ${c.id}.');
@@ -351,6 +358,7 @@ class PreparedGameData {
   late final Map<String, CampaignScenario> scenarios;
   late final String modList;
   late final Map<ActivityType, Fundraiser> jobs;
+  late final SiegeUnits units;
   late final Curriculum curriculum;
 
   void _validateLinks() {
@@ -443,6 +451,7 @@ class PreparedGameData {
     replace(creatureTypes, creatures);
     clearRecruitmentCache();
     fundraisers = jobs;
+    siegeUnits = units;
     courses = curriculum;
     replace(weaponTypes, weapons);
     replace(ammoTypes, ammo);

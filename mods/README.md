@@ -58,6 +58,27 @@ You can import related files together. For example, a store can sell an item def
 - A loot table can fall back to another table with `base`. For a shared die roll, set `draw` on the table and `slot` on each conditional drop. `independent="true"` gives a special find priority while still rolling the usual find. `trimByGunLaw="true"` removes up to four entries from the end of a list as gun control increases.
 - For clothing and weapons, `damagedOneIn` and `loadedOneIn` default to 3 and 2. Zero disables the roll. A weapon with `<found_loaded>true</found_loaded>` always starts loaded when found if it uses ammunition.
 
+## Sieges and reinforcements
+
+[siege_units.xml](../assets/xml/siege_units.xml) selects groups for besieged safehouses (`siege.police` and the other siege types), defending forces at specific sites (such as `site.armyBase`), heavy units (`heavy`) and attempts to break out (`sortie.police` through `sortie.bombers` and the camp's `sortie.sweep`). Other sites use `default`. New units must use a supported site or group ID.
+
+```xml
+<siegeUnits>
+  <unit idname="siege.police" min="2" max="4" variant="besieger">
+    <spawn type="CREATURE_COP" weight="3"/>
+    <spawn type="CREATURE_SWAT" weight="1" when="!deathSquads"/>
+    <spawn type="CREATURE_DEATHSQUAD" when="deathSquads"/>
+  </unit>
+  <unit idname="site.armyBase" mode="merge" firstOneIn="5"/>
+</siegeUnits>
+```
+
+Each unit replaces its group. Use `mode="merge"` to preserve existing attributes and append spawns. The `default` group sets the normal size. Set `min` and `max` from 1 to 10. The two late military sorties also allow 11 for the original armored vanguard. During a camp sweep, remaining spaces can fill with liberal bystanders.
+
+`when` accepts space-separated conditions, all of which must hold. Use `police`, `nationalGuard`, `tanks` or `bombers` for escalation, `ccs` for site control and `gangUnits` or `deathSquads` for policing laws. Prefix a condition with `!` to invert it. Every combination needs a valid spawn. `first` can specify a lead creature instead of the usual draw, with optional `firstCount` and `firstOneIn`. `variant` applies a character variant to the group.
+
+**F → Siege encounters** adjusts group scaling, injuries, starvation, blackouts, interviews, assaults and escape. **F → Raid frequency and heat** controls police pursuit, debt collection and faction raids. Turning off an interval prevents new rolls for that event. A raid already on its way still arrives.
+
 ## Creature roles and jobs
 
 These fields go inside a `creaturetype` in [creatures.xml](../assets/xml/creatures.xml). Each field replaces its own list. Use `none` to remove a field's previous effects.

@@ -29,6 +29,7 @@ const xmlRows = {
   'gameplay': 'rule',
   'scenarios': 'scenario',
   'courses': 'course',
+  'siegeUnits': 'unit',
   'fundraising': 'activity',
 };
 
@@ -262,6 +263,7 @@ class XmlCatalog {
               'economy' ||
               'maps' ||
               'gameplay' ||
+              'siegeUnits' ||
               'variants' ||
               'encounters' ||
               'siteLoot' => 'replace',

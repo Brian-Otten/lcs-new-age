@@ -246,3 +246,43 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `returnDelay` | 3 | 1–365 | Base time before a dispersed member returns after contact with their leader is restored. |
 | `returnSpread` | 10 | 1–365 | Add a random wait of zero to one less than this many days when regrouping. |
 | `drivingXp` | 10 | 0–500 | Driving XP for taking the squad out by car. |
+
+## Siege encounters
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `siegeGroupSize` | 100% | 1–300 | Scale normal and injured siege units. Groups need their minimum free slots and can never exceed ten. |
+| `heavySize` | 100% | 1–300 | Scale the size of heavy reinforcement groups, rounded to the closest whole unit with a minimum of one. |
+| `siegeWounds` | 50 | 0–100 | Damaged reinforcements lose 1 to this much blood when they join combat. Zero disables the initial loss. |
+| `siegeBleeding` | 1 | 0–10 | Bleeding points on one random body part of damaged reinforcements. Zero disables it. |
+| `starvationDamage` | 4 | 0–100 | Minimum blood loss per day for members trapped at a base with no food. |
+| `starvationSpread` | 8 | 1–100 | Add a random amount from zero to one below this number to daily starvation damage. |
+| `breachDays` | 12 | 0–10000 | Daily chance of a siege turning into a direct attack. Zero disables this roll. |
+| `blackoutDays` | 10 | 0–10000 | Daily chance of losing power without a generator or solar panels. Zero disables it. |
+| `sniperDays` | 2 | 0–10000 | Chance of sniper fire at an unfortified base. Zero disables it. |
+| `engineerDays` | 5 | 0–10000 | Chance of engineers destroying vehicle barriers at tank escalation or higher. Zero disables it. |
+| `reporterDays` | 10 | 0–10000 | Chance of an interview on a quiet siege day. Zero disables it. |
+| `aaFailure` | 5 | 0–10000 | Chance the anti-aircraft gun fails to turn back a bomber. Zero always stops it. |
+| `aaJuice` | 20 | 0–1000 | Juice gained by the squad for shooting down a bomber. |
+| `escapeDays` | 2 | 1–365 | Base days in hiding after escaping a siege. |
+| `escapeSpread` | 3 | 1–365 | Add a random wait of zero to one below this many days after a siege escape. |
+
+## Raid frequency and heat
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `policeRaidDays` | 60 | 0–10000 | Base one in N chance of planning a raid. Heat and escalation speed it up. Zero stops new police plans. |
+| `policeDelay` | 6 | 1–365 | After planning starts, a police raid takes between one and this many days to arrive. |
+| `policeCooldown` | 5 | 1–365 | Days before another police raid can be planned at this site. |
+| `chiefSlowdown` | 5 | 1–100 | Divide pursuit speed by this number with a compromised police chief before military escalation. |
+| `corpRaidDays` | 30 | 0–10000 | Daily chance of a corporate raid when retaliation conditions are met. Zero disables it. |
+| `collectorDays` | 30 | 0–10000 | Daily chance for debt collectors to plan a raid when eligible. Zero disables it. |
+| `medicalDebtThreshold` | $5000 | 1–999999 | Minimum unpaid medical bills that could be collected from available cash for a raid. |
+| `debtPerHeat` | $1000 | 1–999999 | Each full amount of collectible medical debt adds one point of heat to the collector check. |
+| `collectorCooldown` | 60 | 1–3650 | Days before another medical raid can be planned, including after surrender. |
+| `enemyCcsDays` | 60 | 0–10000 | Daily chance of a CCS raid at an exposed safehouse. Zero disables new plans. |
+| `vehicleBomb` | 5 | 0–10000 | Chance that a CCS attack uses a car bomb if vehicle barriers are absent. Zero disables it. |
+| `agencyRaidDays` | 30 | 0–10000 | Daily chance of a CIA raid after an eligible provocation. Zero disables it. |
+| `mobRaidDays` | 30 | 0–10000 | Daily chance of an angry rural mob attacking an eligible site. Zero disables it. |
+| `raidDelay` | 3 | 1–365 | Corporate, medical, CCS and CIA raids arrive within one to this many days after planning. |
+| `raidWarning` | 5 | 0–10000 | Chance of a tip before a corporate or collection raid without an insider. Zero disables random tips. |

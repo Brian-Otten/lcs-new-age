@@ -1,17 +1,12 @@
-/* generates a new siege encounter */
-import 'dart:math';
-
 import 'package:lcs_new_age/creature/conversion.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/creature_variants.dart';
-import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/location/location_type.dart';
-import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
-import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/sitemode/encounter_tables.dart';
+import 'package:lcs_new_age/sitemode/siege_units.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
@@ -29,6 +24,8 @@ void prepareEncounter(
     // Roll the stopping condition on every pass as in the original game.
     final range = plan.max == plan.min ? 0 : plan.max - plan.min + 1;
     for (int n = 0; n < plan.min + lcsRandom(range); n++) {
+      // XML may specify a minimum larger than the space behind a sweep.
+      if (addToExisting && encounter.length >= ENCMAX) break;
       final person = Creature.fromId(lcsRandomWeighted(plan.weights));
       if (plan.ccsBase) conservatize(person);
       encounter.add(person);
@@ -45,140 +42,14 @@ void prepareEncounter(
   }
 }
 
-Future<bool> addsiegeencounter(int type) async {
-  int num;
-  int freeslots = ENCMAX - encounter.length;
-
-  switch (type) {
-    case SIEGEFLAG_UNIT:
-    case SIEGEFLAG_UNIT_DAMAGED:
-      {
-        if (freeslots < 4) return false;
-
-        num = lcsRandom(3) + 4;
-
-        for (int i = 0; i < min(num, freeslots); i++) {
-          Creature e;
-
-          if (activeSiteUnderSiege) {
-            switch (activeSite!.siege.activeSiegeType) {
-              case SiegeType.police:
-                if (activeSite!.siege.escalationState ==
-                    SiegeEscalation.police) {
-                  if (deathSquadsActive) {
-                    e = Creature.fromId(CreatureTypeIds.deathSquad);
-                  } else {
-                    e = Creature.fromId(CreatureTypeIds.swat);
-                  }
-                } else {
-                  if (activeSite!.siege.escalationState.index <
-                      SiegeEscalation.bombers.index) {
-                    e = Creature.fromId(CreatureTypeIds.soldier);
-                  } else {
-                    e = Creature.fromId(CreatureTypeIds.seal);
-                  }
-                }
-                ensureIsArmed(e);
-              case SiegeType.cia:
-                e = Creature.fromId(CreatureTypeIds.agent);
-                ensureIsArmed(e);
-              case SiegeType.angryRuralMob:
-                e = Creature.fromId(
-                  lcsRandomWeighted({
-                    CreatureTypeIds.angryRuralMob: 9,
-                    CreatureTypeIds.neoNazi: 1,
-                  }),
-                );
-                ensureIsArmed(e);
-              case SiegeType.corporateMercs:
-                e = Creature.fromId(CreatureTypeIds.merc);
-                ensureIsArmed(e);
-              case SiegeType.medicalDebtCollectors:
-                e = Creature.fromId(
-                  lcsRandomWeighted({
-                    CreatureTypeIds.actuary: 1,
-                    CreatureTypeIds.cpa: 1,
-                    CreatureTypeIds.claimsAdjuster: 1,
-                    CreatureTypeIds.auditor: 1,
-                    CreatureTypeIds.officeWorker: 1,
-                  }),
-                );
-                conservatize(e);
-                e.giveWeaponAndAmmo("WEAPON_AR15", 4);
-              case SiegeType.ccs:
-                e = Creature.fromId(CreatureTypeIds.ccsVigilante);
-                ensureIsArmed(e);
-              default:
-                addstr("Siege type ");
-                addstr(activeSite!.siege.activeSiegeType.toString());
-                addstr(" missing!\n");
-                await getKey();
-                return false;
-            }
-          } else {
-            switch (siteType) {
-              case SiteType.armyBase:
-                if (encounter.isEmpty && oneIn(2)) {
-                  e = Creature.fromId(CreatureTypeIds.tank);
-                } else {
-                  e = Creature.fromId(CreatureTypeIds.soldier);
-                }
-              case SiteType.intelligenceHQ:
-                e = Creature.fromId(CreatureTypeIds.agent);
-              case SiteType.corporateHQ:
-              case SiteType.ceoHouse:
-                e = Creature.fromId(CreatureTypeIds.merc);
-              case SiteType.amRadioStation:
-              case SiteType.cableNewsStation:
-                e = Creature.fromId(CreatureTypeIds.angryRuralMob);
-              case SiteType.policeStation:
-                if (deathSquadsActive) {
-                  e = Creature.fromId(CreatureTypeIds.deathSquad);
-                } else {
-                  e = Creature.fromId(CreatureTypeIds.swat);
-                }
-              case SiteType.drugHouse:
-                e = Creature.fromId(CreatureTypeIds.gangMember);
-                e.align = Alignment.conservative;
-              default:
-                if (activeSite!.controller == SiteController.ccs) {
-                  e = Creature.fromId(CreatureTypeIds.ccsVigilante);
-                } else if (deathSquadsActive) {
-                  e = Creature.fromId(CreatureTypeIds.deathSquad);
-                } else {
-                  e = Creature.fromId(CreatureTypeIds.swat);
-                }
-            }
-          }
-
-          encounter.add(e);
-
-          if (type == SIEGEFLAG_UNIT_DAMAGED) {
-            e.blood -= lcsRandom(50) + 1;
-            e.body.parts.random.bleeding = 1;
-          }
-        }
-        break;
-      }
-    case SIEGEFLAG_HEAVYUNIT:
-      {
-        if (freeslots < 1) return false;
-
-        num = 1;
-
-        for (int i = 0; i < min(num, freeslots); i++) {
-          Creature e = Creature.fromId(CreatureTypeIds.tank);
-          encounter.add(e);
-
-          num--;
-          if (num == 0) break;
-        }
-        break;
-      }
-  }
-
-  return true;
-}
+Future<bool> addsiegeencounter(int type) async => switch (type) {
+  SIEGEFLAG_UNIT || SIEGEFLAG_UNIT_DAMAGED => siegeUnits.add(
+    heavy: false,
+    damaged: type == SIEGEFLAG_UNIT_DAMAGED,
+  ),
+  SIEGEFLAG_HEAVYUNIT => siegeUnits.add(heavy: true, damaged: false),
+  _ => true,
+};
 
 /* siege - makes sure that a besieging attacker is armed and conservative */
 void ensureIsArmed(Creature enemy) => creatureVariants['besieger']!(enemy);

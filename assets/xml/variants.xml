@@ -201,4 +201,11 @@
     <if oneIn="4"><crime type="breakingAndEntering"/></if>
     <if oneIn="4"><crime type="theft"/></if>
   </variant>
+  <variant idname="collector">
+    <alignment type="conservative" convert="true"/>
+    <weapon type="WEAPON_AR15" ammo="4"/>
+  </variant>
+  <variant idname="hostileGang">
+    <alignment type="conservative"/>
+  </variant>
 </variants>
