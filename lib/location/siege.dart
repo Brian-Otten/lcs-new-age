@@ -233,8 +233,8 @@ Future<void> surrenderToAuthorities(Site loc) async {
     } else {
       int confiscated = lcsRandom(lcsRandom(ledger.funds - 10000)) + 1000;
       if (ledger.funds - confiscated > 50000) {
-        confiscated +=
-            ledger.funds - confiscated - 30000 - lcsRandom(20000) - confiscated;
+        // As in siegeDefeat, the reserve determines the total confiscation.
+        confiscated = ledger.funds - 30000 - lcsRandom(20000);
       }
       if (confiscated > ledger.funds) confiscated = ledger.funds;
       mvaddstr(

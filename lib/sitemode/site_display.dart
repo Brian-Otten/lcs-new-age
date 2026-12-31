@@ -170,15 +170,12 @@ void printSiteMap(int x, int y, int z) {
     } else {
       mvaddstr(17, 64, "ENCTR");
     }
-
-    printEncounter();
   }
 
   if (groundLoot.isNotEmpty) {
     mvaddstrc(15, 64, purple, "LOOT!");
-
-    printEncounter();
   }
+  if (encsize > 0 || groundLoot.isNotEmpty) printEncounter();
 }
 
 void drawTileContent(SiteTile tile) {
@@ -196,24 +193,30 @@ void drawTileContent(SiteTile tile) {
             tile.inLOS;
     setColor(lightGray);
     if (tile.wall) {
-      Color bg = darkGray;
-      if (canSeeFoes) {
-        bg = lightGray;
-      }
+      final bg = canSeeFoes ? lightGray : darkGray;
       if (tile.burning) {
         setColor(orange, background: bg);
         addchar("¤");
-      } else if (tile.neighbors().any((t) => t.megaBloody)) {
-        bg = darkRed;
-        setColor(bg, background: bg);
-        addchar(" ");
-      } else if (tile.neighbors().any((t) => t.graffitiLCS)) {
+        return;
+      }
+
+      // Blood takes precedence over all graffiti, regardless of direction.
+      int markings = 0;
+      for (final neighbor in tile.neighbors()) {
+        if (neighbor.megaBloody) {
+          setColor(darkRed, background: darkRed);
+          addchar(" ");
+          return;
+        }
+        markings |= neighbor.flag;
+      }
+      if (markings & SITEBLOCK_GRAFFITI != 0) {
         setColor(green, background: bg);
         addchar("L");
-      } else if (tile.neighbors().any((t) => t.graffitiCCS)) {
+      } else if (markings & SITEBLOCK_GRAFFITI_CCS != 0) {
         setColor(darkRed, background: bg);
         addchar("C");
-      } else if (tile.neighbors().any((t) => t.graffitiOther)) {
+      } else if (markings & SITEBLOCK_GRAFFITI_OTHER != 0) {
         setColor(black, background: bg);
         // Gang graffiti
         addchar("g");
@@ -465,16 +468,11 @@ void printSiteMapSmall(int x, int y, int z) {
     }
   }
 
-  int encsize = encounter.length;
-  //PRINT ANY OPPOSING FORCE INFO
-  if (encsize > 0) {
-    printEncounter();
-  }
-
-  if (groundLoot.isNotEmpty || levelMap[locx][locy][locz].loot) {
+  final hasLoot = groundLoot.isNotEmpty || currentTile.loot;
+  if (hasLoot) {
     mvaddstrc(24, 57, purple, "Loot on the ground!");
-    printEncounter();
   }
+  if (encounter.isNotEmpty || hasLoot) printEncounter();
 }
 
 const wallUp = 0;
@@ -1039,7 +1037,8 @@ void printBasicEncounter() {
       setColor(darkGray);
     } else {
       setColor(e.align.color);
-      if (e.align == Alignment.conservative && e.calculateWillRunAway()) {
+      // Creation and combat resolve morale. Redrawing must not reroll it.
+      if (e.align == Alignment.conservative && e.nonCombatant) {
         name = name.toLowerCase();
         setColor(darkRed);
       }

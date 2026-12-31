@@ -195,14 +195,7 @@ Future<void> advanceMonth() async {
     }
   }
 
-  // Seduction monthly experience stipends for those liberals
-  // who have been getting it on with their romantic partners
-  // in the background
-  for (int s = 0; s < pool.length; s++) {
-    int stipendsize = 0;
-    stipendsize = pool[s].relationships.length * pool[s].health;
-    pool[s].train(Skill.seduction, stipendsize);
-  }
+  _trainRelationships();
 
   //SUPREME COURT
   if (month == 6) {
@@ -353,6 +346,23 @@ Future<void> advanceMonth() async {
   if (canSeeThings) await fundReport(false);
   ledger.resetMonthlyAmounts();
   if (clearScreenOnNextMessage) erase();
+}
+
+void _trainRelationships() {
+  // Each seduced recruit links both partners. Count distinct partners as
+  // Creature.relationships does, without rescanning the roster per member.
+  final roster = {for (final p in pool) p.id: p};
+  final partners = <Creature, Set<Creature>>{};
+  for (final p in pool) {
+    if (!p.seduced) continue;
+    final partner = roster[p.hireId];
+    if (partner == null) continue;
+    (partners[p] ??= <Creature>{}).add(partner);
+    (partners[partner] ??= <Creature>{}).add(p);
+  }
+  for (final entry in partners.entries) {
+    entry.key.train(Skill.seduction, entry.value.length * entry.key.health);
+  }
 }
 
 Future<void> winCheck() async {

@@ -661,7 +661,7 @@ Future<void> siegeCheck() async {
             int injuredX = 10;
 
             for (int i = 0; i < pool.length; i++) {
-              if (pool[i].location == l) {
+              if (pool[i].alive && pool[i].location == l) {
                 if (oneIn(2)) {
                   int namelength = pool[i].name.length;
                   pool[i].blood -=

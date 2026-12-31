@@ -483,7 +483,12 @@ Future<void> trial(Creature g) async {
 
   // Keep the defendant at the arrest city's court for local sleepers and
   // retrials. Use their home city for release or sentencing as before.
-  if (trialOutcome != TrialOutcome.retrial) g.location = g.base;
+  if (trialOutcome != TrialOutcome.retrial) {
+    g.location = g.base;
+    // An escapee's execution countdown isn't a fixed prison term. Apply
+    // abolition before either verdict resumes the previous sentence.
+    if (await commuteAbolishedDeathSentence(g)) erase();
+  }
 
   if (trialOutcome == TrialOutcome.guilty ||
       trialOutcome == TrialOutcome.lenience) {
@@ -573,8 +578,7 @@ Future<void> penalize(Creature g, bool lenient) async {
   await getKey();
 
   int oldsentence = g.sentence;
-  bool olddeathPenalty =
-      g.deathPenalty && laws[Law.deathPenalty] != DeepAlignment.eliteLiberal;
+  bool olddeathPenalty = g.deathPenalty;
   g.sentence = 0;
   g.deathPenalty = false;
 

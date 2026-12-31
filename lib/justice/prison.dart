@@ -49,6 +49,21 @@ Future<void> _prisonSceneLine(String text) async {
   }
 }
 
+Future<bool> commuteAbolishedDeathSentence(Creature g) async {
+  if (!g.deathPenalty || laws[Law.deathPenalty] != DeepAlignment.eliteLiberal) {
+    return false;
+  }
+  erase();
+  mvaddstrc(8, 1, lightGray, g.name);
+  addstr("'s death sentence has been commuted to life, ");
+  mvaddstr(9, 1, "due to the abolition of the death penalty.");
+  await getKey();
+
+  g.sentence = -1;
+  g.deathPenalty = false;
+  return true;
+}
+
 /* monthly - advances a liberal's prison time or executes them */
 Future<void> prison(Creature g) async {
   const List<String> cruelAndUnusualExecutionMethods = [
@@ -97,23 +112,12 @@ Future<void> prison(Creature g) async {
       default:
         await prisonScene(g);
     }
+    // A fatal scene or escape ends custody before this month's countdown.
+    if (!g.alive || g.site?.type != SiteType.prison) return;
   }
 
   if (g.sentence > 0) {
-    //COMMUTE DEATH IN RIGHT CLIMATE
-    if (g.deathPenalty &&
-        laws[Law.deathPenalty] == DeepAlignment.eliteLiberal) {
-      erase();
-      mvaddstrc(8, 1, lightGray, g.name);
-      addstr("'s death sentence has been commuted to life, ");
-      mvaddstr(9, 1, "due to the abolition of the death penalty.");
-
-      await getKey();
-
-      g.sentence = -1;
-      g.deathPenalty = false;
-      return;
-    }
+    if (await commuteAbolishedDeathSentence(g)) return;
 
     //ADVANCE SENTENCE
     g.sentence--;

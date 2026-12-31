@@ -116,6 +116,7 @@ class SaveFile {
     required this.gameId,
     required this.lastPlayed,
     this.gameState,
+    this.recoveryText,
   });
   factory SaveFile.fromJson(Map<String, dynamic> json) {
     // Older (pre-1.0.2) saves stored saveData as a JSON-encoded string rather
@@ -140,6 +141,25 @@ class SaveFile {
       if (played is! String || DateTime.tryParse(played) == null)
         'lastPlayed': null,
     });
+  }
+
+  /// Stored text may be truncated or contain an unreadable legacy body.
+  /// Keep the exact source available for export, keyed by its actual slot.
+  factory SaveFile.fromStoredText(String key, String source) {
+    try {
+      return SaveFile.fromStorage(key, jsonDecode(source) as Map<String, dynamic>);
+    } on FormatException {
+      // Invalid JSON in the outer record or legacy saveData string.
+    } on TypeError {
+      // The record is JSON but does not have the expected shape.
+    }
+    return SaveFile(
+      gameId: key,
+      version: 'ERROR',
+      saveData: const {},
+      lastPlayed: null,
+      recoveryText: source,
+    );
   }
 
   Map<String, dynamic> toJson() => _$SaveFileToJson(this);
@@ -171,6 +191,8 @@ class SaveFile {
   final DateTime? lastPlayed;
   @JsonKey(includeToJson: false, includeFromJson: false)
   final GameState? gameState;
+  @JsonKey(includeToJson: false, includeFromJson: false)
+  final String? recoveryText;
 }
 
 String _nameOfFounder(GameState gameState) {
@@ -189,13 +211,14 @@ void drawSaveRow(int y, String key, SaveFile save) {
   final played = save.lastPlayed?.toLocal();
   final needsMod = save.modStatus.blocked != null;
   final founder = needsMod ? "Requires XML mod" :
-      state == null ? "Error - Crash Expected" : _nameOfFounder(state);
+      state == null ? "Unreadable #${save.gameId}" : _nameOfFounder(state);
   setColor(state == null ? red : lightGray);
   addOptionText(y, 0, key, "$key - ");
   void field(int x, String text) =>
       console.mvaddstr(y, x, text, mouseClickKey: key);
   field(4, needsMod ? "XML Mods" : state == null ? "Error" : displayDate(state.date));
-  field(20, founder);
+  // Leave one blank cell before Last Played, including for imported names.
+  field(20, founder.length <= 29 ? founder : "${founder.substring(0, 26)}...");
   field(50, played == null ? "Unknown" : displayDate(played));
   if (!save.hasValidVersion) {
     setColor(red);
@@ -257,14 +280,19 @@ Future<bool> loadGameMenu() async {
 
 Future<bool> loadGame(SaveFile selectedSave) async {
   final missing = selectedSave.modStatus.blocked;
-  bool broken = selectedSave.gameState == null && missing == null;
-  String brokenText = broken ? "Conservatively Broken " : "";
+  final broken = selectedSave.gameState == null && missing == null;
+  String brokenText = broken ? "Damaged " : "";
   erase();
   int y = 3;
-  final canLoad = selectedSave.canLoad;
+  // The manager already tried decoding this campaign for the preview.
+  // Retrying a failed decode here could take down the whole title screen.
+  final canLoad = !broken && selectedSave.canLoad;
   if (!selectedSave.hasMatchingId) {
     mvaddstrc(y++, 1, orange,
         "Campaign ID does not match this save slot. Export a copy for recovery.");
+  } else if (broken) {
+    mvaddstrc(y++, 1, orange,
+        "Cannot read this campaign. Export a copy for recovery.");
   } else if (!selectedSave.hasValidVersion) {
     mvaddstrc(y++, 1, orange,
         "Unknown save version. Export a copy to inspect or repair its metadata.");
@@ -272,7 +300,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
     setColor(orange);
     addparagraph(y, 1, missing, x2: 76, y2: y + 3);
     y += 5;
-  } else if (!broken && compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
+  } else if (compareVersionStrings(selectedSave.version, "1.2.0") < 0) {
     brokenText = "Outdated (${selectedSave.version}) ";
     setColor(orange);
     mvaddstr(y++, 1,
@@ -286,8 +314,7 @@ Future<bool> loadGame(SaveFile selectedSave) async {
   }
   mvaddstrc(1, 1, lightGray, "Manage ${brokenText}Saved Game");
   if (canLoad) {
-    addOptionText(y++, 1, "L",
-        "L - ${selectedSave.gameState != null ? "Load Game" : "Load Game (Crash Report Expected)"}");
+    addOptionText(y++, 1, "L", "L - Load Game");
   }
   addOptionText(y++, 1, "D", "D - Delete Save");
   addOptionText(y++, 1, "E", "E - Export Save File");
@@ -318,7 +345,7 @@ Future<bool> loadGameFromSave(SaveFile selectedSave) async {
     if (await getKey() != Key.y) return false;
   }
   if (selectedSave.gameState == null) {
-    debugPrint("Generating crash report from ${selectedSave.version}");
+    debugPrint("Loading game data from ${selectedSave.version}");
     gameState = GameState.fromJson(selectedSave.saveData);
   } else {
     debugPrint("Loading game from ${selectedSave.version}");
@@ -364,11 +391,13 @@ String backupFileName(SaveFile save, DateTime now) {
   return 'lcsna_${founder}_$timestamp.json';
 }
 
+Uint8List saveExportBytes(SaveFile save) =>
+    utf8.encode(save.recoveryText ?? jsonEncode(save.toJson()));
+
 Future<void> backupSave(SaveFile selectedSave) async {
-  String json = jsonEncode(selectedSave.toJson());
   await FileSaver.instance.saveFile(
     name: backupFileName(selectedSave, DateTime.now()),
-    bytes: const Utf8Encoder().convert(json),
+    bytes: saveExportBytes(selectedSave),
   );
 }
 
@@ -445,8 +474,9 @@ Future<void> saveGameFile(SaveFile saveFile) async {
 
 Future<SaveFile?> loadSaveById(String gameId) async {
   final save = await _storage.loadGame(gameId);
-  if (save == null) return null;
-  if (save.modStatus.blocked != null) return save;
+  if (save == null || save.recoveryText != null || save.modStatus.blocked != null) {
+    return save;
+  }
   try {
     return SaveFile(
       version: save.version,

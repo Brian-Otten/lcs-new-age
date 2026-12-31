@@ -1267,10 +1267,10 @@ Future<bool> dodgedrive(
         encounter.firstWhereOrNull((e) => e.carId == v.id && e.isDriver);
     if (driver?.skillCheck(Skill.driving, Difficulty.easy) != true) {
       await crashenemycar(v);
-    } else {
-      chaseSequence!.enemyCarDistance.updateAll((key, value) => value + 3);
     }
   }
+  // Each surviving car drops back once, regardless of how many followed.
+  chaseSequence!.enemyCarDistance.updateAll((key, value) => value + 3);
   return false;
 }
 
