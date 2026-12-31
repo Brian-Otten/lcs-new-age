@@ -10,8 +10,21 @@ part 'crime_squad.g.dart';
 class CrimeSquad {
   CrimeSquad() : slogan = _newSlogan();
   CrimeSquad._restore(this.slogan);
-  factory CrimeSquad.fromJson(Map<String, dynamic> json) =>
-      _$CrimeSquadFromJson(json);
+  factory CrimeSquad.fromJson(Map<String, dynamic> json) {
+    final lcs = _$CrimeSquadFromJson(json);
+    if (lcs.squads.isNotEmpty) {
+      // While previewing a save, the running game may have different people
+      // with the same IDs. Index this campaign once for all its squads.
+      final roster = <int, Creature>{};
+      for (final person in lcs.pool) {
+        roster[person.id] ??= person;
+      }
+      for (final squad in lcs.squads) {
+        squad.restoreMembers(roster);
+      }
+    }
+    return lcs;
+  }
   Map<String, dynamic> toJson() => _$CrimeSquadToJson(this);
   List<Creature> pool = [];
   List<Squad> squads = [];
