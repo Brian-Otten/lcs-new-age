@@ -68,8 +68,13 @@ class SembastStorage implements GameStorage {
   }
 
   @override
-  Future<List<String>> listGameIds() async {
-    return _store.findKeys(_database);
+  Future<List<SaveFile>> loadGames() async {
+    final records = await _store.find(_database);
+    return [
+      for (final record in records)
+        if (record.value['data'] case String data)
+          SaveFile.fromStoredText(record.key, data),
+    ];
   }
 
   @override
