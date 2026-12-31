@@ -120,10 +120,11 @@ class CarChaseAnimation {
           }
         }
         int x = yourCarX - shownXPos;
-        if (x < 0 || x >= 80) continue;
-        while (console.buffer[23][x].glyph == "o") {
+        if (x >= console.width) continue;
+        while (x >= 0 && console.buffer[23][x].glyph == "o") {
           x--;
         }
+        if (x < 0) continue;
         int phase = (enemyCarAnimationPhase[v] ?? 0) + strobeT;
         if (v.type.idName == VehicleTypeIds.policeCar) {
           Color c = switch (phase % 6) {
