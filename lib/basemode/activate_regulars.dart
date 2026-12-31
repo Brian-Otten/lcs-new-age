@@ -1221,14 +1221,5 @@ Future<void> _selectTendHostage(Creature cr) async {
   );
 }
 
-Future<void> equipLiberal(Creature c) async {
-  //create a temp squad containing just this liberal
-  Squad? oldActiveSquad = activeSquad;
-  Squad newSquad = Squad();
-  newSquad.members.add(c);
-  squads.add(newSquad);
-  activeSquad = newSquad;
-  await equip(c.site?.loot);
-  activeSquad = oldActiveSquad;
-  squads.remove(newSquad);
-}
+Future<void> equipLiberal(Creature c) =>
+    withIndividualSquad(c, (_) => equip(c.site?.loot));
