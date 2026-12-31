@@ -60,15 +60,13 @@ extension ListExtension<T> on List<T> {
 T lcsRandomWeighted<T>(Map<T, num> cr) {
   double sum = cr.values.fold(0, (a, b) => a + b);
 
-  if (sum > 0) {
-    double roll = lcsRandomDouble(sum);
-    int sel = 0;
-    while (roll >= 0) {
-      roll -= cr.values.elementAt(sel);
-      sel++;
-    }
-    return cr.keys.elementAt(sel - 1);
-  } else {
-    return cr.keys.first;
+  if (sum <= 0) return cr.keys.first;
+
+  double roll = lcsRandomDouble(sum);
+  for (final entry in cr.entries) {
+    roll -= entry.value;
+    if (roll < 0) return entry.key;
   }
+  // Fractional weights may leave a rounding remainder.
+  return cr.entries.lastWhere((entry) => entry.value > 0).key;
 }
