@@ -7,8 +7,10 @@ import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/justice/prison.dart' show prison;
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/monthly/advance_month.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
+import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 import 'test_support.dart';
@@ -82,6 +84,41 @@ void main() {
     expect(prisoner.alive, isFalse);
     expect(screen.output.toString(), isNot(contains('due to be released')));
     expect(prisoner.sentence, 2);
+  });
+
+  test('a fatal camp event is a prison death even after abolition', () async {
+    laws[Law.deathPenalty] = DeepAlignment.eliteLiberal;
+    final prisoner = inmate()
+      ..hireId = 99
+      ..permanentHealthDamage = 1000;
+    pool.add(prisoner);
+    reseedRNG(seed: 28);
+    final ending = await advanceCustody();
+    expect(prisoner.alive, isFalse);
+    expect(ending, Ending.prison);
+  });
+
+  test('carrying out a death sentence keeps the execution ending', () async {
+    laws[Law.deathPenalty] = DeepAlignment.moderate;
+    final prisoner = inmate()
+      ..deathPenalty = true
+      ..sentence = 1;
+    pool.add(prisoner);
+    final ending = await advanceCustody();
+    expect(prisoner.alive, isFalse);
+    expect(ending, Ending.executed);
+  });
+
+  test('a commuted sentence has no fatal outcome', () async {
+    laws[Law.deathPenalty] = DeepAlignment.eliteLiberal;
+    final prisoner = inmate()
+      ..deathPenalty = true
+      ..sentence = 1;
+    pool.add(prisoner);
+    expect(await advanceCustody(), isNull);
+    expect(prisoner.alive, isTrue);
+    expect(prisoner.deathPenalty, isFalse);
+    expect(prisoner.sentence, -1);
   });
 
   test('ordinary time served still counts toward release', () async {
