@@ -1162,11 +1162,12 @@ Future<void> promoteliberals() async {
       page++;
     }
 
-    if (c >= Key.a && c <= Key.a + pageLength) {
+    if (c >= Key.a && c < Key.a + pageLength) {
       int p = page * pageLength + c - Key.a;
+      if (p >= temppool.length) continue;
       Creature tempp = temppool[p];
       // can't promote liberals in hiding or seduced
-      if (p < temppool.length && tempp.hidingDaysLeft == 0 && !tempp.seduced) {
+      if (tempp.hidingDaysLeft == 0 && !tempp.seduced) {
         for (int p2 = 0; p2 < pool.length; p2++) {
           if (pool[p2].alive && pool[p2].id == tempp.hireId) {
             addstr(pool[p2].name);
