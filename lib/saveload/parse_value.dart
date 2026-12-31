@@ -10,17 +10,14 @@ bool? parseBool(String value) {
 }
 
 (int, int)? parseRange(String value) {
-  List<String> parts = value.split("-");
-  int? min = int.tryParse(parts[0]);
-  int? max;
-  if (parts.length > 1) {
-    max = int.tryParse(parts[1]);
-  }
-  max = max ?? min;
-  if (min != null && max != null) {
-    return (min, max);
-  }
-  return null;
+  final text = value.trim();
+  if (text.isEmpty) return null;
+  // A leading minus belongs to the lower bound (or single value).
+  final separator = text.indexOf('-', 1);
+  final min = int.tryParse(separator < 0 ? text : text.substring(0, separator));
+  if (min == null) return null;
+  final max = separator < 0 ? min : int.tryParse(text.substring(separator + 1));
+  return (min, max ?? min);
 }
 
 DeepAlignment? parseAlignment(String value) {
