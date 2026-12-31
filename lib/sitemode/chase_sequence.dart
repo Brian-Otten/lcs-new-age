@@ -1299,13 +1299,20 @@ Future<void> crashfriendlycar(Vehicle v) async {
 
   await getKey();
 
-  for (int i = squad.length - 1; i >= 0; i--) {
-    Creature p = squad[i];
+  void leaveAtCrash(Creature victim) {
+    // A fatal driver injury may itself have caused the crash.
+    if (victim.alive) victim.die();
+    victim.location = null;
+    victim.carId = null;
+    victim.squad = null;
+  }
+
+  for (final p in squad.reversed.toList()) {
     if (p.carId == v.id) {
       // Inflict injuries on Liberals
       for (BodyPart w in p.body.parts) {
         // If limb is intact
-        if (!w.missing) {
+        if (p.alive && !w.missing) {
           // Inflict injuries
           if (oneIn(3)) {
             w.torn = true;
@@ -1335,14 +1342,14 @@ Future<void> crashfriendlycar(Vehicle v) async {
           await getKey();
         }
 
-        // Record death if living Liberal is hauled
-        p.prisoner!.location = null;
-        p.prisoner!.die();
+        leaveAtCrash(p.prisoner!);
         p.prisoner = null;
       }
 
       // Handle squad member death
-      if (p.blood <= 0) {
+      if (!p.alive) {
+        leaveAtCrash(p);
+      } else if (p.blood <= 0) {
         // Inform the player
         clearMessageArea();
         mvaddstrc(9, 1, red, p.name);
@@ -1362,10 +1369,7 @@ Future<void> crashfriendlycar(Vehicle v) async {
 
         await getKey();
 
-        p.die();
-
-        // Remove dead Liberal from squad
-        squad.remove(p);
+        leaveAtCrash(p);
       } else {
         // Inform the player of character survival
         clearMessageArea();
