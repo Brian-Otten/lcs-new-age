@@ -43,9 +43,13 @@ Future<void> migrateLegacySaves(
   GameStorage storage,
 ) async {
   const completed = 'has_migrated_to_indexeddb';
-  if (prefs.getBool(completed) ?? false) return;
-
-  final ids = prefs.getStringList('savedGameIds') ?? <String>[];
+  // Do not guess which records were retired if the index needs repair.
+  // Existing database saves should still be available at the title screen.
+  final flag = prefs.get(completed);
+  if (flag != null && (flag is! bool || flag)) return;
+  final index = prefs.get('savedGameIds') ?? const <String>[];
+  if (index is! List || index.any((id) => id is! String)) return;
+  final ids = index.cast<String>();
   final pending = <String>[];
   final imported = <String>[];
   for (final gameId in ids.toSet()) {
