@@ -146,7 +146,6 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
   @override
   void didChangeDependencies() {
     fontSize = gameOptions.fontSize;
-    widget.console.flush = () => setState(() {});
     super.didChangeDependencies();
     TextSpan fg = consoleTextSpan(console);
     TextPainter textPainter = TextPainter(
