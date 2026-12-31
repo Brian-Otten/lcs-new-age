@@ -501,9 +501,7 @@ Future<void> tendHostage(InterrogationSession intr) async {
 
   //Death
   if (!cr.alive || cr.blood < 1) {
-    cr.die();
-
-    stats.kills++;
+    if (cr.alive) cr.die();
     move(++y, 0);
     setColor(red);
     addstr(cr.name);
