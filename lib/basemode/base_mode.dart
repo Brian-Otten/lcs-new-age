@@ -63,6 +63,7 @@ Future<bool> baseMode() async {
       baseModeSquadSafehouseDisplay(loc);
       baseModeOptionsDisplay(loc);
     }
+    final previousSquadId = gameState.activeSquadId;
     int c = forceWait ? Key.w : await getKey();
     switch (c) {
       case Key.v:
@@ -187,6 +188,8 @@ Future<bool> baseMode() async {
           }
         }
     }
+    // A selected row belongs to the squad that was on screen.
+    if (gameState.activeSquadId != previousSquadId) activeSquadMember = null;
   }
 }
 
