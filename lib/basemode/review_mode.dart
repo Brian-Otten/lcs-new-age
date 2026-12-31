@@ -203,10 +203,10 @@ enum ReviewMode {
 }
 
 Future<void> reviewMode(ReviewMode mode) async {
+  int page = 0;
   List<Creature> temppool = [];
   Creature? swap;
   int swapPos = 0;
-  int page = 0;
 
   void buildTempPool() {
     // Dispersal can remove more than the selected member.
