@@ -1632,8 +1632,10 @@ extension DayRules on TerraSimulation {
   }
 
   Future<void> completeSecretMission(int missionskillplusone) async {
-    int missionskill = missionskillplusone - 1;
-    final isendgame = missionskill == SKILLNUM ? 1 : 0;
+    // The finale has its own mission ID but uses Science for every skill roll.
+    final missionId = missionskillplusone - 1;
+    final isendgame = missionId == SKILLNUM ? 1 : 0;
+    final missionskill = isendgame != 0 ? SKILL_SCIENCE : missionId;
     final agentList = List<int>.filled(pool.length, 0);
     final bonusList = List<int>.filled(pool.length, 0);
     final skillRolls = List<int>.filled(pool.length, 0);
@@ -1682,6 +1684,7 @@ extension DayRules on TerraSimulation {
         }
       }
     }
+    if (listlength == 0) return;
     // Find the team leader
     i = 0;
     teamleader = 0;
@@ -1795,10 +1798,6 @@ extension DayRules on TerraSimulation {
     }
     gameLog.nextMessage();
     await readKey();
-    // Endgame skill is science
-    if (isendgame != 0) {
-      missionskill = SKILL_SCIENCE;
-    }
     // Difficulty increases with the number of different missions that have been completed
     i = 0;
     masterdifficulty = 0;
@@ -1834,7 +1833,7 @@ extension DayRules on TerraSimulation {
         false,
         false,
       );
-      final weaponskill = attackUsed!.skill;
+      final weaponskill = attackUsed?.skill ?? SKILL_HANDTOHAND;
       skillRolls[i] = pool[agentList[i]].skillRoll(missionskill) + bonusList[i];
       combatRolls[i] = pool[agentList[i]].skillRoll(weaponskill);
       dodgeRolls[i] = pool[agentList[i]].skillRoll(SKILL_DODGE);
@@ -1891,7 +1890,7 @@ extension DayRules on TerraSimulation {
           false,
           false,
         );
-        final weaponskill = attackUsed!.skill;
+        final weaponskill = attackUsed?.skill ?? SKILL_HANDTOHAND;
         survivors++;
         pool[agentList[i]].train(missionskill, 30 * (1 + successful), 99);
         pool[agentList[i]].train(weaponskill, 10 * (2 + successful), 99);
@@ -2025,7 +2024,8 @@ extension DayRules on TerraSimulation {
         addText("'s team has achieved an amazing success! ", gameLog);
       }
       // Most important step: harm the NEC!
-      necDefeats[missionskillplusone - 1]++;
+      // Only regular missions advance the per-skill counters.
+      if (isendgame == 0) necDefeats[missionskill]++;
       // Loot and NEC defeats begin here
       lootlist[LOOT_TERRAVITAESECRETS] = 2;
       i = 0;
@@ -2038,7 +2038,7 @@ extension DayRules on TerraSimulation {
       if (rng.draw(16) < j - 4) {
         lootlist[LOOT_NEC_REPORTS]++;
       }
-      switch (missionskillplusone - 1) {
+      switch (missionId) {
         case SKILL_SCIENCE:
           addText(
             "An endangered species has been saved, and the evil poachers will never threaten another again!",
@@ -2552,6 +2552,7 @@ extension DayRules on TerraSimulation {
       changePublicOpinion(VIEW_TERRAVITAE, 25, 1, 100);
       // Bond girls for everybody!
       for (i = 0; i < listlength; i++) {
+        if (!pool[agentList[i]].alive) continue;
         if (pool[agentList[i]].hireId < 0) {
           bondgirlchance = 100;
         } else if (pool[agentList[i]].type == CREATURE_TERRAVITAE_LEADER) {
@@ -2569,18 +2570,17 @@ extension DayRules on TerraSimulation {
           bondgirlchance += 25;
         }
         bondgirlchance =
-            (bondgirlchance /
-                    (1.0 + math.sqrt(necDefeats[missionskillplusone - 1])))
+            (bondgirlchance / (1.0 + math.sqrt(necDefeats[missionskill])))
                 .truncate();
         if (rng.draw(100) < bondgirlchance) {
-          await createBondGirl(pool[agentList[i]], missionskillplusone - 1);
+          await createBondGirl(pool[agentList[i]], missionskill);
         }
       }
     } else {
       setColor(COLOR_RED, COLOR_BLACK, true, false);
       addText(pool[agentList[teamleader]].name, gameLog);
       addText("'s team's mission was a failure.", gameLog);
-      switch (missionskillplusone - 1) {
+      switch (missionId) {
         case SKILL_SCIENCE:
           settinglist[VIEW_BIODIVERSITY] = 1;
           settinglist[VIEW_FOOD] = 1;

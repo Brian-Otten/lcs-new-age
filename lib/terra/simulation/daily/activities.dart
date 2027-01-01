@@ -2,6 +2,32 @@
 part of '../../simulation.dart';
 
 extension DailyActivitiesRules on TerraSimulation {
+  Future<void> withdrawMovieSleeper(Creature member) async {
+    for (final film in films) {
+      // Released movies retain their original credits. Unfinished scripts
+      // return to casting, which assigns the director and lead as a pair.
+      if (film.releasestage >= MOVIERELEASE_THEATERS) continue;
+      final lead = film.leadid == member.id;
+      if (!lead && film.directorid != member.id) continue;
+      film.leadid = -1;
+      film.directorid = -1;
+      film.releasestage = MOVIERELEASE_INSPIRED;
+      move(12, 0);
+      addText("A movie (# ", gameLog);
+      addText(film.identifier);
+      addText(") has been moved back to the drawing board thanks to ", gameLog);
+      addText(member.name, gameLog);
+      addText(
+        lead
+            ? "'s withdrawal as the lead actor"
+            : "'s withdrawal as the director",
+        gameLog,
+      );
+      gameLog.newline();
+      await readKey();
+    }
+  }
+
   void adjustBlogPower(Value<int> power) {
     if (power.value < 20) {
       switch (rng.draw(20)) {
@@ -1064,41 +1090,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 }
               }
             }
-            // Remove sleeper directors and stars for movies
-            for (int f = 0; f.toUnsigned(32) < films.length; f++) {
-              if (films[f].leadid == pool[p].id) {
-                films[f].leadid = -1;
-                films[f].directorid = -1;
-                films[f].releasestage = MOVIERELEASE_INSPIRED;
-                move(12, 0);
-                addText("A movie (# ", gameLog);
-                addText(films[f].identifier);
-                addText(
-                  ") has been moved back to the drawing board thanks to ",
-                  gameLog,
-                );
-                addText(pool[p].name, gameLog);
-                addText("'s withdrawl as the lead actor", gameLog);
-                gameLog.newline();
-                await readKey();
-              }
-              if (films[f].directorid == pool[p].id) {
-                films[f].leadid = -1;
-                films[f].directorid = -1;
-                films[f].releasestage = MOVIERELEASE_INSPIRED;
-                move(12, 0);
-                addText("A movie (# ", gameLog);
-                addText(films[f].identifier);
-                addText(
-                  ") has been moved back to the drawing board thanks to ",
-                  gameLog,
-                );
-                addText(pool[p].name, gameLog);
-                addText("'s withdrawl as the director", gameLog);
-                gameLog.newline();
-                await readKey();
-              }
-            }
+            await withdrawMovieSleeper(pool[p]);
           }
           continue fallThrough0To16;
         fallThrough0To16:
@@ -4188,7 +4180,6 @@ extension DailyActivitiesRules on TerraSimulation {
     int missionskill = 0;
     int i = 0;
     int j = 0;
-    int k = 0;
     int momentaryskill = 0;
     int findmission = 0;
     int minskill = 0;
@@ -4212,12 +4203,12 @@ extension DailyActivitiesRules on TerraSimulation {
               bestscienceagent = j;
             }
           } else if (i == 1) {
-            if (agents[j].getSkill(SKILL_RELIGION) > bestsciencevalue) {
+            if (agents[j].getSkill(SKILL_RELIGION) > bestreligionvalue) {
               bestreligionvalue = agents[j].getSkill(SKILL_RELIGION);
               bestreligionagent = j;
             }
           } else {
-            if (agents[j].getSkill(SKILL_COMPUTERS) > bestsciencevalue) {
+            if (agents[j].getSkill(SKILL_COMPUTERS) > bestcomputervalue) {
               bestcomputervalue = agents[j].getSkill(SKILL_COMPUTERS);
               bestcomputeragent = j;
             }
@@ -4265,15 +4256,16 @@ extension DailyActivitiesRules on TerraSimulation {
               bestcomputervalue >= DIFFICULTY_SUPERHEROIC ||
               2 * bestsciencevalue + bestreligionvalue + bestcomputervalue >=
                   4 * DIFFICULTY_HARD) &&
-          j > 4 &&
+          // As in mission difficulty, count distinct completed missions.
+          // Repeat rewards can also increase each individual counter.
+          necDefeats.where((count) => count > 0).length >= 4 &&
           uniqueCreatures.canDefeatNEC() != 0) {
         findmission = 2;
-      } else if ((bestsciencevalue >= DIFFICULTY_HEROIC ||
-              bestreligionvalue >= DIFFICULTY_HEROIC ||
-              bestcomputervalue >= DIFFICULTY_HEROIC ||
-              2 * bestsciencevalue + bestreligionvalue + bestcomputervalue >=
-                  4 * DIFFICULTY_CHALLENGING) &&
-          j <= 4) {
+      } else if (bestsciencevalue >= DIFFICULTY_HEROIC ||
+          bestreligionvalue >= DIFFICULTY_HEROIC ||
+          bestcomputervalue >= DIFFICULTY_HEROIC ||
+          2 * bestsciencevalue + bestreligionvalue + bestcomputervalue >=
+              4 * DIFFICULTY_CHALLENGING) {
         findmission = 1;
       } else {
         findmission = 0;
@@ -4501,7 +4493,8 @@ extension DailyActivitiesRules on TerraSimulation {
             default:
               break;
           }
-          if (momentaryskill > bestmissionvalue) {
+          if (momentaryskill > bestmissionvalue ||
+              (bestmissionagent < 0 && momentaryskill == minskill)) {
             bestmissionvalue = momentaryskill;
             bestmissionagent = i;
           }
@@ -4519,67 +4512,41 @@ extension DailyActivitiesRules on TerraSimulation {
           setColor(COLOR_CYAN, COLOR_BLACK, true, false);
           move(j, 1);
           j += 2;
-          addText(agents[bestmissionagent].name, gameLog);
+          final leader = agents[bestmissionagent];
+          final team = [
+            leader,
+            for (final agent in agents)
+              if (agent != leader &&
+                  (agent.getSkill(missionskill) >= minskill ||
+                      (findmission == 2 &&
+                          agent.type == CREATURE_TERRAVITAE_LEADER)))
+                agent,
+          ];
+          addText(leader.name, gameLog);
           addText(" will lead the mission.", gameLog);
-          i = 0;
-          k = 0;
-          for (; i < agents.length; i++) {
-            if (i == bestmissionagent) {
-              continue;
+          if (team.length > 1) {
+            if (leader.genderLiberal == GENDER_MALE) {
+              addText(" With him will be ", gameLog);
+            } else if (leader.genderLiberal == GENDER_FEMALE) {
+              addText(" With her will be ", gameLog);
             } else {
-              if (agents[i].getSkill(missionskill) >= minskill) {
-                if (k == 0) {
-                  if (agents[bestmissionagent].genderLiberal == GENDER_MALE) {
-                    addText(" With him will be ", gameLog);
-                  } else if (agents[bestmissionagent].genderLiberal ==
-                      GENDER_FEMALE) {
-                    addText(" With her will be ", gameLog);
-                  } else {
-                    addText(" With xer will be ", gameLog);
-                  }
-                  k++;
-                } else {
-                  addText(", ", gameLog);
-                }
-                addText(agents[i].name);
-              }
+              addText(" With xer will be ", gameLog);
             }
+            addText(team.skip(1).map((a) => a.name).join(", "), gameLog);
+            addText(".", gameLog);
           }
           addText(
-            ". Press Y to dispatch these agents on a secret mission!",
+            " Press Y to dispatch these agents on a secret mission!",
             gameLog,
           );
           final choice = await getKey();
           if (choice == Key.y) {
-            // Dispatch the agents
-            if (findmission == 1) {
-              agents[bestmissionagent].secretMission = (missionskill + 1)
-                  .toSigned(16);
-            } else if (findmission == 2) {
-              agents[bestmissionagent].secretMission = (SKILLNUM + 1).toSigned(
-                16,
-              );
-            }
-            agents[bestmissionagent].hiding = missiontime;
-            removeSquadInfo(agents[bestmissionagent]);
-            agents[bestmissionagent].location = -1;
-            i = 0;
-            k = 0;
-            for (; i < agents.length; i++) {
-              if (i == bestmissionagent) {
-                continue;
-              } else {
-                if (agents[i].getSkill(missionskill) > bestmissionvalue ~/ 2) {
-                  if (findmission == 1) {
-                    agents[i].secretMission = (missionskill + 1).toSigned(16);
-                  } else if (findmission == 2) {
-                    agents[i].secretMission = (SKILLNUM + 1).toSigned(16);
-                  }
-                  agents[i].hiding = missiontime;
-                  removeSquadInfo(agents[i]);
-                  agents[i].location = -1;
-                }
-              }
+            for (final agent in team) {
+              agent.secretMission =
+                  (findmission == 2 ? SKILLNUM : missionskill) + 1;
+              agent.hiding = missiontime;
+              removeSquadInfo(agent);
+              agent.location = -1;
             }
           }
         }
