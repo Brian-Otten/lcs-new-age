@@ -28,6 +28,11 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 Future<void> _selectRecruitTarget(Creature cr) async {
   erase();
   cr.activity = Activity(ActivityType.recruiting);
+  if (recruitableCreatures.isEmpty) {
+    cr.activity = Activity.none();
+    await showMessage("No recruitable professions are available.");
+    return;
+  }
   await pagedInterface(
     headerPrompt:
         "What type of person will ${cr.name} try to meet and recruit?",
@@ -192,8 +197,10 @@ Future<void> soloActivities(bool disbanding) async {
         if (disbanding) continue;
         for (Creature p in people) {
           if (p.site?.city == null) continue;
-          Site? hospital =
-              findSiteInSameCity(p.site!.city, SiteType.universityHospital);
+          Site? hospital = findSiteInSameCity(
+            p.site!.city,
+            SiteType.universityHospital,
+          );
           if (hospital == null) continue;
           await hospitalize(hospital, p);
         }

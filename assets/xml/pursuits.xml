@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pursuits>
+  <!-- Group size = min + random 0 through floor(severity / divisor), capped at max.
+       Fleet slots list the number of cars for one, two, three etc. pursuers.
+       The final slot applies to all larger groups. -->
+  <pursuit idname="default" type="CREATURE_COP" gangUnits="CREATURE_GANGUNIT" deathSquads="CREATURE_DEATHSQUAD"
+           vehicles="POLICECAR" surrender="true" riders="2" min="1" max="6" divisor="5"
+           fleet="1 1 1-2 2-3 2-3 3-4 3-4 4"/>
+  <pursuit idname="ccs" type="CREATURE_CCS_VIGILANTE" vehicles="PICKUP" min="1" max="12" divisor="5"/>
+  <pursuit idname="armyBase" type="CREATURE_SOLDIER" vehicles="HMMWV" min="3" max="10" divisor="5"/>
+  <pursuit idname="whiteHouse" type="CREATURE_SECRET_SERVICE" vehicles="AGENTCAR" min="1" max="6" divisor="5"/>
+  <pursuit idname="intelligenceHQ" type="CREATURE_AGENT" vehicles="AGENTCAR" min="1" max="6" divisor="5"/>
+  <pursuit idname="corporateHQ" type="CREATURE_MERC" vehicles="SUV JEEP" min="1" max="6" divisor="5"/>
+  <pursuit idname="ceoHouse" type="CREATURE_MERC" vehicles="SUV JEEP" min="1" max="6" divisor="5"/>
+  <pursuit idname="amRadioStation" type="CREATURE_HICK" vehicles="PICKUP" min="1" max="10" divisor="3"/>
+  <pursuit idname="cableNewsStation" type="CREATURE_HICK" vehicles="PICKUP" min="1" max="10" divisor="3"/>
+  <pursuit idname="drugHouse" type="CREATURE_GANGMEMBER" vehicles="STATIONWAGON SPORTSCAR" min="1" max="10" divisor="3"/>
+</pursuits>

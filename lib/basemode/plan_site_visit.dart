@@ -12,7 +12,7 @@ import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
 
-const int intercityTicketPrice = 100;
+int get intercityTicketPrice => gameState.rules[Rule.intercityTicketPrice];
 
 Future<void> planSiteVisit() async {
   Squad? aSquad = activeSquad;

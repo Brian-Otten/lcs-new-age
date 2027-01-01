@@ -1,0 +1,7 @@
+<backgrounds>
+  <!-- Try each pick in order. A pick without oneIn is the fallback. -->
+  <background idname="CREATURE_PRISONER" replaceConservative="moderate liberal">
+    <pick type="CREATURE_THIEF" oneIn="10"/>
+    <pick type="CREATURE_BUM CREATURE_GANGMEMBER CREATURE_CRACKHEAD CREATURE_SEXWORKER CREATURE_TEENAGER CREATURE_HSDROPOUT"/>
+  </background>
+</backgrounds>

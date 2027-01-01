@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<crimes>
+  <!-- Roll order is significant for seeded games. Months include a random extra
+       from zero through roll minus one, once for the whole charge type. -->
+  <crime idname="kidnapping" wanted="Kidnapping" charge="kidnapping" heat="5" months="36" roll="18"/>
+  <crime idname="theft" wanted="Theft" charge="theft" heat="0" months="1" roll="4"/>
+  <crime idname="grandTheftAuto" wanted="Grand Theft Auto" charge="grand theft auto" heat="5" months="6" roll="7"/>
+  <crime idname="dataTheft" wanted="Digital Theft" charge="stealing private information" heat="5" months="1" roll="13"/>
+  <crime idname="embezzlement" wanted="Embezzlement" charge="embezzlement" heat="5" months="1" roll="13"/>
+  <crime idname="creditCardFraud" wanted="Credit Card Fraud" charge="credit card fraud" heat="5" months="6" roll="25"/>
+  <crime idname="unlawfulBurial" wanted="Unlawful Burial" charge="unlawful burial" heat="1" months="3" roll="12"/>
+  <crime idname="prostitution" wanted="Prostitution" charge="prostitution" heat="0" months="1" roll="6"/>
+  <crime idname="disturbingThePeace" wanted="Disturbing the Peace" charge="disturbing the peace" heat="0" token="3" months="1"/>
+  <crime idname="publicNudity" wanted="Public Nudity" charge="public nudity" heat="0" months="1"/>
+  <crime idname="harboring" wanted="Harboring" charge="harboring an illegal alien" heat="0" months="1"/>
+  <crime idname="racketeering" wanted="Racketeering" charge="racketeering" heat="50" months="12" roll="100"/>
+  <crime idname="drugDistribution" wanted="Drug Distribution" charge="distribution of a controlled substance" heat="1" months="0">
+    <at idname="drugs.archConservative" months="3" roll="360"/>
+    <at idname="drugs.conservative" months="3" roll="120"/>
+    <at idname="drugs.moderate" months="3" roll="12"/>
+  </crime>
+  <crime idname="breakingAndEntering" wanted="Breaking and Entering" charge="breaking and entering" heat="0" months="1"/>
+  <crime idname="terrorism" wanted="Terrorism" charge="terrorism" heat="100" months="60" roll="181"/>
+  <crime idname="bankRobbery" wanted="Bank Robbery" charge="bank robbery" heat="5" months="30" roll="61"/>
+  <crime idname="juryTampering" wanted="Jury Tampering" charge="jury tampering" heat="0" months="30" roll="61"/>
+  <crime idname="aidingEscape" wanted="Releasing Prisoners" charge="aiding a prison escape" heat="20" months="30" roll="61"/>
+  <crime idname="escapingPrison" wanted="Escaping Prison" charge="escaping from prison" heat="20" months="3" roll="16"/>
+  <crime idname="resistingArrest" wanted="Resisting Arrest" charge="resisting arrest" heat="1" token="1" months="1" roll="1"/>
+  <crime idname="extortion" wanted="Extortion" charge="extortion" heat="5" months="6" roll="1"/>
+  <crime idname="unlawfulSpeech" wanted="Unlawful Speech" charge="unlawful speech" heat="0" months="4" roll="3">
+    <at idname="freeSpeech.archConservative" heat="5"/>
+    <at idname="freeSpeech.conservative" heat="1"/>
+  </crime>
+  <crime idname="vandalism" wanted="Vandalism" charge="vandalism" heat="0" months="1"/>
+  <crime idname="arson" wanted="Arson" charge="arson" heat="20" months="12" roll="12"/>
+  <crime idname="assault" wanted="Assault" charge="assault" heat="0" months="3" roll="1"/>
+  <crime idname="flagBurning" wanted="Flag Burning" charge="desecration of the national flag" heat="0" months="0">
+    <at idname="flagBurning.archConservative" heat="5" capital="true" months="120" roll="241" life="1" timeOneIn="2"/>
+    <at idname="flagBurning.conservative" heat="1" months="36"/>
+    <at idname="flagBurning.moderate" months="1"/>
+  </crime>
+  <crime idname="murder" wanted="Murder" charge="murder" heat="5" capital="true" months="120" roll="241" life="1" lifeRoll="4"/>
+  <crime idname="treason" wanted="Treason" charge="treason" heat="100" capital="true" months="0" life="1" stackOnly="true"/>
+  <crime idname="illegalEntry" wanted="Illegal Entry" charge="illegal entry into the United States" heat="0" months="0"/>
+  <crime idname="cyberTerrorism" wanted="Digital Terrorism" charge="breaching national security systems" heat="20" months="0"/>
+  <crime idname="cyberVandalism" wanted="Digital Vandalism" charge="vandalizing computer systems" heat="0" months="0"/>
+  <crime idname="loitering" wanted="Loitering" charge="loitering" heat="0" token="2" months="0"/>
+</crimes>

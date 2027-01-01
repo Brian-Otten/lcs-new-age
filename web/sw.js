@@ -6,6 +6,7 @@ const VERSION = 'dev'; // build: version
 const CACHE_PREFIX = 'lcs-new-age-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const MANIFEST_KEY = '__lcs-manifest__';
+const GAMEPLAY_INI = resourceUrl('gameplay.ini');
 const LEGACY_CACHES =
     ['flutter-app-cache', 'flutter-temp-cache', 'flutter-app-manifest'];
 
@@ -76,6 +77,9 @@ self.addEventListener('install', (event) => {
         'Failed resources:', failures);
       throw new Error('Precache failed for ' + failures.length + ' resource(s)');
     }
+    // The first page may read the file before this worker controls it.
+    // Keep an offline copy without making the file a required asset.
+    await gameplayIni(cache);
     await cache.put(resourceUrl(MANIFEST_KEY), new Response(
         JSON.stringify(RESOURCES),
         { headers: { 'Content-Type': 'application/json' } }));
@@ -113,6 +117,30 @@ async function cachePut(cache, key, response) {
   }
 }
 
+// A manual edit does not produce a new build or a new cache version.
+async function gameplayIni(cache) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch(GAMEPLAY_INI, {
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (response.status === 200) {
+      await cachePut(cache, GAMEPLAY_INI, response.clone());
+    } else if ([204, 404, 410].includes(response.status)) {
+      // Deleting the file should also restore defaults when disconnected.
+      await cache.delete(GAMEPLAY_INI);
+      return new Response(null, { status: 204 });
+    }
+    return response;
+  } catch (e) {
+    return await cache.match(GAMEPLAY_INI) || new Response(null, { status: 204 });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function cacheKey(request) {
   const url = new URL(request.url);
   url.search = '';
@@ -125,6 +153,9 @@ function cacheKey(request) {
 
 async function respond(request) {
   const cache = await caches.open(CACHE_NAME);
+  if (request.url === GAMEPLAY_INI) {
+    return gameplayIni(cache);
+  }
   if (request.mode === 'navigate') {
     const key = resourceUrl('index.html');
     try {

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<disguises>
+  <!-- Last matching rule wins. Non-sieges use default, then the site.
+       Sieges use siege.TYPE alone. Both then use overrides, followed by
+       exceptions if still trespassing. See mods/README.md for conditions. -->
+  <code idname="traits">
+    <tag add="POLICE" clothes="CLOTHING_DEATHSQUADUNIFORM" when="deathSquads"/>
+  </code>
+  <code idname="default">
+    <match quality="inconspicuous" when="!indecent" except="CLOTHING_HEAVYARMOR"/>
+    <match quality="unusual" cultures="CHAOS|FAR RIGHT"/>
+  </code>
+  <code idname="overrides">
+    <match quality="inconspicuous" when="lcs"/>
+  </code>
+  <code idname="exceptions">
+    <match quality="authorityFigure" cultures="POLICE"/>
+    <match quality="authorityFigure" clothes="CLOTHING_DEATHSQUADUNIFORM" when="deathSquads"/>
+    <match quality="inconspicuous" clothes="CLOTHING_BUNKERGEAR" when="fire"/>
+  </code>
+  <code idname="siege.cia">
+    <match quality="inconspicuous" clothes="CLOTHING_BLACKSUIT CLOTHING_BLACKDRESS"/>
+  </code>
+  <code idname="siege.corporateMercs">
+    <match quality="inconspicuous" clothes="CLOTHING_MILITARY CLOTHING_ARMYARMOR CLOTHING_SEALSUIT CLOTHING_TACHARNESS"/>
+  </code>
+  <code idname="siege.medicalDebtCollectors">
+    <match quality="inconspicuous" clothes="CLOTHING_CHEAPSUIT CLOTHING_EXPENSIVESUIT CLOTHING_CHEAPDRESS CLOTHING_EXPENSIVEDRESS"/>
+  </code>
+  <code idname="siege.angryRuralMob">
+    <match quality="unusual" clothes="CLOTHING_CLOTHES"/>
+    <match quality="inconspicuous" clothes="CLOTHING_OVERALLS CLOTHING_WIFEBEATER"/>
+  </code>
+  <code idname="siege.ccs">
+    <match quality="trespassing"/>
+  </code>
+  <code idname="siege.police">
+    <match quality="inconspicuous" clothes="CLOTHING_POLICEUNIFORM CLOTHING_POLICEARMOR CLOTHING_SWATARMOR" when="police"/>
+    <match quality="inconspicuous" clothes="CLOTHING_MILITARY CLOTHING_ARMYARMOR CLOTHING_SEALSUIT" when="!police"/>
+  </code>
+  <code idname="template.public">
+    <match quality="inconspicuous"/>
+  </code>
+  <code idname="liberalPartyHQ" base="template.public"/>
+  <code idname="downtown" base="template.public"/>
+  <code idname="commercialDistrict" base="template.public"/>
+  <code idname="universityDistrict" base="template.public"/>
+  <code idname="industrialDistrict" base="template.public"/>
+  <code idname="outOfTown" base="template.public"/>
+  <code idname="juiceBar" base="template.public"/>
+  <code idname="latteStand" base="template.public"/>
+  <code idname="internetCafe" base="template.public"/>
+  <code idname="publicPark" base="template.public"/>
+  <code idname="clinic" base="template.public"/>
+  <code idname="universityHospital" base="template.public"/>
+  <code idname="pawnShop" base="template.public"/>
+  <code idname="departmentStore" base="template.public"/>
+  <code idname="oubliette" base="template.public"/>
+  <code idname="carDealership" base="template.public"/>
+  <code idname="template.shelter">
+    <match quality="inconspicuous"/>
+    <match quality="unusual" cultures="FORMAL"/>
+    <match quality="alarming" cultures="POLICE|MILITARY|FAR RIGHT"/>
+  </code>
+  <code idname="warehouse" base="template.shelter"/>
+  <code idname="homelessEncampment" base="template.shelter"/>
+  <code idname="template.lab" private="true">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_OVERALLS CLOTHING_LABCOAT CLOTHING_SCRUBS" when="restricted"/>
+    <match quality="authorityFigure" clothes="CLOTHING_SECURITYUNIFORM" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_SECURITYUNIFORM" when="restricted security"/>
+  </code>
+  <code idname="cosmeticsLab" base="template.lab"/>
+  <code idname="geneticsLab" base="template.lab"/>
+  <code idname="policeStation">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" cultures="POLICE" when="restricted"/>
+  </code>
+  <code idname="whiteHouse">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" cultures="MILITARY|RELIGIOUS|FORMAL" when="restricted"/>
+  </code>
+  <code idname="courthouse">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_OVERALLS CLOTHING_BLACKROBE CLOTHING_SECURITYUNIFORM" cultures="POLICE|FORMAL" when="restricted"/>
+  </code>
+  <code idname="prison" private="true">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_LABCOAT" when="restricted nineteenEightyFour"/>
+    <match quality="inconspicuous" clothes="CLOTHING_PRISONGUARD" when="restricted !nineteenEightyFour"/>
+    <match quality="inconspicuous" clothes="CLOTHING_PRISONER CLOTHING_SCRUBS" when="restricted"/>
+  </code>
+  <code idname="armyBase">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" cultures="MILITARY" when="restricted"/>
+  </code>
+  <code idname="intelligenceHQ" private="true">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_BLACKSUIT CLOTHING_BLACKDRESS" when="restricted"/>
+  </code>
+  <code idname="fireStation">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_BUNKERGEAR CLOTHING_WORKCLOTHES CLOTHING_OVERALLS" cultures="RELIGIOUS" when="restricted"/>
+    <match quality="inconspicuous" cultures="POLICE" when="restricted security"/>
+  </code>
+  <code idname="bank">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" cultures="FORMAL|POLICE" when="restricted"/>
+  </code>
+  <code idname="barAndGrill" private="true">
+    <match quality="trespassing"/>
+    <match quality="inconspicuous" cultures="FORMAL"/>
+    <match quality="inconspicuous" cultures="FAR RIGHT" when="ccs"/>
+  </code>
+  <code idname="sweatshop" private="true">
+    <match quality="trespassing"/>
+    <match quality="inconspicuous" when="unequipped"/>
+    <match quality="inconspicuous" clothes="CLOTHING_SECURITYUNIFORM"/>
+  </code>
+  <code idname="dirtyIndustry" private="true">
+    <match quality="trespassing"/>
+    <match quality="inconspicuous" clothes="CLOTHING_WORKCLOTHES CLOTHING_HARDHAT"/>
+    <match quality="inconspicuous" clothes="CLOTHING_SECURITYUNIFORM" when="security"/>
+  </code>
+  <code idname="nuclearPlant">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_SECURITYUNIFORM CLOTHING_LABCOAT CLOTHING_HARDHAT CLOTHING_OVERALLS" when="restricted"/>
+  </code>
+  <code idname="corporateHQ" private="true">
+    <match quality="trespassing"/>
+    <match quality="inconspicuous" clothes="CLOTHING_OVERALLS CLOTHING_SECURITYUNIFORM" cultures="FORMAL"/>
+  </code>
+  <code idname="ceoHouse" private="true">
+    <match quality="trespassing"/>
+    <match quality="unusual" cultures="FORMAL"/>
+    <match quality="inconspicuous" clothes="CLOTHING_SECURITYUNIFORM CLOTHING_SERVANTUNIFORM"/>
+    <match quality="inconspicuous" clothes="CLOTHING_PMC" when="security"/>
+  </code>
+  <code idname="template.media">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_OVERALLS CLOTHING_SECURITYUNIFORM" cultures="FORMAL" when="restricted"/>
+  </code>
+  <code idname="amRadioStation" base="template.media"/>
+  <code idname="cableNewsStation" base="template.media"/>
+  <code idname="tenement" alarm="true">
+    <match quality="unusual" cultures="FAR RIGHT"/>
+    <match quality="trespassing" when="restricted"/>
+  </code>
+  <code idname="apartment" alarm="true">
+    <match quality="trespassing" when="restricted"/>
+  </code>
+  <code idname="upscaleApartment" alarm="true">
+    <match quality="unusual"/>
+    <match quality="trespassing" cultures="CHAOS"/>
+    <match quality="inconspicuous" clothes="CLOTHING_OVERALLS" cultures="FORMAL|RELIGIOUS|POLICE"/>
+    <match quality="trespassing" when="restricted"/>
+  </code>
+  <code idname="veganCoOp">
+    <match quality="inconspicuous"/>
+    <match quality="unusual" cultures="FAR RIGHT|POLICE|MILITARY"/>
+  </code>
+  <code idname="template.bunker">
+    <match quality="trespassing"/>
+    <match quality="inconspicuous" cultures="FAR RIGHT"/>
+  </code>
+  <code idname="bombShelter" base="template.bunker"/>
+  <code idname="bunker" base="template.bunker"/>
+  <code idname="template.underworld">
+    <match quality="alarming" cultures="FAR RIGHT|POLICE|MILITARY"/>
+  </code>
+  <code idname="armsDealer" base="template.underworld"/>
+  <code idname="drugHouse" base="template.underworld"/>
+  <code idname="insuranceOffice">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" cultures="FORMAL" when="restricted"/>
+  </code>
+  <code idname="nursingHome">
+    <match quality="trespassing" when="restricted"/>
+    <match quality="inconspicuous" clothes="CLOTHING_SCRUBS" cultures="RELIGIOUS|FORMAL" when="restricted"/>
+  </code>
+</disguises>

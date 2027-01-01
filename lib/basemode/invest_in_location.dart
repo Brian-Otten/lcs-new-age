@@ -1,6 +1,7 @@
 import 'package:lcs_new_age/basemode/base_mode.dart';
 import 'package:lcs_new_age/creature/name.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/location/compound_upgrades.dart';
@@ -12,13 +13,11 @@ import 'package:lcs_new_age/utils/interface_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Future<void> investInLocation(Site loc) async {
-  int dieselCost = switch (laws[Law.pollution]!) {
-    DeepAlignment.archConservative => 300,
-    DeepAlignment.conservative => 500,
-    DeepAlignment.moderate => 750,
-    DeepAlignment.liberal => 1000,
-    DeepAlignment.eliteLiberal => 2000,
-  };
+  final rules = gameState.rules;
+  final dieselCost = economy.diesel;
+  final dieselDays = rules[Rule.dieselDays];
+  final rationPrice = rules[Rule.rationPrice];
+  final rations = rules[Rule.rationPackSize];
 
   while (true) {
     erase();
@@ -26,15 +25,16 @@ Future<void> investInLocation(Site loc) async {
     printLocation(loc);
     // Register the price and action together when drawing an enabled choice.
     final offers = <int, (int, void Function())>{};
-    void offer(int row, String key, CompoundUpgrade upgrade, String label,
-        void Function() install) {
+    void offer(int row, String key, CompoundUpgrade upgrade, String label) {
       if (upgrade.isActiveOn(loc)) return;
       final price = upgrade.price;
       final affordable = ledger.funds >= price;
-      final amount = price >= 10000 ? "${price ~/ 1000},000" : "$price";
+      final amount = price >= 10000 && price < 1000000 && price % 1000 == 0
+          ? "${price ~/ 1000},000"
+          : "$price";
       addOptionText(row, 1, key, "$key - $label (\$$amount)",
           enabledWhen: affordable);
-      if (affordable) offers[key.codePoint] = (price, install);
+      if (affordable) offers[key.codePoint] = (price, () => upgrade.installOn(loc));
     }
 
     if (loc.upgradable) {
@@ -44,34 +44,27 @@ Future<void> investInLocation(Site loc) async {
         SiteType.bombShelter => "Fortify the bomb shelter entrances",
         _ => "Fortify the compound for a siege",
       };
-      offer(8, "W", CompoundUpgrade.fortify, fortifyText,
-          () => compound.fortified = true);
+      offer(8, "W", CompoundUpgrade.fortify, fortifyText);
       offer(9, "C", CompoundUpgrade.cameras,
-          "Place Security Cameras around the compound",
-          () => compound.cameras = true);
+          "Place Security Cameras around the compound");
       offer(10, "T", CompoundUpgrade.boobyTraps,
-          "Place Booby Traps throughout the compound",
-          () => compound.boobyTraps = true);
+          "Place Booby Traps throughout the compound");
       offer(11, "B", CompoundUpgrade.bollards,
-          "Install heavy Bollards to keep vehicles away",
-          () => compound.bollards = true);
+          "Install heavy Bollards to keep vehicles away");
       offer(12, "G", CompoundUpgrade.generator,
-          "Install a backup diesel generator for the compound",
-          () => compound.generator = true);
+          "Install a backup diesel generator for the compound");
       if (!compound.aaGun && !compound.solarPanels) {
         offer(13, "P", CompoundUpgrade.solarPanels,
-            "Install a battery and Solar Panel array on the roof",
-            () => compound.solarPanels = true);
+            "Install a battery and Solar Panel array on the roof");
         offer(14, "A", CompoundUpgrade.aaGun,
             laws[Law.gunControl] == DeepAlignment.archConservative
                 ? "Install a perfectly legal Anti-Aircraft gun on the roof"
-                : "Install and conceal an illegal Anti-Aircraft gun on the roof",
-            () => compound.aaGun = true);
+                : "Install and conceal an illegal Anti-Aircraft gun on the roof");
       }
       offer(15, "V", CompoundUpgrade.videoRoom,
-          "Prepare a room as a Video Studio", () => compound.videoRoom = true);
+          "Prepare a room as a Video Studio");
       offer(16, "H", CompoundUpgrade.hackerDen,
-          "Prepare a room as a Hacker Den", () => compound.hackerDen = true);
+          "Prepare a room as a Hacker Den");
       if (!loc.businessFront && !loc.discreet) {
         addOptionText(
           17,
@@ -87,7 +80,7 @@ Future<void> investInLocation(Site loc) async {
         18,
         1,
         "D",
-        "D - Stockpile 5 days of diesel for the generator (\$$dieselCost)",
+        "D - Stockpile $dieselDays ${dieselDays == 1 ? 'day' : 'days'} of diesel for the generator (\$$dieselCost)",
         enabledWhen: ledger.funds >= dieselCost,
       );
     }
@@ -95,8 +88,8 @@ Future<void> investInLocation(Site loc) async {
       19,
       1,
       "R",
-      "R - Stockpile 20 daily rations of food (\$150)",
-      enabledWhen: ledger.funds >= 150,
+      "R - Stockpile $rations daily ${rations == 1 ? 'ration' : 'rations'} of food (\$$rationPrice)",
+      enabledWhen: ledger.funds >= rationPrice,
     );
     addOptionText(20, 1, "Enter", "Enter - Done");
     int c = await getKey();
@@ -110,14 +103,12 @@ Future<void> investInLocation(Site loc) async {
     if (c == Key.d && ledger.funds >= dieselCost) {
       if (loc.compound.generator) {
         ledger.subtractFunds(dieselCost, Expense.compoundUpgrades);
-        loc.compound.diesel += 5;
+        loc.compound.diesel += dieselDays;
       }
     }
-    if (c == Key.r) {
-      if (ledger.funds >= 150) {
-        ledger.subtractFunds(150, Expense.compoundUpgrades);
-        loc.compound.rations += 20;
-      }
+    if (c == Key.r && ledger.funds >= rationPrice) {
+      ledger.subtractFunds(rationPrice, Expense.compoundUpgrades);
+      loc.compound.rations += rations;
     }
     if (c == Key.f) {
       int price = CompoundUpgrade.businessFront.price;

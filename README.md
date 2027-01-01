@@ -2,6 +2,8 @@
 
 **This is an AI-made branch of Liberal Crime Squad: New Age.** We use OpenAI Codex to write fixes and regression tests for this independent fork. Ashley S. Fox and the New Age contributors created the game this branch builds on.
 
+If you have the playable ZIP, extract it and start **Play New Age.cmd**. The launcher serves the game at [127.0.0.1:18471](http://127.0.0.1:18471/). Use the same browser profile and address to see your existing saves.
+
 ## What's changed on main
 
 Our focus is on keeping long campaigns playable.
@@ -10,7 +12,15 @@ Our focus is on keeping long campaigns playable.
 - **Combat and chases** — A fighter who takes out an earlier target in the turn order no longer gets a second turn. If a driver goes down, a capable passenger can take over before the next maneuver.
 - **Controls** — You can click more of the choices in shops, squad menus and the save manager. The console also recognizes Page Up, Page Down and the number pad's Enter key.
 
-## Run locally
+## Custom campaigns
+
+Choose **N** to set the starting world, founder, economy and difficulty. **T** searches the major rules and **D** selects a scenario. Use **O → G** to save future defaults. You can also import [a sample campaign](mods/head_start.json).
+
+For [advanced settings](mods/README.md#advanced-settings), edit `gameplay.ini` beside **Play New Age.cmd** or in the deployed web root. Remove the leading `;` from a setting, change the number and reopen **N**. Active entries override presets and XML for new campaigns. Existing campaigns keep their own rules. See the [template](web/gameplay.ini) and [full rule reference](mods/RULES.md).
+
+Press **M** at the title screen to load XML without rebuilding. Use **M → S → 1 → Enter** to try [Neighborhood Exchange](mods/neighborhood.xml), **M → I** to import your own files or **M → X** to download the stock tables and [modding guide](mods/README.md). Export your mod library with **M → K → E** before switching browsers or moving to a different address. Saves and campaign presets are separate.
+
+## Run from source
 
 With Flutter and Chrome installed, run these commands from the repository root on the `main` branch.
 

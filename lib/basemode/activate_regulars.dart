@@ -9,7 +9,10 @@ import 'package:lcs_new_age/common_display/print_party.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/creature/sort_creatures.dart';
+import 'package:lcs_new_age/daily/activities/courses.dart';
 import 'package:lcs_new_age/daily/activities/fundraising.dart';
+import 'package:lcs_new_age/daily/activities/fundraising_rules.dart';
+import 'package:lcs_new_age/daily/activities/teaching.dart';
 import 'package:lcs_new_age/daily/shopsnstuff.dart' show clinictime;
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -126,7 +129,8 @@ Future<void> assignTask(Creature c) async {
   int state = 0;
   bool canDisposeCorpses =
       c.site?.creaturesPresent.any((p) => !p.alive) == true;
-  final hostages = c.site?.creaturesPresent
+  final hostages =
+      c.site?.creaturesPresent
           .where((p) => p.alive && p.align == Alignment.conservative)
           .toList() ??
       <Creature>[];
@@ -456,7 +460,8 @@ void _acquisitionDefault(Creature c) {
 void _educationSubmenu(Creature c) {
   _y = 10;
   _subActivity(ActivityType.study, "1 - Practice a Skill (Free)");
-  _subActivity(ActivityType.takeClass, "2 - Take Paid Classes (\$30/day)");
+  final fee = gameState.rules[Rule.classFee];
+  _subActivity(ActivityType.takeClass, "2 - Take Classes (\$$fee/day)");
 }
 
 Future<void> _educationChoice(Creature c, int choice) async {
@@ -809,7 +814,7 @@ Future<void> _selectSkillForEducation(
 ) async {
   List<Skill> skills = Skill.values;
   if (activityType == ActivityType.takeClass) {
-    skills = skills.where((s) => s.canTakeClasses).toList();
+    skills = courses[ActivityType.takeClass]!.keys.toList();
   }
   erase();
   await pagedInterface(
@@ -827,7 +832,7 @@ Future<void> _selectSkillForEducation(
         34,
         lightGray,
         activityType == ActivityType.takeClass
-            ? skill.classText
+            ? courses[ActivityType.takeClass]![skill]!
             : skill.description,
       );
     },
@@ -839,6 +844,15 @@ Future<void> _selectSkillForEducation(
 }
 
 void _activityFooter(Creature cr) {
+  void showTeachingCost() {
+    final cost = teachingCost(cr.activity.type);
+    mvaddstr(
+      24,
+      3,
+      "Classes cost up to \$$cost/day to conduct. All Liberals able will attend.",
+    );
+  }
+
   mvaddstrc(22, 3, lightGray, "${cr.name} will");
   switch (cr.activity.type) {
     case ActivityType.none:
@@ -872,7 +886,12 @@ void _activityFooter(Creature cr) {
       );
     case ActivityType.donations:
       addstr(" solicit donations.");
-      mvaddstrc(23, 3, midGray, "Uses Persuasion and Street Smarts.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.graffiti:
       addstr(" spray graffiti.");
       mvaddstrc(23, 3, midGray, "Uses Art.");
@@ -891,7 +910,12 @@ void _activityFooter(Creature cr) {
       mvaddstrc(23, 3, midGray, "Uses Tailoring. Cloth halves the cost.");
     case ActivityType.prostitution:
       addstr(" have sex for money.");
-      mvaddstrc(23, 3, midGray, "Uses Seduction.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.recruiting:
       addstr(" recruit new members.");
       mvaddstrc(23, 3, midGray, "Uses Street Smarts to find likely recruits.");
@@ -902,16 +926,36 @@ void _activityFooter(Creature cr) {
       );
     case ActivityType.sellArt:
       addstr(" make and sell art.");
-      mvaddstrc(23, 3, midGray, "Uses Art and Business.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.sellDrugs:
       addstr(" bake and sell weed brownies.");
-      mvaddstrc(23, 3, midGray, "Uses Street Smarts and Business.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.sellMusic:
       addstr(" perform live music for money.");
-      mvaddstrc(23, 3, midGray, "Uses Music and Business.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.sellTshirts:
       addstr(" make and sell clothing.");
-      mvaddstrc(23, 3, midGray, "Uses Tailoring and Business.");
+      mvaddstrc(
+        23,
+        3,
+        midGray,
+        "Uses ${fundraisers[cr.activity.type]!.skillText}.",
+      );
     case ActivityType.stealCars:
       addstr(" steal a car.");
       mvaddstrc(23, 3, midGray, "Uses Security and Street Smarts.");
@@ -933,52 +977,37 @@ void _activityFooter(Creature cr) {
         23,
         3,
         midGray,
-        "Quickly and safely gains experience for \$30/day.",
+        "Quickly and safely gains experience for \$${gameState.rules[Rule.classFee]}/day.",
       );
       mvaddstr(
         24,
         3,
-        "Classes have a maximum level and not all skills are taught.",
+        "Classes can be taken up to level ${gameState.rules[Rule.classLevelLimit]}.",
       );
     case ActivityType.teachCovert:
-      mvaddstrc(
-        22,
-        3,
-        midGray,
-        "Trains: Computers, Security, Stealth, Disguise, Tailoring, Seduction,",
-      );
-      mvaddstr(23, 3, "        Driving, and Street Smarts");
-      mvaddstr(
-        24,
-        3,
-        "Classes cost up to \$60/day to conduct. All Liberals able will attend.",
-      );
     case ActivityType.teachFighting:
-      mvaddstrc(
-        22,
-        3,
-        midGray,
-        "Trains: Martial Arts, Firearms, Throwing, Heavy Weapons, Dodge,",
-      );
-      mvaddstrc(23, 3, midGray, "        and First Aid");
-      mvaddstr(
-        24,
-        3,
-        "Classes cost up to \$100/day to conduct. All Liberals able will attend.",
-      );
     case ActivityType.teachLiberalArts:
-      mvaddstrc(
-        22,
-        3,
-        midGray,
-        "Trains: Writing, Persuasion, Law, Religion, Science,",
+      final subjects = courses[cr.activity.type]!.keys.map(
+        (s) => s.displayName,
       );
-      mvaddstr(23, 3, "        Business, Psychology, Music, and Art");
-      mvaddstr(
-        24,
-        3,
-        "Classes cost up to \$20/day to conduct. All Liberals able will attend.",
-      );
+      final lines = ['Trains: '];
+      for (final subject in subjects) {
+        final next = lines.last.endsWith(' ') ? subject : ', $subject';
+        if (lines.last.length + next.length > 73) {
+          if (lines.length == 2) {
+            lines.last += '...';
+            break;
+          }
+          lines.last += ',';
+          lines.add('        $subject');
+        } else {
+          lines.last += next;
+        }
+      }
+      for (int i = 0; i < lines.length; i++) {
+        mvaddstrc(22 + i, 3, midGray, lines[i]);
+      }
+      showTeachingCost();
     case ActivityType.trouble:
       addstr(" hit the streets and cause trouble.");
       mvaddstrc(

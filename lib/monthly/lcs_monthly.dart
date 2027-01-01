@@ -75,7 +75,7 @@ Future<void> fundReport(bool disbanding) async {
   for (final site in sites.where((s) => s.isSafehouse)) {
     for (final item in site.loot) {
       if (!item.isForSale || item.stackSize <= 0) continue;
-      final value = item.stackFenceValue.round();
+      final value = item.pawnPrice();
       switch (item.type) {
         case WeaponType():
           weaponValue += value;

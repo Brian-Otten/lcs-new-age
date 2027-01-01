@@ -300,10 +300,7 @@ Future<void> reviewMode(ReviewMode mode) async {
       int skill = 0;
       for (Skill sk in Skill.values) {
         skill += tempp.skill(sk);
-        if (tempp.skillXP(sk) >= 100 + (10 * tempp.skill(sk)) &&
-            tempp.skill(sk) < tempp.skillCap(sk)) {
-          bright = true;
-        }
+        if (tempp.readyToLevel(sk)) bright = true;
       }
 
       setColor(bright ? white : lightGray);
@@ -794,10 +791,7 @@ Future<void> assembleSquad(Squad? cursquad) async {
       int skill = 0;
       for (Skill sk in Skill.values) {
         skill += tempp.skill(sk);
-        if (tempp.skillXP(sk) >= 100 + (10 * tempp.skill(sk)) &&
-            tempp.skill(sk) < tempp.skillCap(sk)) {
-          bright = true;
-        }
+        if (tempp.readyToLevel(sk)) bright = true;
       }
 
       mvaddstrc(y, 27, bright ? white : lightGray, skill.toString());
@@ -1124,7 +1118,7 @@ Future<void> promoteliberals() async {
             if (pool[p3].alive && pool[p3].id == pool[p2].hireId) {
               if (tempp.seduced) {
                 addstr("<Refuses Promotion>");
-              } else if (pool[p3].subordinatesLeft == 0 && !tempp.brainwashed) {
+              } else if (pool[p3].subordinatesLeft <= 0 && !tempp.brainwashed) {
                 addstr("<Can't Lead More>");
               } else {
                 printname(pool[p3]);

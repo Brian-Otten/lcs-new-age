@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<economy>
+  <!-- Each row replaces one base price. Campaign percentages apply afterwards.
+       Supply a law ID and any of archConservative, conservative, moderate,
+       liberal, eliteLiberal to make prices follow that law. Unlisted levels
+       use value. For example, cameras could cost more under strict privacy
+       laws with <price idname="cameras" value="2000" law="privacy" eliteLiberal="5000"/>.
+       Omit a row to restore its original prices. Use whole dollars 0–999999.
+       Rents require 2–199999 to stay outside eviction and free-lease markers. -->
+  <price idname="fortify" value="2000"/>
+  <price idname="cameras" value="2000"/>
+  <price idname="boobyTraps" value="3000"/>
+  <price idname="bollards" value="3000"/>
+  <price idname="generator" value="3000"/>
+  <price idname="solarPanels" value="30000" law="pollution"
+         archConservative="60000" conservative="40000" liberal="20000" eliteLiberal="10000"/>
+  <price idname="aaGun" value="200000" law="gunControl" archConservative="35000"/>
+  <price idname="videoRoom" value="2000"/>
+  <price idname="hackerDen" value="4000"/>
+  <price idname="businessFront" value="3000"/>
+  <price idname="tenement" value="200"/>
+  <price idname="apartment" value="650"/>
+  <price idname="upscaleApartment" value="1500"/>
+  <price idname="diesel" value="750" law="pollution"
+         archConservative="300" conservative="500" liberal="1000" eliteLiberal="2000"/>
+  <!-- The hospital multiplies this rate by the amount and type of treatment. -->
+  <price idname="treatment" value="100" law="healthcare"
+         archConservative="300" conservative="200" liberal="25" eliteLiberal="0"/>
+  <price idname="mask" value="15"/>
+</economy>

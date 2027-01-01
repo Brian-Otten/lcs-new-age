@@ -11,6 +11,7 @@ import 'package:lcs_new_age/daily/hostages/tend_hostage.dart';
 import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/gamestate/crime_squad.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
+import 'package:lcs_new_age/gamestate/game_rules.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
 import 'package:lcs_new_age/gamestate/stats.dart';
@@ -26,9 +27,12 @@ import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/politics.dart';
 import 'package:lcs_new_age/politics/views.dart';
+import 'package:lcs_new_age/politics/world_conditions.dart';
 import 'package:lcs_new_age/sitemode/chase_sequence.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 import 'package:lcs_new_age/vehicles/vehicle.dart';
+
+export 'package:lcs_new_age/gamestate/game_rules.dart';
 
 part 'game_state.g.dart';
 
@@ -47,6 +51,9 @@ class GameState {
   Map<String, dynamic> toJson() => _$GameStateToJson(this);
 
   int uniqueGameId;
+
+  @JsonKey(fromJson: GameRules.fromSave)
+  GameRules rules = GameRules();
 
   @JsonKey(defaultValue: false)
   bool alternatingInitiative = false;
@@ -292,37 +299,30 @@ List<Item> get groundLoot => gameState.groundLoot;
 
 GameMode get mode => gameState.mode;
 set mode(GameMode value) => gameState.mode = value;
-bool get noProfanity => laws[Law.freeSpeech] == DeepAlignment.archConservative;
+bool get noProfanity =>
+    worldConditions[WorldCondition.noProfanity]!(laws);
 bool get gangUnitsActive =>
-    laws[Law.policeReform]! <= DeepAlignment.conservative;
+    worldConditions[WorldCondition.gangUnitsActive]!(laws);
 bool get deathSquadsActive =>
-    laws[Law.policeReform] == DeepAlignment.archConservative &&
-    laws[Law.deathPenalty] == DeepAlignment.archConservative;
+    worldConditions[WorldCondition.deathSquadsActive]!(laws);
 bool get mutantsPossible =>
-    laws[Law.pollution] == DeepAlignment.archConservative ||
-    laws[Law.nuclearPower] == DeepAlignment.archConservative;
+    worldConditions[WorldCondition.mutantsPossible]!(laws);
 bool get mutantsCommon =>
-    laws[Law.pollution] == DeepAlignment.archConservative &&
-    laws[Law.nuclearPower] == DeepAlignment.archConservative;
-bool get unionWorkers => laws[Law.labor]! >= DeepAlignment.moderate;
-bool get nonUnionWorkers => laws[Law.labor]! < DeepAlignment.eliteLiberal;
+    worldConditions[WorldCondition.mutantsCommon]!(laws);
+bool get unionWorkers =>
+    worldConditions[WorldCondition.unionWorkers]!(laws);
+bool get nonUnionWorkers =>
+    worldConditions[WorldCondition.nonUnionWorkers]!(laws);
 bool get fahrenheit451 =>
-    laws[Law.freeSpeech] == DeepAlignment.archConservative &&
-    laws[Law.privacy] == DeepAlignment.archConservative &&
-    laws[Law.policeReform] == DeepAlignment.archConservative;
+    worldConditions[WorldCondition.fahrenheit451]!(laws);
 bool get nineteenEightyFour =>
-    laws[Law.prisons] == DeepAlignment.archConservative &&
-    laws[Law.privacy] == DeepAlignment.archConservative &&
-    laws[Law.military] == DeepAlignment.archConservative &&
-    laws[Law.policeReform] == DeepAlignment.archConservative;
+    worldConditions[WorldCondition.nineteenEightyFour]!(laws);
 bool get animalsArePeopleToo =>
-    laws[Law.animalRights] == DeepAlignment.eliteLiberal;
+    worldConditions[WorldCondition.animalsArePeopleToo]!(laws);
 bool get corporateFeudalism =>
-    laws[Law.corporate] == DeepAlignment.archConservative &&
-    laws[Law.taxes] == DeepAlignment.archConservative &&
-    laws[Law.labor] == DeepAlignment.archConservative;
+    worldConditions[WorldCondition.corporateFeudalism]!(laws);
 bool get utterNightmare =>
-    !laws.values.any((a) => a != DeepAlignment.archConservative);
+    worldConditions[WorldCondition.utterNightmare]!(laws);
 
 bool get alternatingInitiative => gameState.alternatingInitiative;
 bool get ccsAggressive => gameState.ccsAggressive;

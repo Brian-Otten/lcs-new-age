@@ -3,6 +3,7 @@ import 'package:lcs_new_age/creature/name.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/newspaper/display_news.dart';
+import 'package:lcs_new_age/newspaper/major_event.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/saveload/load_cmv_movies.dart';
@@ -269,11 +270,7 @@ Future<void> runTelevisionNewsStories() async {
       }
     }
     if (del) {
-      if (newsStories[n].liberalSpin) {
-        changePublicOpinion(newsStories[n].view!, 20);
-      } else {
-        changePublicOpinion(newsStories[n].view!, -20);
-      }
+      applyMajorEventOpinion(newsStories[n]);
       newsStories[n].effects = Map.fromEntries(
         gameState.politics.publicOpinion.entries
             .where((entry) => entry.value != beforeOpinion[entry.key])

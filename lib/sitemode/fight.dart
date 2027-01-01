@@ -1060,9 +1060,11 @@ Future<void> hit(
   severtype = attackUsed.severType;
   if (addNastyOff) severtype = SeverType.nasty;
   final damage = a.weapon.damageFor(attackUsed);
-  int random = (damage * 0.8).round();
-  int fixed = (damage * 0.2).round();
-  if (sneakAttack) fixed += 100;
+  final rules = gameState.rules;
+  final variance = rules[Rule.damageVariance];
+  final random = (damage * (variance / 100)).round();
+  int fixed = (damage * ((100 - variance) / 100)).round();
+  if (sneakAttack) fixed += rules[Rule.sneakAttackBonus];
   //debugPrint("Random: $random, fixed: $fixed, hits: $bursthits");
   //debugPrint("Initial damage roll: $damamount");
 
@@ -1086,16 +1088,18 @@ Future<void> hit(
     int internalArmor = hitPart.naturalArmor;
     int totalArmor = internalArmor + externalArmor;
     if (totalArmor > 0) {
-      int armorDamage = max((hitDamage * 0.3).round(), 1);
+      final wear = rules[Rule.armorWear];
+      final armorDamage = wear == 0
+          ? 0
+          : max((hitDamage * (wear / 100)).round(), 1);
       int blocked = min(totalArmor, hitDamage);
       if (totalArmor < hitDamage) {
         bruiseOnly = false;
       }
-      if (attackUsed.bruises && !attackUsed.bleeds) {
-        hitDamage -= (blocked * 0.5).floor();
-      } else {
-        hitDamage -= (blocked * 0.8).floor();
-      }
+      final protection = attackUsed.bruises && !attackUsed.bleeds
+          ? Rule.bruiseProtection
+          : Rule.armorProtection;
+      hitDamage -= blocked * rules[protection] ~/ 100;
       if (armorDamage > 0) {
         int externalDamage = min(armorDamage, externalArmor);
         int internalDamage = min(armorDamage - externalDamage, internalArmor);

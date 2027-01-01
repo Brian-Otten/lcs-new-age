@@ -32,46 +32,40 @@ import 'package:lcs_new_age/title_screen/high_scores.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
-Future<void> advanceMonth() async {
-  var oldlaw = Map.fromEntries(laws.entries);
-  bool yearsSinceStart(int years) => !date.isBefore(
-    DateTime(
-      gameStartDate.year + years,
-      gameStartDate.month,
-      gameStartDate.day,
-    ),
-  );
+void updateCcsStrength() {
+  final months = gameState.rules[Rule.ccsEscalationMonths];
+  bool timedEscalation(int years) =>
+      months > 0 &&
+      !date.isBefore(
+        DateTime(
+          gameStartDate.year + years,
+          gameStartDate.month,
+          gameStartDate.day,
+        ),
+      ) &&
+      oneIn(months);
+
   if (canSeeThings) {
     switch (ccsState) {
       case CCSStrength.inHiding:
-        if (politics.publicMood() > 60 ||
-            (yearsSinceStart(1) && oneIn(3)) ||
+        if (politics.publicMood() > gameState.rules[Rule.ccsActiveMood] ||
+            timedEscalation(gameState.rules[Rule.ccsActiveYears]) ||
             ccsAggressive) {
-          for (Site s in sites.where(
-            (s) =>
-                s.controller == SiteController.unaligned &&
-                [
-                  SiteType.barAndGrill,
-                  SiteType.bombShelter,
-                  SiteType.bunker,
-                ].contains(s.type),
-          )) {
-            s.controller = SiteController.ccs;
-          }
+          assignCCSBases();
           ccsState = CCSStrength.active;
           if (!ccsInPublicEye) {
             publicOpinion[View.ccsHated] = politics.publicMood();
           }
         }
       case CCSStrength.active:
-        if (politics.publicMood() > 80 ||
-            (yearsSinceStart(2) && oneIn(3)) ||
+        if (politics.publicMood() > gameState.rules[Rule.ccsAttackMood] ||
+            timedEscalation(gameState.rules[Rule.ccsAttackYears]) ||
             ccsAggressive) {
           ccsState = CCSStrength.attacks;
         }
       case CCSStrength.attacks:
-        if (politics.publicMood() > 90 ||
-            (yearsSinceStart(3) && oneIn(3)) ||
+        if (politics.publicMood() > gameState.rules[Rule.ccsSiegeMood] ||
+            timedEscalation(gameState.rules[Rule.ccsSiegeYears]) ||
             ccsAggressive) {
           ccsState = CCSStrength.sieges;
         }
@@ -79,6 +73,11 @@ Future<void> advanceMonth() async {
         break;
     }
   }
+}
+
+Future<void> advanceMonth() async {
+  var oldlaw = Map.fromEntries(laws.entries);
+  updateCcsStrength();
 
   //CLEAR RENT EXEMPTIONS
   for (Site l in sites) {
@@ -101,14 +100,14 @@ Future<void> advanceMonth() async {
   Map<View, int> libpower = {for (var view in View.values) view: 0};
 
   //STORIES STALE EVEN IF NOT PRINTED
-  for (var entry in politics.publicInterest.entries) {
-    politics.publicInterest[entry.key] = entry.value ~/ 2;
-  }
+  final retention = gameState.rules[Rule.interestRetention];
+  politics.publicInterest.updateAll((_, value) => value * retention ~/ 100);
 
-  double conspower =
-      300 -
-      publicOpinion[View.amRadio]! * 1.5 -
-      publicOpinion[View.cableNews]! * 1.5;
+  final conspower =
+      (300 -
+          publicOpinion[View.amRadio]! * 1.5 -
+          publicOpinion[View.cableNews]! * 1.5) *
+      (gameState.rules[Rule.mediaPressure] / 100);
 
   await updateSleepers(libpower);
 
@@ -149,11 +148,12 @@ Future<void> advanceMonth() async {
   }
 
   //PUBLIC OPINION NATURAL MOVES
+  final influenceRetention = gameState.rules[Rule.influenceRetention] / 100;
   for (View v in View.values) {
     // Liberal essays add their power to the effect of sleepers
     libpower.update(v, (i) => i + (politics.backgroundInfluence[v] ?? 0));
     politics.backgroundInfluence[v] =
-        ((politics.backgroundInfluence[v] ?? 0) * 0.66).round();
+        ((politics.backgroundInfluence[v] ?? 0) * influenceRetention).round();
 
     if (v == View.lcsKnown) continue;
     //if(v==View.POLITICALVIOLENCE)

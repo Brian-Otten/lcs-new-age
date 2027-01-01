@@ -1,16 +1,21 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/gender.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/items/weapon_type_xml.dart';
+import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/politics/alignment.dart';
+import 'package:lcs_new_age/politics/laws.dart';
+import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/saveload/parse_value.dart';
 import 'package:xml/xml.dart';
 
 Skill? parseSkill(String skillString) {
   Skill? skill = Skill.values.firstWhereOrNull(
-      (s) => s.name.toLowerCase() == skillString.toLowerCase());
+    (s) => s.name.toLowerCase() == skillString.toLowerCase(),
+  );
   if (skill == null) {
     switch (skillString.toLowerCase()) {
       case "handtohand":
@@ -33,10 +38,72 @@ Skill? parseSkill(String skillString) {
   return skill;
 }
 
+Set<T> _ids<T>(String field, String source, Map<String, T> choices) {
+  final values = <T>{};
+  if (source == 'none') return values;
+  for (final word in source.split(RegExp(r'\s+'))) {
+    final item = choices[word];
+    if (item == null || !values.add(item)) {
+      throw FormatException('Unknown or duplicate $field ID "$word".');
+    }
+  }
+  return values;
+}
+
+Map<View, int> _deathEffects(String source) {
+  final effects = <View, int>{};
+  if (source == 'none') return effects;
+  final views = View.values.asNameMap();
+  for (final value in source.split(RegExp(r'\s+'))) {
+    final pair = value.split('=');
+    final issue = views[pair.first];
+    final points = int.tryParse(pair.last, radix: 10);
+    if (pair.length != 2 ||
+        issue == null ||
+        effects.containsKey(issue) ||
+        points == null ||
+        points.abs() > 100) {
+      throw FormatException(
+        'Invalid death_opinion "$value". Use issue=points.',
+      );
+    }
+    effects[issue] = points;
+  }
+  return effects;
+}
+
 void parseCreatureType(CreatureType type, XmlElement xml) {
   for (XmlElement element in xml.childElements) {
     String key = element.name.local;
     switch (key) {
+      case 'variant':
+        final id = element.innerText.trim();
+        type.variant = id == 'none' ? null : id;
+      case 'workplaces':
+        type.workplaces = _ids(key, element.innerText.trim(), {
+          for (final site in SiteType.values.take(SiteType.downtown.index))
+            site.xmlId: site,
+        });
+      case 'roles':
+        type.roles = _ids(
+          key,
+          element.innerText.trim(),
+          CreatureRole.values.asNameMap(),
+        );
+      case 'freeable_when':
+        final condition = element.innerText.trim();
+        if (condition == 'none') break;
+        final pair = condition.split('=');
+        final law = Law.values.asNameMap()[pair.first];
+        final level = DeepAlignment.values.asNameMap()[pair.last];
+        if (pair.length != 2 || law == null || level == null) {
+          throw FormatException(
+            'Invalid freeable_when "$condition". Use law=level.',
+          );
+        }
+        type.freeableWhen = (law: law, level: level);
+      case 'death_opinion':
+        type.deathOpinion = _deathEffects(element.innerText.trim());
       case "alignment":
         String? alignment = element.innerText;
         if (alignment == "PUBLIC MOOD") {
@@ -95,7 +162,8 @@ void parseCreatureType(CreatureType type, XmlElement xml) {
               type.attributePoints[att] = val;
             } else {
               debugPrint(
-                  "Unable to parse ${e.name.local} value for ${type.id}: ${element.innerText}");
+                "Unable to parse ${e.name.local} value for ${type.id}: ${element.innerText}",
+              );
             }
           }
         }
@@ -113,12 +181,14 @@ void parseCreatureType(CreatureType type, XmlElement xml) {
             if (val != null) {
               if ((type.skillPoints[skill]?.$2 ?? 0) > 0) {
                 debugPrint(
-                    "Overwriting skill points for ${type.id}: ${skill.name} (${e.name.local})");
+                  "Overwriting skill points for ${type.id}: ${skill.name} (${e.name.local})",
+                );
               }
               type.skillPoints[skill] = val;
             } else {
               debugPrint(
-                  "Unable to parse ${e.name.local} value for ${type.id}: ${e.innerText}");
+                "Unable to parse ${e.name.local} value for ${type.id}: ${e.innerText}",
+              );
             }
           }
         }
@@ -159,6 +229,7 @@ void parseCreatureType(CreatureType type, XmlElement xml) {
         type.name = element.innerText;
       case "talkreceptive":
         type.talkReceptive = parseBool(element.innerText) ?? type.talkReceptive;
+      case "seeThroughStealth":
       case "seethroughstealth":
         type.seeThroughStealth =
             int.tryParse(element.innerText) ?? type.seeThroughStealth;

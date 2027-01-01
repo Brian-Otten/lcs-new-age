@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' show Color;
 import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/body.dart';
 import 'package:lcs_new_age/creature/conversion.dart';
@@ -19,114 +18,23 @@ import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/politics.dart';
 import 'package:lcs_new_age/politics/views.dart';
+import 'package:lcs_new_age/title_screen/campaign_options.dart';
+import 'package:lcs_new_age/title_screen/campaign_preset.dart';
 import 'package:lcs_new_age/title_screen/questions.dart';
 import 'package:lcs_new_age/title_screen/title_screen.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/debug_flags.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/vehicles/vehicle.dart';
 
-Future<void> setupNewGame() async {
-  gameState = GameState();
-
-  int gameWorld = 0;
-  int ccsOption = 1;
-  int initiative = 0;
-
-  final List<(String, String, Color)> gameWorldChoices = [
-    (
-      "The Times They Are a-Changin'",
-      "The country is beginning to slide into far-right authoritarianism.",
-      yellow,
-    ),
-    (
-      "The End of the World as We Know It",
-      "Liberalism is already forgotten.  Is it too late to fight back?",
-      red,
-    ),
-  ];
-  final List<(String, String, Color)> ccsChoices = [
-    ("Clear Blue Skies", "The CCS will never appear.", lightGreen),
-    (
-      "Bad Blood",
-      "A rival CCS will form eventually and grow stronger over time.",
-      yellow,
-    ),
-    (
-      "We Didn't Start The Fire",
-      "The CCS starts active and extremely strong.",
-      red,
-    ),
-  ];
-  final List<(String, String, Color)> initiativeChoices = [
-    (
-      "Power to the People",
-      "Team initiative: Your squad attacks first in each round.",
-      yellow,
-    ),
-    (
-      "Welcome to the Jungle",
-      "Zipper initiative: Teams take turns attacking one at a time.",
-      red,
-    ),
-  ];
-
-  void cyclingOption(
-    int y,
-    String key,
-    String category,
-    List<(String, String, Color)> choices,
-    int index,
-  ) {
-    var (name, description, color) = choices[index];
-    var colorKey = ColorKey.fromColor(color);
-    addOptionText(y, 2, key, "$key - $category:");
-    mvaddstrx(y, 35, "&$colorKey$name");
-    setColor(midGray);
-    mvaddstr(y + 1, 6, description);
-  }
-
-  while (true) {
-    erase();
-    mvaddstrc(4, 6, white, "New Game of Liberal Crime Squad: Gameplay Options");
-    cyclingOption(
-      7,
-      "A",
-      "Starting Political Climate",
-      gameWorldChoices,
-      gameWorld,
-    );
-    cyclingOption(10, "B", "Conservative Crime Squad", ccsChoices, ccsOption);
-    cyclingOption(13, "C", "Combat Difficulty", initiativeChoices, initiative);
-
-    mvaddstrx(
-      16,
-      2,
-      "Option difficulty ratings: &GEasier &w- &YStandard &w- &RHarder",
-    );
-
-    addOptionText(18, 2, "Enter", "Enter - Continue...");
-
-    int c = await getKey();
-
-    if (c == Key.a) {
-      gameWorld = (gameWorld + 1) % gameWorldChoices.length;
-      continue;
-    }
-    if (c == Key.b) {
-      ccsOption = (ccsOption + 1) % ccsChoices.length;
-      continue;
-    }
-    if (c == Key.c) {
-      initiative = (initiative + 1) % initiativeChoices.length;
-      continue;
-    }
-    if (c == Key.enter) {
-      break;
-    }
-  }
-
-  bool nightmarelaws = gameWorld == 1;
-  gameState.alternatingInitiative = initiative == 1;
+Future<CampaignPreset?> setupNewGame() async {
+  final preset = await campaignOptions();
+  if (preset == null) return null;
+  final rules = preset.rules;
+  gameState = GameState()..rules = rules;
+  final nightmarelaws = rules[Rule.politicalClimate] == 1;
+  final ccsOption = rules[Rule.opposition];
+  gameState.alternatingInitiative = rules[Rule.initiative] == 1;
 
   if (nightmarelaws) {
     for (Law l in Law.values) {
@@ -179,25 +87,34 @@ Future<void> setupNewGame() async {
     default: // A Hard Rain's A-Gonna Fall: the CCS forms over time, as normal.
       break;
   }
+  laws.addAll(preset.laws);
+  publicOpinion[View.lcsKnown] = rules[Rule.startingFame].toDouble();
+  publicOpinion[View.lcsLiked] = rules[Rule.startingApproval].toDouble();
+  for (final entry in preset.opinion.entries) {
+    publicOpinion[entry.key] = entry.value.toDouble();
+  }
   if (debugEliteLiberalPublicOpinion) {
     for (int v = 0; v < View.values.length; v++) {
       politics.publicOpinion[View.values[v]] = 100;
     }
   }
+  return preset;
 }
 
-Future<void> makeCharacter() async {
+Future<void> makeCharacter({CampaignPreset? preset}) async {
+  final rules = gameState.rules;
   Creature founder = Creature.fromId(CreatureTypeIds.politicalActivist);
   founder.align = Alignment.liberal;
 
-  founder.rawAttributes[Attribute.heart] = 8;
-  founder.rawAttributes[Attribute.wisdom] = 1;
-  founder.rawAttributes[Attribute.intelligence] = 5;
-  founder.rawAttributes[Attribute.agility] = 5;
-  founder.rawAttributes[Attribute.strength] = 5;
-  founder.rawAttributes[Attribute.charisma] = 5;
+  founder.rawAttributes[Attribute.heart] = rules[Rule.founderHeart];
+  founder.rawAttributes[Attribute.wisdom] = rules[Rule.founderWisdom];
+  founder.rawAttributes[Attribute.intelligence] =
+      rules[Rule.founderIntelligence];
+  founder.rawAttributes[Attribute.agility] = rules[Rule.founderAgility];
+  founder.rawAttributes[Attribute.strength] = rules[Rule.founderStrength];
+  founder.rawAttributes[Attribute.charisma] = rules[Rule.founderCharisma];
   for (Skill s in Skill.values) {
-    founder.rawSkill[s] = 0;
+    founder.rawSkill[s] = preset?.skills[s] ?? 0;
   }
 
   if (megaFounderCheat) {
@@ -206,7 +123,10 @@ Future<void> makeCharacter() async {
   }
 
   bool letMeChoose = true;
-  City startingCity = cities.first;
+  City startingCity = cities.firstWhere(
+    (c) => c.shortName == preset?.city,
+    orElse: () => cities.first,
+  );
   Map<Gender, String> first = {
     Gender.male: firstName(Gender.male),
     Gender.female: firstName(Gender.female),
@@ -310,7 +230,8 @@ Future<void> makeCharacter() async {
     }
   }
 
-  ledger.forceSetFunds(7);
+  ledger.forceSetFunds(rules[Rule.startingCash]);
+  founder.medicalBills = rules[Rule.startingDebt];
   if (debugAMilli) ledger.forceSetFunds(1000000);
   if (debugFounderMedicalDebt) founder.medicalBills = 50000;
 
@@ -321,10 +242,38 @@ Future<void> makeCharacter() async {
   founder.squad = squads.first;
   activeSquad = squads.first;
   pool.add(founder);
-  founder.location = sites.firstWhere(
-    (l) => l.city == startingCity && l.controller == SiteController.lcs,
+  final homes = startingCity.sites.where((site) => site.isSafehouse);
+  // The E key still lets the player choose a different city at creation.
+  founder.location = homes.firstWhere(
+    (site) => site.type == preset?.base,
+    orElse: () => homes.first,
   );
   founder.base = founder.site;
+  founder.base!.compound.rations += rules[Rule.startingRations];
+  founder.base!.compound.diesel += rules[Rule.startingDiesel];
+  if (preset != null) {
+    final home = founder.base!;
+    final mapped = switch (preset.maps) {
+      StartingMaps.normal => const <Site>[],
+      StartingMaps.district => home.district.sites,
+      StartingMaps.city => home.city.sites,
+      StartingMaps.world => sites,
+    };
+    for (final site in mapped) {
+      site.mapped = true;
+    }
+    for (final upgrade in preset.upgrades) {
+      upgrade.installOn(home);
+    }
+    if (preset.vehicle case final type?) {
+      final car = Vehicle(type)..location = home;
+      vehiclePool.add(car);
+      founder.preferredCarId = car.id;
+    }
+    for (final supply in preset.supplies.entries) {
+      founder.base!.loot.add(Item(supply.key, stackSize: supply.value));
+    }
+  }
 
   if (debugSiege) {
     founder.base = findSiteInSameCity(
@@ -366,7 +315,11 @@ Future<void> makeCharacter() async {
     }
   }
 
-  await characterCreationQuestions(founder, letMeChoose);
+  await characterCreationQuestions(
+    founder,
+    letMeChoose,
+    answers: preset?.answers ?? const {},
+  );
 
   if (debugMartialArtsMaster) {
     founder.rawAttributes[Attribute.heart] = 15;

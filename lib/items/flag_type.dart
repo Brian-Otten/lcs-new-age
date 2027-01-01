@@ -45,8 +45,8 @@ enum FlagCategory {
 }
 
 class FlagType extends ItemType {
-  FlagType(String id) : super(id) {
-    flagTypes[id] = this;
+  FlagType(String id, {bool register = true}) : super(id, register: register) {
+    if (register) flagTypes[id] = this;
   }
 
   /// SVG file name within assets/flags/.
@@ -56,7 +56,7 @@ class FlagType extends ItemType {
   /// Flavor text shown in flag menus.
   String description = "";
 
-  /// If false, the flag cannot be bought for $20 (crafting still allowed).
+  /// If false, the flag cannot be bought (crafting still allowed).
   bool buyable = true;
 
   /// Minimum tailoring skill to craft. -1 means uncraftable.

@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
-import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/newspaper/ccs_storyline.dart';
@@ -11,6 +10,8 @@ import 'package:lcs_new_age/newspaper/display_news.dart';
 import 'package:lcs_new_age/newspaper/guardian.dart';
 import 'package:lcs_new_age/newspaper/major_event.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
+import 'package:lcs_new_age/newspaper/news_weights.dart';
+import 'package:lcs_new_age/newspaper/site_news.dart';
 import 'package:lcs_new_age/newspaper/television.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
@@ -148,20 +149,24 @@ void _applyPublicationBias(NewsStory ns, {required bool liberalSpin}) {
 
 Future<void> generateRandomEventNewsStories() async {
   // Conservative Crime Squad Strikes!
-  if (ccsActive && lcsRandom(30) < ccsState.index) {
+  final strikeDays = gameState.rules[Rule.ccsStrikeDays];
+  if (ccsActive && strikeDays > 0 && lcsRandom(strikeDays) < ccsState.index) {
     ccsStrikesStory();
   }
 
   // The slow defeat of the Conservative Crime Squad...
   if (ccsActive && ccsExposure.index >= CCSExposure.exposed.index) {
-    if ((ccsExposure == CCSExposure.exposed && oneIn(30)) ||
-        (ccsExposure == CCSExposure.nobackers && oneIn(75))) {
+    if ((ccsExposure == CCSExposure.exposed &&
+            oneIn(gameState.rules[Rule.ccsBackerDays])) ||
+        (ccsExposure == CCSExposure.nobackers &&
+            oneIn(gameState.rules[Rule.ccsRaidDays]))) {
       await advanceCCSDefeatStoryline();
     }
   }
 
   // Random major event news stories
-  if (oneIn(15)) {
+  final eventDays = gameState.rules[Rule.majorEventDays];
+  if (eventDays > 0 && oneIn(eventDays)) {
     newsStories.add(randomMajorEventStory());
   }
 }
@@ -173,35 +178,12 @@ Future<void> displayNewsStories() async {
     View? issueFocus;
 
     if (n.type == NewsStories.majorEvent) {
-      if (n.liberalSpin) {
-        changePublicOpinion(n.view!, 20);
-      } else {
-        changePublicOpinion(n.view!, -20);
-      }
+      applyMajorEventOpinion(n);
     }
 
     if (n.type == NewsStories.squadSiteAction ||
         n.type == NewsStories.squadKilledInSiteAction) {
-      issueFocus = switch (n.loc?.type) {
-        SiteType.cosmeticsLab => View.animalResearch,
-        SiteType.geneticsLab => View.genetics,
-        SiteType.policeStation => View.policeBehavior,
-        SiteType.courthouse => View.justices,
-        SiteType.prison => View.deathPenalty,
-        SiteType.intelligenceHQ => View.intelligence,
-        SiteType.sweatshop => View.sweatshops,
-        SiteType.dirtyIndustry => View.pollution,
-        SiteType.nuclearPlant => View.nuclearPower,
-        SiteType.corporateHQ => View.corporateCulture,
-        SiteType.ceoHouse => View.ceoSalary,
-        SiteType.amRadioStation => View.amRadio,
-        SiteType.cableNewsStation => View.cableNews,
-        SiteType.upscaleApartment => View.housing,
-        SiteType.insuranceOffice => View.healthcare,
-        SiteType.nursingHome => View.retirement,
-        SiteType.barAndGrill || SiteType.bank => View.taxes,
-        _ => null,
-      };
+      issueFocus = siteNews[n.loc?.type]?.focus;
     }
 
     await displayStory(n, issueFocus);
@@ -331,86 +313,10 @@ void handlePublicOpinionImpact(NewsStory ns) {
 
   int finalImpact = (min(maxpower, baseImpact) / 10).round() + 1;
 
-  if (ns.loc == null) return;
-
-  // Location-specific issue impact
-  List<View> issues = switch (ns.loc?.type) {
-    SiteType.cosmeticsLab => [View.animalResearch, View.womensRights],
-    SiteType.geneticsLab => [View.animalResearch, View.genetics],
-    SiteType.policeStation => [
-        View.policeBehavior,
-        View.prisons,
-        View.drugs,
-        View.gunControl
-      ],
-    SiteType.fireStation => [if (noProfanity) View.freeSpeech],
-    SiteType.courthouse || SiteType.whiteHouse => [
-        View.deathPenalty,
-        View.justices,
-        View.freeSpeech,
-        View.lgbtRights,
-        View.womensRights,
-        View.civilRights,
-      ],
-    SiteType.prison => [
-        View.deathPenalty,
-        View.drugs,
-        View.torture,
-        View.prisons,
-      ],
-    SiteType.armyBase => [View.torture, View.military, View.gunControl],
-    SiteType.intelligenceHQ => [View.intelligence, View.torture, View.prisons],
-    SiteType.sweatshop => [View.sweatshops, View.immigration],
-    SiteType.dirtyIndustry => [View.sweatshops, View.pollution],
-    SiteType.nuclearPlant => [View.nuclearPower],
-    SiteType.corporateHQ => [
-        View.taxes,
-        View.corporateCulture,
-        View.womensRights,
-      ],
-    SiteType.ceoHouse => [View.taxes, View.ceoSalary, View.housing],
-    SiteType.amRadioStation => [
-        View.amRadio,
-        View.freeSpeech,
-        View.lgbtRights,
-        View.womensRights,
-        View.civilRights
-      ],
-    SiteType.cableNewsStation => [
-        View.cableNews,
-        View.freeSpeech,
-        View.lgbtRights,
-        View.womensRights,
-        View.civilRights
-      ],
-    SiteType.upscaleApartment => [
-        View.taxes,
-        View.ceoSalary,
-        View.gunControl,
-        View.housing,
-        View.retirement
-      ],
-    SiteType.apartment => [View.housing],
-    SiteType.tenement => [View.housing],
-    SiteType.homelessEncampment => [View.housing],
-    SiteType.barAndGrill => [
-        View.taxes,
-        View.ceoSalary,
-        View.womensRights,
-        View.gunControl,
-        View.lgbtRights
-      ],
-    SiteType.bank => [
-        View.taxes,
-        View.ceoSalary,
-        View.corporateCulture,
-        View.retirement,
-        View.housing
-      ],
-    SiteType.insuranceOffice => [View.healthcare, View.corporateCulture],
-    SiteType.nursingHome => [View.housing, View.retirement, View.healthcare],
-    _ => [],
-  };
+  final location = ns.loc;
+  if (location == null) return;
+  final issues = siteNews[location.type]?.affectedIssues(censored: noProfanity) ??
+      const <View>[];
 
   if (isCCSStory) {
     // Handle CCS story impact
@@ -490,58 +396,13 @@ void setpriority(NewsStory ns) {
     case NewsStories.squadKilledInSiteAction:
     case NewsStories.carTheft:
     case NewsStories.arrestGoneWrong:
-      ns.priority = 0;
-
-      Map<Drama, int> drama = {for (Drama d in Drama.values) d: 0};
-      // Record all the dramas in this story
-      for (Drama d in ns.drama) {
-        drama.update(d, (i) => i + 1);
+      final counts = <Drama, int>{};
+      for (final action in ns.drama) {
+        counts[action] = (counts[action] ?? 0) + 1;
       }
-      // Cap publicity for more than ten repeats of an action of some type
-      if (drama[Drama.stoleSomething]! > 10) drama[Drama.stoleSomething] = 10;
-      if (drama[Drama.brokeDownDoor]! > 10) drama[Drama.brokeDownDoor] = 10;
-      if (drama[Drama.attacked]! > 10) drama[Drama.attacked] = 10;
-      if (drama[Drama.vandalism]! > 10) drama[Drama.vandalism] = 10;
-      if (drama[Drama.freeRabbits]! > 10) drama[Drama.freeRabbits] = 10;
-      if (drama[Drama.freeMonsters]! > 10) drama[Drama.freeMonsters] = 10;
-      if (drama[Drama.tagging]! > 10) drama[Drama.tagging] = 10;
-      if (drama[Drama.carChase]! > 10) drama[Drama.carChase] = 10;
-      if (drama[Drama.footChase]! > 10) drama[Drama.footChase] = 10;
-
-      // Increase news story priority based on the number of instances of
-      // various crimes, scaled by a factor dependant on the crime
-
-      // Unique site crimes
-      ns.priority += drama[Drama.bankVaultRobbery]! * 100;
-      ns.priority += drama[Drama.bankStickup]! * 100;
-      ns.priority += drama[Drama.shutDownReactor]! * 100;
-      ns.priority += drama[Drama.hackedIntelSupercomputer]! * 100;
-      ns.priority += drama[Drama.openedArmory]! * 100;
-      ns.priority += drama[Drama.openedCEOSafe]! * 100;
-      ns.priority += drama[Drama.stoleCorpFiles]! * 100;
-      ns.priority += drama[Drama.releasedPrisoners]! * 50;
-      ns.priority += drama[Drama.openedPoliceLockup]! * 30;
-      ns.priority += drama[Drama.openedCourthouseLockup]! * 30;
-      ns.priority += drama[Drama.juryTampering]! * 30;
-      ns.priority += drama[Drama.bankTellerRobbery]! * 30;
-      ns.priority += drama[Drama.hijackedBroadcast]! * 30;
-      ns.priority += drama[Drama.openedNursingHomeSafe]! * 30;
-      ns.priority += drama[Drama.openedInsuranceSafe]! * 30;
-
-      // Common site crimes
-      ns.priority += drama[Drama.killedSomebody]! * 30; // uncapped
-      ns.priority += drama[Drama.carCrash]! * 30; // uncapped
-      ns.priority += drama[Drama.musicalRampage]! * 15; // uncapped
-      ns.priority += drama[Drama.freeMonsters]! * 12;
-      ns.priority += drama[Drama.freeRabbits]! * 8;
-      ns.priority += drama[Drama.vandalism]! * 8;
-      ns.priority += drama[Drama.tagging]! * 2;
-      ns.priority += drama[Drama.attacked]! * 2;
-      ns.priority += drama[Drama.carChase]! * 2;
-      ns.priority += drama[Drama.footChase]! * 2;
-
-      ns.legalGunUsed = drama[Drama.legalGunUsed]! > 0;
-      ns.illegalGunUsed = drama[Drama.illegalGunUsed]! > 0;
+      ns.priority = newsPriorityFromActions(counts);
+      ns.legalGunUsed = counts.containsKey(Drama.legalGunUsed);
+      ns.illegalGunUsed = counts.containsKey(Drama.illegalGunUsed);
 
       // Add additional priority based on the type of news story
       // and how high profile the LCS is
@@ -567,38 +428,14 @@ void setpriority(NewsStory ns) {
         ns.priority *= 2;
       }
 
-      // Modify notability by location
-      if (ns.loc != null) {
-        switch (ns.loc!.type) {
-          // Nobody snitches
-          case SiteType.drugHouse:
-            if (ns.type == NewsStories.squadKilledInSiteAction ||
-                ns.type == NewsStories.squadSiteAction) {
-              ns.priority = 0;
-              break;
-            }
-          // News doesn't care
-          case SiteType.tenement:
-            ns.priority = ns.priority ~/ 10;
-          // Extra attention
-          case SiteType.nuclearPlant:
-          case SiteType.policeStation:
-          case SiteType.courthouse:
-          case SiteType.prison:
-          case SiteType.intelligenceHQ:
-          case SiteType.armyBase:
-          case SiteType.fireStation:
-          case SiteType.corporateHQ:
-          case SiteType.ceoHouse:
-          case SiteType.amRadioStation:
-          case SiteType.cableNewsStation:
-          case SiteType.bank:
-          case SiteType.whiteHouse:
-            ns.priority *= 2;
-          // Normal priority
-          default:
-            break;
-        }
+      final coverage = siteNews[ns.loc?.type];
+      if (coverage != null) {
+        final directAction = ns.type == NewsStories.squadKilledInSiteAction ||
+            ns.type == NewsStories.squadSiteAction;
+        final percent = directAction
+            ? coverage.actionPriority ?? coverage.priority
+            : coverage.priority;
+        ns.priority = ns.priority * percent ~/ 100;
       }
 
       // Cap news priority, in part so it can't displace major news stories

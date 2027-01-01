@@ -95,6 +95,7 @@ void flagMenuDetail(
 }
 
 Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
+  final price = gameState.rules[Rule.flagPrice];
   // The inventory is unchanged while the player browses the choices.
   final stock = <String, Flag>{};
   for (final item in loc.loot.whereType<Flag>()) {
@@ -121,7 +122,7 @@ Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
     if (ownedOnly && !owned) return false;
     if (lawBanned(flag)) return false;
     if (!owned && !flag.buyable) return false;
-    if (!owned && ledger.funds < 20) return false;
+    if (!owned && ledger.funds < price) return false;
     return true;
   }
 
@@ -129,14 +130,14 @@ Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
     if (isFlying(flag)) return "Flying";
     if (inStorage(flag)) return "Free";
     if (lawBanned(flag)) return "Banned";
-    return "\$20";
+    return "\$$price";
   }
 
   Color costColor(FlagType flag) {
     if (lawBanned(flag)) return red;
     if (!enabled(flag)) return darkGray;
     if (inStorage(flag)) return lightGreen;
-    if (ledger.funds < 20) return red;
+    if (ledger.funds < price) return red;
     return lightGray;
   }
 
@@ -144,7 +145,7 @@ Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
     if (isFlying(flag)) return "Currently flying";
     if (inStorage(flag)) return "Cost: Free (in storage)";
     if (lawBanned(flag)) return "Cost: Banned";
-    return "Cost: \$20";
+    return "Cost: \$$price";
   }
 
   Color costLineColor(FlagType flag) {
@@ -238,7 +239,7 @@ Future<void> selectAndFlyFlag(Site loc, {bool ownedOnly = false}) async {
       loc.loot.remove(inStock);
     }
   } else if (flagCanBePurchased(chosen)) {
-    ledger.subtractFunds(20, Expense.compoundUpgrades);
+    ledger.subtractFunds(price, Expense.compoundUpgrades);
     stats.flagsBought++;
   }
   consolidateLoot(loc.loot);

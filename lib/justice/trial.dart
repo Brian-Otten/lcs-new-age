@@ -11,17 +11,17 @@ import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/items/clothing.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
+import 'package:lcs_new_age/justice/criminal_code.dart';
 import 'package:lcs_new_age/justice/prison.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site.dart';
-import 'package:lcs_new_age/politics/alignment.dart';
-import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 enum TrialOutcome { retrial, acquittal, guilty, lenience }
 
 Future<void> trial(Creature g) async {
+  final rules = gameState.rules;
   TrialOutcome trialOutcome;
 
   // If their old base is no longer under LCS control, wander back to the
@@ -43,13 +43,9 @@ Future<void> trial(Creature g) async {
 
   if (!g.isCriminal) {
     // Some token nothing charge
-    Crime crime = [
-      Crime.resistingArrest,
-      Crime.loitering,
-      Crime.disturbingThePeace,
-    ].random;
+    final crime = criminalCode.fallback.random;
     criminalize(g, crime);
-    weakEvidencePenalty = 60;
+    weakEvidencePenalty = rules[Rule.weakEvidence];
   }
 
   int typenum = 0, scarefactor = 0;
@@ -150,12 +146,13 @@ Future<void> trial(Creature g) async {
   addOptionText(y++, 1, "A", "A - Use a court-appointed attorney.");
   addOptionText(y++, 1, "B", "B - Defend self!");
   addOptionText(y++, 1, "C", "C - Plead guilty.");
+  final attorneyFee = gameState.rules[Rule.attorneyFee];
   addOptionText(
     y++,
     1,
     "D",
-    "D - Pay \$5000 to hire Elite Liberal Attorney ${uniqueCreatures.aceLiberalAttorney.name}",
-    enabledWhen: ledger.funds >= 5000,
+    "D - Pay \$$attorneyFee to hire Elite Liberal Attorney ${uniqueCreatures.aceLiberalAttorney.name}",
+    enabledWhen: ledger.funds >= attorneyFee,
   );
   if (sleeperlawyer != null) {
     addOptionText(
@@ -191,8 +188,8 @@ Future<void> trial(Creature g) async {
       defense = 2;
       break;
     }
-    if (c == Key.d && ledger.funds >= 5000) {
-      ledger.subtractFunds(5000, Expense.legalFees);
+    if (c == Key.d && ledger.funds >= attorneyFee) {
+      ledger.subtractFunds(attorneyFee, Expense.legalFees);
       defense = 3;
       attorneyname = uniqueCreatures.aceLiberalAttorney.name;
       break;
@@ -221,19 +218,19 @@ Future<void> trial(Creature g) async {
     setColor(lightGray);
     move(5, 1);
     int jury =
-        lcsRandom(61) -
-        (60 * politics.publicMood()) ~/
+        lcsRandom(rules[Rule.juryRange] + 1) -
+        (rules[Rule.juryMood] * politics.publicMood()) ~/
             100; // Political leanings of the population determine your jury
-    if (sleeperjudge != null) jury -= 20;
-    if (defense == 3) // Hired $5000 ace attorney
+    if (sleeperjudge != null) jury -= rules[Rule.sleeperJudgeBias];
+    if (defense == 3) // Hired ace attorney
     {
-      if (!oneIn(10)) {
+      if (!rules.chance(Rule.nemesisChance)) {
         addstr(
           "$attorneyname ensures the jury is stacked in ${g.name}'s favor!",
         );
 
         if (jury > 0) jury = 0;
-        jury -= 30;
+        jury -= rules[Rule.aceBias];
       } else {
         setColor(red);
         addstr(
@@ -241,7 +238,7 @@ Future<void> trial(Creature g) async {
         );
 
         jury = 0;
-        prosecution += 100; // DUN DUN DUN!!
+        prosecution += rules[Rule.nemesisBonus]; // DUN DUN DUN!!
       }
     } else if (jury <= -29) {
       setColor(lightGreen);
@@ -284,13 +281,13 @@ Future<void> trial(Creature g) async {
     //PROSECUTION MESSAGE
     // *JDS* The bigger your record, the stronger the evidence
     prosecution +=
-        40 +
-        lcsRandom(101) +
+        rules[Rule.evidenceBase] +
+        lcsRandom(rules[Rule.evidenceSpread] + 1) +
         scarefactor +
-        (20 * g.confessions) -
+        (rules[Rule.testimonyWeight] * g.confessions) -
         weakEvidencePenalty;
     if (sleeperjudge != null) prosecution >>= 1;
-    if (defense == 3) prosecution -= 60;
+    if (defense == 3) prosecution -= rules[Rule.aceEvidence];
 
     setColor(lightGray);
     move(7, 1);
@@ -325,18 +322,20 @@ Future<void> trial(Creature g) async {
         // Court-appointed attorney
         Creature attorney = Creature.fromId(CreatureTypeIds.lawyer);
         defensepower =
-            lcsRandom(71) +
-            attorney.skill(Skill.law) * 2 +
-            attorney.skill(Skill.persuasion) * 2;
+            lcsRandom(rules[Rule.lawyerRoll] + 1) +
+            (attorney.skill(Skill.law) + attorney.skill(Skill.persuasion)) *
+                rules[Rule.publicLawyerSkill];
       } else if (defense == 3) {
         // Ace Liberal attorney
-        defensepower = lcsRandom(71) + 80;
+        defensepower =
+            lcsRandom(rules[Rule.lawyerRoll] + 1) + rules[Rule.aceLawyerSkill];
       } else if (defense == 4) {
         // Sleeper attorney
         defensepower =
-            lcsRandom(71) +
-            sleeperlawyer!.skill(Skill.law) * 4 +
-            sleeperlawyer.skill(Skill.persuasion) * 4;
+            lcsRandom(rules[Rule.lawyerRoll] + 1) +
+            (sleeperlawyer!.skill(Skill.law) +
+                    sleeperlawyer.skill(Skill.persuasion)) *
+                rules[Rule.sleeperLawyerSkill];
         sleeperlawyer.train(Skill.law, prosecution);
         sleeperlawyer.train(Skill.persuasion, prosecution);
       }
@@ -367,7 +366,13 @@ Future<void> trial(Creature g) async {
             1,
             "and shout \"NOT GUILTY!\" before deliberations even began.",
           );
-          if (defense == 4) addjuice(sleeperlawyer!, 50, 1000); // Bow please
+          if (defense == 4) {
+            addjuice(
+              sleeperlawyer!,
+              rules[Rule.legendLawJuice],
+              rules[Rule.lawJuiceCap],
+            );
+          }
         } else {
           addstr(attorneyname!);
           addstr(" conducts an incredible defense.");
@@ -378,12 +383,14 @@ Future<void> trial(Creature g) async {
       // Self-defense; generally worse than a lawyer, but if you're a rockstar
       // maybe you can pull it off
       defensepower =
-          (g.skill(Skill.persuasion)) * 4 +
-          (g.skill(Skill.law)) * 4 +
-          lcsRandom(51);
+          (g.skill(Skill.persuasion) + g.skill(Skill.law)) *
+              rules[Rule.defendantSkill] +
+          lcsRandom(rules[Rule.defendantRoll] + 1);
 
       // Persuasion alone won't save you if you legally bungled it
-      if (g.skill(Skill.law) < 2) defensepower -= 40;
+      if (g.skill(Skill.law) < rules[Rule.selfLawNeed]) {
+        defensepower -= rules[Rule.selfLawPenalty];
+      }
 
       g.train(Skill.persuasion, prosecution);
       g.train(Skill.law, prosecution);
@@ -403,7 +410,11 @@ Future<void> trial(Creature g) async {
         addstr(" makes a very powerful case.");
       } else {
         addstr(" has the jury, judge, and prosecution crying for freedom.");
-        addjuice(g, 50, 1000); // That shit is legend
+        addjuice(
+          g,
+          rules[Rule.legendLawJuice],
+          rules[Rule.lawJuiceCap],
+        ); // That shit is legend
       }
     }
     await getKey();
@@ -419,7 +430,9 @@ Future<void> trial(Creature g) async {
       await getKey();
 
       //RE-TRY
-      if (oneIn(2) || scarefactor >= 10 || g.confessions > 0) {
+      if (rules.chance(Rule.retrialChance) ||
+          scarefactor >= rules[Rule.retrialSeverity] ||
+          g.confessions > 0) {
         mvaddstrc(5, 1, lightGray, "The case will be re-tried next month.");
         trialOutcome = TrialOutcome.retrial;
 
@@ -446,18 +459,23 @@ Future<void> trial(Creature g) async {
       trialOutcome = TrialOutcome.acquittal;
 
       // Juice sleeper
-      if (defense == 4) addjuice(sleeperlawyer!, 25, 1000);
+      if (defense == 4) {
+        addjuice(sleeperlawyer!, rules[Rule.lawJuice], rules[Rule.lawJuiceCap]);
+      }
       // Juice for self-defense
-      if (defense == 1) addjuice(g, 25, 1000);
+      if (defense == 1) {
+        addjuice(g, rules[Rule.lawJuice], rules[Rule.lawJuiceCap]);
+      }
     }
     //LENIENCE
     else //Guilty
     {
       // Juice for getting convicted of something :)
-      addjuice(g, 25, 1000);
+      addjuice(g, rules[Rule.lawJuice], rules[Rule.lawJuiceCap]);
 
       // Check for lenience; sleeper judge will always be merciful
-      if (defensepower / 3 >= jury / 4 || sleeperjudge != null) {
+      if (defensepower * 100 >= jury * rules[Rule.trialLeniency] ||
+          sleeperjudge != null) {
         trialOutcome = TrialOutcome.lenience;
       } else {
         trialOutcome = TrialOutcome.guilty;
@@ -472,7 +490,7 @@ Future<void> trial(Creature g) async {
     await getKey();
 
     // Check for lenience; sleeper judge will always be merciful
-    if (sleeperjudge != null || oneIn(2)) {
+    if (sleeperjudge != null || rules.chance(Rule.pleaLeniency)) {
       trialOutcome = TrialOutcome.lenience;
     } else {
       trialOutcome = TrialOutcome.guilty;
@@ -506,12 +524,8 @@ Future<void> trial(Creature g) async {
         " will be returned to prison to resume ${g.gender.hisHer} earlier sentence.",
       );
       if (g.deathPenalty) {
-        g.sentence = 3;
-        mvaddstr(
-          7,
-          1,
-          "The execution is scheduled to occur three months from now.",
-        );
+        g.sentence = rules[Rule.deathWait];
+        mvaddstr(7, 1, _executionSchedule(g.sentence));
       }
     }
     await getKey();
@@ -546,9 +560,9 @@ void finishTrial(Creature g, TrialOutcome trialOutcome) {
         logBlindEvent("${g.name} was sentenced to life in prison.");
       } else if (g.sentence == 0) {
         logBlindEvent("${g.name} was sentenced to time served and set free.");
-      } else if (g.sentence >= 36) {
+      } else if (g.sentence >= gameState.rules[Rule.annualThreshold]) {
         logBlindEvent(
-          "${g.name} was sentenced to ${g.sentence ~/ 12} years in prison.",
+          "${g.name} was sentenced to ${g.sentence ~/ 12} year${g.sentence < 24 ? "" : "s"} in prison.",
         );
       } else {
         logBlindEvent(
@@ -569,6 +583,15 @@ void finishTrial(Creature g, TrialOutcome trialOutcome) {
   }
 }
 
+String _executionSchedule(int months) {
+  final delay = switch (months) {
+    1 => 'one month',
+    3 => 'three months',
+    _ => '$months months',
+  };
+  return 'The execution is scheduled to occur $delay from now.';
+}
+
 /* monthly - sentence a liberal */
 Future<void> penalize(Creature g, bool lenient) async {
   mvaddstrc(3, 1, red, "GUILTY!");
@@ -577,115 +600,10 @@ Future<void> penalize(Creature g, bool lenient) async {
 
   int oldsentence = g.sentence;
   bool olddeathPenalty = g.deathPenalty;
-  g.sentence = 0;
-  g.deathPenalty = false;
-
-  List<Crime> deathPenaltyCrimes = [
-    Crime.murder,
-    Crime.treason,
-    if (laws[Law.flagBurning] == DeepAlignment.archConservative)
-      Crime.flagBurning,
-  ];
-
-  if (!lenient &&
-      (g.wantedForCrimes.entries.any(
-            (e) => deathPenaltyCrimes.contains(e.key) && e.value > 0,
-          ) ||
-          laws[Law.deathPenalty] == DeepAlignment.archConservative)) {
-    g.deathPenalty = switch (laws[Law.deathPenalty]) {
-      DeepAlignment.archConservative => true,
-      DeepAlignment.conservative => !oneIn(3),
-      DeepAlignment.moderate => oneIn(2),
-      DeepAlignment.liberal => oneIn(5),
-      _ => false,
-    };
-  }
-
-  for (var e in g.wantedForCrimes.entries) {
-    g.wantedForCrimes[e.key] = min(10, e.value);
-  }
-
-  //CALC TIME
-  if (!g.deathPenalty) {
-    void lifeOrTime(bool giveTime, int months, int life, Crime crime) {
-      int count = g.wantedForCrimes[crime]!;
-      if (count == 0) return;
-      life = life * count;
-      months = months * count;
-      if (giveTime && g.sentence >= 0) {
-        g.sentence += months;
-      } else {
-        g.sentence = min(g.sentence - life, -life);
-      }
-    }
-
-    void time(int months, Crime crime) {
-      if (g.sentence >= 0) {
-        g.sentence += months * g.wantedForCrimes[crime]!;
-      }
-    }
-
-    time(36 + lcsRandom(18), Crime.kidnapping);
-    time(1 + lcsRandom(4), Crime.theft);
-    time(6 + lcsRandom(7), Crime.grandTheftAuto);
-    time(1 + lcsRandom(13), Crime.dataTheft);
-    time(1 + lcsRandom(13), Crime.embezzlement);
-    time(6 + lcsRandom(25), Crime.creditCardFraud);
-    time(3 + lcsRandom(12), Crime.unlawfulBurial);
-    time(1 + lcsRandom(6), Crime.prostitution);
-    time(1, Crime.disturbingThePeace);
-    time(1, Crime.publicNudity);
-    time(1, Crime.harboring);
-    time(12 + lcsRandom(100), Crime.racketeering);
-
-    // How illegal is marijuana?
-    time(switch (laws[Law.drugs]) {
-      DeepAlignment.archConservative => 3 + lcsRandom(360),
-      DeepAlignment.conservative => 3 + lcsRandom(120),
-      DeepAlignment.moderate => 3 + lcsRandom(12),
-      _ => 0,
-    }, Crime.drugDistribution);
-
-    time(1, Crime.breakingAndEntering);
-    time(60 + lcsRandom(181), Crime.terrorism);
-    time(30 + lcsRandom(61), Crime.bankRobbery);
-    time(30 + lcsRandom(61), Crime.juryTampering);
-    time(30 + lcsRandom(61), Crime.aidingEscape);
-    time(3 + lcsRandom(16), Crime.escapingPrison);
-    time(1 + lcsRandom(1), Crime.resistingArrest);
-    time(6 + lcsRandom(1), Crime.extortion);
-
-    time(4 + lcsRandom(3), Crime.unlawfulSpeech);
-    time(1, Crime.vandalism);
-    time(12 + lcsRandom(12), Crime.arson);
-    time(3 + lcsRandom(1), Crime.assault);
-    switch (laws[Law.flagBurning]) {
-      case DeepAlignment.archConservative:
-        lifeOrTime(oneIn(2), 120 + lcsRandom(241), 1, Crime.flagBurning);
-      case DeepAlignment.conservative:
-        time(36, Crime.flagBurning);
-      case DeepAlignment.moderate:
-        time(1, Crime.flagBurning);
-      default:
-        break;
-    }
-
-    lifeOrTime(
-      lcsRandom(4) - g.wantedForCrimes[Crime.murder]! > 0,
-      120 + lcsRandom(241),
-      1,
-      Crime.murder,
-    );
-    lifeOrTime(true, 0, 1, Crime.treason);
-    if (lenient && g.sentence != -1) g.sentence ~/= 2;
-    if (lenient && g.sentence == -1) g.sentence = 240 + lcsRandom(120);
-  }
-  //LENIENCY AND CAPITAL PUNISHMENT DON'T MIX
-  else if (g.deathPenalty && lenient) {
-    g.deathPenalty = false;
-    g.sentence = -1;
-  }
-
+  final rules = gameState.rules;
+  final result = criminalCode.sentence(g.wantedForCrimes, lenient: lenient);
+  g.deathPenalty = result.death;
+  g.sentence = result.sentence;
   //MENTION LENIENCY
   if (lenient) {
     mvaddstrc(
@@ -701,34 +619,24 @@ Future<void> penalize(Creature g, bool lenient) async {
   //MENTION SENTENCE
   if (olddeathPenalty) {
     g.deathPenalty = true;
-    g.sentence = 3;
+    g.sentence = rules[Rule.deathWait];
     mvaddstrc(7, 1, red, g.properName);
     addstr(", your previous death sentence will be carried out.");
 
     await getKey();
 
-    mvaddstrc(
-      9,
-      1,
-      lightGray,
-      "The execution is scheduled to occur three months from now.",
-    );
+    mvaddstrc(9, 1, lightGray, _executionSchedule(g.sentence));
 
     await getKey();
   } else if (g.deathPenalty) {
-    g.sentence = 3;
+    g.sentence = rules[Rule.deathWait];
     setColor(yellow, background: darkRed);
     mvaddstr(7, 1, g.properName);
     addstr(", you are sentenced to DEATH!");
 
     await getKey();
 
-    mvaddstrc(
-      9,
-      1,
-      lightGray,
-      "The execution is scheduled to occur three months from now.",
-    );
+    mvaddstrc(9, 1, lightGray, _executionSchedule(g.sentence));
 
     await getKey();
   }
@@ -751,11 +659,15 @@ Future<void> penalize(Creature g, bool lenient) async {
 
     await getKey();
   } else {
-    if (g.sentence >= 36) g.sentence -= g.sentence % 12;
+    if (g.sentence >= rules[Rule.annualThreshold]) {
+      g.sentence -= g.sentence % 12;
+    }
 
     mvaddstrc(7, 1, lightGray, g.properName);
     addstr(", you are sentenced to ");
-    if (g.sentence > 1200) g.sentence ~/= -1200;
+    if (g.sentence > rules[Rule.lifeThreshold]) {
+      g.sentence ~/= -rules[Rule.lifeThreshold];
+    }
 
     if (g.sentence <= -1) {
       if (g.sentence < -1) {
@@ -775,8 +687,8 @@ Future<void> penalize(Creature g, bool lenient) async {
       } else {
         addstr("life in prison");
       }
-    } else if (g.sentence >= 36) {
-      addstr("${g.sentence ~/ 12} years in prison");
+    } else if (g.sentence >= gameState.rules[Rule.annualThreshold]) {
+      addstr("${g.sentence ~/ 12} year${g.sentence < 24 ? "" : "s"} in prison");
     } else {
       addstr("${g.sentence} month");
       if (g.sentence > 1) addstr("s");

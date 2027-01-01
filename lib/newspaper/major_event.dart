@@ -31,6 +31,11 @@ class MajorEventContent {
   bool get useBigFont => pictureId != null;
 }
 
+void applyMajorEventOpinion(NewsStory story) {
+  final power = gameState.rules[Rule.majorEventPower];
+  changePublicOpinion(story.view!, story.liberalSpin ? power : -power);
+}
+
 NewsStory randomMajorEventStory() {
   NewsStory ns = NewsStory.unpublished(NewsStories.majorEvent);
   do {

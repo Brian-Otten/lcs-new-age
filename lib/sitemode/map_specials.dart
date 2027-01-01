@@ -14,15 +14,10 @@ import 'package:lcs_new_age/creature/name.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
-import 'package:lcs_new_age/items/ammo.dart';
-import 'package:lcs_new_age/items/ammo_type.dart';
-import 'package:lcs_new_age/items/clothing.dart';
 import 'package:lcs_new_age/items/item.dart';
 import 'package:lcs_new_age/items/loot.dart';
 import 'package:lcs_new_age/items/loot_type.dart';
 import 'package:lcs_new_age/items/money.dart';
-import 'package:lcs_new_age/items/weapon.dart';
-import 'package:lcs_new_age/items/weapon_type.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site.dart';
@@ -34,7 +29,11 @@ import 'package:lcs_new_age/sitemode/advance.dart';
 import 'package:lcs_new_age/sitemode/fight.dart';
 import 'package:lcs_new_age/sitemode/miscactions.dart';
 import 'package:lcs_new_age/sitemode/newencounter.dart';
+import 'package:lcs_new_age/sitemode/patient_visits.dart';
+import 'package:lcs_new_age/sitemode/security_posts.dart';
 import 'package:lcs_new_age/sitemode/site_display.dart';
+import 'package:lcs_new_age/sitemode/site_loot.dart';
+import 'package:lcs_new_age/sitemode/site_rewards.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemode.dart';
 import 'package:lcs_new_age/sitemode/stealth.dart';
@@ -423,7 +422,7 @@ Future<void> specialLabCosmeticsCagedAnimals() async {
   UnlockResult result = await unlock(UnlockTypes.cage);
 
   if (result == UnlockResult.unlocked) {
-    delayedSuspicion(20 + lcsRandom(10));
+    _delayAfterAction();
 
     siteCrime++;
     juiceparty(3, 100);
@@ -559,7 +558,7 @@ Future<void> specialLabGeneticCagedAnimals() async {
 
   UnlockResult result = await unlock(UnlockTypes.cageHard);
   if (result == UnlockResult.unlocked) {
-    delayedSuspicion(20 + lcsRandom(10));
+    _delayAfterAction();
     siteCrime++;
     juiceparty(5, 200);
     sitestory!.drama.add(Drama.freeMonsters);
@@ -596,9 +595,9 @@ Future<void> specialPoliceStationLockup() async {
   UnlockResult result = await unlock(UnlockTypes.cell);
   if (result == UnlockResult.unlocked) {
     fillEncounter(CreatureTypeIds.prisoner, lcsRandom(8) + 2);
-    juiceparty(50, 1000);
-    siteCrime += 20;
-    delayedSuspicion(20 + lcsRandom(10));
+    juiceparty(gameState.rules[Rule.lockupJuice], 1000);
+    siteCrime += gameState.rules[Rule.lockupCrime];
+    _delayAfterAction();
     printEncounter();
     refresh();
     await partyrescue(TileSpecial.policeStationLockup);
@@ -623,9 +622,9 @@ Future<void> specialCourthouseLockup() async {
   UnlockResult result = await unlock(UnlockTypes.cell);
   if (result == UnlockResult.unlocked) {
     fillEncounter(CreatureTypeIds.prisoner, lcsRandom(8) + 2);
-    juiceparty(50, 1000);
-    siteCrime += 20;
-    delayedSuspicion(20 + lcsRandom(10));
+    juiceparty(gameState.rules[Rule.lockupJuice], 1000);
+    siteCrime += gameState.rules[Rule.lockupCrime];
+    _delayAfterAction();
     printEncounter();
     refresh();
     await partyrescue(TileSpecial.courthouseLockup);
@@ -677,17 +676,20 @@ Future<void> specialCourthouseJury() async {
     }
   }
 
-  maxp.train(Skill.persuasion, 50);
-  maxp.train(Skill.law, 50);
+  maxp.train(Skill.persuasion, gameState.rules[Rule.juryLeaderXP]);
+  maxp.train(Skill.law, gameState.rules[Rule.juryLeaderXP]);
   for (Creature p in activeSquad!.livingMembers) {
     if (p != maxp) {
-      p.train(Skill.persuasion, 25);
-      p.train(Skill.law, 25);
+      p.train(Skill.persuasion, gameState.rules[Rule.jurySupportXP]);
+      p.train(Skill.law, gameState.rules[Rule.jurySupportXP]);
     }
   }
 
-  bool successPersuasion = maxp.skillCheck(Skill.persuasion, Difficulty.hard);
-  bool successLaw = maxp.skillCheck(Skill.law, Difficulty.challenging);
+  bool successPersuasion = maxp.skillCheck(
+    Skill.persuasion,
+    gameState.rules[Rule.juryPersuasion],
+  );
+  bool successLaw = maxp.skillCheck(Skill.law, gameState.rules[Rule.juryLaw]);
 
   if (successPersuasion && successLaw) {
     succeed = true;
@@ -746,7 +748,7 @@ Future<void> specialCourthouseJury() async {
       fillEncounter(CreatureTypeIds.juror, 12);
       printEncounter();
       siteAlarm = true;
-      siteCrime += 10;
+      siteCrime += gameState.rules[Rule.juryFailureCrime];
     }
 
     addDramaToSiteStory(Drama.juryTampering);
@@ -799,7 +801,7 @@ Future<void> specialPrisonControl(TileSpecial prisonControlType) async {
   }
 
   fillEncounter(CreatureTypeIds.prisoner, numleft);
-  delayedSuspicion(20 + lcsRandom(10));
+  _delayAfterAction();
 
   printEncounter();
   refresh();
@@ -809,8 +811,8 @@ Future<void> specialPrisonControl(TileSpecial prisonControlType) async {
 
   await noticeCheck();
   levelMap[locx][locy][locz].special = TileSpecial.none;
-  siteCrime += 30;
-  juiceparty(50, 1000);
+  siteCrime += gameState.rules[Rule.prisonReleaseCrime];
+  juiceparty(gameState.rules[Rule.prisonReleaseJuice], 1000);
   addDramaToSiteStory(Drama.releasedPrisoners);
 }
 
@@ -870,7 +872,7 @@ Future<void> specialGraffiti() async {
 
   sitestory?.claimed = 2;
 
-  delayedSuspicion(20 + lcsRandom(10));
+  _delayAfterAction();
 
   await noticeCheck(difficulty: Difficulty.hard);
 
@@ -948,6 +950,13 @@ Future<void> encounterMessage(
   await getKey();
 }
 
+void _delayAfterAction() {
+  final rules = gameState.rules;
+  delayedSuspicion(
+    rules[Rule.specialDelay] + lcsRandom(rules[Rule.specialSpread] + 1),
+  );
+}
+
 void delayedSuspicion(int time) {
   if (time < 1) time = 1;
   if (siteAlarmTimer > time || siteAlarmTimer == -1) siteAlarmTimer = time;
@@ -970,7 +979,11 @@ Future<void> specialPolluterEquipment() async {
   );
   if (!smash) return;
 
-  changePublicOpinion(View.pollution, 2, coloredByLcsOpinions: true);
+  changePublicOpinion(
+    View.pollution,
+    gameState.rules[Rule.pollutionImpact],
+    coloredByLcsOpinions: true,
+  );
 
   await _vandalizeTile();
 }
@@ -982,33 +995,41 @@ Future<void> specialLabEquipment() async {
   );
   if (!smash) return;
 
-  changePublicOpinion(View.animalResearch, 2, coloredByLcsOpinions: true);
+  changePublicOpinion(
+    View.animalResearch,
+    gameState.rules[Rule.researchImpact],
+    coloredByLcsOpinions: true,
+  );
 
   await _vandalizeTile();
 }
 
 Future<void> _vandalizeTile() async {
-  delayedSuspicion(20 + lcsRandom(10));
+  _delayAfterAction();
 
-  await noticeCheck(difficulty: Difficulty.heroic);
+  await noticeCheck(difficulty: gameState.rules[Rule.equipmentNotice]);
   levelMap[locx][locy][locz].special = TileSpecial.none;
   levelMap[locx][locy][locz].debris = true;
-  siteCrime += 2;
-  juiceparty(5, 200);
+  siteCrime += gameState.rules[Rule.equipmentCrime];
+  juiceparty(gameState.rules[Rule.equipmentJuice], 200);
   addDramaToSiteStory(Drama.vandalism);
   addPotentialCrime(squad, Crime.vandalism);
 }
 
 void _loot(Item item) => activeSquad!.loot.add(item);
 
-void _lootWeapon(String tag, int extraMags) {
-  WeaponType weaponType = weaponTypes[tag]!;
-  AmmoType? ammoType = weaponType.acceptableAmmo.firstOrNull;
-  _loot(Weapon.fromType(weaponType, fullammo: true));
-  if (ammoType != null && extraMags > 0) {
-    final rounds = extraMags * weaponType.ammoCapacity;
-    _loot(Ammo(ammoType.idName, stackSize: rounds));
+Future<bool> _collectRewards(RewardSite site) async {
+  final cache = siteRewards[site]!;
+  final found = await cache.collect(
+    activeSite?.type,
+    (message, second) => encounterMessage(message, line2: second),
+    _loot,
+  );
+  if (found) {
+    juiceparty(gameState.rules.scale(Rule.cacheJuice, cache.juice), cache.cap);
+    siteCrime += gameState.rules.scale(Rule.cacheCrime, cache.crime);
   }
+  return found;
 }
 
 Future<void> specialCEOSafe() async {
@@ -1020,64 +1041,10 @@ Future<void> specialCEOSafe() async {
 
   UnlockResult result = await unlock(UnlockTypes.safe);
 
-  if (result == UnlockResult.unlocked) {
-    bool empty = true;
-
-    if (!lcsGotDeagle) {
-      await encounterMessage("The squad has found a Desert Eagle.");
-      _lootWeapon("WEAPON_DESERT_EAGLE", 9);
-      lcsGotDeagle = true;
-      empty = false;
-    }
-
-    if (oneIn(2)) {
-      await encounterMessage("This guy sure had a lot of \$100 bills.");
-      _loot(Money(1000 * (1 + lcsRandom(10))));
-      empty = false;
-    }
-
-    if (oneIn(2)) {
-      await encounterMessage("The squad Liberates some expensive jewelry.");
-      _loot(Loot(LootTypeIds.expensiveJewelry, stackSize: 3));
-      empty = false;
-    }
-
-    if (oneIn(3)) {
-      await encounterMessage(
-        "There are some... very compromising photos here.",
-      );
-      _loot(Loot(LootTypeIds.ceoPhotos));
-      empty = false;
-    }
-
-    if (oneIn(3)) {
-      await encounterMessage("There are some drugs here.");
-      empty = false;
-    }
-
-    if (oneIn(3)) {
-      await encounterMessage(
-        "Wow, get a load of these love letters.",
-        line2: "The squad will take those.",
-      );
-      _loot(Loot(LootTypeIds.ceoLoveLetters));
-      empty = false;
-    }
-
-    if (oneIn(3)) {
-      await encounterMessage("These documents show serious tax evasion.");
-      _loot(Loot(LootTypeIds.ceoTaxPapers));
-      empty = false;
-    }
-
-    if (empty) {
-      await encounterMessage("Wow, it's empty.  That sucks.");
-    } else {
-      juiceparty(50, 1000);
-      siteCrime += 40;
-      addDramaToSiteStory(Drama.openedCEOSafe);
-      addPotentialCrime(squad, Crime.theft);
-    }
+  if (result == UnlockResult.unlocked &&
+      await _collectRewards(RewardSite.ceoSafe)) {
+    addDramaToSiteStory(Drama.openedCEOSafe);
+    addPotentialCrime(squad, Crime.theft);
   }
 
   await noticeCheck();
@@ -1093,220 +1060,14 @@ Future<void> specialNursingHomeSafe() async {
 
   UnlockResult result = await unlock(UnlockTypes.safe);
 
-  if (result == UnlockResult.unlocked) {
-    await encounterMessage(
-      "The squad has found documents detailing systemic elder abuse.",
-    );
-    _loot(Loot(LootTypeIds.elderAbuseEvidence));
-
-    juiceparty(50, 1000);
-    siteCrime += 40;
+  if (result == UnlockResult.unlocked &&
+      await _collectRewards(RewardSite.nursingHomeSafe)) {
     addDramaToSiteStory(Drama.openedNursingHomeSafe);
     addPotentialCrime(squad, Crime.theft);
   }
 
   await noticeCheck();
   levelMap[locx][locy][locz].special = TileSpecial.none;
-}
-
-enum PatientPersonality { lonely, angry, cheerful, depressed, withdrawn, basic }
-
-class PatientState {
-  PatientState(
-    this.description,
-    this.successMessage,
-    this.skill, {
-    this.difficulty = Difficulty.automatic,
-    this.juice = 5,
-    this.failMessage = "%HELPER% isn't sure what to do about that.",
-  });
-  String description;
-  int juice;
-  Skill skill;
-  int difficulty;
-  String successMessage;
-  String failMessage;
-}
-
-enum PatientStateKey {
-  lonely,
-  lyingInSamePosition,
-  pillsLookWrong,
-  bruiseOnLeftCheek,
-  leftInSoiledClothing,
-  leftInRestraints,
-  gladToHaveVisitor,
-  hallucinatesDeceasedRelative,
-  suspectsTheft,
-  swearsAtHelper,
-  inGoodSpirits,
-  asksForBook,
-  asksForChannelChange,
-  asksForRadio,
-}
-
-PatientState _getPatientState(PatientPersonality personality) {
-  Map<PatientStateKey, int> stateWeights = {};
-  switch (personality) {
-    case PatientPersonality.lonely:
-      stateWeights[PatientStateKey.lonely] = 10;
-      stateWeights[PatientStateKey.lyingInSamePosition] = 3;
-      stateWeights[PatientStateKey.pillsLookWrong] = 2;
-      stateWeights[PatientStateKey.bruiseOnLeftCheek] = 1;
-      stateWeights[PatientStateKey.leftInSoiledClothing] = 1;
-      stateWeights[PatientStateKey.gladToHaveVisitor] = 10;
-      stateWeights[PatientStateKey.hallucinatesDeceasedRelative] = 3;
-      stateWeights[PatientStateKey.suspectsTheft] = 1;
-      stateWeights[PatientStateKey.asksForBook] = 1;
-      stateWeights[PatientStateKey.asksForChannelChange] = 1;
-      stateWeights[PatientStateKey.asksForRadio] = 1;
-    case PatientPersonality.angry:
-      stateWeights[PatientStateKey.lonely] = 3;
-      stateWeights[PatientStateKey.lyingInSamePosition] = 3;
-      stateWeights[PatientStateKey.pillsLookWrong] = 2;
-      stateWeights[PatientStateKey.bruiseOnLeftCheek] = 3;
-      stateWeights[PatientStateKey.leftInSoiledClothing] = 3;
-      stateWeights[PatientStateKey.leftInRestraints] = 3;
-      stateWeights[PatientStateKey.gladToHaveVisitor] = 1;
-      stateWeights[PatientStateKey.hallucinatesDeceasedRelative] = 1;
-      stateWeights[PatientStateKey.suspectsTheft] = 3;
-      stateWeights[PatientStateKey.swearsAtHelper] = 6;
-      stateWeights[PatientStateKey.inGoodSpirits] = 1;
-      stateWeights[PatientStateKey.asksForBook] = 1;
-      stateWeights[PatientStateKey.asksForChannelChange] = 3;
-      stateWeights[PatientStateKey.asksForRadio] = 3;
-    case PatientPersonality.cheerful:
-      stateWeights[PatientStateKey.lonely] = 1;
-      stateWeights[PatientStateKey.lyingInSamePosition] = 3;
-      stateWeights[PatientStateKey.pillsLookWrong] = 2;
-      stateWeights[PatientStateKey.leftInSoiledClothing] = 3;
-      stateWeights[PatientStateKey.gladToHaveVisitor] = 10;
-      stateWeights[PatientStateKey.hallucinatesDeceasedRelative] = 3;
-      stateWeights[PatientStateKey.suspectsTheft] = 1;
-      stateWeights[PatientStateKey.inGoodSpirits] = 10;
-      stateWeights[PatientStateKey.asksForBook] = 3;
-      stateWeights[PatientStateKey.asksForChannelChange] = 3;
-      stateWeights[PatientStateKey.asksForRadio] = 3;
-    case PatientPersonality.depressed:
-      stateWeights[PatientStateKey.lonely] = 12;
-      stateWeights[PatientStateKey.lyingInSamePosition] = 6;
-      stateWeights[PatientStateKey.pillsLookWrong] = 2;
-      stateWeights[PatientStateKey.leftInSoiledClothing] = 6;
-      stateWeights[PatientStateKey.hallucinatesDeceasedRelative] = 6;
-      stateWeights[PatientStateKey.suspectsTheft] = 1;
-      stateWeights[PatientStateKey.asksForBook] = 1;
-      stateWeights[PatientStateKey.asksForChannelChange] = 6;
-      stateWeights[PatientStateKey.asksForRadio] = 1;
-    case PatientPersonality.withdrawn:
-      stateWeights[PatientStateKey.lonely] = 1;
-      stateWeights[PatientStateKey.lyingInSamePosition] = 3;
-      stateWeights[PatientStateKey.pillsLookWrong] = 2;
-      stateWeights[PatientStateKey.leftInSoiledClothing] = 3;
-      stateWeights[PatientStateKey.gladToHaveVisitor] = 1;
-      stateWeights[PatientStateKey.hallucinatesDeceasedRelative] = 3;
-      stateWeights[PatientStateKey.suspectsTheft] = 1;
-      stateWeights[PatientStateKey.inGoodSpirits] = 1;
-      stateWeights[PatientStateKey.swearsAtHelper] = 3;
-      stateWeights[PatientStateKey.asksForBook] = 6;
-      stateWeights[PatientStateKey.asksForChannelChange] = 6;
-      stateWeights[PatientStateKey.asksForRadio] = 6;
-    default:
-      for (PatientStateKey key in PatientStateKey.values) {
-        stateWeights[key] = 1;
-      }
-  }
-  switch (lcsRandomWeighted<PatientStateKey>(stateWeights)) {
-    case PatientStateKey.lonely:
-      return PatientState(
-        "%FIRSTLAST% is lonely and feels isolated here.",
-        "%HELPER% sits and talks with %FIRST% for a while.",
-        Skill.psychology,
-      );
-    case PatientStateKey.lyingInSamePosition:
-      return PatientState(
-        "%FIRSTLAST% has been lying in the same position all day.",
-        "%HELPER% repositions %FIRST% so %HE% is more comfortable.",
-        Skill.firstAid,
-        difficulty: Difficulty.easy,
-      );
-    case PatientStateKey.pillsLookWrong:
-      return PatientState(
-        "%FIRSTLAST% says the pills don't look right.",
-        "%HELPER% checks %FIRST%'s chart and gets %HIM% the right medication.",
-        Skill.firstAid,
-        difficulty: Difficulty.average,
-      );
-    case PatientStateKey.bruiseOnLeftCheek:
-      return PatientState(
-        "%FIRSTLAST% has a bruise on %HIS% left cheek.",
-        "%FIRST% confides in %HELPER% that one of the aides hit %HIM%.",
-        Skill.psychology,
-        difficulty: Difficulty.easy,
-      );
-    case PatientStateKey.leftInSoiledClothing:
-      return PatientState(
-        "%FIRSTLAST% has been left in soiled clothing.",
-        "%HELPER% helps %FIRST% get into a new set of clothes.",
-        Skill.firstAid,
-      );
-    case PatientStateKey.leftInRestraints:
-      return PatientState(
-        "%FIRSTLAST% has been left in restraints as a punishment.",
-        "%HELPER% releases the restraints so %FIRST% can move.",
-        Skill.security,
-      );
-    case PatientStateKey.gladToHaveVisitor:
-      return PatientState(
-        "%FIRSTLAST% is glad to have a visitor.",
-        "%HELPER% sits and talks with %FIRST% for a while.",
-        Skill.psychology,
-      );
-    case PatientStateKey.hallucinatesDeceasedRelative:
-      return PatientState(
-        "%FIRSTLAST% mistakes %HELPER% for a deceased relative.",
-        "%HELPER% helps %FIRST% remember them.",
-        Skill.psychology,
-        difficulty: Difficulty.easy,
-      );
-    case PatientStateKey.suspectsTheft:
-      return PatientState(
-        "%FIRSTLAST% asks if %HELPER% is here to steal from %HIM%.",
-        "%FIRST% confides in %HELPER% that one of the aides steals from %HIM%.",
-        Skill.psychology,
-        difficulty: Difficulty.average,
-      );
-    case PatientStateKey.swearsAtHelper:
-      return PatientState(
-        "%FIRSTLAST% swears bitterly at %HELPER%.",
-        "%HELPER% talks with %FIRST% and learns the aides verbally abuse %HIM%.",
-        Skill.psychology,
-        difficulty: Difficulty.average,
-      );
-    case PatientStateKey.inGoodSpirits:
-      return PatientState(
-        "%FIRSTLAST% seems to be in good spirits.",
-        "%HELPER% sits and talks with %FIRST%. It's nice to see %HIM% happy.",
-        Skill.psychology,
-      );
-    case PatientStateKey.asksForBook:
-      return PatientState(
-        "%FIRSTLAST% asks %HELPER% to bring %HIM% a book.",
-        "%HELPER% hands %FIRST% a book.",
-        Skill.writing,
-      );
-    case PatientStateKey.asksForChannelChange:
-      return PatientState(
-        "%FIRSTLAST% asks %HELPER% to change the TV channel.",
-        "%HELPER% changes the channel.",
-        Skill.computers,
-      );
-    case PatientStateKey.asksForRadio:
-      return PatientState(
-        "%FIRSTLAST% asks %HELPER% to turn the radio on.",
-        "%HELPER% turns on the radio.",
-        Skill.music,
-      );
-  }
 }
 
 Future<void> specialNursingHomePatient({bool done = false}) async {
@@ -1322,7 +1083,7 @@ Future<void> specialNursingHomePatient({bool done = false}) async {
   String formal = patientLastName;
   if (gender == Gender.male) formal = "Mr. $patientLastName";
   if (gender == Gender.female) formal = "Mrs. $patientLastName";
-  PatientPersonality personality = PatientPersonality.values.random;
+  final personality = residents.personality();
   nextRngSeed = oldSeed;
 
   if (done) {
@@ -1331,14 +1092,17 @@ Future<void> specialNursingHomePatient({bool done = false}) async {
   }
 
   // What state are they in?
-  PatientState patientState = _getPatientState(personality);
+  final patientState = residents.visit(personality);
   Creature helper = squad
       .sortedBy<num>((a) => a.skill(patientState.skill))
       .first;
   bool success = helper.skillCheck(patientState.skill, patientState.difficulty);
   int juice = patientState.juice;
-  int experience = 2;
-  if (patientState.difficulty > Difficulty.automatic) experience = 10;
+  final rules = gameState.rules;
+  final experience =
+      rules[patientState.difficulty > Difficulty.automatic
+          ? Rule.patientSkillXP
+          : Rule.patientEasyXP];
 
   // Indicate the squad is checking up on them
   String squadName = squad.length > 1 ? "The squad" : squad[0].name;
@@ -1355,22 +1119,29 @@ Future<void> specialNursingHomePatient({bool done = false}) async {
     String resultMessage;
     if (success) {
       resultMessage = patientState.successMessage;
-      juiceparty(juice, 200);
-      changePublicOpinion(View.retirement, 1, coloredByLcsOpinions: true);
-      changePublicOpinion(View.lcsLiked, 1);
+      juiceparty(juice, rules[Rule.patientJuiceCap]);
+      changePublicOpinion(
+        View.retirement,
+        rules[Rule.patientOpinion],
+        coloredByLcsOpinions: true,
+      );
+      changePublicOpinion(View.lcsLiked, rules[Rule.patientLikes]);
     } else {
       resultMessage = patientState.failMessage;
     }
     helper.train(patientState.skill, experience);
 
     // Fill in the variables in the state description and success/fail messages
-    String fillMessage(String message) => message
-        .replaceAll("%FIRSTLAST%", "$patientFirstName $patientLastName")
-        .replaceAll("%FIRST%", patientFirstName)
-        .replaceAll("%HIS%", gender.hisHer)
-        .replaceAll("%HIM%", gender.himHer)
-        .replaceAll("%HE%", gender.heShe)
-        .replaceAll("%HELPER%", helper.name);
+    String fillMessage(String message) {
+      final line = message
+          .replaceAll("%FIRSTLAST%", "$patientFirstName $patientLastName")
+          .replaceAll("%FIRST%", patientFirstName)
+          .replaceAll("%HIS%", gender.hisHer)
+          .replaceAll("%HIM%", gender.himHer)
+          .replaceAll("%HE%", gender.heShe)
+          .replaceAll("%HELPER%", helper.name);
+      return line.length <= 78 ? line : "${line.substring(0, 75)}...";
+    }
 
     // Show the result
     await encounterMessage(
@@ -1441,14 +1212,8 @@ Future<void> specialInsuranceSafe() async {
 
   UnlockResult result = await unlock(UnlockTypes.safe);
 
-  if (result == UnlockResult.unlocked) {
-    await encounterMessage(
-      "The squad has found documents detailing the insurance company's malfeasance.",
-    );
-    _loot(Loot(LootTypeIds.insuranceFraudEvidence));
-
-    juiceparty(50, 1000);
-    siteCrime += 40;
+  if (result == UnlockResult.unlocked &&
+      await _collectRewards(RewardSite.insuranceSafe)) {
     addDramaToSiteStory(Drama.openedInsuranceSafe);
     addPotentialCrime(squad, Crime.theft);
   }
@@ -1539,17 +1304,24 @@ Future<void> specialInsuranceClaimsTerminal() async {
     final scores = candidates.map((c) => c.skillRoll(Skill.computers)).toList();
     hacker = candidates[scores.lastIndexOf(scores.max)];
   }
-  bool success = hacker.skillCheck(Skill.computers, Difficulty.average);
-  hacker.train(Skill.computers, 20);
+  bool success = hacker.skillCheck(
+    Skill.computers,
+    gameState.rules[Rule.claimDifficulty],
+  );
+  hacker.train(Skill.computers, gameState.rules[Rule.claimXP]);
 
   if (success) {
     await encounterMessage(
       "${hacker.name} approves the $claimDescriptionShort claim.",
       color: lightGreen,
     );
-    juiceparty(5, 200);
-    changePublicOpinion(View.healthcare, 1, coloredByLcsOpinions: true);
-    changePublicOpinion(View.lcsLiked, 1);
+    juiceparty(gameState.rules[Rule.claimJuice], 200);
+    changePublicOpinion(
+      View.healthcare,
+      gameState.rules[Rule.claimOpinion],
+      coloredByLcsOpinions: true,
+    );
+    changePublicOpinion(View.lcsLiked, gameState.rules[Rule.claimLikes]);
   } else {
     await encounterMessage(
       "Error: User not authorized. Please contact the administrator.",
@@ -1611,68 +1383,15 @@ Future<void> specialArmory() async {
   await encounterMessage("Alarms go off!", color: red);
 
   setColor(white);
-  bool empty = true;
-  if (!lcsGotM249 && activeSite!.type == SiteType.armyBase) {
-    await encounterMessage("Jackpot! The squad found an M250 Machine Gun!");
-    _lootWeapon("WEAPON_M250_MACHINEGUN", 9);
-    lcsGotM249 = true;
-    empty = false;
-  }
-
-  if (oneIn(2)) {
-    await encounterMessage("The squad finds some M7 Assault Rifles.");
-    int num = 0;
-    do {
-      _lootWeapon("WEAPON_M7", 5);
-      num++;
-    } while (num < 2 || (oneIn(2) && num < 5));
-    empty = false;
-  }
-
-  if (oneIn(2)) {
-    await encounterMessage("The squad finds some M4 Carbines.");
-    int num = 0;
-    do {
-      _lootWeapon("WEAPON_M4", 5);
-      num++;
-    } while (num < 2 || (oneIn(2) && num < 5));
-    empty = false;
-  }
-
-  if (oneIn(2)) {
-    await encounterMessage("The squad finds some body armor.");
-    int num = 0;
-    do {
-      if (activeSite!.type == SiteType.armyBase) {
-        _loot(Clothing("CLOTHING_ARMYARMOR"));
-      } else {
-        _loot(Clothing("CLOTHING_CIVILLIANARMOR"));
-      }
-      num++;
-    } while (num < 2 || (oneIn(2) && num < 5));
-    empty = false;
-  }
-
-  int numleft;
-  if (empty) {
-    addPotentialCrime(squad, Crime.treason);
-    await encounterMessage("It's a trap!  The armory is empty.");
-    numleft = lcsRandom(6) + 4;
-  } else {
-    juiceparty(50, 1000);
-    siteCrime += 40;
+  final found = await _collectRewards(RewardSite.armory);
+  if (found) {
     addDramaToSiteStory(Drama.openedArmory);
     addPotentialCrime(squad, Crime.theft);
-    addPotentialCrime(squad, Crime.treason);
-    await encounterMessage("The guards are coming!");
-    numleft = lcsRandom(4) + 2;
   }
-  for (int i = 0; i < numleft; i++) {
-    if (activeSite!.type == SiteType.armyBase) {
-      encounter.add(Creature.fromId(CreatureTypeIds.soldier));
-    } else {
-      encounter.add(Creature.fromId(CreatureTypeIds.merc));
-    }
+  addPotentialCrime(squad, Crime.treason);
+  if (found) await encounterMessage("The guards are coming!");
+  for (final type in securityPosts.roll(activeSite!, trap: !found)) {
+    encounter.add(Creature.fromId(type));
   }
 
   levelMap[locx][locy][locz].special = TileSpecial.none;
@@ -1688,13 +1407,7 @@ Future<void> specialCorporateSafe() async {
   UnlockResult result = await unlock(UnlockTypes.safe);
 
   if (result == UnlockResult.unlocked) {
-    await encounterMessage("The Squad has found some very interesting files.");
-
-    _loot(Loot(LootTypeIds.corpFiles));
-    _loot(Loot(LootTypeIds.corpFiles));
-
-    juiceparty(50, 1000);
-    siteCrime += 40;
+    await _collectRewards(RewardSite.corporateSafe);
   }
 
   if (result != UnlockResult.noAttempt) {
@@ -1795,45 +1508,9 @@ Future<void> specialDisplayCase() async {
 }
 
 void spawnSecurity() {
-  // add a bouncer if there isn't one in the first slot
-  if (!siteAlarm && encounter.isEmpty) {
-    switch (activeSite!.type) {
-      case SiteType.policeStation:
-      case SiteType.courthouse:
-      case SiteType.publicPark:
-        encounter.add(Creature.fromId(CreatureTypeIds.cop));
-        encounter.add(Creature.fromId(CreatureTypeIds.cop));
-      case SiteType.prison:
-        encounter.add(Creature.fromId(CreatureTypeIds.prisonGuard));
-        encounter.add(Creature.fromId(CreatureTypeIds.prisonGuard));
-        encounter.add(Creature.fromId(CreatureTypeIds.guardDog));
-      case SiteType.whiteHouse:
-        encounter.add(Creature.fromId(CreatureTypeIds.secretService));
-        encounter.add(Creature.fromId(CreatureTypeIds.secretService));
-        encounter.add(Creature.fromId(CreatureTypeIds.secretService));
-        encounter.add(Creature.fromId(CreatureTypeIds.secretService));
-      case SiteType.intelligenceHQ:
-        encounter.add(Creature.fromId(CreatureTypeIds.agent));
-        encounter.add(Creature.fromId(CreatureTypeIds.agent));
-        encounter.add(Creature.fromId(CreatureTypeIds.guardDog));
-      case SiteType.armyBase:
-        encounter.add(Creature.fromId(CreatureTypeIds.militaryPolice));
-        encounter.add(Creature.fromId(CreatureTypeIds.militaryPolice));
-      case SiteType.barAndGrill:
-      case SiteType.bombShelter:
-      case SiteType.bunker:
-        if (activeSite!.controller == SiteController.ccs) {
-          encounter.add(Creature.fromId(CreatureTypeIds.ccsVigilante));
-          encounter.add(Creature.fromId(CreatureTypeIds.ccsVigilante));
-        }
-      case SiteType.corporateHQ:
-      case SiteType.ceoHouse:
-      case SiteType.bank:
-      case SiteType.nuclearPlant:
-      default:
-        encounter.add(Creature.fromId(CreatureTypeIds.merc));
-        encounter.add(Creature.fromId(CreatureTypeIds.merc));
-    }
+  if (siteAlarm || encounter.isNotEmpty) return;
+  for (final type in securityPosts.roll(activeSite!)) {
+    encounter.add(Creature.fromId(type));
   }
 }
 
@@ -2215,13 +1892,17 @@ Future<void> specialBankTeller() async {
 
 Future<void> specialBankMoney() async {
   levelMap[locx][locy][locz].special = TileSpecial.none;
-  await encounterMessage(
-    "The squad loads bricks of cash into a duffel bag.",
-    color: lightGreen,
-  );
-
-  _loot(Money(20000));
-  siteCrime += 20;
+  final cash = gameState.rules[Rule.vaultCash];
+  if (cash > 0) {
+    await encounterMessage(
+      "The squad loads bricks of cash into a duffel bag.",
+      color: lightGreen,
+    );
+    _loot(Money(cash));
+  } else {
+    await encounterMessage("There is no cash here.");
+  }
+  siteCrime += gameState.rules[Rule.vaultCrime];
 
   if (postAlarmTimer <= 80) bankSwatResponses = 0;
 
@@ -2380,7 +2061,7 @@ Future<void> lootGroundBase() async {
 }
 
 Future<void> lootGroundSite() async {
-  delayedSuspicion(20 + lcsRandom(10));
+  _delayAfterAction();
 
   Item? item = lootItemForSite(siteType);
   if (item != null) {
@@ -2394,392 +2075,4 @@ Future<void> lootGroundSite() async {
   }
 }
 
-Item? lootItemForSite(SiteType site) {
-  Item? item;
-
-  String newLootType = "", newWeaponType = "", newArmorType = "";
-
-  switch (site) {
-    case SiteType.tenement:
-      if (oneIn(25)) {
-        List<String> rndWeps = [
-          "WEAPON_BASEBALLBAT",
-          "WEAPON_CROWBAR",
-          "WEAPON_SHANK",
-          "WEAPON_SYRINGE",
-          "WEAPON_CHAIN",
-          "WEAPON_GUITAR",
-          "WEAPON_SPRAYCAN",
-        ];
-        newWeaponType = rndWeps.random;
-      } else if (oneIn(20)) {
-        List<String> rndArmors = [
-          "CLOTHING_CHEAPDRESS",
-          "CLOTHING_CHEAPSUIT",
-          "CLOTHING_CLOTHES",
-          "CLOTHING_TRENCHCOAT",
-          "CLOTHING_WORKCLOTHES",
-          "CLOTHING_TOGA",
-          "CLOTHING_PRISONER",
-        ];
-        newArmorType = rndArmors.random;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.kidArt;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.dirtySock;
-      } else {
-        newLootType = LootTypeIds.familyPhoto;
-      }
-    case SiteType.bank:
-      if (oneIn(4)) {
-        newLootType = LootTypeIds.watch;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.pda;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.apartment:
-      if (oneIn(25)) {
-        List<String> rndWeps = [
-          "WEAPON_BASEBALLBAT",
-          "WEAPON_22_REVOLVER",
-          "WEAPON_44_REVOLVER",
-          "WEAPON_NIGHTSTICK",
-          "WEAPON_GUITAR",
-        ];
-        newWeaponType = rndWeps.random;
-      } else if (oneIn(20)) {
-        List<String> rndArmors = [
-          "CLOTHING_CHEAPDRESS",
-          "CLOTHING_CHEAPSUIT",
-          "CLOTHING_CLOTHES",
-          "CLOTHING_TRENCHCOAT",
-          "CLOTHING_WORKCLOTHES",
-          "CLOTHING_CLOWNSUIT",
-          "CLOTHING_FURSUIT",
-        ];
-        newArmorType = rndArmors.random;
-      } else if (oneIn(5)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(4)) {
-        newLootType = LootTypeIds.silverware;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.trinket;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.cheapJewelry;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.upscaleApartment:
-      if (oneIn(30)) {
-        List<String> rndWeps = [
-          "WEAPON_BASEBALLBAT",
-          "WEAPON_COMBATKNIFE",
-          "WEAPON_DAISHO",
-          "WEAPON_PUMP_SHOTGUN",
-          "WEAPON_44_REVOLVER",
-          "WEAPON_45_HANDGUN",
-          "WEAPON_AR15",
-          "WEAPON_M4",
-        ];
-        //make sure the number of types matches the random range...
-        newWeaponType = rndWeps[lcsRandom(8 - laws[Law.gunControl]!.index)];
-      } else if (oneIn(20)) {
-        List<String> rndArmors = [
-          "CLOTHING_EXPENSIVEDRESS",
-          "CLOTHING_BLACKDRESS",
-          "CLOTHING_EXPENSIVESUIT",
-          "CLOTHING_BLACKSUIT",
-          "CLOTHING_BONDAGEGEAR",
-          "CLOTHING_CAMOSUIT",
-          "CLOTHING_BLACKROBE",
-          "CLOTHING_LABCOAT",
-        ];
-        newArmorType = rndArmors.random;
-      } else if (oneIn(10)) {
-        newLootType = LootTypeIds.expensiveJewelry;
-      } else if (oneIn(5)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(4)) {
-        newLootType = LootTypeIds.silverware;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.pda;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.cheapJewelry;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.cosmeticsLab:
-    case SiteType.nuclearPlant:
-    case SiteType.geneticsLab:
-      if (oneIn(20)) {
-        newLootType = LootTypeIds.researchFiles;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.labEquipment;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.computer;
-      } else if (oneIn(5)) {
-        newLootType = LootTypeIds.pda;
-      } else if (oneIn(5)) {
-        newLootType = LootTypeIds.chemical;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.policeStation:
-      if (oneIn(25)) {
-        List<String> rndWeps = [
-          "WEAPON_NIGHTSTICK",
-          "WEAPON_NIGHTSTICK",
-          "WEAPON_PUMP_SHOTGUN",
-          "WEAPON_9MM_HANDGUN",
-          "WEAPON_MP5",
-          "WEAPON_M4",
-        ];
-        newWeaponType = rndWeps.random;
-      } else if (oneIn(25)) {
-        List<String> rndArmors = [
-          "CLOTHING_POLICEUNIFORM",
-          "CLOTHING_POLICEUNIFORM",
-          "CLOTHING_POLICEARMOR",
-          "CLOTHING_POLICEUNIFORM",
-          "CLOTHING_SWATARMOR",
-          "CLOTHING_POLICEUNIFORM",
-          "CLOTHING_POLICEARMOR",
-        ];
-        newArmorType = rndArmors.random;
-      } else if (oneIn(20)) {
-        newLootType = LootTypeIds.policeRecords;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.pda;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.courthouse:
-      if (oneIn(20)) {
-        newLootType = LootTypeIds.judgeFiles;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.pda;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.prison:
-      if (oneIn(5)) {
-        newArmorType = "CLOTHING_PRISONER";
-      } else {
-        newWeaponType = "WEAPON_SHANK";
-      }
-    case SiteType.whiteHouse:
-      if (oneIn(20)) {
-        newLootType = LootTypeIds.secretDocuments;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.pda;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.armyBase:
-      if (oneIn(3)) {
-        List<String> rndWeps = ["WEAPON_9MM_HANDGUN", "WEAPON_M4", "WEAPON_M7"];
-        newWeaponType = rndWeps.random;
-      } else if (oneIn(2)) {
-        List<String> rndArmors = ["CLOTHING_ARMYARMOR"];
-        newArmorType = rndArmors.random;
-      } else if (oneIn(20)) {
-        newLootType = LootTypeIds.secretDocuments;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.watch;
-      } else {
-        newLootType = LootTypeIds.trinket;
-      }
-    case SiteType.intelligenceHQ:
-      if (oneIn(24)) {
-        List<String> rndWeps = [
-          "WEAPON_FLAMETHROWER",
-          "WEAPON_45_HANDGUN",
-          "WEAPON_MP5",
-          "WEAPON_M4",
-          "WEAPON_M7",
-        ];
-        newWeaponType = rndWeps.random;
-      } else if (oneIn(20)) {
-        newLootType = LootTypeIds.secretDocuments;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.pda;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.fireStation:
-      if (oneIn(25)) {
-        newArmorType = "CLOTHING_BUNKERGEAR";
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.trinket;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.sweatshop:
-      newLootType = LootTypeIds.fineCloth;
-    case SiteType.dirtyIndustry:
-      newLootType = LootTypeIds.chemical;
-    case SiteType.corporateHQ:
-      if (oneIn(50)) {
-        newLootType = LootTypeIds.corpFiles;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.pda;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.ceoHouse:
-      if (oneIn(50)) {
-        List<String> rndArmors = [
-          "CLOTHING_EXPENSIVEDRESS",
-          "CLOTHING_EXPENSIVESUIT",
-          "CLOTHING_EXPENSIVESUIT",
-          "CLOTHING_EXPENSIVESUIT",
-          "CLOTHING_BONDAGEGEAR",
-        ];
-        newArmorType = rndArmors.random;
-      }
-      if (oneIn(6)) {
-        newLootType = LootTypeIds.watch;
-      } else if (oneIn(5)) {
-        newLootType = LootTypeIds.pda;
-      } else if (oneIn(4)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.silverware;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.expensiveJewelry;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.amRadioStation:
-      if (oneIn(20)) {
-        newLootType = LootTypeIds.amRadioFiles;
-      } else if (oneIn(4)) {
-        newLootType = LootTypeIds.microphone;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.pda;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.cellphone;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.cableNewsStation:
-      if (oneIn(20)) {
-        newLootType = LootTypeIds.cableNewsFiles;
-      } else if (oneIn(4)) {
-        newLootType = LootTypeIds.microphone;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.pda;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.cellphone;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.insuranceOffice:
-      if (oneIn(50)) {
-        newLootType = LootTypeIds.insuranceFraudEvidence;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.pda;
-      } else {
-        newLootType = LootTypeIds.computer;
-      }
-    case SiteType.nursingHome:
-      if (oneIn(50)) {
-        newLootType = LootTypeIds.elderAbuseEvidence;
-      } else if (oneIn(5)) {
-        newLootType = LootTypeIds.watch;
-      } else if (oneIn(4)) {
-        newLootType = LootTypeIds.cellphone;
-      } else if (oneIn(3)) {
-        newLootType = LootTypeIds.trinket;
-      } else if (oneIn(2)) {
-        newLootType = LootTypeIds.silverware;
-      } else {
-        newLootType = LootTypeIds.familyPhoto;
-      }
-    case SiteType.barAndGrill:
-    case SiteType.bunker:
-    case SiteType.bombShelter:
-      //storming a CCS stronghold. Logically you ought to get all the leftover stuff if you win...
-      List<String> rndWeps = [
-        "WEAPON_9MM_HANDGUN",
-        "WEAPON_45_HANDGUN",
-        "WEAPON_22_REVOLVER",
-        "WEAPON_44_REVOLVER",
-        "WEAPON_MP5",
-        "WEAPON_M4",
-      ];
-      List<String> rndArmors = [
-        "CLOTHING_CHEAPSUIT",
-        "CLOTHING_CLOTHES",
-        "CLOTHING_TRENCHCOAT",
-        "CLOTHING_DUSTER",
-        "CLOTHING_WORKCLOTHES",
-        "CLOTHING_PMC",
-        "CLOTHING_CAMOSUIT",
-        "CLOTHING_TACHARNESS",
-        "CLOTHING_HEAVYARMOR",
-      ];
-      switch (lcsRandom(3)) {
-        case 0:
-          newWeaponType = rndWeps.random;
-        case 1:
-          newArmorType = rndArmors.random;
-        default:
-          if (oneIn(5)) {
-            newLootType = LootTypeIds.cellphone;
-          } else if (oneIn(4)) {
-            newLootType = LootTypeIds.silverware;
-          } else if (oneIn(3)) {
-            newLootType = LootTypeIds.trinket;
-          } else if (oneIn(2)) {
-            newLootType = LootTypeIds.cheapJewelry;
-          } else {
-            newLootType = LootTypeIds.computer;
-          }
-      }
-    default:
-      break;
-  }
-  item = null;
-  if (newLootType.isNotEmpty) {
-    item = Loot(newLootType);
-  }
-  if (newArmorType.isNotEmpty) {
-    Clothing a = Clothing(newArmorType);
-    if (oneIn(3)) a.damaged = true;
-    item = a;
-  }
-
-  if (newWeaponType.isNotEmpty) {
-    Weapon w = Weapon(newWeaponType);
-    if (w.type.usesAmmo) {
-      if (oneIn(2) || //50% chance of being loaded...
-          //except for the most exotic weapons, which are always loaded.
-          w.type.idName == "WEAPON_DESERT_EAGLE" ||
-          w.type.idName == "WEAPON_FLAMETHROWER") //Make weapon property? -XML
-      {
-        w.ammo = w.type.ammoCapacity;
-        w.loadedAmmoType = w.type.acceptableAmmo.firstOrNull;
-      }
-    }
-    item = w;
-  }
-  return item;
-}
+Item? lootItemForSite(SiteType site) => siteLoot.roll(site);

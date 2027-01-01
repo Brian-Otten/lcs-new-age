@@ -5,9 +5,10 @@ import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/conversion.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
+import 'package:lcs_new_age/creature/creature_variants.dart';
 import 'package:lcs_new_age/creature/creature_work_locations.dart';
+import 'package:lcs_new_age/creature/encounter_background.dart';
 import 'package:lcs_new_age/creature/gender.dart';
-import 'package:lcs_new_age/creature/hardcoded_creature_type_stuff.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
@@ -19,8 +20,8 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 Creature creatureBuilder(Creature creature, {Alignment? align}) {
   final encounterType = creature.type;
-  final prisoner = encounterType.id == CreatureTypeIds.prisoner;
-  if (prisoner) creature.type = prisonerBackground();
+  final background = encounterBackgrounds[encounterType.id];
+  if (background != null) creature.type = background.choose(encounterType);
   final type = creature.type;
   creature.name = encounterType.randomEncounterName;
 
@@ -38,10 +39,8 @@ Creature creatureBuilder(Creature creature, {Alignment? align}) {
 
   creature.infiltration = type.infiltration.rollDouble() / 100;
 
-  applyHardcodedCreatureTypeStuff(creature, type);
-  if (prisoner && creature.align == Alignment.conservative) {
-    creature.align = nonConservativeAlignment();
-  }
+  if (type.variant case final variant?) creatureVariants[variant]!(creature);
+  if (background != null) creature.align = background.adjust(creature.align);
 
   // Convert to Conservative if alienated
   if (mode == GameMode.site) {

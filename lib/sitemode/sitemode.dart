@@ -37,6 +37,7 @@ import 'package:lcs_new_age/sitemode/siege_movement.dart';
 import 'package:lcs_new_age/sitemode/site_display.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/stealth.dart';
+import 'package:lcs_new_age/sitemode/xml_maps.dart';
 import 'package:lcs_new_age/talk/talk.dart';
 import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/colors.dart';
@@ -64,11 +65,11 @@ Future<void> siteMode(Site loc) async {
     ccsBossConverts = 0;
 
     //Start at entrance to map
-    locx = MAPX >> 1;
-    locy = 1;
-    locz = 0;
-    // Second floor start of White House
-    if (loc.type == SiteType.whiteHouse && currentTile.wall) locz++;
+    final entrance = xmlSiteMaps[loc.type.profile.map]?.entrance ??
+        defaultEntrance(loc.type);
+    locx = entrance.x;
+    locy = entrance.y;
+    locz = entrance.z;
 
     // Visit everything that can be found from the starting location without
     // going through a wall or door
@@ -1120,11 +1121,9 @@ Future<void> _siteModeAux() async {
           initSiteName(activeSite!);
 
           // CCS Safehouse killed?
-          if (activeSite!.type == SiteType.bombShelter ||
-              activeSite!.type == SiteType.barAndGrill ||
-              activeSite!.type == SiteType.bunker) {
+          if (activeSite!.type.profile.ccsBase) {
             ccsBaseKills++;
-            if (ccsBaseKills < 3) {
+            if (ccsBaseKills < ccsBasesToDefeat) {
               ccsState = CCSStrength.values[max(0, ccsState.index - 1)];
             } else {
               ccsState = CCSStrength.defeated;
@@ -1254,9 +1253,8 @@ Future<void> _siteModeAux() async {
             }
 
             if (activeSite!.siege.activeSiegeType == SiegeType.ccs) {
-              // CCS DOES NOT capture the warehouse -- reverse earlier assumption of your defeat!
-              if (activeSite!.type == SiteType.warehouse ||
-                  activeSite!.type == SiteType.drugHouse) {
+              // Reverse the provisional capture after a successful defense.
+              if (activeSite!.type.profile.claimable || activeSite!.type.profile.ccsCanCapture) {
                 activeSite!.controller = SiteController.lcs;
               }
             }
@@ -1572,16 +1570,10 @@ Future<void> _siteModeAux() async {
 
 /* site - determines spin on site news story, "too hot" timer */
 Future<void> _resolveSite(Site? startingBase) async {
-  bool doesNotReportCrimes =
-      activeSite!.type == SiteType.bombShelter ||
-      activeSite!.type == SiteType.barAndGrill ||
-      activeSite!.type == SiteType.bunker ||
-      activeSite!.type == SiteType.warehouse ||
-      activeSite!.type == SiteType.drugHouse ||
-      activeSite!.type == SiteType.homelessEncampment;
+  final profile = activeSite!.type.profile;
   if ((siteAlarm ||
           sitestory!.drama.any((d) => d == Drama.bankTellerRobbery)) &&
-      !doesNotReportCrimes) {
+      profile.reportsCrime) {
     commitPotentialCrimes();
   } else {
     clearPotentialCrimes();
@@ -1593,9 +1585,7 @@ Future<void> _resolveSite(Site? startingBase) async {
 
   if (siteCrime > 50 + lcsRandom(50)) {
     if (activeSite!.controller == SiteController.unaligned) {
-      // Capture a warehouse or crack den?
-      if (activeSite!.type == SiteType.warehouse ||
-          activeSite!.type == SiteType.drugHouse) {
+      if (profile.claimable) {
         // Capture safehouse for the glory of the LCS!
         activeSite!.controller = SiteController.lcs;
         initSiteName(activeSite!);
@@ -1637,15 +1627,11 @@ Future<void> _resolveSite(Site? startingBase) async {
   } else if (siteCrime > 10 &&
       (activeSite!.controller == SiteController.unaligned ||
           activeSite!.rent > 500)) {
-    if (activeSite!.type != SiteType.bombShelter &&
-        activeSite!.type != SiteType.barAndGrill &&
-        activeSite!.type != SiteType.bunker &&
-        activeSite!.type != SiteType.warehouse &&
-        activeSite!.type != SiteType.drugHouse) {
-      if (securityable(activeSite!.type) > 0) {
+    if (profile.crimeResponse) {
+      if (profile.security > 0) {
         activeSite!.highSecurity = siteCrime;
       } else {
-        activeSite!.closed = 7;
+        activeSite!.closed = profile.closedDays;
       }
     }
   }

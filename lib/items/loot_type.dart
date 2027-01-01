@@ -3,8 +3,8 @@ import 'package:lcs_new_age/items/item_type.dart';
 Map<String, LootType> lootTypes = {};
 
 class LootType extends ItemType {
-  LootType(String id) : super(id) {
-    lootTypes[id] = this;
+  LootType(String id, {bool register = true}) : super(id, register: register) {
+    if (register) lootTypes[id] = this;
   }
   bool stackable = false;
   bool noQuickFencing = false;

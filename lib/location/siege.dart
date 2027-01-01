@@ -114,7 +114,7 @@ Future<void> surrenderAndDie(Site loc) async {
 
   if (loc.siege.activeSiegeType == SiegeType.ccs &&
       loc.rent == 0 &&
-      loc.type == SiteType.warehouse) {
+      loc.type.profile.ccsCanCapture) {
     loc.controller = SiteController.ccs;
   }
 
@@ -332,8 +332,8 @@ Future<void> surrenderToMedicalIndustry(Site loc) async {
     e.medicalBills = 0;
   }
 
-  // The medical industry backs off for a couple of months.
-  loc.siege.timeuntilmedical = -60;
+  // The same cooldown applies after surrender and a resolved raid.
+  loc.siege.timeuntilmedical = -gameState.rules[Rule.collectorCooldown];
 
   erase();
 

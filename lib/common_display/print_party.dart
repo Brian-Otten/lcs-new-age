@@ -60,10 +60,7 @@ void printSkillSummary(
   bool bright = false;
   for (Skill sk in Skill.values) {
     skill += c.rawSkill[sk]!;
-    if (c.rawSkillXP[sk]! >= 100 + (10 * c.rawSkill[sk]!) &&
-        c.rawSkill[sk]! < c.skillCap(sk)) {
-      bright = true;
-    }
+    if (c.readyToLevel(sk)) bright = true;
   }
   setColor(bright ? white : lightGray);
   mvaddstr(y, x, "$skill");

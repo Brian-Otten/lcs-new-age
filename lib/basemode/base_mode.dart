@@ -536,9 +536,9 @@ void addFlagButton(int y, int x, Site loc) {
     enabled = ownsAnyFlag;
     highlight = false;
   } else {
-    bool canSwitch = ownsAnyFlag || ledger.funds >= 20;
-    String price = ownsAnyFlag ? "" : "(\$20)";
-    enabled = canSwitch;
+    final flagPrice = gameState.rules[Rule.flagPrice];
+    String price = ownsAnyFlag ? "" : "(\$$flagPrice)";
+    enabled = ownsAnyFlag || ledger.funds >= flagPrice;
     highlight = false;
     if (loc.hasFlag) {
       label = "P - Pride: Switch flags $price";

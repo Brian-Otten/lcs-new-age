@@ -23,7 +23,8 @@ Future<void> supremeCourt() async {
     setColor(lightGray);
   }
 
-  int cnum = lcsRandom(5) + 2, bias = 0;
+  final cnum = lcsRandom(gameState.rules[Rule.maxCourtCases] - 1) + 2;
+  int bias = 0;
   List<Law> scase = List.filled(cnum, Law.elections);
   List<int> scasedir = List.filled(cnum, -1);
   List<Law> availableLaws = [...Law.values];

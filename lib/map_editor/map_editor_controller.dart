@@ -2,9 +2,13 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/site_profile.dart';
 import 'package:lcs_new_age/map_editor/editor_tools.dart';
+import 'package:lcs_new_age/modding/xml_mod.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_dame.dart';
+import 'package:lcs_new_age/sitemode/xml_maps.dart';
+import 'package:xml/xml.dart';
 
 // One reversible change to a single tile, recorded for undo/redo.
 class _CellEdit {
@@ -72,7 +76,15 @@ class MapEditorController extends ChangeNotifier {
   // has no custom map file.
   Future<void> loadSiteType(SiteType type) async {
     siteType = type;
+    if (siteProfiles.isEmpty) await ensureEditorProfiles();
+    if (type != siteType) return;
     final String name = dameMapNameForSiteType(type);
+    final custom = xmlSiteMaps[name];
+    if (custom != null) {
+      _loadMap(name, custom);
+      return;
+    }
+    _customEntrance = null;
     bool loaded = false;
     if (name.isNotEmpty) {
       loaded = await readDAMEMap(name);
@@ -84,7 +96,7 @@ class MapEditorController extends ChangeNotifier {
         tile.siegeflag = 0;
       }
     }
-    mapBaseName = name.isNotEmpty ? name : 'CustomMap';
+    mapBaseName = name.isNotEmpty ? name : type.profile.template ?? 'CustomMap';
     floorCount = _detectFloorCount();
     currentFloor = 0;
     _undo.clear();
@@ -133,6 +145,7 @@ class MapEditorController extends ChangeNotifier {
       readMapCBSpecials(x, y, z, value);
     }
     mapBaseName = baseName.isNotEmpty ? baseName : 'CustomMap';
+    _customEntrance = null;
     // An explicitly imported floor may be completely blank.
     floorCount =
         1 + [0, ...tilesByFloor.keys, ...specialsByFloor.keys].reduce(max);
@@ -157,6 +170,7 @@ class MapEditorController extends ChangeNotifier {
 
   // Clears every floor to blank floor tiles, keeping the current site type.
   void newBlankMap() {
+    _customEntrance = null;
     for (final SiteTile tile in levelMap.all) {
       tile.flag = 0;
       tile.special = TileSpecial.none;
@@ -186,25 +200,133 @@ class MapEditorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Match the White House entrance used by site mode when the ground floor
-  // is walled off. A custom one-floor layout still needs a ground entrance.
-  int get _entranceFloor =>
-      siteType == SiteType.whiteHouse &&
-          floorCount > 1 &&
-          levelMap[MAPX >> 1][1][0].wall
-      ? 1
-      : 0;
+  MapEntrance? _customEntrance;
+  MapEntrance get entrancePoint =>
+      _customEntrance ?? defaultEntrance(siteType, floors: floorCount);
+
+  void _loadMap(String name, XmlSiteMap layout) {
+    layout.apply();
+    mapBaseName = name;
+    _customEntrance = layout.entrance;
+    floorCount = layout.floorCount;
+    currentFloor = 0;
+    previewMode = false;
+    dirty = false;
+    _undo.clear();
+    _redo.clear();
+    _clearDragSilently();
+    notifyListeners();
+  }
+
+  /// Import just the selected map. Other tables in the file never install
+  /// themselves or mutate the current game from the editor.
+  void loadImportedXml(String filename, String source) {
+    final mod = XmlMod.parse(filename, source);
+    final table = XmlCatalog(mod.records);
+    final maps = table.rows('maps');
+    final sites = table.rows('sites');
+    final selected = sites[siteType.xmlId]?.getAttribute('map');
+    final id = maps.containsKey(selected) ? selected : maps.keys.singleOrNull;
+    if (id == null) {
+      throw const FormatException(
+        'Choose a file with one map or a map for the selected site.',
+      );
+    }
+    final types = SiteType.values.asNameMap();
+    final match = sites.entries
+        .where((e) => e.value.getAttribute('map') == id)
+        .singleOrNull;
+    final type = types[match?.key] ?? siteType;
+    if (type.index >= SiteType.downtown.index) {
+      throw const FormatException('Choose a playable site type.');
+    }
+    final layout = XmlSiteMap.read(maps[id]!);
+    siteType = type;
+    _loadMap(id, layout);
+  }
+
+  String exportXml() {
+    final key = siteType.xmlId;
+    final id = 'map-$key';
+    final entry = entrancePoint;
+    final builder = XmlBuilder();
+    builder.element(
+      'mod',
+      attributes: {'id': id, 'name': '${siteType.name} map'},
+      nest: () {
+        builder.element(
+          'maps',
+          nest: () {
+            builder.element(
+              'map',
+              attributes: {
+                'idname': id,
+                'x': '${entry.x}',
+                'y': '${entry.y}',
+                'floor': '${entry.z + 1}',
+              },
+              nest: () {
+                for (int z = 0; z < floorCount; z++) {
+                  builder.element(
+                    'floor',
+                    nest: () {
+                      builder.element(
+                        'tiles',
+                        nest: floorCsv(z, specials: false),
+                      );
+                      builder.element(
+                        'specials',
+                        nest: floorCsv(z, specials: true),
+                      );
+                    },
+                  );
+                }
+              },
+            );
+          },
+        );
+        builder.element(
+          'sites',
+          nest: () {
+            builder.element('site', attributes: {'idname': key, 'map': id});
+          },
+        );
+      },
+    );
+    final doc = builder.buildDocument();
+    // Fail before opening a file dialog if this map cannot be played.
+    XmlSiteMap.read(doc.findAllElements('map').single);
+    // Pretty printing collapses CSV row breaks inside text elements.
+    return doc.toXmlString();
+  }
+
+  String floorCsv(int z, {required bool specials}) {
+    final StringBuffer buffer = StringBuffer();
+    for (int y = 0; y < MAPY; y++) {
+      final List<String> row = <String>[];
+      for (int x = 0; x < MAPX; x++) {
+        final SiteTile tile = levelMap[x][y][z];
+        row.add(
+          (specials ? csvIdForSpecial(tile.special) : csvIdForTile(tile))
+              .toString(),
+        );
+      }
+      buffer.writeln(row.join(','));
+    }
+    return buffer.toString();
+  }
 
   // Authoring sanity checks. Returns human-readable warnings (empty == clean).
   List<String> validate() {
     final List<String> issues = <String>[];
-    final SiteTile entrance = levelMap[MAPX >> 1][1][_entranceFloor];
+    final start = entrancePoint;
+    final SiteTile entrance = levelMap[start.x][start.y][start.z];
     if (entrance.wall ||
         entrance.door ||
         entrance.chainlink ||
         entrance.metal) {
       issues.add(
-        'Entrance at (${MAPX >> 1}, 1) is blocked — squads cannot enter.',
+        'Entrance at (${start.x}, ${start.y}) is blocked — squads cannot enter.',
       );
     }
     int upOn(int z) => levelMap
@@ -289,7 +411,8 @@ class MapEditorController extends ChangeNotifier {
     // `wall`. Don't treat `metal` as impassable or metal doors get sealed off.
     bool passable(SiteTile t) => !t.wall && !t.chainlink;
     final Set<(int, int, int)> visited = <(int, int, int)>{};
-    final List<(int, int, int)> queue = [(MAPX >> 1, 1, _entranceFloor)];
+    final start = entrancePoint;
+    final List<(int, int, int)> queue = [(start.x, start.y, start.z)];
     while (queue.isNotEmpty) {
       final (int, int, int) p = queue.removeLast();
       if (visited.contains(p)) continue;
@@ -358,9 +481,10 @@ class MapEditorController extends ChangeNotifier {
 
   void enterPreview() {
     previewMode = true;
-    currentFloor = _entranceFloor;
-    playerX = MAPX >> 1;
-    playerY = 1;
+    final start = entrancePoint;
+    currentFloor = start.z;
+    playerX = start.x;
+    playerY = start.y;
     explored.clear();
     _revealAround();
     _clearDragSilently();

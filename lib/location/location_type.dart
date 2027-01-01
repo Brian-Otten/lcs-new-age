@@ -1,3 +1,5 @@
+import 'package:lcs_new_age/location/site_profile.dart';
+
 enum DistrictType {
   downtown,
   commercial,
@@ -57,38 +59,13 @@ enum SiteType {
   outOfTown("Rural", "Rural Areas");
 
   const SiteType(this.shortName, this.name);
+
+  /// The stable enum identifier used by XML, distinct from the in-game label.
+  String get xmlId => EnumName(this).name;
+  SiteProfile get profile => siteProfiles[this] ?? const SiteProfile();
   final String name;
   final String shortName;
 }
 
-/* returns if the site type supports high security */
-int securityable(SiteType type) {
-  switch (type) {
-    case SiteType.barAndGrill:
-    case SiteType.upscaleApartment:
-    case SiteType.cosmeticsLab:
-    case SiteType.geneticsLab:
-    case SiteType.fireStation:
-    case SiteType.sweatshop:
-    case SiteType.dirtyIndustry:
-    case SiteType.corporateHQ:
-    case SiteType.amRadioStation:
-    case SiteType.cableNewsStation:
-    case SiteType.insuranceOffice:
-    case SiteType.nursingHome:
-      return 1;
-    //These places have better quality locks.
-    case SiteType.bank:
-    case SiteType.nuclearPlant:
-    case SiteType.policeStation:
-    case SiteType.courthouse:
-    case SiteType.prison:
-    case SiteType.intelligenceHQ:
-    case SiteType.armyBase:
-    case SiteType.ceoHouse:
-    case SiteType.whiteHouse:
-      return 2;
-    default:
-      return 0;
-  }
-}
+/// Lock and guard level. Zero means high security is unavailable.
+int securityable(SiteType type) => type.profile.security;

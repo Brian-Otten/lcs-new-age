@@ -7,8 +7,8 @@ import 'package:lcs_new_age/politics/alignment.dart';
 Map<String, WeaponType> weaponTypes = {};
 
 class WeaponType extends ItemType {
-  WeaponType(String id) : super(id) {
-    weaponTypes[id] = this;
+  WeaponType(String id, {bool register = true}) : super(id, register: register) {
+    if (register) weaponTypes[id] = this;
   }
 
   String? _shortName;
@@ -63,6 +63,7 @@ class WeaponType extends ItemType {
 
   int ammoCapacity = 1;
   bool canKeepOneInTheChamber = false;
+  bool foundLoaded = false;
 
   bool get isAGun {
     return attacks.any((a) => a.ranged && a.cartridge != null);

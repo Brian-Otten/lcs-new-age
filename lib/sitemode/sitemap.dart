@@ -8,6 +8,7 @@ import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_dame.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_tabscript.dart';
+import 'package:lcs_new_age/sitemode/xml_maps.dart';
 import 'package:lcs_new_age/utils/bitmask.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
@@ -395,11 +396,7 @@ Future<void> initsite(Site loc) async {
    * Add semi-permanent changes inflicted by LCS and others
    *******************************************************/
   // Some sites need a minimum amount of graffiti
-  int graffitiquota = 0;
-  if (loc.type == SiteType.publicPark) graffitiquota = 5;
-  if (loc.type == SiteType.homelessEncampment) graffitiquota = 2;
-  if (loc.type == SiteType.drugHouse) graffitiquota = 30;
-  if (loc.type == SiteType.tenement) graffitiquota = 10;
+  int graffitiquota = loc.type.profile.graffiti;
   for (final change in loc.changes) {
     // An obsolete map coordinate must not prevent a visit or move the
     // change onto an unrelated tile at the edge.
@@ -422,13 +419,14 @@ Future<void> initsite(Site loc) async {
 
 void addSiteGraffiti(Site loc, int quota) {
   if (quota <= 0) return;
-  final floors = loc.type == SiteType.tenement ? 6 : 1;
+  final profile = loc.type.profile;
+  final floors = profile.graffitiFloors;
   final spots = levelMap
       .range(1, 1, 0, MAPX - 1, MAPY - 1, floors)
       .where(
         (tile) =>
             !tile.wall &&
-            (!tile.restricted || loc.type == SiteType.drugHouse) &&
+            (!tile.restricted || profile.graffitiRestricted) &&
             !tile.exit &&
             !tile.graffitiLCS &&
             !tile.graffitiOther &&
@@ -809,43 +807,14 @@ void clearSecurityFromLCSSafehouses(Site loc) {
   }
 }
 
-String dameMapNameForSiteType(SiteType type) => switch (type) {
-  SiteType.tenement => "ApartmentIndustrial",
-  SiteType.apartment => "ApartmentUniversity",
-  SiteType.upscaleApartment => "ApartmentDowntown",
-  SiteType.warehouse => "Warehouse",
-  SiteType.homelessEncampment => "HomelessCamp",
-  SiteType.drugHouse => "CrackHouse",
-  SiteType.barAndGrill => "BarAndGrill",
-  SiteType.bombShelter => "BombShelter",
-  SiteType.bunker => "Bunker",
-  SiteType.cosmeticsLab => "CosmeticsLab",
-  SiteType.geneticsLab => "GeneticsLab",
-  SiteType.policeStation => "PoliceStation",
-  SiteType.courthouse => "Courthouse",
-  SiteType.prison => "Prison",
-  SiteType.intelligenceHQ => "IntelligenceHQ",
-  SiteType.armyBase => "ArmyBase",
-  SiteType.fireStation => "FireStation",
-  SiteType.sweatshop => "Sweatshop",
-  SiteType.dirtyIndustry => "Factory",
-  SiteType.corporateHQ => "CorporateHQ",
-  SiteType.ceoHouse => "CEOHouse",
-  SiteType.amRadioStation => "RadioStation",
-  SiteType.cableNewsStation => "CableNews",
-  SiteType.juiceBar => "JuiceBar",
-  SiteType.internetCafe => "InternetCafe",
-  SiteType.latteStand => "LatteStand",
-  SiteType.veganCoOp => "VeganCoOp",
-  SiteType.publicPark => "Park",
-  SiteType.bank => "Bank",
-  SiteType.nuclearPlant => "NuclearPlant",
-  SiteType.whiteHouse => "WhiteHouse",
-  _ => "",
-};
+String dameMapNameForSiteType(SiteType type) => type.profile.map;
 
 Future<bool> tryBuildSiteFromDAME(Site loc) async {
   String mapName = dameMapNameForSiteType(loc.type);
+  if (xmlSiteMaps[mapName] case final map?) {
+    map.apply();
+    return true;
+  }
   bool loaded = false;
   if (mapName != "") loaded = await readDAMEMap(mapName);
   return loaded;
@@ -949,7 +918,7 @@ void addOldMapSpecials(Site loc) {
 }
 
 void addLoot(Site loc) {
-  //ADD LOOT
+  final profile = loc.type.profile;
   final range = levelMap.range(2, 2, 0, MAPX - 2, MAPY - 2, MAPZ);
   bool highSecurityTiles = range.any((t) => t.restricted);
   for (SiteTile tile in levelMap.range(2, 2, 0, MAPX - 2, MAPY - 2, MAPZ)) {
@@ -958,23 +927,9 @@ void addLoot(Site loc) {
         !tile.outdoor &&
         tile.special == TileSpecial.none &&
         (tile.restricted || !highSecurityTiles) &&
-        oneIn(10)) {
-      switch (loc.type) {
-        case SiteType.bank: // the valuables are in the vault
-        case SiteType.homelessEncampment:
-        case SiteType.drugHouse:
-        case SiteType.juiceBar:
-        case SiteType.barAndGrill:
-        case SiteType.latteStand:
-        case SiteType.veganCoOp:
-        case SiteType.internetCafe:
-        case SiteType.warehouse:
-        case SiteType.bunker:
-        case SiteType.bombShelter:
-          break;
-        default:
-          tile.loot = true;
-      }
+        oneIn(profile.lootOneIn) &&
+        profile.scatterLoot) {
+      tile.loot = true;
     }
   }
 }

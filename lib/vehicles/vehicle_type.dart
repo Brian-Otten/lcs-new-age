@@ -4,11 +4,11 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 Map<String, VehicleType> vehicleTypes = {};
 
 class VehicleType {
-  VehicleType(String definition)
+  VehicleType(String definition, {bool register = true})
       : longName = definition,
         shortName = definition,
         idName = definition {
-    vehicleTypes[idName] = this;
+    if (register) vehicleTypes[idName] = this;
   }
   String longName;
   String shortName;

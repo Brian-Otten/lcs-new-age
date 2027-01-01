@@ -7,13 +7,17 @@ import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/site_profile.dart';
 import 'package:lcs_new_age/main.dart';
 import 'package:lcs_new_age/map_editor/editor_tools.dart';
 import 'package:lcs_new_age/map_editor/map_canvas.dart';
 import 'package:lcs_new_age/map_editor/map_editor_controller.dart';
 import 'package:lcs_new_age/map_editor/tile_palette.dart';
+import 'package:lcs_new_age/modding/mod_library.dart';
+import 'package:lcs_new_age/modding/xml_mod.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemap_from_dame.dart';
+import 'package:lcs_new_age/sitemode/xml_maps.dart';
 
 Future<void> mapEditor() async {
   final NavigatorState? nav = MainApp.navigatorKey.currentState;
@@ -62,12 +66,14 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
 
   // Records which sites ship a bundled map, so the dropdown can flag them.
   Future<void> _loadMapStatus() async {
+    if (siteProfiles.isEmpty) await ensureEditorProfiles();
     final List<String> assets = (await assetManifest).listAssets();
     final Set<SiteType> withMap = <SiteType>{};
     for (final SiteType t in sites) {
       final String name = dameMapNameForSiteType(t);
       if (name.isNotEmpty &&
-          assets.contains('assets/maps/mapCSV_${name}_Tiles.csv')) {
+          (xmlSiteMaps.containsKey(name) ||
+              assets.contains('assets/maps/mapCSV_${name}_Tiles.csv'))) {
         withMap.add(t);
       }
     }
@@ -142,29 +148,44 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
-          const Icon(Icons.map_outlined, size: 18, color: editorTextSecondary),
-          const SizedBox(width: 8),
-          const Text(
-            'Map editor',
-            style: TextStyle(
-              color: editorTextPrimary,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(width: 16),
-          _siteDropdown(),
-          const SizedBox(width: 16),
-          _floorStepper(),
-          const Spacer(),
-          if (controller.dirty)
-            const Padding(
-              padding: EdgeInsets.only(right: 10),
-              child: Text(
-                'Unsaved',
-                style: TextStyle(color: Color(0xFFE0A23A), fontSize: 12),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.map_outlined,
+                    size: 18,
+                    color: editorTextSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Map editor',
+                    style: TextStyle(
+                      color: editorTextPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  _siteDropdown(),
+                  const SizedBox(width: 16),
+                  _floorStepper(),
+                  if (controller.dirty)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 10),
+                      child: Text(
+                        'Unsaved',
+                        style: TextStyle(
+                          color: Color(0xFFE0A23A),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
+          ),
           _iconButton(
             Icons.undo,
             'Undo',
@@ -186,7 +207,7 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
           _iconButton(Icons.checklist, 'Validate map', onTap: _validate),
           _iconButton(
             Icons.upload_file,
-            'Import CSV map (.csv files)',
+            'Import an XML map or CSV floors',
             onTap: () => unawaited(_import()),
           ),
           _iconButton(
@@ -194,10 +215,48 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
             'New blank map',
             onTap: controller.newBlankMap,
           ),
-          _iconButton(
-            Icons.download,
-            'Export all floors (.zip)',
-            onTap: () => unawaited(_export()),
+          PopupMenuButton<String>(
+            tooltip: 'Export map',
+            color: editorPanelBg,
+            icon: const Icon(
+              Icons.download,
+              color: editorTextSecondary,
+              size: 18,
+            ),
+            padding: EdgeInsets.zero,
+            itemBuilder: (_) => [
+              if (!widget.directLaunch)
+                const PopupMenuItem(
+                  value: 'install',
+                  child: Text(
+                    'Install in XML Mods',
+                    style: TextStyle(color: editorTextPrimary),
+                  ),
+                ),
+              const PopupMenuItem(
+                value: 'xml',
+                child: Text(
+                  'Playable XML mod',
+                  style: TextStyle(color: editorTextPrimary),
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'copy',
+                child: Text(
+                  'Copy XML to clipboard',
+                  style: TextStyle(color: editorTextPrimary),
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'zip',
+                child: Text(
+                  'CSV floors (.zip)',
+                  style: TextStyle(color: editorTextPrimary),
+                ),
+              ),
+            ],
+            onSelected: (choice) =>
+                unawaited(choice == 'zip' ? _export() : _exportMod(choice)),
           ),
           if (!widget.directLaunch)
             _iconButton(
@@ -580,7 +639,90 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     return KeyEventResult.ignored;
   }
 
-  // Lets the author pick exported mapCSV_*.csv files and load them. Floors are
+  Future<void> _installMod(String source) async {
+    if (xmlMods.warning != null) {
+      throw const FormatException('Resolve the warning under XML Mods first.');
+    }
+    final mod = XmlMod.parse('map-${controller.siteType.xmlId}.xml', source);
+    final replaces = xmlMods.installed.any((entry) => entry.mod.id == mod.id);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${replaces ? "Replace" : "Install"} ${mod.id}?'),
+        content: Text(
+          'This enables the map for ${controller.siteType.name} at the end of the load order. '
+          'It affects existing campaigns too. '
+          '${replaces ? "The previous mod with this ID will be replaced." : ""}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Install and enable'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final draft = ModDraft(xmlMods.installed)..install([mod]);
+    draft.move(
+      draft.entries.indexWhere((e) => e.mod.id == mod.id),
+      draft.entries.length - 1,
+    );
+    await xmlMods.apply(draft);
+    if (!mounted) return;
+    setState(() {
+      _sitesWithMap.add(controller.siteType);
+      controller.dirty = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Installed ${mod.id}. Manage it in XML Mods at the title.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _exportMod(String choice) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final source = controller.exportXml();
+      if (choice == 'install') {
+        await _installMod(source);
+        return;
+      }
+      final copy = choice == 'copy';
+      if (copy) {
+        await Clipboard.setData(ClipboardData(text: source));
+      } else {
+        await FileSaver.instance.saveFile(
+          name: 'map-${controller.siteType.xmlId}.xml',
+          bytes: utf8.encode(source),
+        );
+      }
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            copy
+                ? 'Map copied. Use M then P at the title to load it.'
+                : 'Map exported. Use M then I at the title to load it.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not export map: $error')),
+      );
+    }
+  }
+
+  // Read an editor XML file or a selection of mapCSV_*.csv files. Floors are
   // inferred from the filename suffix (e.g. WhiteHouse2 -> floor 2).
   Future<void> _import() async {
     try {
@@ -590,6 +732,11 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not import map: ${error.message}')),
       );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not open map: $error')));
     }
   }
 
@@ -598,10 +745,27 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
     final FilePickerResult? result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
       type: FileType.custom,
-      allowedExtensions: <String>['csv'],
+      allowedExtensions: <String>['csv', 'xml'],
       withData: true,
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
+    if (result.files.any((f) => f.name.toLowerCase().endsWith('.xml'))) {
+      if (result.files.length != 1 || result.files.single.bytes == null) {
+        throw const FormatException(
+          'Choose one XML file or a set of CSV floors.',
+        );
+      }
+      final file = result.files.single;
+      controller.loadImportedXml(file.name, utf8.decode(file.bytes!));
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Map opened for editing. Other mod content will be omitted on export.',
+          ),
+        ),
+      );
+      return;
+    }
     final RegExp pattern = RegExp(
       r'^mapCSV_(.+?)(\d*)_(Tiles|Specials)\.csv$',
       caseSensitive: false,
@@ -715,8 +879,12 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       final Archive archive = Archive();
       for (int z = 0; z < controller.floorCount; z++) {
         final String suffix = z == 0 ? '' : (z + 1).toString();
-        final List<int> tiles = utf8.encode(_floorCsv(z, specials: false));
-        final List<int> specials = utf8.encode(_floorCsv(z, specials: true));
+        final List<int> tiles = utf8.encode(
+          controller.floorCsv(z, specials: false),
+        );
+        final List<int> specials = utf8.encode(
+          controller.floorCsv(z, specials: true),
+        );
         archive.addFile(
           ArchiveFile('mapCSV_$base${suffix}_Tiles.csv', tiles.length, tiles),
         );
@@ -748,21 +916,5 @@ class _MapEditorScreenState extends State<MapEditorScreen> {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
-  }
-
-  String _floorCsv(int z, {required bool specials}) {
-    final StringBuffer buffer = StringBuffer();
-    for (int y = 0; y < MAPY; y++) {
-      final List<String> row = <String>[];
-      for (int x = 0; x < MAPX; x++) {
-        final SiteTile tile = levelMap[x][y][z];
-        row.add(
-          (specials ? csvIdForSpecial(tile.special) : csvIdForTile(tile))
-              .toString(),
-        );
-      }
-      buffer.writeln(row.join(','));
-    }
-    return buffer.toString();
   }
 }

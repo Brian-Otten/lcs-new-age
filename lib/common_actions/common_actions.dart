@@ -1,6 +1,7 @@
 /* common - moves all squad members and their cars to a new location */
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/creature/creature.dart';
+import 'package:lcs_new_age/creature/juice_ranks.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
@@ -36,15 +37,14 @@ void addjuice(Creature cr, int juice, int cap) {
   if (juice < 0 && cr.juice <= cap) cr.juice = cap;
 
   // Pyramid scheme of juice trickling up the chain
-  final share = (juice / 5).round();
+  final share = gameState.rules.scale(Rule.recruiterSharePercent, juice);
   if (share != 0 && cr.hasBoss) {
     final recruiter = cr.boss;
     if (recruiter != null) addjuice(recruiter, share, cap);
   }
 
   // Bounds check
-  if (cr.juice > 1000) cr.juice = 1000;
-  if (cr.juice < -50) cr.juice = -50;
+  cr.juice = cr.juice.clamp(JuiceRanks.minJuice, JuiceRanks.maxJuice);
 }
 
 /* common - Displays options to choose from and returns an int corresponding

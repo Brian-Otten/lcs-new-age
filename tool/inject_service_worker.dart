@@ -23,6 +23,8 @@ const List<String> criticalFiles = [
 ];
 
 bool excludedFromPrecache(String path) {
+  // This optional user-editable file has its own network-first cache.
+  if (path == 'gameplay.ini') return true;
   if (path.endsWith('.map') || path.endsWith('.symbols')) return true;
   if (path == 'sw.js' || path == 'flutter_service_worker.js') return true;
   if (path == '.last_build_id') return true;

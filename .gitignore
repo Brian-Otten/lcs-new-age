@@ -55,6 +55,9 @@ windows/flutter/generated_plugins.cmake
 build.bat
 build_test.bat
 
+# Local desktop overrides. The template is tracked under web/.
+/gameplay.ini
+
 # Offline PWA test artifacts
 tool/offline_test/node_modules/
 tool/offline_test/package-lock.json

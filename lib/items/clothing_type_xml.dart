@@ -3,12 +3,10 @@ import 'package:lcs_new_age/items/clothing_type.dart';
 import 'package:lcs_new_age/saveload/parse_value.dart';
 import 'package:xml/xml.dart';
 
-Map<String, XmlElement> originalXml = {};
-
 void parseClothingType(ClothingType clothing, XmlElement xml,
-    {bool modifying = false}) {
-  if (!modifying) {
-    originalXml[clothing.idName] = xml;
+    {required Map<String, XmlElement> definitions, int depth = 0}) {
+  if (depth > 32) {
+    throw FormatException('Circular or excessive clothing inheritance at ${clothing.idName}.');
   }
   for (XmlElement element in xml.childElements) {
     String key = element.name.local;
@@ -69,13 +67,12 @@ void parseClothingType(ClothingType clothing, XmlElement xml,
           }
         }
       case "modification_of":
-        if (originalXml.containsKey(element.innerText)) {
-          parseClothingType(clothing, originalXml[element.innerText]!,
-              modifying: true);
-        } else {
-          debugPrint("Modification of ${element.innerText} could not be "
-              "completed because ${element.innerText} was not found");
+        final parent = definitions[element.innerText];
+        if (parent == null) {
+          throw FormatException('${clothing.idName} needs missing clothing ${element.innerText}.');
         }
+        parseClothingType(clothing, parent,
+            definitions: definitions, depth: depth + 1);
       case "professionalism":
         clothing.professionalism =
             int.tryParse(element.innerText) ?? clothing.professionalism;

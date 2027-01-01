@@ -18,6 +18,7 @@ import 'package:lcs_new_age/daily/recruitment.dart';
 import 'package:lcs_new_age/daily/shopsnstuff.dart';
 import 'package:lcs_new_age/daily/siege.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/economy.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
@@ -28,7 +29,6 @@ import 'package:lcs_new_age/monthly/advance_month.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/newspaper/run_news_cycle.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
-import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/sitemode.dart';
 import 'package:lcs_new_age/title_screen/game_over.dart';
@@ -48,7 +48,7 @@ Future<void> advanceDay() async {
     await advanceSquads();
   }
   await soloActivities(disbanding);
-  if (!disbanding) await _dailyHealing();
+  if (!disbanding) await dailyHealing();
   await dispersalCheck();
   await collectRent();
   await meetWithPotentialRecruits();
@@ -151,7 +151,7 @@ Future<void> advanceSquads() async {
         for (Creature driver in s.members.where(
           (m) => m.car != null && m.isDriver,
         )) {
-          driver.train(Skill.driving, 10);
+          driver.train(Skill.driving, gameState.rules[Rule.drivingXp]);
         }
       }
       if (fare > 0) {
@@ -231,8 +231,13 @@ Future<void> advanceRosterDay() async {
       c.daysSinceDeath++;
       continue;
     }
-    for (int i = 60; i < c.age; i += 5) {
-      if (oneIn(365 * 5)) {
+    final rules = gameState.rules;
+    for (
+      int i = rules[Rule.agingStart];
+      i < c.age;
+      i += rules[Rule.agingStep]
+    ) {
+      if (rules.chance(Rule.agingDays)) {
         if (c.health > 1) {
           c.permanentHealthDamage = c.permanentHealthDamage + 1;
         } else {
@@ -259,7 +264,11 @@ Future<void> advanceRosterDay() async {
         c.type = creatureTypes[CreatureTypeIds.politicalActivist]!;
       }
     }
-    if (c.blood < c.maxBlood) c.blood++;
+    final blood = c.blood;
+    final maxBlood = c.maxBlood;
+    if (blood < maxBlood) {
+      c.blood = min(blood + gameState.rules[Rule.baseHealing], maxBlood);
+    }
     if (c.hidingDaysLeft > 0) {
       if (--c.hidingDaysLeft == 0) {
         if (c.base?.siege.underSiege == true) {
@@ -273,7 +282,8 @@ Future<void> advanceRosterDay() async {
       }
     }
     if (c.missing && !c.kidnapped) {
-      if (lcsRandom(14) + 5 < c.daysSinceJoined) {
+      if (lcsRandom(rules[Rule.missingSpread]) + rules[Rule.missingDelay] <
+          c.daysSinceJoined) {
         c.kidnapped = true;
         NewsStory.prepare(NewsStories.kidnapReport).cr = c;
       }
@@ -504,7 +514,9 @@ Future<void> dispersalCheck() async {
             // hiding at all, then have them discreetly return in a
             // couple of weeks
             if (p2.hidingDaysLeft < 0 && p.hidingDaysLeft == 0) {
-              p2.hidingDaysLeft = lcsRandom(10) + 3;
+              p2.hidingDaysLeft =
+                  lcsRandom(gameState.rules[Rule.returnSpread]) +
+                  gameState.rules[Rule.returnDelay];
             }
             changed = true; // Take note that another iteration is needed.
           }
@@ -588,15 +600,16 @@ Future<Creature?> promoteSubordinates(Creature cr) async {
   Creature? newboss;
   final promoteToFounder = !cr.hasBoss;
   final bigboss = promoteToFounder ? null : cr.boss;
-  // Taking over the founder role requires Revolutionary rank (100+ juice).
-  final requiredJuice = promoteToFounder ? 100 : 1;
+  final requiredJuice = promoteToFounder
+      ? gameState.rules[Rule.founderSuccessionJuice]
+      : gameState.rules[Rule.promotionJuice];
   Iterable<Creature> subordinates = pool.where((p) => p.hireId == cr.id);
   Iterable<Creature> eligibleSubordinates = subordinates.where(
     (p) =>
         p.alive &&
         p.align == Alignment.liberal &&
         !p.brainwashed &&
-        (!p.seduced || p.juice >= 100),
+        (!p.seduced || p.juice >= gameState.rules[Rule.seducedPromotionJuice]),
   );
   for (Creature candidate in eligibleSubordinates) {
     if (candidate.juice >= requiredJuice &&
@@ -668,10 +681,13 @@ Future<Creature?> promoteSubordinates(Creature cr) async {
 Map<Site, int> medicalSupportBySite() {
   final medical = <Site, int>{};
   for (Site site in sites) {
-    medical[site] = 0;
-    if (site.controller != SiteController.lcs) medical[site] = 6;
-    // Hospital is equal to a skill 16 liberal
-    if (site.type == SiteType.universityHospital) medical[site] = 16;
+    if (site.type == SiteType.universityHospital) {
+      medical[site] = gameState.rules[Rule.hospitalSkill];
+    } else if (site.controller != SiteController.lcs) {
+      medical[site] = gameState.rules[Rule.outsideCareSkill];
+    } else {
+      medical[site] = 0;
+    }
   }
 
   // foodDaysLeft counts the whole roster. Check only besieged sites and
@@ -691,7 +707,9 @@ Map<Site, int> medicalSupportBySite() {
   return medical;
 }
 
-Future<void> _dailyHealing() async {
+Future<void> dailyHealing() async {
+  final rules = gameState.rules;
+  final roll = rules[Rule.medicalRoll];
   final medical = medicalSupportBySite();
   final injuries = {for (final site in medical.keys) site: 0};
 
@@ -703,21 +721,7 @@ Future<void> _dailyHealing() async {
     } else {
       p.daysHospitalized = 0;
     }
-    int billFactor = 0;
-    if (hospital) {
-      switch (politics.laws[Law.healthcare]) {
-        case DeepAlignment.archConservative:
-          billFactor = 300;
-        case DeepAlignment.conservative:
-          billFactor = 200;
-        case DeepAlignment.moderate:
-          billFactor = 100;
-        case DeepAlignment.liberal:
-          billFactor = 25;
-        default:
-          billFactor = 0;
-      }
-    }
+    final billFactor = hospital ? economy.treatment : 0;
     if (!p.alive) continue;
     if (debugVerboseHospitalLogging && hospital) {
       Site? canonical = sites.firstWhereOrNull(
@@ -759,14 +763,17 @@ Future<void> _dailyHealing() async {
       if (p.site != null) {
         injuries[p.site!] = injuries[p.site]! + p.maxBlood - p.blood;
       }
-      // Cap blood at 100-injurylevel*20
-      double maxHealingProportion = 1 - (clinictime(p) - 1) * 0.2;
+      // Limit treatment until severe injuries have been stabilized.
+      final maxHealingProportion =
+          1 - (clinictime(p) - 1) * (rules[Rule.injuryHealingPenalty] / 100);
       int maxBlood = (p.maxBlood * maxHealingProportion).round();
       maxBlood = min(maxBlood, p.maxBlood);
       if (p.blood < maxBlood) {
         // Add health
         if (p.site != null) {
-          int healing = 1 + medical[p.site]! ~/ 3;
+          int healing =
+              gameState.rules[Rule.careHealing] +
+              medical[p.site]! ~/ gameState.rules[Rule.firstAidPerBlood];
           healing = min(healing, maxBlood - p.blood);
           p.blood += healing;
           if (hospital) p.medicalBills += healing * billFactor ~/ 5;
@@ -780,15 +787,15 @@ Future<void> _dailyHealing() async {
         // Limbs blown off
         if (w.nastyOff) {
           // Chance to stabilize/amputate wound
-          // Difficulty 12 (Will die if not treated)
-          if (p.site != null && medical[p.site]! + lcsRandom(10) > 12) {
+          final difficulty = rules[Rule.amputationDifficulty];
+          if (p.site != null &&
+              medical[p.site]! + lcsRandom(roll) > difficulty) {
             w.cleanOff = true;
             w.nastyOff = false;
             if (hospital) p.medicalBills += billFactor * 5;
           } else {
-            // Else take bleed damage (4)
-            damage += 4;
-            if (p.site != null && medical[p.site]! + 9 <= 12) {
+            damage += rules[Rule.amputationDamage];
+            if (p.site != null && medical[p.site]! + roll - 1 <= difficulty) {
               transfer = true; // Impossible to stabilize
             }
           }
@@ -796,20 +803,20 @@ Future<void> _dailyHealing() async {
           // Bleeding wounds
           // Chance to stabilize wound
           for (int i = w.bleeding; i > 0; i--) {
-            // Difficulty 8 (1 in 10 of happening naturally)
-            if (p.site != null && (medical[p.site] ?? 0) + lcsRandom(10) > 8) {
+            if (p.site != null &&
+                (medical[p.site] ?? 0) + lcsRandom(roll) >
+                    rules[Rule.bleedingDifficulty]) {
               w.bleeding--;
               if (hospital) p.medicalBills += billFactor;
             } else {
-              // Else take bleed damage (1)
-              damage += 1;
+              damage += rules[Rule.bleedingDamage];
             }
           }
         }
         // Non-bleeding wounds
         else {
           // Erase wound if almost fully healed, but preserve loss of limbs.
-          if (p.blood >= p.maxBlood - 5) {
+          if (p.blood >= p.maxBlood - rules[Rule.woundHealMargin]) {
             w.heal();
           }
         }
@@ -825,24 +832,25 @@ Future<void> _dailyHealing() async {
           Site? site = p.site;
           int medicalValue = medical[site] ?? 0;
           if (site != null) {
-            injuries[p.site!] = injuries[p.site]! + 25;
+            injuries[p.site!] = injuries[p.site]! + rules[Rule.traumaWork];
           }
           // Notably, return false if the injury is stabilized, true
           // if it remains untreated.
-          if (p.site != null &&
-              medicalValue + lcsRandom(10) > (14 + extraDifficulty)) {
+          final difficulty = rules[Rule.traumaDifficulty] + extraDifficulty;
+          if (p.site != null && medicalValue + lcsRandom(roll) > difficulty) {
             if (hospital) {
               p.medicalBills += billFactor * (10 * (extraDifficulty + 1));
             }
             return false; // stabilized
           } else {
             if (possiblePermanentDamage) {
-              if (p.site != null && lcsRandom(20) > medicalValue) {
+              if (p.site != null &&
+                  lcsRandom(rules[Rule.damageRiskRoll]) > medicalValue) {
                 p.permanentHealthDamage++;
               }
             }
-            damage += 1 + extraBleed;
-            if (medicalValue + 9 <= 14 + extraDifficulty) {
+            damage += rules[Rule.traumaDamage] + extraBleed;
+            if (medicalValue + roll - 1 <= difficulty) {
               transfer = true;
             }
             return true;
@@ -923,7 +931,8 @@ Future<void> _dailyHealing() async {
     // (and this discharge) entirely -- or once they reach the maximum stay.
     if (hospital &&
         p.alive &&
-        (clinictime(p) == 0 || p.daysHospitalized >= 60)) {
+        (clinictime(p) == 0 ||
+            p.daysHospitalized >= gameState.rules[Rule.maxHospitalDays])) {
       p.daysHospitalized = 0;
       p.activity = Activity.none();
       if (p.medicalBills > 0) {
@@ -979,7 +988,13 @@ Future<void> _dailyHealing() async {
       //Clear activity if their location doesn't have healing work to do
       if ((injuries[p.site] ?? 0) > 0) {
         //Give experience based on work done and current skill
-        p.train(Skill.firstAid, min(50, max(injuries[p.site]! ~/ 5, 1)));
+        p.train(
+          Skill.firstAid,
+          min(
+            rules[Rule.medicXpLimit],
+            max(injuries[p.site]! ~/ rules[Rule.medicWorkPerXp], 1),
+          ),
+        );
       }
     }
   }
@@ -996,8 +1011,11 @@ Future<void> advanceLocations() async {
         l.changes.clear();
 
         //If high security is supported, chance to throw guards everywhere
-        if (securityable(l.type) > 0 && oneIn(2)) {
-          l.highSecurity = 60;
+        final profile = l.type.profile;
+        if (profile.security > 0 &&
+            profile.reopenOneIn > 0 &&
+            oneIn(profile.reopenOneIn)) {
+          l.highSecurity = profile.securityDays;
         }
         //Else remodel the location, invalidate maps
         else {
@@ -1005,8 +1023,8 @@ Future<void> advanceLocations() async {
         }
       }
     } else if (l.highSecurity > 0) {
-      // Bank will remain on high security much longer
-      if (l.type != SiteType.bank || oneIn(5)) {
+      final decay = l.type.profile.securityDecayOneIn;
+      if (decay == 1 || oneIn(decay)) {
         l.highSecurity--;
       }
     }
@@ -1014,7 +1032,7 @@ Future<void> advanceLocations() async {
 }
 
 Future<void> collectRent() async {
-  if (day == 3 && !disbanding) {
+  if (day == gameState.rules[Rule.rentDay] && !disbanding) {
     final allSites = sites;
     if (allSites.isEmpty) return;
 

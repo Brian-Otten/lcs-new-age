@@ -1,3 +1,8 @@
+## New Age — Custom campaigns and XML mods
+* Press **N** to choose a scenario, customize your founder, adjust the economy or change difficulty. Use **O** then **G** to set defaults for future games.
+* Press **M** at the title to install XML mods or try the included examples. Export your mod library before moving to another browser.
+* Edit **gameplay.ini** beside the launcher for detailed rules. Reopen New Game to apply changes without rebuilding. Existing campaigns keep their saved rules.
+
 ## 1.5.6 - 7/8/2026
 * Implemented a change that should fix offline play in the browser version *again*, and updated my build process so that this should stop happening in the future
 

@@ -1,0 +1,149 @@
+<siteLoot>
+  <!-- Ordered draws. The first successful drop wins. Repeated IDs in a list increase its odds. -->
+  <table idname="tenement">
+    <drop oneIn="25" choose="WEAPON_BASEBALLBAT WEAPON_CROWBAR WEAPON_SHANK WEAPON_SYRINGE WEAPON_CHAIN WEAPON_GUITAR WEAPON_SPRAYCAN"/>
+    <drop oneIn="20" choose="CLOTHING_CHEAPDRESS CLOTHING_CHEAPSUIT CLOTHING_CLOTHES CLOTHING_TRENCHCOAT CLOTHING_WORKCLOTHES CLOTHING_TOGA CLOTHING_PRISONER"/>
+    <drop oneIn="3" item="LOOT_KIDART"/>
+    <drop oneIn="2" item="LOOT_DIRTYSOCK"/>
+    <drop item="LOOT_FAMILYPHOTO"/>
+  </table>
+  <table idname="bank">
+    <drop oneIn="4" item="LOOT_WATCH"/>
+    <drop oneIn="3" item="LOOT_CELLPHONE"/>
+    <drop oneIn="2" item="LOOT_PDA"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="apartment">
+    <drop oneIn="25" choose="WEAPON_BASEBALLBAT WEAPON_22_REVOLVER WEAPON_44_REVOLVER WEAPON_NIGHTSTICK WEAPON_GUITAR"/>
+    <drop oneIn="20" choose="CLOTHING_CHEAPDRESS CLOTHING_CHEAPSUIT CLOTHING_CLOTHES CLOTHING_TRENCHCOAT CLOTHING_WORKCLOTHES CLOTHING_CLOWNSUIT CLOTHING_FURSUIT"/>
+    <drop oneIn="5" item="LOOT_CELLPHONE"/>
+    <drop oneIn="4" item="LOOT_SILVERWARE"/>
+    <drop oneIn="3" item="LOOT_TRINKET"/>
+    <drop oneIn="2" item="LOOT_CHEAPJEWELRY"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="upscaleApartment">
+    <drop oneIn="30" trimByGunLaw="true" choose="WEAPON_BASEBALLBAT WEAPON_COMBATKNIFE WEAPON_DAISHO WEAPON_PUMP_SHOTGUN WEAPON_44_REVOLVER WEAPON_45_HANDGUN WEAPON_AR15 WEAPON_M4"/>
+    <drop oneIn="20" choose="CLOTHING_EXPENSIVEDRESS CLOTHING_BLACKDRESS CLOTHING_EXPENSIVESUIT CLOTHING_BLACKSUIT CLOTHING_BONDAGEGEAR CLOTHING_CAMOSUIT CLOTHING_BLACKROBE CLOTHING_LABCOAT"/>
+    <drop oneIn="10" item="LOOT_EXPENSIVEJEWELRY"/>
+    <drop oneIn="5" item="LOOT_CELLPHONE"/>
+    <drop oneIn="4" item="LOOT_SILVERWARE"/>
+    <drop oneIn="3" item="LOOT_PDA"/>
+    <drop oneIn="2" item="LOOT_CHEAPJEWELRY"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="geneticsLab">
+    <drop oneIn="20" item="LOOT_RESEARCHFILES"/>
+    <drop oneIn="2" item="LOOT_LABEQUIPMENT"/>
+    <drop oneIn="2" item="LOOT_COMPUTER"/>
+    <drop oneIn="5" item="LOOT_PDA"/>
+    <drop oneIn="5" item="LOOT_CHEMICAL"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="cosmeticsLab" base="geneticsLab"/>
+  <table idname="nuclearPlant" base="geneticsLab"/>
+  <table idname="policeStation">
+    <drop oneIn="25" choose="WEAPON_NIGHTSTICK WEAPON_NIGHTSTICK WEAPON_PUMP_SHOTGUN WEAPON_9MM_HANDGUN WEAPON_MP5 WEAPON_M4"/>
+    <drop oneIn="25" choose="CLOTHING_POLICEUNIFORM CLOTHING_POLICEUNIFORM CLOTHING_POLICEARMOR CLOTHING_POLICEUNIFORM CLOTHING_SWATARMOR CLOTHING_POLICEUNIFORM CLOTHING_POLICEARMOR"/>
+    <drop oneIn="20" item="LOOT_POLICERECORDS"/>
+    <drop oneIn="3" item="LOOT_CELLPHONE"/>
+    <drop oneIn="2" item="LOOT_PDA"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="courthouse">
+    <drop oneIn="20" item="LOOT_JUDGEFILES"/>
+    <drop oneIn="3" item="LOOT_CELLPHONE"/>
+    <drop oneIn="2" item="LOOT_PDA"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="prison">
+    <drop oneIn="5" item="CLOTHING_PRISONER"/>
+    <drop item="WEAPON_SHANK"/>
+  </table>
+  <table idname="whiteHouse">
+    <drop oneIn="20" item="LOOT_SECRETDOCUMENTS"/>
+    <drop oneIn="3" item="LOOT_CELLPHONE"/>
+    <drop oneIn="2" item="LOOT_PDA"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="armyBase">
+    <drop oneIn="3" choose="WEAPON_9MM_HANDGUN WEAPON_M4 WEAPON_M7"/>
+    <drop oneIn="2" choose="CLOTHING_ARMYARMOR"/>
+    <drop oneIn="20" item="LOOT_SECRETDOCUMENTS"/>
+    <drop oneIn="3" item="LOOT_CELLPHONE"/>
+    <drop oneIn="2" item="LOOT_WATCH"/>
+    <drop item="LOOT_TRINKET"/>
+  </table>
+  <table idname="intelligenceHQ">
+    <drop oneIn="24" choose="WEAPON_FLAMETHROWER WEAPON_45_HANDGUN WEAPON_MP5 WEAPON_M4 WEAPON_M7"/>
+    <drop oneIn="20" item="LOOT_SECRETDOCUMENTS"/>
+    <drop oneIn="3" item="LOOT_CELLPHONE"/>
+    <drop oneIn="2" item="LOOT_PDA"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="fireStation">
+    <drop oneIn="25" item="CLOTHING_BUNKERGEAR"/>
+    <drop oneIn="2" item="LOOT_TRINKET"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="sweatshop">
+    <drop item="LOOT_FINECLOTH"/>
+  </table>
+  <table idname="dirtyIndustry">
+    <drop item="LOOT_CHEMICAL"/>
+  </table>
+  <table idname="corporateHQ">
+    <drop oneIn="50" item="LOOT_CORPFILES"/>
+    <drop oneIn="3" item="LOOT_CELLPHONE"/>
+    <drop oneIn="2" item="LOOT_PDA"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="ceoHouse">
+    <drop oneIn="50" independent="true" choose="CLOTHING_EXPENSIVEDRESS CLOTHING_EXPENSIVESUIT CLOTHING_EXPENSIVESUIT CLOTHING_EXPENSIVESUIT CLOTHING_BONDAGEGEAR"/>
+    <drop oneIn="6" item="LOOT_WATCH"/>
+    <drop oneIn="5" item="LOOT_PDA"/>
+    <drop oneIn="4" item="LOOT_CELLPHONE"/>
+    <drop oneIn="3" item="LOOT_SILVERWARE"/>
+    <drop oneIn="2" item="LOOT_EXPENSIVEJEWELRY"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="amRadioStation">
+    <drop oneIn="20" item="LOOT_AMRADIOFILES"/>
+    <drop oneIn="4" item="LOOT_MICROPHONE"/>
+    <drop oneIn="3" item="LOOT_PDA"/>
+    <drop oneIn="2" item="LOOT_CELLPHONE"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="cableNewsStation">
+    <drop oneIn="20" item="LOOT_CABLENEWSFILES"/>
+    <drop oneIn="4" item="LOOT_MICROPHONE"/>
+    <drop oneIn="3" item="LOOT_PDA"/>
+    <drop oneIn="2" item="LOOT_CELLPHONE"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="insuranceOffice">
+    <drop oneIn="50" item="LOOT_INSURANCE_DOCUMENTS"/>
+    <drop oneIn="3" item="LOOT_CELLPHONE"/>
+    <drop oneIn="2" item="LOOT_PDA"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="nursingHome">
+    <drop oneIn="50" item="LOOT_RETIREMENT_DOCUMENTS"/>
+    <drop oneIn="5" item="LOOT_WATCH"/>
+    <drop oneIn="4" item="LOOT_CELLPHONE"/>
+    <drop oneIn="3" item="LOOT_TRINKET"/>
+    <drop oneIn="2" item="LOOT_SILVERWARE"/>
+    <drop item="LOOT_FAMILYPHOTO"/>
+  </table>
+  <table idname="barAndGrill" draw="3">
+    <drop slot="1" choose="WEAPON_9MM_HANDGUN WEAPON_45_HANDGUN WEAPON_22_REVOLVER WEAPON_44_REVOLVER WEAPON_MP5 WEAPON_M4"/>
+    <drop slot="2" choose="CLOTHING_CHEAPSUIT CLOTHING_CLOTHES CLOTHING_TRENCHCOAT CLOTHING_DUSTER CLOTHING_WORKCLOTHES CLOTHING_PMC CLOTHING_CAMOSUIT CLOTHING_TACHARNESS CLOTHING_HEAVYARMOR"/>
+    <drop oneIn="5" item="LOOT_CELLPHONE"/>
+    <drop oneIn="4" item="LOOT_SILVERWARE"/>
+    <drop oneIn="3" item="LOOT_TRINKET"/>
+    <drop oneIn="2" item="LOOT_CHEAPJEWELRY"/>
+    <drop item="LOOT_COMPUTER"/>
+  </table>
+  <table idname="bunker" base="barAndGrill"/>
+  <table idname="bombShelter" base="barAndGrill"/>
+</siteLoot>

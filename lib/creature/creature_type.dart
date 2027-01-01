@@ -1,12 +1,13 @@
 import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/creature.dart';
+import 'package:lcs_new_age/creature/creature_variants.dart';
 import 'package:lcs_new_age/creature/gender.dart';
-import 'package:lcs_new_age/creature/hardcoded_creature_type_stuff.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/items/attack.dart';
 import 'package:lcs_new_age/items/clothing_type.dart';
 import 'package:lcs_new_age/items/weapon_type.dart';
+import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/views.dart';
@@ -15,8 +16,8 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 Map<String, CreatureType> creatureTypes = {};
 
 class CreatureType {
-  CreatureType(this.id) {
-    creatureTypes[id] = this;
+  CreatureType(this.id, {bool register = true}) {
+    if (register) creatureTypes[id] = this;
   }
   final String id;
   String name = "LIVING BUG";
@@ -75,7 +76,7 @@ class CreatureType {
   WeaponType? randomWeaponFor(Creature cr) {
     String value = weaponTypeIds.randomOrNull ?? "";
     if (value == "CIVILIAN") {
-      giveCivilianWeapon(cr);
+      creatureVariants['civilian']!(cr);
     } else {
       cr.giveWeaponAndAmmo(value, 4);
     }
@@ -85,8 +86,8 @@ class CreatureType {
   List<String> encounterNames = [];
   String get randomEncounterName => encounterNames.randomOrNull ?? name;
   bool talkReceptive = false;
-  int seeThroughStealth = 3;
-  int seeThroughDisguise = 3;
+  int seeThroughStealth = 5;
+  int seeThroughDisguise = 5;
   bool kidnapResistant = false;
   bool reportsToPolice = false;
   bool intimidationResistant = false;
@@ -98,72 +99,38 @@ class CreatureType {
   int? recruitActivityDifficulty;
   bool edgelord = false;
 
-  bool get enemyEvenWhenNotConservative => id == CreatureTypeIds.cop;
+  Set<SiteType> workplaces = const {};
+  String? variant;
+  Set<CreatureRole> roles = const {};
+  ({Law law, DeepAlignment level})? freeableWhen;
+  Map<View, int> deathOpinion = const {};
+
+  bool get enemyEvenWhenNotConservative => roles.contains(CreatureRole.alwaysEnemy);
+  bool get majorEnemy => roles.contains(CreatureRole.majorEnemy);
+  bool get preciousToAngryRuralMobs => roles.contains(CreatureRole.ruralMobFavorite);
+  bool get lawEnforcement => roles.contains(CreatureRole.lawEnforcement);
+  bool get ccsMember => roles.contains(CreatureRole.ccsMember);
 
   bool get freeable {
-    if (id == CreatureTypeIds.childLaborer ||
-        (id == CreatureTypeIds.servant &&
-            laws[Law.labor] == DeepAlignment.archConservative) ||
-        (id == CreatureTypeIds.sweatshopWorker)) {
-      return true;
-    } else {
-      return false;
-    }
+    final condition = freeableWhen;
+    return roles.contains(CreatureRole.freeable) ||
+        (condition != null && laws[condition.law] == condition.level);
   }
-
-  bool get majorEnemy =>
-      id == CreatureTypeIds.corporateCEO ||
-      id == CreatureTypeIds.insuranceCEO ||
-      id == CreatureTypeIds.nursingHomeAdmin ||
-      id == CreatureTypeIds.landlord ||
-      id == CreatureTypeIds.radioPersonality ||
-      id == CreatureTypeIds.newsAnchor ||
-      id == CreatureTypeIds.eminentScientist ||
-      id == CreatureTypeIds.conservativeJudge ||
-      id == CreatureTypeIds.ccsArchConservative ||
-      id == CreatureTypeIds.policeChief ||
-      id == CreatureTypeIds.televangelist ||
-      id == CreatureTypeIds.president;
-
-  bool get preciousToAngryRuralMobs =>
-      id == CreatureTypeIds.radioPersonality ||
-      id == CreatureTypeIds.newsAnchor;
-
-  bool get lawEnforcement =>
-      id == CreatureTypeIds.cop ||
-      id == CreatureTypeIds.policeChief ||
-      id == CreatureTypeIds.swat ||
-      id == CreatureTypeIds.deathSquad ||
-      id == CreatureTypeIds.gangUnit ||
-      id == CreatureTypeIds.secretService ||
-      id == CreatureTypeIds.agent ||
-      id == CreatureTypeIds.prisonGuard;
-
-  bool get ccsMember =>
-      id == CreatureTypeIds.ccsArchConservative ||
-      id == CreatureTypeIds.ccsVigilante;
 
   void applyOnDeathPublicOpinionEffects() {
-    switch (id) {
-      case CreatureTypeIds.corporateCEO:
-        changePublicOpinion(View.ceoSalary, 5);
-        changePublicOpinion(View.corporateCulture, 3);
-      case CreatureTypeIds.radioPersonality:
-        changePublicOpinion(View.amRadio, 5);
-      case CreatureTypeIds.newsAnchor:
-      case CreatureTypeIds.televangelist:
-        changePublicOpinion(View.cableNews, 5);
-      case CreatureTypeIds.eminentScientist:
-        changePublicOpinion(View.genetics, 3);
-        changePublicOpinion(View.animalResearch, 3);
-      case CreatureTypeIds.conservativeJudge:
-        changePublicOpinion(View.justices, 5);
-      case CreatureTypeIds.policeChief:
-        changePublicOpinion(View.policeBehavior, 5);
-      default:
-        break;
+    for (final effect in deathOpinion.entries) {
+      changePublicOpinion(effect.key, effect.value);
     }
   }
+}
+
+enum CreatureRole {
+  alwaysEnemy,
+  majorEnemy,
+  ruralMobFavorite,
+  lawEnforcement,
+  ccsMember,
+  freeable,
 }
 
 enum CreatureTypeAlignment { liberal, moderate, conservative, any }

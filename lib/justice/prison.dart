@@ -103,7 +103,9 @@ Future<void> prison(Creature g) async {
   const List<String> supposedlyHumaneExecutionMethods = ["lethal injection"];
 
   // People not on death row or about to be released can have a scene in prison
-  if (!g.deathPenalty && g.sentence != 1 && oneIn(5)) {
+  if (!g.deathPenalty &&
+      g.sentence != 1 &&
+      gameState.rules.chance(Rule.prisonScenes)) {
     switch (laws[Law.prisons]) {
       case DeepAlignment.archConservative:
         await laborCamp(g);
@@ -287,7 +289,7 @@ Future<void> laborCamp(Creature g) async {
   String? experience;
   String? experience2;
   // Escape attempt!
-  if (g.hireId == null && oneIn(3)) {
+  if (g.hireId == null && gameState.rules.chance(Rule.campRiot)) {
     escaped = 2;
     experience = " organizes a riot of oppressed prisoners...";
     if (g.body.canWalk) {
@@ -295,7 +297,8 @@ Future<void> laborCamp(Creature g) async {
     } else {
       experience2 = " is carried out by other escapees!";
     }
-  } else if (g.skillCheck(Skill.disguise, Difficulty.heroic) && oneIn(5)) {
+  } else if (g.skillCheck(Skill.disguise, Difficulty.heroic) &&
+      gameState.rules.chance(Rule.campDisguise)) {
     escaped = 1;
     experience = " wears an electrician's outfit...";
     if (g.body.canWalk) {
@@ -306,7 +309,7 @@ Future<void> laborCamp(Creature g) async {
     g.giveClothingType("CLOTHING_WORKCLOTHES");
   } else if (g.skillCheck(Skill.security, Difficulty.challenging) &&
       g.skillCheck(Skill.stealth, Difficulty.hard) &&
-      oneIn(10)) {
+      gameState.rules.chance(Rule.campLock)) {
     escaped = 1;
     if (g.body.armok > 0 && g.body.legok > 0) {
       experience = " picks the lock on their leg chains...";
@@ -315,7 +318,8 @@ Future<void> laborCamp(Creature g) async {
       experience = " teaches others how to pick their leg chains...";
       experience2 = " escapes with their help!";
     }
-  } else if (g.skillCheck(Skill.science, Difficulty.hard) && oneIn(10)) {
+  } else if (g.skillCheck(Skill.science, Difficulty.hard) &&
+      gameState.rules.chance(Rule.campScience)) {
     escaped = 1;
     experience = " consumes drugs that simulate death...";
     experience2 = " is thrown out with the trash!";
@@ -356,7 +360,7 @@ Future<void> laborCamp(Creature g) async {
   }
 
   // Routine scenes are a single line; death gets its own callout.
-  if (oneIn(4)) {
+  if (gameState.rules.chance(Rule.campRisk)) {
     if (g.health > 1) {
       int before = g.juice;
       addjuice(g, -40, 0);
@@ -380,19 +384,21 @@ Future<void> prisonScene(Creature g) async {
   int escaped = 0;
   int effect = 0;
   String? experience;
-  if (g.juice + (g.hireId == null ? 300 : 0) > 500) {
+  final rules = gameState.rules;
+  if (g.juice + (g.hireId == null ? rules[Rule.leaderEscape] : 0) >
+      rules[Rule.escapeJuice]) {
     // Escape attempt!
-    if (g.hireId == null && oneIn(10)) {
+    if (g.hireId == null && rules.chance(Rule.prisonRiot)) {
       escaped = 2;
       experience =
           " leads a riot with dozens of prisoners chanting the LCS slogan!";
     } else if (g.skillCheck(Skill.computers, Difficulty.formidable) &&
-        oneIn(5)) {
+        rules.chance(Rule.prisonComputer)) {
       escaped = 2;
       experience =
           " codes a virus on a smuggled phone that opens the prison doors!";
     } else if (g.skillCheck(Skill.disguise, Difficulty.formidable) &&
-        oneIn(5)) {
+        rules.chance(Rule.prisonDisguise)) {
       escaped = 1;
       if (g.body.canWalk) {
         experience =
@@ -404,7 +410,7 @@ Future<void> prisonScene(Creature g) async {
       g.giveArmor(Clothing("CLOTHING_CLOTHES"), null);
     } else if (g.skillCheck(Skill.security, Difficulty.hard) &&
         g.skillCheck(Skill.stealth, Difficulty.hard) &&
-        oneIn(5)) {
+        rules.chance(Rule.prisonLock)) {
       escaped = 1;
       if (g.body.armok > 0) {
         experience =
@@ -415,7 +421,7 @@ Future<void> prisonScene(Creature g) async {
       }
     } else if (g.skillCheck(Skill.science, Difficulty.challenging) &&
         g.skillCheck(Skill.martialArts, Difficulty.challenging) &&
-        oneIn(5)) {
+        rules.chance(Rule.prisonInfirmary)) {
       escaped = 1;
       experience =
           " ODs on smuggled drugs, then breaks out of the medical ward!";
@@ -485,9 +491,9 @@ Future<void> prisonScene(Creature g) async {
 
   int before = g.juice;
   if (effect > 0) {
-    addjuice(g, 20, 1000);
+    addjuice(g, rules[Rule.prisonRaise], 1000);
   } else if (effect < 0) {
-    addjuice(g, -20, -30);
+    addjuice(g, -rules[Rule.prisonLoss], -30);
   }
   await _prisonSceneLine(
     "${g.name}$experience${_juiceSuffix(g.juice - before)}",
@@ -500,7 +506,7 @@ void escape(Creature g, bool withFriends) {
   addstr(" escaped from prison!");
   if (!canSeeThings) logBlindEvent("${g.name} escaped from prison!");
 
-  addjuice(g, 50, 1000);
+  addjuice(g, gameState.rules[Rule.breakoutJuice], 1000);
   criminalize(g, Crime.escapingPrison);
   g.location = findSiteInSameCity(g.site?.city, SiteType.homelessEncampment);
 

@@ -8,8 +8,8 @@ import 'package:lcs_new_age/items/weapon_type.dart';
 Map<String, ClothingType> clothingTypes = {};
 
 class ClothingType extends ItemType {
-  ClothingType(String id) : super(id) {
-    clothingTypes[id] = this;
+  ClothingType(String id, {bool register = true}) : super(id, register: register) {
+    if (register) clothingTypes[id] = this;
   }
 
   int makeDifficulty = -1;

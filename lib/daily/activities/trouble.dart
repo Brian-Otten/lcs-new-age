@@ -1,7 +1,6 @@
 import 'package:lcs_new_age/common_actions/common_actions.dart';
 import 'package:lcs_new_age/common_display/common_display.dart';
 import 'package:lcs_new_age/creature/creature.dart';
-import 'package:lcs_new_age/creature/difficulty.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/activities/arrest.dart';
 import 'package:lcs_new_age/daily/activities/hardliner_fight.dart';
@@ -31,7 +30,7 @@ Future<void> doActivityTrouble(List<Creature> trouble) async {
   for (int t = 0; t < trouble.length; t++) {
     power +=
         trouble[t].skillRoll(Skill.art) + trouble[t].skill(Skill.streetSmarts);
-    trouble[t].train(Skill.streetSmarts, 5);
+    trouble[t].train(Skill.streetSmarts, gameState.rules[Rule.troubleXp]);
   }
 
   int mod = 1;
@@ -267,9 +266,12 @@ Future<void> doActivityTrouble(List<Creature> trouble) async {
 
     if (crime != null) {
       for (int t = 0; t < trouble.length; t++) {
-        if (oneIn(30) &&
-            !trouble[t].skillCheck(Skill.streetSmarts, Difficulty.average)) {
-          if (oneIn(4)) {
+        if (gameState.rules.chance(Rule.troubleChecks) &&
+            !trouble[t].skillCheck(
+              Skill.streetSmarts,
+              gameState.rules[Rule.streetAvoidance],
+            )) {
+          if (gameState.rules.chance(Rule.troubleArrests)) {
             criminalize(trouble[t], crime);
             sitestory = NewsStory.prepare(NewsStories.arrestGoneWrong);
             await attemptArrest(trouble[t], "causing trouble");
@@ -282,6 +284,6 @@ Future<void> doActivityTrouble(List<Creature> trouble) async {
   }
 
   for (int h = 0; h < trouble.length; h++) {
-    addjuice(trouble[h], juiceval, 50);
+    addjuice(trouble[h], juiceval, gameState.rules[Rule.troubleJuiceCap]);
   }
 }
