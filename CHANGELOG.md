@@ -1,5 +1,16 @@
 # Terra Vitae on New Age changelog
 
+## Unreleased
+
+- Keep progress across all secret mission skills when saving. After exploring all three secret bases and completing four distinct mission types, eligible teams can discover the finale. The Terra Vitae leader joins the team even when another scientist leads it.
+- Track successive Terra Vitae leaders correctly. Charge the displayed $10,000 for restoring headquarters and keep review lists open when returning from a detail page.
+- Correct film casting, credits, training and political effects. Withdrawing a sleeper leaves released films intact.
+- Resolve civil wars even when newspapers are skipped. Preserve site upgrades during political renames and retire former presidents when governments change.
+- Divide 100% of the map among newly initialized armies. Respect friendly starting cities and the documented constitutional platforms. Existing wars retain their saved territory.
+- Fix wilderness rescues with full squads, traps, siege reports, studio visits and stale vehicles in pursuits. Successful defenses award 25 or 50 points up to 1,000. Existing higher totals are retained.
+
+Export a backup before switching builds. Older builds can discard extended mission counters when saving. Progress lost in a previous save cannot be reconstructed.
+
 ## 3.0.2 on New Age, Update 1 · January 1, 2027
 
 This update applies fixes from the New Age fork to the playable Terra Vitae campaign. The underlying mod remains SlatersQuest’s Terra Vitae 3.0.2.

@@ -229,7 +229,7 @@ void main() {
   });
 
   test(
-    'concurrent local and national campaigns match C++ and stay independent',
+    'concurrent local and national campaigns retain independent snapshots',
     () async {
       final local = _Player(_first);
       final national = _Player(_war);
@@ -242,8 +242,17 @@ void main() {
       expect(second.locations, hasLength(158));
       expect(first.revolutionaryArmies, isEmpty);
       expect(second.revolutionaryArmies, hasLength(12));
+      // The reference save (0x52f04e73) allocated 184% of the map.
+      // Only the national save fixture changes. Its frame and record still match.
+      expect(
+        second.revolutionaryArmies.fold<int>(
+          0,
+          (n, army) => n + army.mapcoverage,
+        ),
+        100,
+      );
       local.check(0x35460c13, 0xca28275c, 0x8675a253);
-      national.check(0x6a09673a, 0x52f04e73, 0x3d4bbbeb);
+      national.check(0x6a09673a, 0xb54a62b1, 0x3d4bbbeb);
       await expectLater(first.run(), throwsStateError);
 
       final resume = _Player(' wwwx');
@@ -258,7 +267,7 @@ void main() {
       resume.check(0x5abd3d0e, 0x48206f99, 0x8675a253);
       // Starting another session must leave both snapshots untouched.
       local.check(0x35460c13, 0xca28275c, 0x8675a253);
-      national.check(0x6a09673a, 0x52f04e73, 0x3d4bbbeb);
+      national.check(0x6a09673a, 0xb54a62b1, 0x3d4bbbeb);
     },
   );
 
