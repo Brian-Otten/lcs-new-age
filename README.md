@@ -2,6 +2,8 @@
 
 This is a local fork of New Age 1.5.6 with SlatersQuest’s Terra Vitae 3.0.2 as the default game. The [Dart simulation](lib/terra/simulation.dart) runs Terra Vitae’s campaign, site encounters, politics and civil war. New Age’s Flutter console displays the 80 × 25 screen and passes input back to the game. The browser build works offline after its first successful installation.
 
+[What changed in Update 1](CHANGELOG.md)
+
 ## New Age fixes for Terra Vitae
 
 The [campaign audit](docs/NEW_AGE_AUDIT.tsv) covers all 312 pull requests through [New Age b65cfed](https://github.com/Brian-Otten/lcs-new-age/commit/b65cfed195334a63e0a261834eca050c15ed8143). It compares the default Terra Vitae campaign at e60be9d2 with each New Age change. For the earlier selection of changes to the shared client and preview, see the [integration history](docs/INTEGRATION.md).
