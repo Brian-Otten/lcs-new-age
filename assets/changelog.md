@@ -1,3 +1,6 @@
+## New Age - Animal defense
+* Animals can counter a badly missed melee attack under the same blood and miss thresholds as humans. Counters require an available melee attack.
+
 ## New Age - Animal equipment
 * Animals can wear armor. Weapons and ammunition from older saves return to squad inventory or storage on load.
 
