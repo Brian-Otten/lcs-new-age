@@ -147,6 +147,10 @@ Future<void> equip(List<Item>? loot) async {
             consolidateLoot(loot, sort: false);
             continue;
           }
+          if (squaddie.type.animal && (increaseammo || loot[slot] is! Clothing)) {
+            errmsg = "Animals can wear armor but cannot equip weapons or ammo.";
+            continue;
+          }
           if (increaseammo) {
             final weapon = squaddie.weapon;
             if (weapon.type.thrown && weapon.stackSize >= 10) {
