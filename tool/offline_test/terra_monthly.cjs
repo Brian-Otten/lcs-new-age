@@ -70,10 +70,10 @@ async function finalArmy(files) {
   await assert.rejects(play({
     save:saveWith(files,bytes.subarray(0,end)), first:false, steps:32,
     onPrompt({text}) {
-      if (/The game is over - the player|The civil war has ended/.test(text)) throw done;
+      if (/has defeated all of the rival armies/.test(text)) throw done;
     },
   }), error => error === done);
-  console.log('PASS a single surviving army reaches the original end-of-war message.');
+  console.log('PASS a single surviving army reaches the victorious regime announcement.');
 }
 
 async function main() {

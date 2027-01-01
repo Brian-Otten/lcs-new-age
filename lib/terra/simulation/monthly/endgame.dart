@@ -225,6 +225,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       }
       // REAGANIFY
       if (revolutionaryArmies.isNotEmpty) {
+        invalidateFormerPresident();
         execName[EXEC_PRESIDENT].setText("Ronald Reagan");
         execName[EXEC_VP].setText("Strom Thurmond");
         execName[EXEC_STATE].setText("Jesse Helms");
@@ -434,6 +435,7 @@ extension MonthlyEndgameRules on TerraSimulation {
                 .toSigned(16);
       }
       if (revolutionaryArmies.isNotEmpty) {
+        invalidateFormerPresident();
         execName[EXEC_PRESIDENT].setText("Josef Stalin");
         execName[EXEC_VP].setText("Josef Stalin");
         execName[EXEC_STATE].setText("Vyacheslav Molotov");
@@ -943,7 +945,7 @@ extension MonthlyEndgameRules on TerraSimulation {
           addText("CompleteEvilPlan: villain alignment ");
           addText(villainalign);
           addText(" bad");
-          await readKey();
+          if (canseethings != 0) await readKey();
           endGame(1);
       }
     } else {
@@ -1030,8 +1032,10 @@ extension MonthlyEndgameRules on TerraSimulation {
         // Yes! The supervillain will set this law to arch-conservative status!
         addText(getLaw(reallaw));
         addText(" has suddenly been made Arch-conservative!");
+        final oldLaws = List<int>.of(laws);
         laws[reallaw] = ALIGN_ARCHCONSERVATIVE;
-        await readKey();
+        updateworldLaws(laws, oldLaws);
+        if (canseethings != 0) await readKey();
         return;
       } else if (realview < 0) {
         // Try to complete another evil plan
@@ -1053,7 +1057,7 @@ extension MonthlyEndgameRules on TerraSimulation {
         addText(getView(realview, false));
         addText(" is/are not worth believing in Liberalism!");
         attitude[realview] = 0;
-        await readKey();
+        if (canseethings != 0) await readKey();
         await checkMovieInspiration(
           100,
           GENRE_SUPERHERO,
@@ -1081,7 +1085,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       addText(
         "The villain has corrupted about a fifth of the House of Representatives!",
       );
-      await readKey();
+      if (canseethings != 0) await readKey();
       for (i = 0; i < HOUSENUM; i++) {
         if (rng.draw(5) == 0) {
           house[i] = villainalign;
@@ -1089,7 +1093,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       }
     } else if (choice < viewprob + lawprob + houseprob + senateprob) {
       addText("The villain has corrupted about a fifth of the Senate!");
-      await readKey();
+      if (canseethings != 0) await readKey();
       for (i = 0; i < SENATENUM; i++) {
         if (rng.draw(5) == 0) {
           senate[i] = villainalign;
@@ -1098,28 +1102,34 @@ extension MonthlyEndgameRules on TerraSimulation {
     } else if (choice <
         viewprob + lawprob + houseprob + senateprob + courtprob) {
       addText("The villain has replaced a justice on the Supreme Court!");
-      await readKey();
-      // Bias the elections
+      if (canseethings != 0) await readKey();
+      final oldLaws = List<int>.of(laws);
+      final previousStalin = courtStalin;
+      final previousLiberal = courtLiberal;
+      final previousAutoCourt = autoCourt;
+      // The court selects a Stalinist when the adjusted consensus is below -2.1.
       if (villainalign == ALIGN_ARCHCONSERVATIVE) {
         courtStalin = 0;
         courtLiberal = -1000;
       } else if (villainalign == ALIGN_STALINIST) {
-        courtStalin = 1000;
+        courtStalin = -1000;
         courtLiberal = 0;
       }
       autoCourt = 3;
-      await supremeCourt(1, 1);
-      courtStalin = 0;
-      courtLiberal = 0;
-      autoCourt = 0;
+      await supremeCourt(1, canseethings);
+      courtStalin = previousStalin;
+      courtLiberal = previousLiberal;
+      autoCourt = previousAutoCourt;
+      updateworldLaws(laws, oldLaws);
     } else {
       addText("The villain has replaced the U.S. president!");
-      await readKey();
+      if (canseethings != 0) await readKey();
       if (villainalign == ALIGN_ARCHCONSERVATIVE) {
         presParty = CONSERVATIVE_PARTY;
       } else if (villainalign == ALIGN_STALINIST) {
         presParty = STALINIST_PARTY;
       }
+      invalidateFormerPresident();
       executive[EXEC_PRESIDENT] = villainalign;
       generateName(tempName, GENDER_WHITEMALEPATRIARCH);
       execTerm = 1;

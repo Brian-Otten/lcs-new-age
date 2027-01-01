@@ -84,6 +84,13 @@ extension PoliticalRules on TerraSimulation {
     return vote;
   }
 
+  // Encounters lazily generate a new politician when presID is unset. The
+  // former president may still be alive elsewhere in the campaign.
+  void invalidateFormerPresident() {
+    uniqueCreatures.presID = -1;
+    uniqueCreatures.presState = UNIQUECREATURE_ALIVE;
+  }
+
   void promoteVP() {
     executive[EXEC_PRESIDENT] = executive[EXEC_VP];
     execName[EXEC_PRESIDENT].setText(execName[EXEC_VP].toString());
@@ -412,6 +419,7 @@ extension PoliticalRules on TerraSimulation {
       if (winner == presParty && execTerm == 1 && autoElection ~/ 8 == 0) {
         execTerm = 2;
       } else {
+        if (winner != presParty || execTerm != 1) invalidateFormerPresident();
         presParty = winner;
         execTerm = 1;
         executive[EXEC_PRESIDENT] = candidate[winner][0];
@@ -2310,6 +2318,14 @@ extension PoliticalRules on TerraSimulation {
     }
   }
 
+  int get necCorruptionStrength {
+    final defeats = necDefeats.fold<int>(0, (sum, count) => sum + count);
+    return math.max(
+      0,
+      (globalDifficultyCounter ~/ 60 - math.sqrt(defeats)).truncate(),
+    );
+  }
+
   Future<void> secretNecBehavior(int canseethings) async {
     const totalcorrupt = 12;
     const conscorrupt = 4;
@@ -2319,17 +2335,7 @@ extension PoliticalRules on TerraSimulation {
     int y = 0;
     int aligncolor = 0;
     final alignname = FixedText(50);
-    int i = 0;
-    int necStrength = 0;
-    i = 0;
-    necStrength = 0;
-    for (; i < SKILLNUM; i++) {
-      necStrength = necDefeats[i];
-    }
-    necStrength =
-        (-math.sqrt(necStrength) + (globalDifficultyCounter ~/ 60).toDouble())
-            .truncate();
-    necStrength = necStrength < 0 ? 0 : necStrength;
+    final necStrength = necCorruptionStrength;
     // EXECUTIVE
     if (rng.draw(totalcorrupt * NEC_STRENGTH_MAXIMUM) < necStrength) {
       erase();

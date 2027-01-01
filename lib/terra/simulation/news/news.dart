@@ -544,8 +544,6 @@ extension NewspaperRules on TerraSimulation {
       case NEWSSTORY_CIVILWAR_STARTED:
       case NEWSSTORY_CIVILWAR_ARMYVANQUISHED:
         ns.priority = 60000;
-        continue fallThrough0To2;
-      fallThrough0To2:
       case NEWSSTORY_SQUAD_SITE:
       case NEWSSTORY_SQUAD_ESCAPED:
       case NEWSSTORY_SQUAD_FLEDATTACK:
@@ -824,7 +822,6 @@ extension NewspaperRules on TerraSimulation {
     int movieprotagonist = -1;
     int moviesetting = -1;
     int moviealign = 0;
-    int cleararmies = 0;
     String city = '';
     if (multipleCityMode && ns.loc != -1) {
       final Location? nsSite = findSiteInCity(locations[ns.loc].city, -1);
@@ -1362,7 +1359,6 @@ extension NewspaperRules on TerraSimulation {
               story.append(
                 ". Any hope its supporters had for their cause is lost. Many have now gone into hiding, fearing the imminent final solution.",
               );
-              cleararmies = 1;
             default:
               {
                 bool ccs = false;
@@ -3739,17 +3735,6 @@ extension NewspaperRules on TerraSimulation {
       -1,
       1,
     );
-    // Armies cleared here as they need to be announced!
-    if (cleararmies != 0) {
-      for (int a = 0; a.toUnsigned(32) < revolutionaryArmies.length; a++) {
-        if (revolutionaryArmies[a].mapcoverage == 0 &&
-            revolutionaryArmies[a].strength <= 0) {
-          removeEntry(revolutionaryArmies, a);
-          a = -1;
-        }
-      }
-      await armyEndCheck(false);
-    }
   }
 
   void displayCenteredNewsFont(String str, int y) {
@@ -4243,7 +4228,11 @@ extension NewspaperRules on TerraSimulation {
   }
 
   // new funtion for Terra Vitae mod, not in vanilla game
-  NewsStory? tvLeaderDiesStory(Creature? leader, int circumstance) {
+  NewsStory? tvLeaderDiesStory(
+    Creature? leader,
+    int circumstance, {
+    int? sourceSite,
+  }) {
     final currentstory = NewsStory();
     int i = 0;
     currentstory.type = NEWSSTORY_TV_LEADER_KILLED;
@@ -4251,7 +4240,7 @@ extension NewspaperRules on TerraSimulation {
     currentstory.leadersex = leader!.genderConservative;
     currentstory.deathType = circumstance;
     currentstory.leaderName.setText(leader.properName.toString());
-    currentstory.loc = curSite;
+    currentstory.loc = sourceSite ?? curSite;
     // Cause of death determines spin on the story.
     switch (circumstance) {
       case TVDEATH_ABANDON_LCS:
@@ -4288,8 +4277,10 @@ extension NewspaperRules on TerraSimulation {
             currentstory.positive = 0;
           }
         }
-        if (locations[curSite].siege.siege != 0) {
-          currentstory.siegetype = locations[curSite].siege.siegetype;
+        if (currentstory.loc >= 0 &&
+            currentstory.loc < locations.length &&
+            locations[currentstory.loc].siege.siege != 0) {
+          currentstory.siegetype = locations[currentstory.loc].siege.siegetype;
         } else {
           currentstory.siegetype = -1;
         }
