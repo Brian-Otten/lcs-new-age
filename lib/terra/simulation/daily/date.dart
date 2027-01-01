@@ -2,6 +2,28 @@
 part of '../../simulation.dart';
 
 extension DailyDateRules on TerraSimulation {
+  // Render the evening outfit without unequipping the real companion.
+  Creature datePreview(Creature person) {
+    final preview = Creature.copy(this, person);
+    preview.dropWeaponsAndClips(null);
+    final athletic =
+        person.type == CREATURE_TERRAVITAE_STUDENT ||
+        person.type == CREATURE_TERRAVITAE_SPOUSE ||
+        person.type == CREATURE_TERRAVITAE_AGENT ||
+        person.type == CREATURE_TERRAVITAE_LEADER;
+    final outfit = armorTypeIndex(athletic ? "ARMOR_SWIM" : "ARMOR_CLOTHES");
+    preview.giveArmor(Armor(this, armorTypes[outfit], 1, 1), null);
+    return preview;
+  }
+
+  void startVacation(DatingSession session, int index) {
+    final companion = session.date[index];
+    session.date
+      ..clear()
+      ..add(companion);
+    session.timeleft = 7;
+  }
+
   // Handles the result of a date or vacation
   Future<int> dateResult(
     int aroll,
@@ -611,42 +633,8 @@ extension DailyDateRules on TerraSimulation {
       gameLog.newline();
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       printFunds(0, 1, "Money: ");
-      final temp = <Item>[];
-      d.date[e].dropWeaponsAndClips(temp);
-      if (d.date[e].type == CREATURE_TERRAVITAE_STUDENT ||
-          d.date[e].type == CREATURE_TERRAVITAE_SPOUSE ||
-          d.date[e].type == CREATURE_TERRAVITAE_AGENT ||
-          d.date[e].type == CREATURE_TERRAVITAE_LEADER) {
-        // Terra Vitae members wear athletic clothes on dates because they like athletic dates
-        final atmp = Armor(
-          this,
-          armorTypes[armorTypeIndex("ARMOR_SWIM")],
-          1,
-          1,
-        );
-        d.date[e].giveArmor(atmp, temp);
-      } else {
-        // Others come to dates unarmed and wearing normal clothing
-        final atmp = Armor(
-          this,
-          armorTypes[armorTypeIndex("ARMOR_CLOTHES")],
-          1,
-          1,
-        );
-        d.date[e].giveArmor(atmp, temp);
-      }
-      printCreatureInfo(d.date[e], 255);
+      printCreatureInfo(datePreview(d.date[e]), 255);
       makeDelimiter(8, 0);
-      while (temp.isNotEmpty) {
-        if (temp.last.isWeapon()) {
-          d.date[e].giveWeapon((temp.last as Weapon?)!, null);
-        } else if (temp.last.isArmor()) {
-          d.date[e].giveArmor((temp.last as Armor?)!, null);
-        } else if (temp.last.isClip()) {
-          d.date[e].takeClips((temp.last as Clip?)!, temp.last.getNumber());
-        }
-        removeEntry(temp, temp.length - 1);
-      }
       move(10, 0);
       addText("How should ");
       addText(pool[p].name);
@@ -760,14 +748,8 @@ extension DailyDateRules on TerraSimulation {
           break;
         }
         if (c == Key.c && pool[p].clinic == 0 && pool[p].blood == 100) {
-          for (int e2 = d.date.length - 1; e2 >= 0; e2--) {
-            if (e2 == e) {
-              continue;
-            }
-            removeEntry(d.date, e2);
-            e = 0;
-          }
-          d.timeleft = 7;
+          startVacation(d, e);
+          e = 0;
           pool[p].train(SKILL_SEDUCTION, rng.draw(40) + 15, 99);
           pool[p].train(
             SKILL_SCIENCE,

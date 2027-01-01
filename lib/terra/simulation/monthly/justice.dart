@@ -9,7 +9,11 @@ extension MonthlyJusticeRules on TerraSimulation {
     if (!locations[g.base].lcsRenting()) {
       g.base = findHomelessShelterFor(g);
     }
-    g.location = g.base;
+    // Retain the arrest city's court through the verdict and any retrial.
+    if (shouldCommuteDeathSentence(g)) {
+      await commuteDeathSentence(g);
+      erase();
+    }
     final breaker = <bool>[false, ...List<bool>.filled(35, false)];
     erase();
     setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -61,6 +65,7 @@ extension MonthlyJusticeRules on TerraSimulation {
     for (int p = 0; p < pool.length; p++) {
       if (pool[p].alive &&
           pool[p].flag & CREATUREFLAG_SLEEPER != 0 &&
+          pool[p].location >= 0 &&
           locations[pool[p].location].city == locations[g.location].city) {
         if (pool[p].type == CREATURE_JUDGE_CONSERVATIVE ||
             pool[p].type == CREATURE_JUDGE_LIBERAL) {
@@ -91,7 +96,15 @@ extension MonthlyJusticeRules on TerraSimulation {
       addText("Sleeper ", gameLog);
       addText(sleeperjudge.name, gameLog);
       addText(" reads the charges, trying to hide a smile:", gameLog);
-      g.confessions = 0;
+      if (g.confessions != 0) {
+        gameLog.newline();
+        move(4, 1);
+        addText(
+          "The sleeper judge blocks the testimony of former LCS members.",
+          gameLog,
+        );
+        g.confessions = 0;
+      }
     } else {
       addText("The judge reads the charges:", gameLog);
     }
@@ -726,7 +739,6 @@ extension MonthlyJusticeRules on TerraSimulation {
       addText("The jury has returned from deliberations.", gameLog);
       gameLog.newline();
       await getKey();
-      bool keeplawflags = false;
       // HUNG JURY
       if (defensepower == jury) {
         setColor(COLOR_YELLOW, COLOR_BLACK, true, false);
@@ -742,8 +754,9 @@ extension MonthlyJusticeRules on TerraSimulation {
           gameLog.newline();
           await checkLiberalForCourtroomMovies(g, ALIGN_MODERATE);
           await getKey();
-          g.location = findCourthouseFor(g);
-          keeplawflags = true;
+          // No disposition yet. Keep the pending charges, testimony,
+          // prison clothes and court placement even for an escapee.
+          return;
         } else {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
           move(5, 1);
@@ -852,10 +865,8 @@ extension MonthlyJusticeRules on TerraSimulation {
         }
       }
       // CLEAN UP LAW FLAGS
-      if (!keeplawflags) {
-        for (int i = 0; i < LAWFLAGNUM; i++) {
-          g.crimesSuspected[i] = 0;
-        }
+      for (int i = 0; i < LAWFLAGNUM; i++) {
+        g.crimesSuspected[i] = 0;
       }
       // Clean up heat, confessions
       g.heat = 0;
@@ -864,6 +875,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       if (g.sentence != 0) {
         imprison(g);
       } else {
+        g.location = g.base;
         final clothes = Armor(
           this,
           armorTypes[armorTypeIndex("ARMOR_CLOTHES")],
@@ -895,6 +907,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       if (g.sentence != 0) {
         imprison(g);
       } else {
+        g.location = g.base;
         final clothes = Armor(
           this,
           armorTypes[armorTypeIndex("ARMOR_CLOTHES")],
@@ -1241,6 +1254,25 @@ extension MonthlyJusticeRules on TerraSimulation {
     );
   }
 
+  bool shouldCommuteDeathSentence(Creature g) =>
+      g.deathPenalty != 0 &&
+      laws[LAW_DEATHPENALTY] == 2 &&
+      !g.name.contains("Autoexecut");
+
+  Future<void> commuteDeathSentence(Creature g) async {
+    erase();
+    setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+    move(8, 1);
+    addText(g.name, gameLog);
+    addText("'s death sentence has been commuted to life, ", gameLog);
+    move(9, 1);
+    addText("due to the abolition of the death penalty.", gameLog);
+    gameLog.nextMessage();
+    await getKey();
+    g.sentence = -1;
+    g.deathPenalty = 0;
+  }
+
   // RETURNS IF SCREEN WAS ERASED
   Future<int> prison(Creature g) async {
     const List<String> cruelAndUnusualExecutionMethods = <String>[
@@ -1394,22 +1426,16 @@ extension MonthlyJusticeRules on TerraSimulation {
         }
       }
     }
+    // A prison scene may have killed, converted or freed the inmate.
+    if (!g.alive ||
+        g.location < 0 ||
+        locations[g.location].type != SITE_GOVERNMENT_PRISON) {
+      return 1;
+    }
     if (g.sentence > 0) {
       // COMMUTE DEATH IN RIGHT CLIMATE
-      if (g.deathPenalty != 0 &&
-          laws[LAW_DEATHPENALTY] == 2 &&
-          !g.name.contains("Autoexecut")) {
-        erase();
-        setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        move(8, 1);
-        addText(g.name, gameLog);
-        addText("'s death sentence has been commuted to life, ", gameLog);
-        move(9, 1);
-        addText("due to the abolition of the death penalty.", gameLog);
-        gameLog.nextMessage();
-        await getKey();
-        g.sentence = -1;
-        g.deathPenalty = 0;
+      if (shouldCommuteDeathSentence(g)) {
+        await commuteDeathSentence(g);
         movieevil = -2;
         return 1;
       }
@@ -1671,7 +1697,11 @@ extension MonthlyJusticeRules on TerraSimulation {
           rng.draw(4) != 0) {
         addText(g.name, gameLog);
         addText(" only stays loyal to the LCS for ", gameLog);
-        addText(pool[g.hireId].name, gameLog);
+        final boss = getPoolCreature(g.hireId);
+        addText(
+          boss >= 0 ? pool[boss].name.toString() : "a former contact",
+          gameLog,
+        );
         addText(".", gameLog);
       } else {
         addText(g.name, gameLog);
@@ -1772,7 +1802,8 @@ extension MonthlyJusticeRules on TerraSimulation {
       g.location = findHomelessShelterFor(g);
       if (escaped == 2) {
         for (int p = 0; p < pool.length; p++) {
-          if (pool[p].location == prison &&
+          if (pool[p].alive &&
+              pool[p].location == prison &&
               pool[p].flag & CREATUREFLAG_SLEEPER == 0) {
             criminalize(pool[p], LAWFLAG_ESCAPED);
             pool[p].location = g.location;
@@ -1950,7 +1981,8 @@ extension MonthlyJusticeRules on TerraSimulation {
       g.location = findHomelessShelterFor(g);
       if (escaped == 2) {
         for (int p = 0; p < pool.length; p++) {
-          if (pool[p].location == prison &&
+          if (pool[p].alive &&
+              pool[p].location == prison &&
               pool[p].flag & CREATUREFLAG_SLEEPER == 0) {
             criminalize(pool[p], LAWFLAG_ESCAPED);
             pool[p].location = g.location;

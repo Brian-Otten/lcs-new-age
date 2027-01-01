@@ -9,7 +9,9 @@ extension CombatChaseRules on TerraSimulation {
     reloadparty(false);
     // BAIL IF NO CHASERS
     for (int e = 0; e < ENCMAX; e++) {
-      if (encounters[e].exists) {
+      if (encounters[e].exists &&
+          encounters[e].alive &&
+          encounters[e].enemy()) {
         chasenum++;
       }
     }
@@ -24,7 +26,10 @@ extension CombatChaseRules on TerraSimulation {
       }
       if (activeSquad!.squad[p]!.carId != -1) {
         final v = idGetcar(activeSquad!.squad[p]!.carId);
-        if (v != -1) {
+        if (v == -1) {
+          activeSquad!.squad[p]!.isDriver = 0;
+          activeSquad!.squad[p]!.carId = -1;
+        } else {
           for (v2 = 0; v2 < chase.friendcar.length; v2++) {
             if (chase.friendcar[v2].id() == vehicles[v].id()) {
               break;
@@ -53,6 +58,10 @@ extension CombatChaseRules on TerraSimulation {
       chase.location = locations[chase.location].parent;
     }
     final obstacle = Value<int>(-1);
+    if (await drivingUpdate(obstacle, initial: true) &&
+        squadAlive(activeSquad) > 0) {
+      return await footChase();
+    }
     while (true) {
       int partysize = squadSize(activeSquad);
       int partyalive = squadAlive(activeSquad);
@@ -96,7 +105,7 @@ extension CombatChaseRules on TerraSimulation {
           addText("E - Equip");
           move(11, 1);
           addText("F - Fight!");
-          move(11, 1);
+          move(11, 16);
           addText("H - Aim head!");
         } else {
           switch (obstacle.value) {
@@ -165,7 +174,7 @@ extension CombatChaseRules on TerraSimulation {
           if (activeSquad!.squad[p] == null) {
             continue;
           }
-          await activeSquad!.squad[p]!.die();
+          activeSquad!.squad[p]!.squadId = -1;
           activeSquad!.squad[p]!.location = -1;
           activeSquad!.squad[p] = null;
         }
@@ -220,7 +229,7 @@ extension CombatChaseRules on TerraSimulation {
           if (c == Key.d) {
             if (encounters[0].exists && encounters[0].type == CREATURE_COP) {
               if (chase.location != 0) {
-                siteStory!.crime.add(CRIME_CARCHASE);
+                siteStory?.crime.add(CRIME_CARCHASE);
               }
               criminalizeParty(LAWFLAG_RESIST);
             }
@@ -239,7 +248,7 @@ extension CombatChaseRules on TerraSimulation {
           if (c == Key.f || c == Key.h) {
             if (encounters[0].exists && encounters[0].type == CREATURE_COP) {
               if (chase.location != 0) {
-                siteStory!.crime.add(CRIME_CARCHASE);
+                siteStory?.crime.add(CRIME_CARCHASE);
               }
               criminalizeParty(LAWFLAG_RESIST);
             }
@@ -273,9 +282,12 @@ extension CombatChaseRules on TerraSimulation {
                   }
                 }
                 await creatureAdvance();
-                await drivingUpdate(obstacle);
+                if (await drivingUpdate(obstacle) &&
+                    squadAlive(activeSquad) > 0) {
+                  return await footChase();
+                }
               }
-              if (c == Key.f || c == Key.h) {
+              if (c == Key.f) {
                 if (await obstacleDrive(obstacle.value, 1)) {
                   partysize = squadSize(activeSquad);
                   partyalive = squadAlive(activeSquad);
@@ -340,7 +352,9 @@ extension CombatChaseRules on TerraSimulation {
     // BAIL IF NO CHASERS
     int chasenum = 0;
     for (int e = 0; e < ENCMAX; e++) {
-      if (encounters[e].exists) {
+      if (encounters[e].exists &&
+          encounters[e].alive &&
+          encounters[e].enemy()) {
         chasenum++;
       }
       encounters[e].carId = -1;
@@ -415,7 +429,7 @@ extension CombatChaseRules on TerraSimulation {
           if (activeSquad!.squad[p] == null) {
             continue;
           }
-          await activeSquad!.squad[p]!.die();
+          activeSquad!.squad[p]!.squadId = -1;
           activeSquad!.squad[p]!.location = -1;
           activeSquad!.squad[p] = null;
         }
@@ -464,7 +478,7 @@ extension CombatChaseRules on TerraSimulation {
         }
         if (c == Key.d) {
           if (encounters[0].exists && encounters[0].type == CREATURE_COP) {
-            siteStory!.crime.add(CRIME_FOOTCHASE);
+            siteStory?.crime.add(CRIME_FOOTCHASE);
             criminalizeParty(LAWFLAG_RESIST);
           }
           await evasiveRun();
@@ -473,7 +487,7 @@ extension CombatChaseRules on TerraSimulation {
         }
         if (c == Key.f || c == Key.h || c == upperB) {
           if (encounters[0].exists && encounters[0].type == CREATURE_COP) {
-            siteStory!.crime.add(CRIME_FOOTCHASE);
+            siteStory?.crime.add(CRIME_FOOTCHASE);
             criminalizeParty(LAWFLAG_RESIST);
           }
           await youAttack(c);
@@ -720,7 +734,9 @@ extension CombatChaseRules on TerraSimulation {
       await getKey();
     }
     for (int e = 0; e < ENCMAX; e++) {
-      if (!encounters[e].exists) {
+      if (!encounters[e].exists ||
+          !encounters[e].alive ||
+          !encounters[e].enemy()) {
         continue;
       }
       final chaser =
@@ -794,7 +810,10 @@ extension CombatChaseRules on TerraSimulation {
     // falls behind one by one
     int othersleft = 0;
     for (int p = 5; p >= 0; p--) {
-      if (!encounters[0].exists) {
+      final captor = encounters.indexWhere(
+        (e) => e.exists && e.alive && e.enemy(),
+      );
+      if (captor < 0) {
         break;
       }
       if (activeSquad!.squad[p] == null) {
@@ -836,7 +855,7 @@ extension CombatChaseRules on TerraSimulation {
           setColor(COLOR_CYAN, COLOR_BLACK, true, false);
           move(16, 1);
           addText(activeSquad!.squad[p]!.name, gameLog);
-          switch (encounters[0].type) {
+          switch (encounters[captor].type) {
             case CREATURE_COP:
               addText(" is seized, ", gameLog);
               if (laws[LAW_POLICEBEHAVIOR] >= ALIGN_LIBERAL) {
@@ -903,9 +922,9 @@ extension CombatChaseRules on TerraSimulation {
           activeSquad!.squad[5] = null;
           // Death squads don't mess around, and don't fall behind when executing your people
           // Tanks don't stop either.
-          if (encounters[0].type != CREATURE_DEATHSQUAD &&
-              encounters[0].type != CREATURE_TANK) {
-            deleteEncounter(0, 0);
+          if (encounters[captor].type != CREATURE_DEATHSQUAD &&
+              encounters[captor].type != CREATURE_TANK) {
+            deleteEncounter(captor, 0);
           }
           printParty();
           printchaseencounter();
@@ -929,7 +948,10 @@ extension CombatChaseRules on TerraSimulation {
     return driveSkill.value;
   }
 
-  Future<bool> drivingUpdate(Value<int> obstacle) async {
+  Future<bool> drivingUpdate(
+    Value<int> obstacle, {
+    bool initial = false,
+  }) async {
     // CHECK TO SEE WHICH CARS ARE BEING DRIVEN
     final passenger = <int>[];
     int driver = 0;
@@ -956,29 +978,17 @@ extension CombatChaseRules on TerraSimulation {
       if (passenger.isNotEmpty && driver == -1) {
         // MAKE BEST DRIVING PASSENGER INTO A DRIVER
         final goodp = <int>[];
-        int max = 0;
-        for (p = 0; p < passenger.length; p++) {
-          if (driveSkill(
-                    activeSquad!.squad[passenger[p]]!,
-                    chase.friendcar[v],
-                  ) >
-                  max &&
-              activeSquad!.squad[passenger[p]]!.canWalk()) {
-            max = driveSkill(
-              activeSquad!.squad[passenger[p]]!,
-              chase.friendcar[v],
-            );
+        int max = -1;
+        for (final index in passenger) {
+          final candidate = activeSquad!.squad[index]!;
+          if (!candidate.canWalk()) continue;
+          // Injury penalties are random. Score each candidate just once.
+          final score = driveSkill(candidate, chase.friendcar[v]);
+          if (score > max) {
+            goodp.clear();
+            max = score;
           }
-        }
-        for (p = 0; p < passenger.length; p++) {
-          if (driveSkill(
-                    activeSquad!.squad[passenger[p]]!,
-                    chase.friendcar[v],
-                  ) ==
-                  max &&
-              activeSquad!.squad[passenger[p]]!.canWalk()) {
-            goodp.add(passenger[p]);
-          }
+          if (score == max) goodp.add(index);
         }
         if (goodp.isNotEmpty) {
           final p = rng.pick(goodp);
@@ -996,7 +1006,7 @@ extension CombatChaseRules on TerraSimulation {
       }
       if (driver == -1) {
         await crashFriendlyCar(v);
-        siteStory!.crime.add(CRIME_CARCHASE);
+        siteStory?.crime.add(CRIME_CARCHASE);
         return true;
       }
     }
@@ -1021,9 +1031,10 @@ extension CombatChaseRules on TerraSimulation {
       // Enemies don't take over the wheel when driver incapacitated
       if (driver == -1) {
         await crashEnemyCar(v);
-        siteStory!.crime.add(CRIME_CARCHASE);
+        siteStory?.crime.add(CRIME_CARCHASE);
       }
     }
+    if (initial) return false;
     // SET UP NEXT OBSTACLE
     if (rng.draw(3) == 0) {
       obstacle.value = rng.draw(CARCHASE_OBSTACLENUM);
@@ -1351,7 +1362,7 @@ extension CombatChaseRules on TerraSimulation {
           DIFFICULTY_EASY,
         )) {
           await crashFriendlyCar(v);
-          siteStory!.crime.add(CRIME_CARCHASE);
+          siteStory?.crime.add(CRIME_CARCHASE);
           return true;
         }
       }
@@ -1372,7 +1383,7 @@ extension CombatChaseRules on TerraSimulation {
       if (driver != -1) {
         if (!encounters[driver].skillCheck(SKILL_DRIVING, DIFFICULTY_EASY)) {
           await crashEnemyCar(v);
-          siteStory!.crime.add(CRIME_CARCHASE);
+          siteStory?.crime.add(CRIME_CARCHASE);
         }
       }
     }
@@ -1406,7 +1417,7 @@ extension CombatChaseRules on TerraSimulation {
       }
       if (activeSquad!.squad[p]!.carId == chase.friendcar[v].id()) {
         // Inflict injuries on Liberals
-        for (int w = 0; w < BODYPARTNUM; w++) {
+        for (int w = 0; activeSquad!.squad[p]!.alive && w < BODYPARTNUM; w++) {
           // If limb is intact
           if (activeSquad!.squad[p]!.wound[w] &
                   (WOUND_CLEANOFF | WOUND_NASTYOFF) ==
@@ -1439,26 +1450,31 @@ extension CombatChaseRules on TerraSimulation {
             printParty();
             await getKey();
           }
-          await activeSquad!.squad[p]!.prisoner!.die();
-          if (activeSquad!.squad[p]!.prisoner!.type ==
-              CREATURE_TERRAVITAE_LEADER) {
-            newsStories.add(
-              tvLeaderDiesStory(
-                activeSquad!.squad[p]!.prisoner,
-                TVDEATH_KIDNAP_CAR_CRASH,
-              )!,
-            );
-          }
-          // Record death if living Liberal is hauled
-          if (activeSquad!.squad[p]!.prisoner!.squadId != -1) {
-            if (activeSquad!.squad[p]!.prisoner!.alive &&
-                activeSquad!.squad[p]!.prisoner!.align == 1) {
-              statDead++;
+          final carried = activeSquad!.squad[p]!.prisoner!;
+          if (carried.alive) {
+            await carried.die();
+            if (carried.type == CREATURE_TERRAVITAE_LEADER) {
+              newsStories.add(
+                tvLeaderDiesStory(carried, TVDEATH_KIDNAP_CAR_CRASH)!,
+              );
             }
-            await activeSquad!.squad[p]!.prisoner!.die();
-            activeSquad!.squad[p]!.prisoner!.location = -1;
+            if (carried.squadId != -1 && carried.align == ALIGN_LIBERAL) {
+              statDead++;
+              carried.setLiberalDeath(LIBERALDEATH_CARCRASH);
+            }
+          }
+          if (carried.squadId != -1) {
+            carried.squadId = -1;
+            carried.location = -1;
           }
           activeSquad!.squad[p]!.prisoner = null;
+        }
+        // A fatal driver injury may itself have caused the crash.
+        if (!activeSquad!.squad[p]!.alive) {
+          activeSquad!.squad[p]!.squadId = -1;
+          activeSquad!.squad[p]!.location = -1;
+          activeSquad!.squad[p] = null;
+          continue;
         }
         // Handle squad member death
         if (activeSquad!.squad[p]!.blood <= 0) {
@@ -1496,6 +1512,8 @@ extension CombatChaseRules on TerraSimulation {
             statDead++;
           }
           // Remove dead Liberal from squad
+          activeSquad!.squad[p]!.squadId = -1;
+          activeSquad!.squad[p]!.location = -1;
           activeSquad!.squad[p] = null;
         } else {
           // Inform the player of character survival
@@ -1648,6 +1666,29 @@ extension CombatChaseRules on TerraSimulation {
     await getKey();
   }
 
+  void finishSoloChase(
+    Creature cr,
+    Squad solo,
+    Squad? previous,
+    Creature? selected,
+    int oldId,
+    bool escaped,
+  ) {
+    final original = squadById(oldId);
+    if (escaped) {
+      cr.squadId = oldId;
+      if (solo.loot.isNotEmpty) {
+        final destination = original?.loot ?? locations[cr.base].loot;
+        destination.addAll(solo.loot);
+        solo.loot.clear();
+      }
+    } else {
+      original?.removeMember(cr);
+    }
+    activeSquad = previous;
+    partyStatus = selected == null ? -1 : previous!.squad.indexOf(selected);
+  }
+
   Future<bool> chaseOnFoot(Creature cr) async {
     final oldsqid = cr.squadId;
     final sq = Squad();
@@ -1657,17 +1698,11 @@ extension CombatChaseRules on TerraSimulation {
     cr.squadId = sq.squad[0]!.squadId;
     cr.carId = -1;
     final Squad? oact = activeSquad;
-    final ops = partyStatus;
+    final selected = partyStatus < 0 ? null : oact?.squad[partyStatus];
     activeSquad = sq;
     partyStatus = 0;
     final ret = await footChase();
-    partyStatus = ops;
-    if (ret) {
-      cr.squadId = oldsqid;
-    } else {
-      squadById(oldsqid)?.removeMember(cr);
-    }
-    activeSquad = oact;
+    finishSoloChase(cr, sq, oact, selected, oldsqid, ret);
     return ret;
   }
 
@@ -1681,18 +1716,12 @@ extension CombatChaseRules on TerraSimulation {
     cr.carId = v.id();
     cr.isDriver = 1;
     final Squad? oact = activeSquad;
-    final ops = partyStatus;
+    final selected = partyStatus < 0 ? null : oact?.squad[partyStatus];
     activeSquad = sq;
     partyStatus = 0;
     final ret = await chaseSequence();
-    partyStatus = ops;
-    if (ret) {
-      cr.squadId = oldsqid;
-      cr.carId = -1;
-    } else {
-      squadById(oldsqid)?.removeMember(cr);
-    }
-    activeSquad = oact;
+    finishSoloChase(cr, sq, oact, selected, oldsqid, ret);
+    if (ret) cr.carId = -1;
     gameLog.nextMessage();
     return ret;
   }

@@ -195,7 +195,7 @@ extension CombatFightRules on TerraSimulation {
               }
             }
             if (goodtarg.isEmpty) {
-              return;
+              continue;
             }
             int target = rng.pick(goodtarg);
             int mistake = 0;
@@ -398,7 +398,7 @@ extension CombatFightRules on TerraSimulation {
         badtarg.add(e2);
       }
       if (goodtarg.isEmpty) {
-        return;
+        continue;
       }
       int target = rng.pick(goodtarg);
       int canmistake = 1;
@@ -483,6 +483,8 @@ extension CombatFightRules on TerraSimulation {
           }
           if (!encounters[target].alive) {
             deleteEncounter(target, 1);
+            // Compaction moved our attacker one slot back.
+            if (target < e) e--;
           }
           continue;
         }
@@ -2492,7 +2494,7 @@ extension CombatFightRules on TerraSimulation {
     }
   }
 
-  Future<void> captureCreature(Creature t) async {
+  Future<void> captureCreature(Creature t, {int? arrestSite}) async {
     t.activity.type = ACTIVITY_NONE;
     t.dropWeaponsAndClips(null);
     final clothes = Armor(
@@ -2526,7 +2528,7 @@ extension CombatFightRules on TerraSimulation {
         }
       }
     } else {
-      t.location = findPoliceStation(curSite);
+      t.location = findPoliceStation(arrestSite ?? curSite);
     }
     t.squadId = -1;
   }
@@ -2956,23 +2958,7 @@ extension CombatFightRules on TerraSimulation {
     if (activeSquad == null) {
       return;
     }
-    final partysize = squadSize(activeSquad);
-    final partyalive = squadAlive(activeSquad);
-    int libnum = 0;
-    if (partyalive == 6) {
-      return;
-    }
-    for (int pl = 0; pl < pool.length; pl++) {
-      if (pool[pl].location != loc) {
-        continue;
-      }
-      if (pool[pl].alive && pool[pl].align == 1) {
-        libnum++;
-      }
-    }
-    if (partysize == libnum) {
-      return;
-    }
+    if (squadAlive(activeSquad) == 6) return;
     int conf = 0;
     for (int p = 0; p < 6; p++) {
       conf = 0;

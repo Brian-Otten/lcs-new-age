@@ -81,22 +81,9 @@ extension DailyStoresRules on TerraSimulation {
       erase();
       locationHeader();
       printParty();
-      Creature? sleepercarsalesman;
-      for (int p = 0; p < pool.length; p++) {
-        if (pool[p].alive &&
-            pool[p].flag & CREATUREFLAG_SLEEPER != 0 &&
-            pool[p].type == CREATURE_CARSALESMAN &&
-            locations[pool[p].location].city == locations[loc].city) {
-          sleepercarsalesman = pool[p];
-        }
-      }
-      Vehicle? carToSell;
+      final carIndex = idGetcar(activeSquad!.squad[buyer.value]!.carId);
+      final carToSell = carIndex == -1 ? null : vehicles[carIndex];
       int price = 0;
-      for (int v = vehicles.length - 1; v >= 0; v--) {
-        if (vehicles[v].id() == activeSquad!.squad[buyer.value]!.carId) {
-          carToSell = vehicles[v];
-        }
-      }
       if (carToSell == null) {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       } else {
@@ -148,15 +135,18 @@ extension DailyStoresRules on TerraSimulation {
       // Sell the car
       if (c == Key.s && carToSell != null) {
         ledger.addFunds(price, INCOME_CARS);
-        for (int v = vehicles.length - 1; v >= 0; v--) {
-          if (vehicles[v] == carToSell) {
-            removeEntry(vehicles, v);
-            break;
-          }
-        }
+        vehicles.removeAt(carIndex);
       }
       // Get a car
       if (c == Key.g && carToSell == null) {
+        final discounted = pool.any(
+          (person) =>
+              person.alive &&
+              person.flag & CREATUREFLAG_SLEEPER != 0 &&
+              person.type == CREATURE_CARSALESMAN &&
+              person.location >= 0 &&
+              locations[person.location].city == locations[loc].city,
+        );
         int carchoice = 0;
         final availablevehicle = <int>[];
         final vehicleoption = <String>[];
@@ -164,7 +154,7 @@ extension DailyStoresRules on TerraSimulation {
           if (vehicleTypes[i].availableatshop()) {
             availablevehicle.add(i);
             vehicleoption.add(
-              "${vehicleTypes[i].longname()} (\$${sleepercarsalesman != null ? vehicleTypes[i].sleeperprice() : vehicleTypes[i].price()})",
+              "${vehicleTypes[i].longname()} (\$${discounted ? vehicleTypes[i].sleeperprice() : vehicleTypes[i].price()})",
             );
           }
         }
@@ -178,7 +168,7 @@ extension DailyStoresRules on TerraSimulation {
             "We don't need a Conservative car",
           );
           if (carchoice != -1 &&
-              (sleepercarsalesman != null
+              (discounted
                       ? vehicleTypes[availablevehicle[carchoice]].sleeperprice()
                       : vehicleTypes[availablevehicle[carchoice]].price()) >
                   ledger.getFunds()) {
@@ -212,10 +202,11 @@ extension DailyStoresRules on TerraSimulation {
           vehicleTypes[availablevehicle[carchoice]].color()[colorchoice],
           year,
         );
+        v.setLocation(activeSquad!.squad[buyer.value]!.base);
         activeSquad!.squad[buyer.value]!.prefCarid = v.id();
         vehicles.add(v);
         ledger.subtractFunds(
-          sleepercarsalesman != null ? v.sleeperprice() : v.price(),
+          discounted ? v.sleeperprice() : v.price(),
           EXPENSE_CARS,
         );
       }

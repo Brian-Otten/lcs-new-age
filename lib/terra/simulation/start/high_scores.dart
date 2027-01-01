@@ -272,7 +272,7 @@ extension StartHighScoresRules on TerraSimulation {
               scores[s].endtype == END_WON &&
               year == scores[s].year &&
               month == scores[s].month &&
-              ledger.totalExpense + ledger.totalExpense >
+              ledger.totalExpense + ledger.totalIncome >
                   scores[s].statSpent + scores[s].statFunds ||
           endtype == END_WON &&
               scores[s].endtype == END_WON &&

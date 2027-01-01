@@ -23,6 +23,13 @@ extension NewspaperRules on TerraSimulation {
 
   Future<void> displayNewspaper() async {
     final writers = liberalGuardianWritingPower();
+    if (writers != 0 &&
+        newsStories.any((story) => story.type != NEWSSTORY_MAJOREVENT)) {
+      // One charge per daily edition, never for a suppressed or major-only issue.
+      for (final writer in pool.where(isGuardianWriter)) {
+        criminalize(writer, LAWFLAG_SPEECH);
+      }
+    }
     for (int n = 0; n < newsStories.length; n++) {
       bool liberalguardian = false;
       int header = -1;
@@ -93,7 +100,8 @@ extension NewspaperRules on TerraSimulation {
   Future<void> generateRandomEventNewsStories() async {
     // Conservative Crime Squad Strikes!
     if (endGameState < ENDGAME_CCS_DEFEATED && rng.draw(30) < endGameState) {
-      newsStories.add(ccsStrikesStory()!);
+      final strike = ccsStrikesStory();
+      if (strike != null) newsStories.add(strike);
     }
     // The slow defeat of the conservative crime squad...
     if (endGameState < ENDGAME_CCS_DEFEATED &&
@@ -177,46 +185,42 @@ extension NewspaperRules on TerraSimulation {
       }
       newsStories[n].page = -1;
     }
-    int acted = 0;
     int curpage = 1;
     int curguardianpage = 1;
-    do {
-      acted = 0;
-      // Sort the major newspapers
-      int maxn = -1;
-      int maxp = -1;
-      for (int n = 0; n < newsStories.length; n++) {
-        if (newsStories[n].priority > maxp && newsStories[n].page == -1) {
-          maxn = n;
-          maxp = newsStories[n].priority;
-        }
+    // Keep presentation order and the original first-in tie breaker. The
+    // old highest-priority scan never numbered negative priorities.
+    final ranked = [
+      for (int n = 0; n < newsStories.length; n++)
+        if (newsStories[n].priority >= 0) n,
+    ];
+    ranked.sort((a, b) {
+      final order = newsStories[b].priority.compareTo(newsStories[a].priority);
+      return order != 0 ? order : a.compareTo(b);
+    });
+    for (final maxn in ranked) {
+      if (newsStories[maxn].priority < 30 && curpage == 1) {
+        curpage = 2;
       }
-      if (maxn != -1) {
-        if (newsStories[maxn].priority < 30 && curpage == 1) {
-          curpage = 2;
-        }
-        if (newsStories[maxn].priority < 25 && curpage < 3) {
-          curpage = 3 + rng.draw(2);
-        }
-        if (newsStories[maxn].priority < 20 && curpage < 5) {
-          curpage = 5 + rng.draw(5);
-        }
-        if (newsStories[maxn].priority < 15 && curpage < 10) {
-          curpage = 10 + rng.draw(10);
-        }
-        if (newsStories[maxn].priority < 10 && curpage < 20) {
-          curpage = 20 + rng.draw(10);
-        }
-        if (newsStories[maxn].priority < 5 && curpage < 30) {
-          curpage = 30 + rng.draw(20);
-        }
-        newsStories[maxn].page = curpage;
-        newsStories[maxn].guardianpage = curguardianpage;
-        curpage++;
-        curguardianpage++;
-        acted = 1;
+      if (newsStories[maxn].priority < 25 && curpage < 3) {
+        curpage = 3 + rng.draw(2);
       }
-    } while (acted != 0);
+      if (newsStories[maxn].priority < 20 && curpage < 5) {
+        curpage = 5 + rng.draw(5);
+      }
+      if (newsStories[maxn].priority < 15 && curpage < 10) {
+        curpage = 10 + rng.draw(10);
+      }
+      if (newsStories[maxn].priority < 10 && curpage < 20) {
+        curpage = 20 + rng.draw(10);
+      }
+      if (newsStories[maxn].priority < 5 && curpage < 30) {
+        curpage = 30 + rng.draw(20);
+      }
+      newsStories[maxn].page = curpage;
+      newsStories[maxn].guardianpage = curguardianpage;
+      curpage++;
+      curguardianpage++;
+    }
   }
 
   Future<void> handlePublicOpinionImpact(NewsStory ns, int canseethings) async {
@@ -3829,6 +3833,7 @@ extension NewspaperRules on TerraSimulation {
   ) {
     final text = <FixedText>[];
     final centered = <int>[];
+    final rows = <int>[];
     int totalwidth = 0;
     int curpos = 0;
     int addstrcur = 0;
@@ -3844,7 +3849,7 @@ extension NewspaperRules on TerraSimulation {
       totalwidth = 0;
       addstrcur = 0;
       length = storyxE[cury] - storyxS[cury] + 1;
-      if (length == 0) {
+      if (length <= 0) {
         cury++;
         if (endparagraph > 0) {
           endparagraph--;
@@ -3868,6 +3873,7 @@ extension NewspaperRules on TerraSimulation {
           }
         } else {
           localContent = 1;
+          final charStart = i;
           if (story[i] == 38) {
             i++;
           }
@@ -3875,11 +3881,18 @@ extension NewspaperRules on TerraSimulation {
           addstring[addstrcur + 1] = 0;
           totalwidth++;
           if (totalwidth > length) {
-            while (story[i] != Key.space) {
-              i--;
-              addstrcur--;
+            // The first word can be wider than a column beside an ad.
+            // Carry its suffix forward, keeping escaped && pairs intact.
+            final split = addstring.toString().lastIndexOf(' ');
+            if (split <= 0) {
+              i = charStart;
+            } else {
+              while (i > curpos && story[i] != Key.space) {
+                i--;
+              }
+              addstrcur = split;
             }
-            while (story[i] == Key.space) {
+            while (i < story.length && story[i] == Key.space) {
               i++;
             }
             addstring[addstrcur] = 0;
@@ -3928,6 +3941,7 @@ extension NewspaperRules on TerraSimulation {
         news.setText(addstring.toString());
         text.add(news);
         centered.add(iscentered);
+        rows.add(cury);
         cury++;
         if (endparagraph > 0) {
           endparagraph--;
@@ -3938,16 +3952,19 @@ extension NewspaperRules on TerraSimulation {
     }
     setColor(COLOR_BLACK, COLOR_WHITE, false, false);
     for (int t = 0; t < text.length; t++) {
-      if (y + t >= 25) {
+      if (rows[t] >= 25) {
         break;
       }
       if (text[t][text[t].length - 1] == Key.space) {
         text[t][text[t].length - 1] = 0;
       }
       if (centered[t] != 0) {
-        move(y + t, storyxS[y + t] + storyxE[y + t] - text[t].length + 1 >> 1);
+        move(
+          rows[t],
+          storyxS[rows[t]] + storyxE[rows[t]] - text[t].length + 1 >> 1,
+        );
       } else {
-        move(y + t, storyxS[y + t]);
+        move(rows[t], storyxS[rows[t]]);
       }
       addText(text[t]);
     }
@@ -4081,17 +4098,20 @@ extension NewspaperRules on TerraSimulation {
     return ns;
   }
 
+  bool isGuardianWriter(Creature writer) =>
+      writer.activity.type == ACTIVITY_WRITE_GUARDIAN &&
+      writer.location >= 0 &&
+      writer.location < locations.length &&
+      writer.isActiveLiberal() &&
+      locations[writer.location].compoundWalls & COMPOUND_PRINTINGPRESS != 0;
+
   int liberalGuardianWritingPower() {
     int power = 0;
     for (int i = 0; i < pool.length; i++) {
       if (pool[i].alive && pool[i].activity.type == ACTIVITY_WRITE_GUARDIAN) {
-        if (pool[i].location != -1 &&
-            locations[pool[i].location].compoundWalls &
-                    COMPOUND_PRINTINGPRESS !=
-                0) {
+        if (isGuardianWriter(pool[i])) {
           pool[i].train(SKILL_WRITING, rng.draw(3), 99);
           power += pool[i].skillRoll(SKILL_WRITING);
-          criminalize(pool[i], LAWFLAG_SPEECH);
         } else {
           pool[i].activity.type = ACTIVITY_NONE;
         }
@@ -4101,6 +4121,11 @@ extension NewspaperRules on TerraSimulation {
   }
 
   NewsStory? ccsStrikesStory() {
+    // Skip the attack if there is no eligible site. Keep the stock random
+    // draws whenever there is a target.
+    if (!locations.any((site) => site.renting == RENTING_NOCONTROL)) {
+      return null;
+    }
     final ns = NewsStory();
     // Chance of CCS squad wipe
     if (rng.draw(10) != 0) {
@@ -4112,7 +4137,7 @@ extension NewspaperRules on TerraSimulation {
     ns.positive = 1;
     do {
       ns.loc = rng.draw(locations.length);
-    } while (locations[ns.loc].renting != -1);
+    } while (locations[ns.loc].renting != RENTING_NOCONTROL);
     return ns;
   }
 
@@ -4201,7 +4226,7 @@ extension NewspaperRules on TerraSimulation {
             pool[p].type == CREATURE_CCS_SNIPER) {
           pool[p].flag &= ~CREATUREFLAG_SLEEPER;
           criminalize(pool[p], LAWFLAG_RACKETEERING);
-          await captureCreature(pool[p]);
+          await captureCreature(pool[p], arrestSite: pool[p].workLocation);
         }
       }
     }

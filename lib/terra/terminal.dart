@@ -1,3 +1,5 @@
+import 'dart:typed_data' show Int16List;
+
 import 'package:flutter/services.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/console_char.dart';
@@ -76,8 +78,16 @@ int? terraKey(KeyEvent event) {
 }
 
 class TerraConsole extends Console {
-  TerraConsole(this.sendKey);
+  TerraConsole(this.sendKey, {this.onChoice});
+  final void Function(int)? onChoice;
   final void Function(int key, bool repeat) sendKey;
+
+  @override
+  void handleMouseClick(int y, int x) {
+    if (y < 0 || y >= height || x < 0 || x >= width) return;
+    final key = buffer[y][x].mouseClickKey;
+    if (key != null) onChoice?.call(int.parse(key));
+  }
 
   @override
   void keyEvent(KeyEvent event) {
@@ -87,7 +97,7 @@ class TerraConsole extends Console {
   }
 
   /// Update only dirty cells. Do not retain worker buffers after rendering.
-  void render(Uint8List bytes, int cursor) {
+  void render(Uint8List bytes, int cursor, [Int16List? choices]) {
     if (bytes.length != width * height * 3) {
       throw const FormatException('Unexpected Terra Vitae screen size');
     }
@@ -102,10 +112,13 @@ class TerraConsole extends Console {
           (fg, bg) = (bg, fg);
         }
         final cell = row[x];
-        if (cell.glyph != glyph ||
+        final shortcut = choices?[index ~/ 3] ?? 0;
+        final key = shortcut == 0 ? null : shortcut.toString();
+        if (cell.mouseClickKey != key ||
+            cell.glyph != glyph ||
             cell.foreground != fg ||
             cell.background != bg) {
-          row[x] = ConsoleChar(glyph, fg, bg);
+          row[x] = ConsoleChar(glyph, fg, bg, mouseClickKey: key);
         }
       }
     }

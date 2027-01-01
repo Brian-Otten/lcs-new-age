@@ -1157,6 +1157,11 @@ extension SitesActionsRules on TerraSimulation {
     return 1;
   }
 
+  bool canCarryRescue(Creature person) =>
+      person.alive &&
+      person.prisoner == null &&
+      (person.canWalk() || person.flag & CREATUREFLAG_WHEELCHAIR != 0);
+
   Future<void> partyrescue(int special) async {
     int freeslots = 0;
     int p = 0;
@@ -1166,18 +1171,14 @@ extension SitesActionsRules on TerraSimulation {
         freeslots++;
       }
     }
-    int hostslots = 0;
-    for (p = 0; p < 6; p++) {
-      if (activeSquad!.squad[p] != null) {
-        if (activeSquad!.squad[p]!.alive &&
-            activeSquad!.squad[p]!.prisoner == null) {
-          hostslots++;
-        }
-      }
-    }
+    final carriers = activeSquad!.squad
+        .whereType<Creature>()
+        .where(canCarryRescue)
+        .toList();
     final waitingForRescue = <Creature>[];
     for (pl = 0; pl < pool.length; pl++) {
       if (pool[pl].location == curSite &&
+          pool[pl].alive &&
           pool[pl].flag & CREATUREFLAG_SLEEPER == 0 &&
           !(special == SPECIAL_PRISON_CONTROL_LOW &&
               !(pool[pl].sentence > 0 && pool[pl].deathPenalty == 0)) &&
@@ -1189,7 +1190,10 @@ extension SitesActionsRules on TerraSimulation {
       }
     }
     for (pl = 0; pl < waitingForRescue.length; pl++) {
-      if (rng.draw(2) != 0 && freeslots != 0) {
+      if (rng.draw(2) != 0 &&
+          freeslots != 0 &&
+          (waitingForRescue[pl].canWalk() ||
+              waitingForRescue[pl].flag & CREATUREFLAG_WHEELCHAIR != 0)) {
         for (int p = 0; p < 6; p++) {
           if (activeSquad!.squad[p] == null) {
             activeSquad!.squad[p] = waitingForRescue[pl];
@@ -1199,7 +1203,9 @@ extension SitesActionsRules on TerraSimulation {
             break;
           }
         }
-        hostslots++;
+        if (canCarryRescue(waitingForRescue[pl])) {
+          carriers.add(waitingForRescue[pl]);
+        }
         freeslots--;
         clearMessageArea(true);
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -1217,11 +1223,10 @@ extension SitesActionsRules on TerraSimulation {
       }
     }
     for (pl = 0; pl < waitingForRescue.length; pl++) {
-      if (hostslots != 0) {
+      if (carriers.isNotEmpty) {
         for (int p = 0; p < 6; p++) {
           if (activeSquad!.squad[p] != null) {
-            if (activeSquad!.squad[p]!.alive &&
-                activeSquad!.squad[p]!.prisoner == null) {
+            if (carriers.remove(activeSquad!.squad[p]!)) {
               activeSquad!.squad[p]!.prisoner = waitingForRescue[pl];
               waitingForRescue[pl].squadId = activeSquad!.id;
               criminalize(waitingForRescue[pl], LAWFLAG_ESCAPED);
@@ -1261,9 +1266,8 @@ extension SitesActionsRules on TerraSimulation {
             }
           }
         }
-        hostslots--;
       }
-      if (hostslots == 0) {
+      if (carriers.isEmpty) {
         break;
       }
     }

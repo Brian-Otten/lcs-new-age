@@ -9,12 +9,10 @@
     ui('status').textContent = text;
   }
   function report(error) { message(error?.message ?? String(error), true); }
-  function encode(bytes) {
-    let binary = '';
-    for (let i=0; i<bytes.length; i+=16384) {
-      binary += String.fromCharCode(...bytes.subarray(i, i+16384));
-    }
-    return btoa(binary);
+  function fileAction(action) {
+    return () => {
+      try { action(); } catch (reason) { report(reason); }
+    };
   }
   function decode(text) {
     if (typeof text !== 'string') throw Error('Invalid backup data.');
@@ -45,6 +43,7 @@
   }
   async function refresh() {
     cancel();
+    ui('damaged').hidden = true;
     ui('export').disabled = ui('record').disabled = ui('recover').hidden = true;
     record = await storage.read();
     ui('choose').disabled = false;
@@ -60,6 +59,12 @@
       ui('record').disabled = !files['TVRecord.txt']?.length;
     } catch (reason) {
       ui('summary').textContent = 'Unable to verify the current save. The stored files have been left in place.';
+      // Preserve the original bytes for manual repair without labeling an
+      // unverified slot as a restorable .tvsave or recalculating its hashes.
+      if (currentBytes() instanceof Uint8Array) {
+        ui('damaged').hidden = false;
+        ui('summary').textContent += ' The raw .dat file is for manual repair only.';
+      }
       report(reason);
       if (record.previous?.files?.[save]) {
         await verify(record.previous);
@@ -67,6 +72,9 @@
       }
     }
   }
+  function currentBytes() { return record.current?.files?.[save]; }
+  ui('damaged').onclick = fileAction(() => download('terra-' + profile + '-damaged.dat',
+    currentBytes(), 'application/octet-stream'));
   function review(files, recovery) {
     if (!files[save]) throw Error('This backup has no active campaign.');
     ui('incoming').textContent = 'Restore the campaign from ' + date(files) + '?';
@@ -74,13 +82,12 @@
     ui('review').hidden = false;
     message('');
   }
-  ui('export').onclick = () => {
-    const {files,hashes,time} = record.current;
-    const wrapped = {format, profile, files:mapFiles(files,encode), hashes, time};
-    download('terra-' + profile + '-' + time + '.tvsave', JSON.stringify(wrapped), 'application/json');
-  };
-  ui('record').onclick = () => download('TVRecord.txt',record.current.files['TVRecord.txt'],'text/plain');
-  ui('choose').onclick = () => { cancel(); ui('file').click(); };
+  ui('export').onclick = fileAction(() => {
+    download('terra-' + profile + '-' + record.current.time + '.tvsave',
+      TerraStorage.backup(profile,record.current), 'application/json');
+  });
+  ui('record').onclick = fileAction(() => download('TVRecord.txt',record.current.files['TVRecord.txt'],'text/plain'));
+  ui('choose').onclick = fileAction(() => { cancel(); ui('file').click(); });
   ui('file').onchange = async () => {
     const item = ui('file').files[0];
     if (!item) return;
@@ -99,6 +106,13 @@
   };
   ui('recover').onclick = () => review(record.previous.files,true);
   ui('cancel').onclick = cancel;
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !proposal) return;
+    event.preventDefault();
+    const trigger = proposal.recovery ? 'recover' : 'choose';
+    cancel();
+    ui(trigger).focus();
+  });
   ui('confirm').onclick = async () => {
     if (!proposal) return;
     const {files,recovery} = proposal;

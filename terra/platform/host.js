@@ -2,7 +2,8 @@
 // console. The simulation owns timing, key interpretation and music choice.
 'use strict';
 (function (root) {
-  let worker, ended = false;
+  let worker, recovery, ended = false;
+  let frameId;
   const audio = new Audio();
   let decoder, decodedUrl;
   audio.loop = true;
@@ -50,6 +51,7 @@
   function start(draw, status) {
     if (worker) return;
     function finish(message) {
+      recovery = null;
       worker?.terminate();
       worker = null;
       music(null);
@@ -70,18 +72,47 @@
     worker.onerror = event => error(event.message || 'Unable to start the game worker.');
     worker.onmessage = ({data}) => {
       switch (data.type) {
-        case 'frame': draw(data.bytes, data.position); break;
+        case 'frame':
+          frameId = data.frameId;
+          draw(data.bytes, data.position, data.choices);
+          break;
         case 'music': music(data.data); break;
         case 'volume': audio.volume = Math.max(0, Math.min(1, data.data)); break;
+        case 'saveFailure':
+          recovery = data.data;
+          status('Save failed. The game is paused.\n' + recovery.message +
+            (recovery.backup ? '\nE — Download pending campaign (.tvsave)' : '') +
+            '\nR — Retry save\nReloading discards unsaved progress.');
+          break;
+        case 'saved':
+          recovery = null;
+          status('');
+          break;
         case 'exit': finish('Terra Vitae closed.'); break;
         case 'error': error(data.data); break;
       }
     };
   }
   function input(key, repeat) {
+    if (recovery) {
+      if (repeat) return;
+      const command = String.fromCharCode(key).toLowerCase();
+      if (command === 'r') worker.postMessage({type:'retry'});
+      if (command === 'e' && recovery.backup) {
+        const link = document.createElement('a');
+        link.download = 'terra-' + recovery.profile + '-pending.tvsave';
+        link.href = URL.createObjectURL(new Blob([recovery.backup], {type:'application/json'}));
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      }
+      return;
+    }
     if (ended && key === 10 && !repeat) location.reload();
     else if (worker) worker.postMessage({type:'key', key, repeat});
   }
 
-  root.terraHost = {start, input};
+  function click(key) {
+    if (!recovery && worker) worker.postMessage({type:'click', key, frameId});
+  }
+  root.terraHost = {start, input, click};
 })(globalThis);

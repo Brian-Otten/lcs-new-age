@@ -11,11 +11,13 @@ external void _start(JSFunction draw, JSFunction status);
 @JS('terraHost.input')
 external void _input(int key, bool repeat);
 
+@JS('terraHost.click')
+external void _click(int key);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // Terra Vitae has its own keyboard-only input protocol. Do not synthesize
-  // New Age's fallback mouse commands or read its saved interface settings.
-  gameOptions.mouseInput = false;
+  // Hover only over shortcuts explicitly offered by the campaign.
+  gameOptions.mouseInput = true;
   runApp(
     const MaterialApp(
       title: 'Terra Vitae',
@@ -34,8 +36,12 @@ class _Game extends StatefulWidget {
 
 class _GameState extends State<_Game> {
   // dart2js disallows tear-offs of external JS members.
-  // ignore: unnecessary_lambdas
-  late final _terminal = TerraConsole((key, repeat) => _input(key, repeat));
+  late final _terminal = TerraConsole(
+    // ignore: unnecessary_lambdas
+    (key, repeat) => _input(key, repeat),
+    // ignore: unnecessary_lambdas
+    onChoice: (key) => _click(key),
+  );
   late final _view = TerraConsoleView(_terminal);
   String? _message = 'Loading Terra Vitae…';
 
@@ -49,14 +55,14 @@ class _GameState extends State<_Game> {
     });
   }
 
-  void _draw(JSUint8Array bytes, int position) {
+  void _draw(JSUint8Array bytes, int position, JSInt16Array? choices) {
     if (!mounted) return;
     if (_message != null) setState(() => _message = null);
-    _terminal.render(bytes.toDart, position);
+    _terminal.render(bytes.toDart, position, choices?.toDart);
   }
 
   void _status(String message) {
-    if (mounted) setState(() => _message = message);
+    if (mounted) setState(() => _message = message.isEmpty ? null : message);
   }
 
   @override

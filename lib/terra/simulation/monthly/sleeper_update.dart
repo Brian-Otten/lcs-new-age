@@ -743,7 +743,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
         await getKey();
         cr.crimesSuspected[LAWFLAG_COMMERCE]++;
         removeSquadInfo(cr);
-        cr.location = findPoliceStationFor(cr);
+        cr.location = findPoliceStation(cr.workLocation);
         cr.dropWeaponsAndClips(null);
         cr.activity.type = ACTIVITY_NONE;
         cr.flag &= ~CREATUREFLAG_SLEEPER;
@@ -798,7 +798,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
         await getKey();
         cr.crimesSuspected[LAWFLAG_THEFT]++;
         removeSquadInfo(cr);
-        cr.location = findPoliceStationFor(cr);
+        cr.location = findPoliceStation(cr.workLocation);
         cr.dropWeaponsAndClips(null);
         cr.activity.type = ACTIVITY_NONE;
         cr.flag &= ~CREATUREFLAG_SLEEPER;
@@ -1255,6 +1255,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
             recruit.infiltration = cr.infiltration;
           }
           recruit.flag |= CREATUREFLAG_SLEEPER;
+          recruit.location = recruit.base = recruit.workLocation;
           locations[recruit.workLocation].mapped = true;
           locations[recruit.workLocation].hidden = false;
           pool.add(recruit);
@@ -1357,6 +1358,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
           }
           spouse.flag |= CREATUREFLAG_SLEEPER;
           spouse.flag |= CREATUREFLAG_LOVESLAVE;
+          spouse.location = spouse.base = spouse.workLocation;
           locations[spouse.workLocation].mapped = true;
           locations[spouse.workLocation].hidden = false;
           pool.add(spouse);

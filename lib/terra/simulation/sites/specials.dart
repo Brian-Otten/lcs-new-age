@@ -31,6 +31,10 @@ extension SitesSpecialsRules on TerraSimulation {
       encounters[e].exists = false;
     }
     await specialBouncerGreetSquad();
+    if (!encounters[0].exists) {
+      levelMap[locx][locy][locz].special = SPECIAL_NONE;
+      return;
+    }
     for (int p = 0; p < pool.length; p++) {
       if (pool[p].base == curSite && pool[p].type == CREATURE_BOUNCER) {
         autoadmit = true;
@@ -2257,9 +2261,6 @@ extension SitesSpecialsRules on TerraSimulation {
     levelMap[locx][locy][locz].special = -1;
     activeSquad!.loot.add(Money(this, 20000));
     siteCrime += 20;
-    if (postAlarmTimer <= 80) {
-      swatCounter = 0;
-    }
     if (siteAlarm == 0 && siteAlarmTimer != 0) {
       siteAlarmTimer = 0;
     } else if (siteAlarm == 0 && rng.draw(2) == 0) {

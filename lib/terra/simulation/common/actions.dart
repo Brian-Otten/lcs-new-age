@@ -254,10 +254,11 @@ extension CommonActionsRules on TerraSimulation {
     // Apply juice gain
     cr.juice += juice;
     // Pyramid scheme of juice trickling up the chain
-    if (cr.hireId != -1) {
+    final share = juice ~/ 5;
+    if (share != 0 && cr.hireId != -1) {
       for (int i = 0; i < pool.length; i++) {
         if (pool[i].id == cr.hireId) {
-          addJuice(pool[i], juice ~/ 5, cr.juice);
+          addJuice(pool[i], share, cr.juice);
           break;
         }
       }

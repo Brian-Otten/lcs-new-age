@@ -54,24 +54,32 @@ extension CombatHostagesRules on TerraSimulation {
     if (target.isNotEmpty) {
       int t = target[0];
       if (target.length > 1) {
+        t = -1;
         clearCommandArea();
         clearMessageArea(true);
         clearMapArea(true, true);
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
         move(9, 1);
         addText("Kidnap whom?");
-        int x = 1;
-        int y = 11;
-        for (int t2 = 0; t2 < target.length; t2++) {
-          charAt(y++, x, (t2 + upperA).toSigned(8));
-          addText(" - ");
-          addText(encounters[target[t2]].name);
-          if (y == 17) {
-            y = 11;
-            x += 30;
-          }
-        }
         do {
+          int x = 1;
+          int y = 11;
+          for (int t2 = 0; t2 < target.length; t2++) {
+            charAt(y++, x, (t2 + upperA).toSigned(8));
+            addText(" - ");
+            addText(encounters[target[t2]].name);
+            markChoice(
+              y - 1,
+              x,
+              math.min(30, 4 + encounters[target[t2]].name.length),
+              Key.a + t2,
+            );
+            if (y == 17) {
+              y = 11;
+              x += 30;
+            }
+          }
+
           final c = await getKey();
           if (c >= Key.a && c < Key.a + ENCMAX) {
             t = c - Key.a;
@@ -322,13 +330,6 @@ extension CombatHostagesRules on TerraSimulation {
     } else {
       if (cr.prisoner!.squadId != -1) {
         removeSquadInfo(cr.prisoner!);
-        await cr.prisoner!.die();
-        if (cr.prisoner!.type == CREATURE_TERRAVITAE_LEADER &&
-            cr.prisoner!.align == ALIGN_CONSERVATIVE) {
-          newsStories.add(tvLeaderDiesStory(cr.prisoner, TVDEATH_RECAPTURED)!);
-        } else {
-          newsStories.add(tvLeaderDiesStory(cr.prisoner, TVDEATH_BLED_OUT)!);
-        }
         cr.prisoner!.location = -1;
       }
     }
@@ -368,7 +369,7 @@ extension CombatHostagesRules on TerraSimulation {
           addText(".", gameLog);
           gameLog.newline();
           await getKey();
-          await freehostage(activeSquad!.squad[p]!.prisoner!, 1);
+          await freehostage(activeSquad!.squad[p]!, 1);
         }
       }
     }
@@ -390,10 +391,7 @@ extension CombatHostagesRules on TerraSimulation {
               gameLog.newline();
               // DROP LOOT
               makeLoot(activeSquad!.squad[p]!, groundLoot);
-              await activeSquad!.squad[p]!.die();
-              activeSquad!.squad[p]!.setLiberalDeath(
-                LIBERALDEATH_COMBAT_GENERAL,
-              );
+              activeSquad!.squad[p]!.squadId = -1;
               activeSquad!.squad[p]!.location = -1;
             } else {
               clearMessageArea(true);

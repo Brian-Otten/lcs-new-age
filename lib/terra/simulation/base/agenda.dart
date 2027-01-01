@@ -1534,9 +1534,10 @@ extension BaseAgendaRules on TerraSimulation {
       }
       if (await getKey() == lowerChar(word.codeUnitAt(pos))) {
         pos++;
-        if (word.codeUnitAt(pos) == Key.space ||
-            word.codeUnitAt(pos) == 39 ||
-            word.codeUnitAt(pos) == Key.minus) {
+        if (pos < word.length &&
+            (word.codeUnitAt(pos) == Key.space ||
+                word.codeUnitAt(pos) == 39 ||
+                word.codeUnitAt(pos) == Key.minus)) {
           pos++;
         }
       } else {
@@ -1549,7 +1550,10 @@ extension BaseAgendaRules on TerraSimulation {
         removeEntry(pool, p);
       } else if (pool[p].flag & CREATUREFLAG_SLEEPER == 0) {
         removeSquadInfo(pool[p]);
-        pool[p].hiding = -1;
+        final location = pool[p].location;
+        if (location < 0 || !locations[location].partOfJusticeSystem()) {
+          pool[p].hiding = -1;
+        }
       }
     }
     cleanGoneSquads();

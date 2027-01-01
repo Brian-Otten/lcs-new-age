@@ -22,6 +22,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" A - Classic Mode: No Conservative Crime Squad.");
+      markChoice(screen.y, 0, screen.x, Key.a);
       move(9, 0);
       if (!classicmode) {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -36,6 +37,7 @@ extension StartNewGameRules on TerraSimulation {
       addText(
         " B - We Didn't Start The Fire: The CCS starts active and extremely strong.",
       );
+      if (!classicmode) markChoice(screen.y, 0, screen.x, Key.b);
       move(11, 0);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       if (nightmarelaws) {
@@ -46,6 +48,7 @@ extension StartNewGameRules on TerraSimulation {
       addText(
         " C - Nightmare Mode: Liberalism is forgotten. Is it too late to fight back?",
       );
+      markChoice(screen.y, 0, screen.x, Key.c);
       move(13, 0);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       if (multipleCityMode) {
@@ -54,6 +57,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" D - National LCS: Advanced play across multiple cities.");
+      markChoice(screen.y, 0, screen.x, Key.d);
       move(15, 0);
       if (noCourtPurge) {
         addText("[X]");
@@ -63,6 +67,7 @@ extension StartNewGameRules on TerraSimulation {
       addText(
         " E - Marathon Mode: Prevent Liberals from amending the Constitution.",
       );
+      markChoice(screen.y, 0, screen.x, Key.e);
       move(17, 0);
       if (stalinMode) {
         addText("[X]");
@@ -72,8 +77,10 @@ extension StartNewGameRules on TerraSimulation {
       addText(
         " F - Stalinist Mode: Enable Stalinist Comrade Squad (not fully implemented).",
       );
+      markChoice(screen.y, 0, screen.x, Key.f);
       move(21, 4);
       addText("Press any other key to continue...");
+      markChoice(screen.y, 4, screen.x - 4, Key.space);
       final c = await getKey();
       if (c == Key.a) {
         classicmode = !classicmode;
@@ -181,6 +188,7 @@ extension StartNewGameRules on TerraSimulation {
       addText(
         " A - No Compromise Classic - I will make all our laws Elite Liberal!",
       );
+      markChoice(screen.y, 0, screen.x, Key.a);
       move(8, 0);
       if (!classicmode) {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -195,6 +203,7 @@ extension StartNewGameRules on TerraSimulation {
       addText(
         " B - Democrat Mode - Most laws must be Elite Liberal, some can be Liberal.",
       );
+      if (!classicmode) markChoice(screen.y, 0, screen.x, Key.b);
       move(10, 0);
       if (!classicmode) {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -204,6 +213,7 @@ extension StartNewGameRules on TerraSimulation {
       move(13, 4);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       addText("Press any other key to continue...");
+      markChoice(screen.y, 4, screen.x - 4, Key.space);
       final c = await getKey();
       if (c == Key.a) {
         winCondition = WINCONDITION_ELITE;
@@ -232,6 +242,7 @@ extension StartNewGameRules on TerraSimulation {
       addText(
         "A - Civil war hasn't started yet, but the country is a powder keg!",
       );
+      markChoice(screen.y, 0, screen.x, Key.a);
       move(8, 0);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       if (globalViolenceThreshold == VIOLENCE_CIVILWAR_NORMAL &&
@@ -241,6 +252,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText("B - Most Americans aren't considering civil war... yet.");
+      markChoice(screen.y, 0, screen.x, Key.b);
       move(10, 0);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       if (globalViolenceThreshold == VIOLENCE_CIVILWAR_UNLIKELY &&
@@ -250,6 +262,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText("C - The LCS (and CCS) will have to work to start a civil war!");
+      markChoice(screen.y, 0, screen.x, Key.c);
       move(12, 0);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       if (civilwarcherry > 0) {
@@ -258,6 +271,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText("D - The civil war has already begun! Watch the country burn!");
+      markChoice(screen.y, 0, screen.x, Key.d);
       move(14, 0);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       if (civilwarcherry < 0) {
@@ -266,9 +280,11 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText("E - Classic mode; civil war can never happen!");
+      markChoice(screen.y, 0, screen.x, Key.e);
       move(18, 4);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       addText("Press any other key to continue...");
+      markChoice(screen.y, 4, screen.x - 4, Key.space);
       final c = await getKey();
       if (c == Key.a) {
         globalViolenceThreshold = VIOLENCE_CIVILWAR_LIKELY;
@@ -312,6 +328,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" A - Fast skills - Grinding is Conservative!");
+      markChoice(screen.y, 0, screen.x, Key.a);
       move(10, 0);
       if (fieldSkillRate == FIELDSKILLRATE_CLASSIC) {
         addText("[X]");
@@ -319,6 +336,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" B - Classic - Excellence requires practice.");
+      markChoice(screen.y, 0, screen.x, Key.b);
       move(12, 0);
       if (fieldSkillRate == FIELDSKILLRATE_HARD) {
         addText("[X]");
@@ -326,9 +344,11 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" C - Hard Mode - Learn from the best, or face arrest!");
+      markChoice(screen.y, 0, screen.x, Key.c);
       move(16, 4);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       addText("Press any other key to continue...");
+      markChoice(screen.y, 4, screen.x - 4, Key.space);
       final c = await getKey();
       if (c == Key.a) {
         fieldSkillRate = FIELDSKILLRATE_FAST;
@@ -361,6 +381,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" A - Frequent movies - the more the merrier!");
+      markChoice(screen.y, 0, screen.x, Key.a);
       move(10, 0);
       if (movieFrequency == MOVIENUMBER_COMMON) {
         addText("[X]");
@@ -368,6 +389,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" B - Common movies - half as many as frequent");
+      markChoice(screen.y, 0, screen.x, Key.b);
       move(12, 0);
       if (movieFrequency == MOVIENUMBER_UNCOMMON) {
         addText("[X]");
@@ -375,6 +397,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" C - Uncommon movies - half as many as common");
+      markChoice(screen.y, 0, screen.x, Key.c);
       move(14, 0);
       if (movieFrequency == MOVIENUMBER_RARE) {
         addText("[X]");
@@ -382,6 +405,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" D - Rare movies - half as many as uncommon");
+      markChoice(screen.y, 0, screen.x, Key.d);
       move(16, 0);
       if (movieFrequency == MOVIENUMBER_EXOTIC) {
         addText("[X]");
@@ -389,6 +413,7 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" E - Exotic movies - half as many as rare");
+      markChoice(screen.y, 0, screen.x, Key.e);
       move(18, 0);
       if (movieFrequency == MOVIENUMBER_NEVER) {
         addText("[X]");
@@ -396,9 +421,11 @@ extension StartNewGameRules on TerraSimulation {
         addText("[ ]");
       }
       addText(" F - no movies - movies will not trigger ever");
+      markChoice(screen.y, 0, screen.x, Key.f);
       move(20, 4);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       addText("Press any other key to continue...");
+      markChoice(screen.y, 4, screen.x - 4, Key.space);
       final c = await getKey();
       if (c == Key.a) {
         movieFrequency = MOVIENUMBER_FREQUENT;

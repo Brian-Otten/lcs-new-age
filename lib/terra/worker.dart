@@ -17,7 +17,7 @@ external JSArray<JSString> _keys(JSObject obj);
 
 extension type _Bridge(JSObject _) implements JSObject {
   external JSNumber? get seed;
-  external void frame(JSUint8Array bytes, int position);
+  external void frame(JSUint8Array bytes, int position, JSInt16Array? choices);
   external JSPromise<JSNumber> read();
   external int poll();
   external JSPromise<JSAny?> persist(JSObject files);
@@ -41,7 +41,11 @@ final class _WorkerHost extends SimulationHost {
   bool get keepGameLog => bridge.inspect != null;
 
   @override
-  void frame(Uint8List cells, int cursor) => bridge.frame(cells.toJS, cursor);
+  void frame(Uint8List cells, int cursor) => menuFrame(cells, cursor, null);
+
+  @override
+  void menuFrame(Uint8List cells, int cursor, Int16List? choices) =>
+      bridge.frame(cells.toJS, cursor, choices?.toJS);
 
   @override
   Future<int> readKey() async => (await bridge.read().toDart).toDartInt;

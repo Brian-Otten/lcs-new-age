@@ -2,6 +2,34 @@
 part of '../../simulation.dart';
 
 extension DayRules on TerraSimulation {
+  bool inCustody(Creature person) =>
+      person.location >= 0 &&
+      person.location < locations.length &&
+      person.flag & CREATUREFLAG_SLEEPER == 0 &&
+      locations[person.location].partOfJusticeSystem();
+
+  void disperseMember(Creature person) {
+    person.activity.type = ACTIVITY_NONE;
+    if (inCustody(person)) {
+      person.hiding = 0;
+      return;
+    }
+    if (person.flag & CREATUREFLAG_SLEEPER == 0) {
+      final anchor = person.location >= 0 ? person.location : person.base;
+      person.base = findHomelessShelter(anchor);
+    }
+    person.location = -1;
+    person.hiding = -1;
+  }
+
+  bool canUseTravelCar(Squad team, int carId) =>
+      carId != -1 &&
+      idGetcar(carId) >= 0 &&
+      team.squad.any(
+        (member) =>
+            member != null && member.prefCarid == carId && member.canWalk(),
+      );
+
   Future<void> advanceDay(Value<int> clearformess, int canseethings) async {
     int p = 0;
     showCarPrefs = 0;
@@ -14,19 +42,37 @@ extension DayRules on TerraSimulation {
     final caridused = <int>[];
     for (p = 0; p < pool.length; p++) {
       pool[p].carId = -1;
+      pool[p].isDriver = 0;
+      if (pool[p].hiding != 0 && inCustody(pool[p])) pool[p].hiding = 0;
     }
     // Move squadless Liberals to their bases if not under siege
     if (disbanding == 0) {
       for (p = 0; p < pool.length; p++) {
-        if (!pool[p].alive ||
+        final person = pool[p];
+        if (person.location < 0 &&
+            person.alive &&
+            person.align == ALIGN_LIBERAL &&
+            person.flag & CREATUREFLAG_SLEEPER == 0 &&
+            person.hiding == 0 &&
+            person.dating == 0 &&
+            person.clinic == 0 &&
+            person.secretMission == 0) {
+          person.location = person.base >= 0 && person.base < locations.length
+              ? person.base
+              : findHomelessShelter(-1);
+        }
+        if (person.location < 0 ||
+            !pool[p].alive ||
             !pool[p].isActiveLiberal() ||
             pool[p].squadId != -1) {
           continue;
         }
         // Prevent moving people to a sieged location,
         // but don't evacuate people already under siege. - wisq
-        if (pool[p].location != pool[p].base &&
-            locations[pool[p].base].siege.siege != 0) {
+        if (person.base < 0 ||
+            person.base >= locations.length ||
+            (person.location != person.base &&
+                locations[person.base].siege.siege != 0)) {
           pool[p].base = findHomelessShelterFor(pool[p]);
         }
         pool[p].location = pool[p].base;
@@ -36,34 +82,14 @@ extension DayRules on TerraSimulation {
     final Squad? oactivesquad = activeSquad;
     if (disbanding == 0) {
       for (int sq = 0; sq < squads.length; sq++) {
-        // MAKE SURE MEMBERS DON'T ACT IF SQUAD DOES
-        if (squads[sq].activity.type != ACTIVITY_NONE) {
-          for (int p = 0; p < 6; p++) {
-            if (squads[sq].squad[p] != null) {
-              if (squads[sq].squad[p]!.activity.type != ACTIVITY_NONE &&
-                  squads[sq].squad[p]!.activity.type != ACTIVITY_VISIT) {
-                if (clearformess.value != 0) {
-                  erase();
-                } else {
-                  makeDelimiter(8, 0);
-                }
-                setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-                move(8, 1);
-                addText(squads[sq].squad[p]!.name, gameLog);
-                addText(" acted with ", gameLog);
-                addText(squads[sq].name, gameLog);
-                addText(" instead of ", gameLog);
-                addText(getActivity(squads[sq].squad[p]!.activity), gameLog);
-                addText(".", gameLog);
-                gameLog.newline();
-                await getKey();
-              }
-              squads[sq].squad[p]!.activity.type = ACTIVITY_VISIT;
-              squads[sq].squad[p]!.activity.arg = squads[sq].activity.arg;
-            }
-          }
-        }
         if (squads[sq].activity.type == ACTIVITY_VISIT) {
+          final destination = squads[sq].activity.arg;
+          if (squads[sq].squad[0] == null ||
+              destination < 0 ||
+              destination >= locations.length) {
+            squads[sq].activity.type = ACTIVITY_NONE;
+            continue;
+          }
           // TURN AWAY SQUADS FROM RECENTLY CLOSED OR SIEGED SITES
           if (locations[squads[sq].activity.arg].closed != 0 ||
               locations[squads[sq].activity.arg].siege.siege != 0) {
@@ -92,7 +118,7 @@ extension DayRules on TerraSimulation {
           for (p = 0; p < 6; p++) {
             if (squads[sq].squad[p] != null) {
               final wid = squads[sq].squad[p]!.prefCarid;
-              if (wid == -1) {
+              if (!canUseTravelCar(squads[sq], wid)) {
                 continue;
               }
               for (w = 0; w < wantcar.length; w++) {
@@ -129,6 +155,109 @@ extension DayRules on TerraSimulation {
                   wantcar.removeAt(c);
                   break;
                 }
+              }
+            }
+          }
+          // IF NEED CAR AND DON'T HAVE ONE...
+          // NOTE: SQUADS DON'T TAKE FREE CARS
+          if (locations[squads[sq].activity.arg].needcar != 0 &&
+              wantcar.isEmpty) {
+            if (clearformess.value != 0) {
+              erase();
+            } else {
+              makeDelimiter(8, 0);
+            }
+            setColor(COLOR_WHITE, COLOR_BLACK, true, false);
+            move(8, 1);
+            addText(squads[sq].name, gameLog);
+            addText(" didn't have a car to get to ", gameLog);
+            addText(
+              locations[squads[sq].activity.arg].getName(0, false),
+              gameLog,
+            );
+            addText(".", gameLog);
+            gameLog.nextMessage();
+            await getKey();
+            // ON TO THE NEXT SQUAD
+            squads[sq].activity.type = ACTIVITY_NONE;
+            continue;
+          }
+          // GO PLACES
+          // Identify the "travel location" -- top level in multi-city play,
+          // a particular district in one-city play
+          int travelLocation = -1;
+          for (int i = 0; i < locations.length; i++) {
+            if (locations[i].type == SITE_TRAVEL) {
+              travelLocation = i;
+              break;
+            }
+          }
+          // Verify travellers can afford the cost, and charge them
+          bool canDepart = true;
+          if (locations[squads[sq].activity.arg].parent == travelLocation) {
+            if (clearformess.value != 0) {
+              erase();
+            } else {
+              makeDelimiter(8, 0);
+            }
+            move(8, 1);
+            int price = 0;
+            for (price = 0; price < 6; price++) {
+              if (squads[sq].squad[price] == null) {
+                break;
+              }
+            }
+            price *= 100;
+            if (ledger.getFunds() < price) {
+              addText(
+                formatText("%s couldn't afford tickets to go to %s.", [
+                  squads[sq].name,
+                  locations[squads[sq].activity.arg].getName(0, false),
+                ]),
+                gameLog,
+              );
+              canDepart = false;
+            } else {
+              ledger.subtractFunds(price, EXPENSE_TRAVEL);
+              addText(
+                formatText("%s spent \$%d on tickets to go to %s.", [
+                  squads[sq].name,
+                  price,
+                  locations[squads[sq].activity.arg].getName(0, false),
+                ]),
+                gameLog,
+              );
+            }
+            await getKey();
+          }
+          if (!canDepart) {
+            squads[sq].activity.type = ACTIVITY_NONE;
+            continue;
+          }
+          // MAKE SURE MEMBERS DON'T ACT IF SQUAD DOES
+          if (squads[sq].activity.type != ACTIVITY_NONE) {
+            for (int p = 0; p < 6; p++) {
+              if (squads[sq].squad[p] != null) {
+                if (squads[sq].squad[p]!.activity.type != ACTIVITY_NONE &&
+                    squads[sq].squad[p]!.activity.type != ACTIVITY_VISIT) {
+                  if (clearformess.value != 0) {
+                    erase();
+                  } else {
+                    makeDelimiter(8, 0);
+                  }
+                  setColor(COLOR_WHITE, COLOR_BLACK, true, false);
+                  move(8, 1);
+                  addText(squads[sq].squad[p]!.name, gameLog);
+                  addText(" acted with ", gameLog);
+                  addText(squads[sq].name, gameLog);
+                  addText(" instead of ", gameLog);
+                  addText(getActivity(squads[sq].squad[p]!.activity), gameLog);
+                  addText(".", gameLog);
+                  gameLog.newline();
+                  await getKey();
+                }
+                squads[sq].squad[p]!.activity.type = ACTIVITY_VISIT;
+                squads[sq].squad[p]!.activity.arg = squads[sq].activity.arg;
               }
             }
           }
@@ -245,32 +374,6 @@ extension DayRules on TerraSimulation {
               }
             }
           }
-          // IF NEED CAR AND DON'T HAVE ONE...
-          // NOTE: SQUADS DON'T TAKE FREE CARS
-          if (locations[squads[sq].activity.arg].needcar != 0 &&
-              squads[sq].squad[0] != null) {
-            if (squads[sq].squad[0]!.carId == -1) {
-              if (clearformess.value != 0) {
-                erase();
-              } else {
-                makeDelimiter(8, 0);
-              }
-              setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-              move(8, 1);
-              addText(squads[sq].name, gameLog);
-              addText(" didn't have a car to get to ", gameLog);
-              addText(
-                locations[squads[sq].activity.arg].getName(0, false),
-                gameLog,
-              );
-              addText(".", gameLog);
-              gameLog.nextMessage();
-              await getKey();
-              // ON TO THE NEXT SQUAD
-              squads[sq].activity.type = ACTIVITY_NONE;
-              continue;
-            }
-          }
           // Give drivers experience if they actually travel
           if (squads[sq].activity.arg != squads[sq].squad[0]!.base) {
             for (int i = 0; i < 6; i++) {
@@ -294,55 +397,7 @@ extension DayRules on TerraSimulation {
               }
             }
           }
-          // GO PLACES
-          // Identify the "travel location" -- top level in multi-city play,
-          // a particular district in one-city play
-          int travelLocation = -1;
-          for (int i = 0; i < locations.length; i++) {
-            if (locations[i].type == SITE_TRAVEL) {
-              travelLocation = i;
-              break;
-            }
-          }
-          // Verify travellers can afford the cost, and charge them
-          bool canDepart = true;
-          if (locations[squads[sq].activity.arg].parent == travelLocation) {
-            if (clearformess.value != 0) {
-              erase();
-            } else {
-              makeDelimiter(8, 0);
-            }
-            move(8, 1);
-            int price = 0;
-            for (price = 0; price < 6; price++) {
-              if (squads[sq].squad[price] == null) {
-                break;
-              }
-            }
-            price *= 100;
-            if (ledger.getFunds() < price) {
-              addText(
-                formatText("%s couldn't afford tickets to go to %s.", [
-                  squads[sq].name,
-                  locations[squads[sq].activity.arg].getName(0, false),
-                ]),
-                gameLog,
-              );
-              canDepart = false;
-            } else {
-              ledger.subtractFunds(price, EXPENSE_TRAVEL);
-              addText(
-                formatText("%s spent \$%d on tickets to go to %s.", [
-                  squads[sq].name,
-                  price,
-                  locations[squads[sq].activity.arg].getName(0, false),
-                ]),
-                gameLog,
-              );
-            }
-            await getKey();
-          }
-          if (canDepart) {
+          {
             switch (locations[squads[sq].activity.arg].type) {
               case SITE_CITY_MOBILE:
               case SITE_CITY_ANCHORAGE:
@@ -527,10 +582,22 @@ extension DayRules on TerraSimulation {
                     squads[sq].squad[0]!.base != squads[sq].activity.arg) {
                   setColor(COLOR_WHITE, COLOR_BLACK, true, false);
                   move(8, 1);
-                  addText(
-                    "Why is the squad here?   (S)afe House, to cause (T)rouble, or (B)oth?",
-                  );
+                  const prompt =
+                      "Why is the squad here?   (S)afe House, to cause (T)rouble, or (B)oth?";
+                  addText(prompt);
                   do {
+                    for (final (label, key) in const [
+                      ("(S)afe House", Key.s),
+                      ("(T)rouble", Key.t),
+                      ("(B)oth", Key.b),
+                    ]) {
+                      markChoice(
+                        8,
+                        1 + prompt.indexOf(label),
+                        label.length,
+                        key,
+                      );
+                    }
                     c = await getKey();
                   } while (c != Key.s && c != Key.b && c != Key.t);
                 }
@@ -589,6 +656,7 @@ extension DayRules on TerraSimulation {
           // Had a crash bug on the siege check. Location was -1, probably set by 'partyrescue' and not reset during to messy violent chase.
           // This may prevent crashes.
           pool[p].location = pool[p].base;
+          if (pool[p].location < 0) continue;
         }
         // CLEAR ACTIONS FOR PEOPLE UNDER SIEGE
         if (locations[pool[p].location].siege.siege != 0) {
@@ -965,11 +1033,23 @@ extension DayRules on TerraSimulation {
       }
     }
     // DO DATES
-    if (disbanding == 0) {
+    if (disbanding == 0 && dates.isNotEmpty) {
+      // Date resolution only appends recruits. Keep the existing first-ID
+      // lookup invariant for older campaigns.
+      final byId = <int, int>{};
+      for (int i = 0; i < pool.length; i++) {
+        byId[pool[i].id] ??= i;
+      }
       for (int d = dates.length - 1; d >= 0; d--) {
-        final p = getPoolCreature(dates[d].macId);
+        final p = byId[dates[d].macId] ?? -1;
         if (p != -1 &&
+            pool[p].alive &&
+            !inCustody(pool[p]) &&
+            pool[p].hiding == 0 &&
+            pool[p].flag & CREATUREFLAG_SLEEPER == 0 &&
             (pool[p].location != -1 &&
+                    pool[p].base >= 0 &&
+                    pool[p].base < locations.length &&
                     (locations[pool[p].location].renting != RENTING_NOCONTROL ||
                         locations[pool[p].location].type ==
                             SITE_HOSPITAL_CLINIC ||
@@ -981,9 +1061,14 @@ extension DayRules on TerraSimulation {
           if (dates[d].timeleft > 0) {
             pool[p].dating = --dates[d].timeleft;
             if (dates[d].timeleft == 0) {
-              final hs = findHomelessShelter(dates[d].city);
-              if (locations[pool[p].base].siege.siege != 0) {
-                pool[p].base = hs;
+              final home = pool[p].base;
+              if (home < 0 ||
+                  home >= locations.length ||
+                  locations[home].siege.siege != 0) {
+                pool[p].base = findSiteIndexInCity(
+                  SITE_RESIDENTIAL_SHELTER,
+                  dates[d].city,
+                );
               }
               pool[p].location = pool[p].base;
               if (await completeVacation(dates[d], p, clearformess) != 0) {
@@ -1016,12 +1101,9 @@ extension DayRules on TerraSimulation {
     }
     // AGE THINGS
     day++;
-    int pday = day;
-    int pmonth = month;
-    if (pday > monthDay()) {
-      pday = 1;
-      pmonth = pmonth.remainder(12) + 1;
-    }
+    // passMonth runs after advanceDay. Use the same rolled-over date for
+    // the roster and children, including births on the first of a month.
+    final today = DateTime.utc(year, month, day);
     for (p = 0; p < pool.length; p++) {
       pool[p].stunned = 0;
       // Increment number of days since joined/kidnapped
@@ -1065,7 +1147,11 @@ extension DayRules on TerraSimulation {
             continue;
           }
         }
-        if (pmonth == pool[p].birthdayMonth && pday == pool[p].birthdayDay) {
+        if (campaignBirthday(
+          today,
+          pool[p].birthdayMonth,
+          pool[p].birthdayDay,
+        )) {
           pool[p].age++;
           switch (pool[p].age) {
             case 13:
@@ -1144,7 +1230,7 @@ extension DayRules on TerraSimulation {
       }
     }
     // Handle child aging
-    await ageChildren();
+    await ageChildren(today);
     // Lobbies
     dailyLobbyLocations();
     // DID YOU WIN?
@@ -1206,6 +1292,11 @@ extension DayRules on TerraSimulation {
           }
         }
       } while (promotion);
+      // Promotions and removals are complete. Preserve descending roster order.
+      final reports = <int, List<int>>{};
+      for (int i = pool.length - 1; i >= 0; i--) {
+        (reports[pool[i].hireId] ??= <int>[]).add(i);
+      }
       int changed = 0;
       do {
         changed = 0;
@@ -1226,8 +1317,8 @@ extension DayRules on TerraSimulation {
           // If your boss is in hiding
           if (dispersalStatus[p] == DISPERSAL_BOSSINHIDING) {
             dispersalStatus[p] = DISPERSAL_HIDING;
-            for (int p2 = pool.length - 1; p2 >= 0; p2--) {
-              if (pool[p2].hireId == pool[p].id && pool[p2].alive) {
+            for (final p2 in reports[pool[p].id] ?? const <int>[]) {
+              if (pool[p2].alive) {
                 dispersalStatus[p2] = DISPERSAL_BOSSINHIDING;
                 changed = 1;
               }
@@ -1248,8 +1339,8 @@ extension DayRules on TerraSimulation {
             }
             dispersalStatus[p] = dispersalval;
             // Find all subordinates
-            for (int p2 = pool.length - 1; p2 >= 0; p2--) {
-              if (pool[p2].hireId == pool[p].id && pool[p2].alive) {
+            for (final p2 in reports[pool[p].id] ?? const <int>[]) {
+              if (pool[p2].alive) {
                 if (inprison != 0) {
                   dispersalStatus[p2] = DISPERSAL_BOSSINPRISON;
                 } else {
@@ -1261,21 +1352,18 @@ extension DayRules on TerraSimulation {
           } else if (dispersalStatus[p] == DISPERSAL_BOSSSAFE &&
               inprison == 0) {
             // Start looking through the pool again.
-            for (int p2 = pool.length - 1; p2 >= 0; p2--) {
-              // Locate each of this person's subordinates.
-              if (pool[p2].hireId == pool[p].id) {
-                // Protect them from being dispersed -- their boss is
-                // safe. Their own subordinates will then be considered
-                // in the next loop iteration.
-                dispersalStatus[p2] = DISPERSAL_BOSSSAFE;
-                // If they're hiding indefinitely and their boss isn't
-                // hiding at all, then have them discreetly return in a
-                // couple of weeks
-                if (pool[p2].hiding == -1 && pool[p].hiding == 0) {
-                  pool[p2].hiding = (rng.draw(10) + 3).toSigned(16);
-                }
-                changed = 1;
+            for (final p2 in reports[pool[p].id] ?? const <int>[]) {
+              // Protect them from being dispersed -- their boss is
+              // safe. Their own subordinates will then be considered
+              // in the next loop iteration.
+              dispersalStatus[p2] = DISPERSAL_BOSSSAFE;
+              // If they're hiding indefinitely and their boss isn't
+              // hiding at all, then have them discreetly return in a
+              // couple of weeks
+              if (pool[p2].hiding == -1 && pool[p].hiding == 0) {
+                pool[p2].hiding = (rng.draw(10) + 3).toSigned(16);
               }
+              changed = 1;
             }
             // Now that we've dealt with this person's subordinates, mark
             // them so that we don't look at them again in this loop.
@@ -1329,12 +1417,7 @@ extension DayRules on TerraSimulation {
               dispersalStatus[p] == DISPERSAL_ABANDONLCS) {
             removeEntry(pool, p);
           } else {
-            pool[p].location = -1;
-            if (pool[p].flag & CREATUREFLAG_SLEEPER == 0) {
-              pool[p].base = findHomelessShelterFor(pool[p]);
-            }
-            pool[p].activity.type = ACTIVITY_NONE;
-            pool[p].hiding = -1;
+            disperseMember(pool[p]);
           }
         }
       }
@@ -3165,7 +3248,16 @@ extension DayRules on TerraSimulation {
     return children.length - 1;
   }
 
-  Future<void> ageChildren() async {
+  bool campaignBirthday(DateTime today, int birthMonth, int birthDay) {
+    if (birthMonth == today.month && birthDay == today.day) return true;
+    if (today.day != 1 || birthDay < 29) return false;
+    // Leap-day anniversaries fall on March 1 in ordinary years. Interpret
+    // legacy overflow dates (e.g. January 32) without rewriting old saves.
+    final birthday = DateTime.utc(today.year, birthMonth, birthDay);
+    return birthday.month == today.month && birthday.day == today.day;
+  }
+
+  Future<void> ageChildren(DateTime today) async {
     int c = 0;
     int p = 0;
     int childlost = 0;
@@ -3303,8 +3395,8 @@ extension DayRules on TerraSimulation {
           gameLog.newline();
           await readKey();
           // More housekeeping: set child's birth date, etc.
-          children[c].birthdayDay = day;
-          children[c].birthdayMonth = month;
+          children[c].birthdayDay = today.day;
+          children[c].birthdayMonth = today.month;
           children[c].age = 0;
         }
       } else {
@@ -3337,8 +3429,11 @@ extension DayRules on TerraSimulation {
           continue;
         }
         // If we get here, child is still alive and has parents
-        if (children[c].birthdayMonth == month &&
-            children[c].birthdayDay == day) {
+        if (campaignBirthday(
+          today,
+          children[c].birthdayMonth,
+          children[c].birthdayDay,
+        )) {
           // Happy birthday!
           children[c].age++;
           erase();

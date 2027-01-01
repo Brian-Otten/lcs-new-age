@@ -8,6 +8,8 @@ abstract class SimulationHost {
   /// only needs the message currently being assembled for the next prompt.
   bool get keepGameLog => true;
   void frame(Uint8List cells, int cursor);
+  void menuFrame(Uint8List cells, int cursor, Int16List? choices) =>
+      frame(cells, cursor);
   Future<int> readKey();
   int poll() => -1;
   Future<void> persist(Map<String, Uint8List> snapshot);
@@ -152,11 +154,25 @@ abstract class _Session {
     screen.background = (background & 7) + (blink ? 8 : 0);
   }
 
+  // Choices are attached by the menu, never inferred from names, dialogue
+  // or other player-controlled text. Clip to one row of the terminal.
+  void markChoice(int y, int x, int width, int keyCode) {
+    if (y < 0 || y >= _Screen.height || width <= 0) return;
+    final start = x.clamp(0, _Screen.width);
+    final end = (x + width).clamp(0, _Screen.width);
+    if (start >= end) return;
+    final offset = y * _Screen.width;
+    final keys = screen.choices ??= Int16List(_Screen.width * _Screen.height);
+    keys.fillRange(offset + start, offset + end, keyCode);
+    screen.dirty = true;
+  }
+
   int refresh() {
     if (screen.dirty || screen.cursor) {
-      host.frame(
+      host.menuFrame(
         Uint8List.fromList(screen.cells),
         screen.cursor ? screen.y * _Screen.width + screen.x : -1,
+        screen.cursor ? null : screen.choices,
       );
       screen.dirty = false;
     }
@@ -211,7 +227,12 @@ abstract class _Session {
   Future<int> _readRaw() async {
     refresh();
     await checkpoint();
-    return host.readKey();
+    final key = await host.readKey();
+    if (screen.choices != null) {
+      screen.choices = null;
+      screen.dirty = true;
+    }
+    return key;
   }
 
   Future<int> readKey() async => _pageKey(await _readRaw());
@@ -248,8 +269,9 @@ abstract class _Session {
     int x,
     FixedText out,
     int length,
-    String fallback,
-  ) async {
+    String fallback, {
+    bool cancelOnEscape = false,
+  }) async {
     if (length <= 0) return;
     refresh();
     showCursor(true);
@@ -257,6 +279,11 @@ abstract class _Session {
     final bytes = <int>[];
     while (true) {
       final c = await _readRaw();
+      if (cancelOnEscape && c == ESC) {
+        showCursor(false);
+        out.setText('');
+        return;
+      }
       if (c == 10 || c == Key.enter) break;
       if (c == Key.backspace || c == 127 || c == 263) {
         if (bytes.isNotEmpty) {
@@ -320,11 +347,13 @@ final class _Screen {
   static const width = 80;
   static const height = 25;
   final cells = Uint8List(width * height * 3);
+  Int16List? choices;
   int x = 0, y = 0;
   int foreground = 7, background = 0;
   bool dirty = true, cursor = false;
 
   int erase() {
+    choices = null;
     for (int i = 0; i < cells.length; i += 3) {
       cells[i] = Key.space;
       cells[i + 1] = COLOR_WHITE;
@@ -343,6 +372,7 @@ final class _Screen {
   }
 
   int add(int byte) {
+    choices?[y * width + x] = 0;
     final i = (y * width + x) * 3;
     cells[i] = byte;
     cells[i + 1] = foreground;

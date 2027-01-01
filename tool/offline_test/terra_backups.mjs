@@ -14,6 +14,13 @@ export async function testBackups(page, base, capture) {
     const [download] = await Promise.all([page.waitForEvent('download'),page.click('#'+id)]);
     return readFile(await download.path());
   }
+  await page.evaluate(() => {
+    const create = URL.createObjectURL;
+    URL.createObjectURL = () => { throw Error('Download unavailable'); };
+    try { document.getElementById('export').click(); }
+    finally { URL.createObjectURL = create; }
+  });
+  assert.match(await page.textContent('#status'),/Download unavailable/);
   const bytes = await exportFile('export');
   const raw = JSON.parse(bytes.toString());
   const record = await exportFile('record');
@@ -109,10 +116,25 @@ export async function testBackups(page, base, capture) {
   await page.reload();
   await page.waitForSelector('#recover');
   assert.equal(await page.locator('#export').isDisabled(),true);
+  const healthy = Buffer.from(raw.files['saveTV3.0.dat'],'base64');
+  // The stale-window test changed the active revision to the previous day.
+  const stored = await page.evaluate(async profile => {
+    const slot = await TerraStorage.open(profile);
+    const data = await slot.read();
+    slot.close();
+    return Array.from(data.current.files[TerraStorage.save]);
+  },profile);
+  assert.deepEqual(await exportFile('damaged'),Buffer.from(stored));
+  assert.notDeepEqual(Buffer.from(stored),healthy);
+  await page.click('#recover');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#review').isVisible(),false);
+  assert.equal(await page.locator('#recover').evaluate(el => el === document.activeElement),true);
   await page.click('#recover');
   await page.click('#confirm');
   await page.waitForFunction(() => document.getElementById('status').textContent.includes('restored'));
   assert.deepEqual(JSON.parse((await exportFile('export')).toString()).files,raw.files);
+  assert.equal(await page.locator('#damaged').isVisible(),false);
   await choose(raw);
   await page.waitForSelector('#review');
   await page.click('#confirm');

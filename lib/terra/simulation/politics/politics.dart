@@ -1678,9 +1678,8 @@ extension PoliticalRules on TerraSimulation {
 
   // Some politicians listen to public opinion, but no politician will radically deviate from their alignment.
   // More extreme politicians are less likely to deviate from their views. Moderates always consult public opinion.
-  int determinePoliticianVote(int alignment, int law) {
+  int determinePoliticianVote(int alignment, int law, int mood) {
     int vote = alignment;
-    final mood = publicMood(law);
     if (vote == ALIGN_STALINIST) {
       // Stalinist -- Will not accept public opinion
       if (stalinView(law, true)) {
@@ -2056,8 +2055,9 @@ extension PoliticalRules on TerraSimulation {
       int yesvotesS = 0;
       int vote = 0;
       int s = 0;
+      final billMood = publicMood(bill[c]);
       for (int l = 0; l < HOUSENUM; l++) {
-        vote = determinePoliticianVote(house[l], bill[c]);
+        vote = determinePoliticianVote(house[l], bill[c], billMood);
         if (laws[bill[c]] > vote && billdir[c] == -1) {
           yesvotesH++;
         }
@@ -2095,7 +2095,7 @@ extension PoliticalRules on TerraSimulation {
           addText(" Nay");
         }
         if (l.remainder(4) == 0 && s < SENATENUM) {
-          vote = determinePoliticianVote(senate[s++], bill[c]);
+          vote = determinePoliticianVote(senate[s++], bill[c], billMood);
           if (laws[bill[c]] > vote && billdir[c] == -1) {
             yesvotesS++;
           }
@@ -3394,8 +3394,9 @@ extension PoliticalRules on TerraSimulation {
         int yesvotesS = 0;
         int vote = 0;
         int s = 0;
+        final billMood = publicMood(bill[c]);
         for (int l = 0; l < HOUSENUM; l++) {
-          vote = determinePoliticianVote(house[l], bill[c]);
+          vote = determinePoliticianVote(house[l], bill[c], billMood);
           if (rng.draw(75) < lobbypower - 50) {
             yesvotesH++;
           } else if (rng.draw(25) > lobbypower) {
@@ -3436,7 +3437,7 @@ extension PoliticalRules on TerraSimulation {
             addText(" Nay");
           }
           if (l.remainder(4) == 0 && s < SENATENUM) {
-            vote = determinePoliticianVote(senate[s++], bill[c]);
+            vote = determinePoliticianVote(senate[s++], bill[c], billMood);
             if (rng.draw(75) < lobbypower - 50) {
               yesvotesS++;
             } else if (rng.draw(25) > lobbypower) {

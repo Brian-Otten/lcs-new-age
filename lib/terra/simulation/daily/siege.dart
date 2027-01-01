@@ -62,7 +62,7 @@ extension DailySiegeRules on TerraSimulation {
       if (locations[l].renting == RENTING_NOCONTROL) {
         int s = 0;
         for (s = 0; s < squads.length; s++) {
-          if (squads[s].squad[0]!.location == l) {
+          if (squads[s].squad[0]?.location == l) {
             break;
           }
         }
@@ -636,7 +636,7 @@ extension DailySiegeRules on TerraSimulation {
               int injuredY = 6;
               int injuredX = 10;
               for (int i = 0; i < pool.length; i++) {
-                if (pool[i].location == l) {
+                if (pool[i].alive && pool[i].location == l) {
                   if (rng.draw(2) != 0) {
                     final namelength = pool[i].name.length;
                     pool[i].blood -= rng.draw(101 - pool[i].juice ~/ 10) + 10;
@@ -2565,6 +2565,7 @@ extension DailySiegeRules on TerraSimulation {
           );
           locations[l].siege.siege = 0;
         }
+        if (locations[l].siege.siege == 0) continue;
         if (locations[l].siege.underattack == 0) {
           // Seperate logging message.
           gameLog.record("A day passes while under siege...");
@@ -3006,7 +3007,7 @@ extension DailySiegeRules on TerraSimulation {
               addText("got into the compound somehow!", gameLog);
               gameLog.newline();
               await getKey();
-              int best = 0;
+              int best = -1;
               for (int p = 0, bestvalue = -1000; p < pool.length; p++) {
                 if (!pool[p].alive ||
                     pool[p].align != 1 ||
@@ -3023,6 +3024,7 @@ extension DailySiegeRules on TerraSimulation {
                   bestvalue = sum;
                 }
               }
+              if (best == -1) continue;
               move(4, 1);
               addText(pool[best].name, gameLog);
               addText(" decides to give an interview.", gameLog);
@@ -3420,10 +3422,10 @@ extension DailySiegeRules on TerraSimulation {
       // OTHERWISE IT IS SUICIDE
       int killnumber = 0;
       for (int p = pool.length - 1; p >= 0; p--) {
-        if (pool[p].location != loc) {
+        if (pool[p].location != loc || !pool[p].alive) {
           continue;
         }
-        if (pool[p].alive && pool[p].align == 1) {
+        if (pool[p].align == 1) {
           statDead++;
         }
         killnumber++;

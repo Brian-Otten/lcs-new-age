@@ -29,11 +29,11 @@ extension BaseActivateRules on TerraSimulation {
         temppool.add(pool[p]);
       }
     }
-    return temppool.toList();
+    return temppool;
   }
 
   Future<void> activate() async {
-    final temppool = activatableLiberals().toList();
+    final temppool = activatableLiberals();
     if (temppool.isEmpty) {
       return;
     }
@@ -63,6 +63,7 @@ extension BaseActivateRules on TerraSimulation {
         addChar((y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(temppool[p].name);
+        markChoice(y, 0, math.min(25, screen.x), Key.a + y - 2);
         int bright = 0;
         int skill = 0;
         for (int sk = 0; sk < SKILLNUM; sk++) {
@@ -93,10 +94,13 @@ extension BaseActivateRules on TerraSimulation {
       move(22, 0);
       addText("Press a Letter to Assign an Activity.");
       move(23, 0);
-      addPageStr();
+      addPageStr(previous: page > 0, next: (page + 1) * 19 < temppool.length);
       addText(" T to sort people.");
+      markChoice(23, screen.x - 17, 17, Key.t);
+      doneChoice(24, 66);
       move(24, 0);
       addText("Press Z to assign simple tasks in bulk.");
+      markChoice(24, 0, screen.x, Key.z);
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
@@ -1332,7 +1336,7 @@ extension BaseActivateRules on TerraSimulation {
   }
 
   Future<void> activateBulk() async {
-    final temppool = activatableLiberals().toList();
+    final temppool = activatableLiberals();
     if (temppool.isEmpty) {
       return;
     }
@@ -1357,6 +1361,7 @@ extension BaseActivateRules on TerraSimulation {
       }
       move(2, 51);
       addText("1 - Liberal Activism");
+      markChoice(2, 51, screen.x - 51, Key.num1);
       if (selectedactivity == 1) {
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       } else {
@@ -1364,6 +1369,7 @@ extension BaseActivateRules on TerraSimulation {
       }
       move(3, 51);
       addText("2 - Legal Fundraising");
+      markChoice(3, 51, screen.x - 51, Key.num2);
       if (selectedactivity == 2) {
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       } else {
@@ -1371,6 +1377,7 @@ extension BaseActivateRules on TerraSimulation {
       }
       move(4, 51);
       addText("3 - Illegal Fundraising");
+      markChoice(4, 51, screen.x - 51, Key.num3);
       if (selectedactivity == 3) {
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       } else {
@@ -1378,6 +1385,7 @@ extension BaseActivateRules on TerraSimulation {
       }
       move(5, 51);
       addText("4 - Checking Polls");
+      markChoice(5, 51, screen.x - 51, Key.num4);
       if (selectedactivity == 4) {
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       } else {
@@ -1385,6 +1393,7 @@ extension BaseActivateRules on TerraSimulation {
       }
       move(6, 51);
       addText("5 - Stealing Cars");
+      markChoice(6, 51, screen.x - 51, Key.num5);
       if (selectedactivity == 5) {
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       } else {
@@ -1392,6 +1401,7 @@ extension BaseActivateRules on TerraSimulation {
       }
       move(7, 51);
       addText("6 - Community Service");
+      markChoice(7, 51, screen.x - 51, Key.num6);
       int y = 2;
       for (
         int p = page * 19;
@@ -1403,6 +1413,7 @@ extension BaseActivateRules on TerraSimulation {
         addChar((y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(temppool[p].name);
+        markChoice(y, 0, math.min(25, screen.x), Key.a + y - 2);
         move(y, 25);
         setActivityColor(temppool[p].activity.type);
         addText(getActivity(temppool[p].activity));
@@ -1413,7 +1424,8 @@ extension BaseActivateRules on TerraSimulation {
         "Press a Letter to Assign an Activity.  Press a Number to select an Activity.",
       );
       move(23, 0);
-      addPageStr();
+      addPageStr(previous: page > 0, next: (page + 1) * 19 < temppool.length);
+      doneChoice(24, 66);
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
@@ -1527,6 +1539,7 @@ extension BaseActivateRules on TerraSimulation {
         addChar((y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(temppool[p].name);
+        markChoice(y, 0, math.min(25, screen.x), Key.a + y - 2);
         int bright = 0;
         int skill = 0;
         for (int sk = 0; sk < SKILLNUM; sk++) {
@@ -1561,7 +1574,8 @@ extension BaseActivateRules on TerraSimulation {
       move(22, 0);
       addText("Press a Letter to select a Conservative");
       move(23, 0);
-      addPageStr();
+      addPageStr(previous: page > 0, next: (page + 1) * 19 < temppool.length);
+      doneChoice(24, 66);
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
@@ -1655,10 +1669,18 @@ extension BaseActivateRules on TerraSimulation {
 
   // Return the difficulty of tracking this character type down, for the
   // purpose of the activation menu. 0 is trivial, 10 is impossible.
+  int _currentDifficulty(RecruitData data) {
+    if (data.type != CREATURE_MUTANT) return data.difficulty;
+    final nuclear = laws[LAW_NUCLEARPOWER] == -2;
+    final pollution = laws[LAW_POLLUTION] == -2;
+    if (nuclear && pollution) return 2;
+    return nuclear || pollution ? 6 : 9;
+  }
+
   int recruitFindDifficulty(int creatureType) {
     for (int i = 0; i < recruitableCreatures.length; i++) {
       if (recruitableCreatures[i].type == creatureType) {
-        return recruitableCreatures[i].difficulty;
+        return _currentDifficulty(recruitableCreatures[i]);
       }
     }
     return 10;
@@ -1676,20 +1698,6 @@ extension BaseActivateRules on TerraSimulation {
   Future<void> recruitSelect(Creature cr) async {
     // Number of recruitable creatures
     final options = recruitableCreatures.length;
-    for (int i = 0; i < options; i++) {
-      // Dynamic difficulty for certain creatures, recalculated each time the function is called
-      if (recruitableCreatures[i].type == CREATURE_MUTANT) {
-        if (laws[LAW_NUCLEARPOWER] == -2 &&
-            laws[LAW_POLLUTION] == -2 &&
-            LAW_POLLUTION != 2) {
-          recruitableCreatures[i].difficulty = 2;
-        } else if (laws[LAW_NUCLEARPOWER] == -2 || laws[LAW_POLLUTION] == -2) {
-          recruitableCreatures[i].difficulty = 6;
-        } else {
-          recruitableCreatures[i].difficulty = 9;
-        }
-      }
-    }
     int page = 0;
     while (true) {
       erase();
@@ -1711,8 +1719,9 @@ extension BaseActivateRules on TerraSimulation {
         addChar((y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(recruitableCreatures[p].name);
+        markChoice(y, 0, math.min(49, screen.x), Key.a + y - 2);
         move(y, 49);
-        difficulty = recruitableCreatures[p].difficulty;
+        difficulty = _currentDifficulty(recruitableCreatures[p]);
         switch (difficulty) {
           case 0:
             setColor(COLOR_GREEN, COLOR_BLACK, true, false);
@@ -1754,7 +1763,8 @@ extension BaseActivateRules on TerraSimulation {
       move(22, 0);
       addText("Press a Letter to select a Profession");
       move(23, 0);
-      addPageStr();
+      addPageStr(previous: page > 0, next: (page + 1) * 19 < options);
+      doneChoice(22, 66);
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
@@ -1821,6 +1831,7 @@ extension BaseActivateRules on TerraSimulation {
         addChar((y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(armorTypes[armortypei[p]].getName());
+        markChoice(y, 0, math.min(40, screen.x), Key.a + y - 2);
         move(y, 37);
         switch (difficulty) {
           case 0:
@@ -1868,7 +1879,8 @@ extension BaseActivateRules on TerraSimulation {
       move(22, 0);
       addText("Press a Letter to select a Type of Clothing");
       move(23, 0);
-      addPageStr();
+      addPageStr(previous: page > 0, next: (page + 1) * 19 < armortypei.length);
+      doneChoice(22, 66);
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
@@ -1983,6 +1995,7 @@ extension BaseActivateRules on TerraSimulation {
         addChar((p - page * 18 + upperA).toSigned(8));
         addText(" - ");
         addText(getView(p, false));
+        markChoice(y, 0, math.min(44, screen.x), Key.a + p % 18);
         move(y, 44);
         if (publicInterest[p] > 100) {
           setColor(COLOR_RED, COLOR_BLACK, true, false);
@@ -2005,7 +2018,8 @@ extension BaseActivateRules on TerraSimulation {
       move(22, 0);
       addText("Press a Letter to select a Topic");
       move(23, 0);
-      addPageStr();
+      addPageStr(previous: page > 0, next: (page + 1) * 18 < VIEWNUM - 4);
+      doneChoice(22, 66);
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
@@ -2013,10 +2027,10 @@ extension BaseActivateRules on TerraSimulation {
       }
       // PAGE DOWN
       if ((c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) &&
-          (page + 1) * 16 < VIEWNUM - 4) {
+          (page + 1) * 18 < VIEWNUM - 4) {
         page++;
       }
-      if (c >= Key.a && c <= Key.a + 18) {
+      if (c >= Key.a && c < Key.a + 18) {
         final p = page * 18 + c - Key.a;
         if (p < VIEWNUM - 4) {
           v.value = p;

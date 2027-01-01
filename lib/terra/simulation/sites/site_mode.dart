@@ -10,7 +10,7 @@ extension SiteModeRules on TerraSimulation {
     // Police assess stolen goods in inventory
     for (int l = 0; l < activeSquad!.loot.length; l++) {
       if (activeSquad!.loot[l].isLoot()) {
-        stolen++;
+        stolen += activeSquad!.loot[l].getNumber();
       }
     }
     for (p = 0; p < 6; p++) {
@@ -51,6 +51,7 @@ extension SiteModeRules on TerraSimulation {
     siteAlarm = 0;
     siteAlarmTimer = -1;
     postAlarmTimer = 0;
+    swatCounter = 0;
     siteOnFire = 0;
     siteAlienate = 0;
     siteCrime = 0;
@@ -119,122 +120,128 @@ extension SiteModeRules on TerraSimulation {
                 0 &&
             firesstarted < 4);
       }
-      int exhaustlocation = 0;
-      do {
-        locx = MAPX ~/ 2 + rng.draw(25) - 12;
-        locy = 15 - rng.draw(3);
-        if (exhaustlocation > 1000) {
-          addText("break point ");
-          addText(exhaustlocation);
-          await readKey();
-          endGame(1);
-        }
-        if (exhaustlocation > 10000) {
-          for (locx = 0; locx < MAPX; locx++) {
-            for (locy = 0; locy < MAPY; locy++) {
-              levelMap[locx][locy][locz].flag = 0;
-              if (locy == 0) {
-                levelMap[locx][locy][locz].flag |= SITEBLOCK_EXIT;
-              }
-            }
-          }
-          locx = 1 + rng.draw(MAPX - 1);
-          locy = 1 + rng.draw(18 - 1);
-        }
-        if (exhaustlocation > 1000) {
-          locx = rng.draw(MAPX);
-          locy = rng.draw(18);
-          exhaustlocation++;
-        } else {
-          exhaustlocation++;
-        }
-        locz = 0;
-      } while (levelMap[locx][locy][locz].flag &
-              (SITEBLOCK_BLOCK |
-                  SITEBLOCK_DOOR |
-                  SITEBLOCK_FIRE_START |
-                  SITEBLOCK_FIRE_PEAK |
-                  SITEBLOCK_FIRE_END) !=
-          0);
+      chooseSiegeStart();
       // PLACE LOOT
       int lootnum = locations[loc].loot.length;
       if (lootnum > 10) {
         lootnum = 10;
       }
-      // A custom floor may have no legal spot for loot or traps. Preserve
-      // the original random choices whenever a placement is possible.
-      bool hasSpace(int excluded) {
-        for (int x = 0; x < MAPX; x++) {
-          for (int y = 0; y < MAPY; y++) {
-            if (levelMap[x][y][0].flag & excluded == 0) {
-              return true;
-            }
-          }
-        }
-        return false;
-      }
-
-      const blocked = SITEBLOCK_BLOCK | SITEBLOCK_DOOR | SITEBLOCK_EXIT;
-      if (lootnum != 0 && !hasSpace(blocked)) {
-        lootnum = 0;
-      }
-      int lx = 0;
-      int ly = 0;
-      int lz = 0;
-      for (int l = 0; l < lootnum; l++) {
-        do {
-          lx = rng.draw(MAPX);
-          ly = rng.draw(MAPY);
-          lz = 0;
-        } while (levelMap[lx][ly][lz].flag & blocked != 0);
-        levelMap[lx][ly][lz].flag |= SITEBLOCK_LOOT;
-      }
-      // PLACE TRAPS
-      if (locations[loc].compoundWalls & COMPOUND_TRAPS != 0 &&
-          hasSpace(blocked | SITEBLOCK_LOOT)) {
-        const trapnum = 30;
-        for (int t = 0; t < trapnum; t++) {
-          do {
-            lx = rng.draw(MAPX);
-            ly = rng.draw(MAPY);
-            lz = 0;
-          } while (levelMap[lx][ly][lz].flag & (blocked | SITEBLOCK_LOOT) != 0);
-          levelMap[lx][ly][lz].siegeflag |= SIEGEFLAG_TRAP;
-        }
-      }
-      // PLACE UNITS
-      const unitnum = 6;
-      int count = 50000;
-      for (int t = 0; t < unitnum; t++) {
-        do {
-          lx = rng.draw(11) + MAPX ~/ 2 - 5;
-          ly = rng.draw(8);
-          lz = 0;
-          count--;
-          if (count == 0) {
-            break;
-          }
-        } while (levelMap[lx][ly][lz].flag &
-                    (SITEBLOCK_BLOCK | SITEBLOCK_DOOR | SITEBLOCK_EXIT) !=
-                0 ||
-            levelMap[lx][ly][lz].siegeflag &
-                    (SIEGEFLAG_UNIT | SIEGEFLAG_HEAVYUNIT | SIEGEFLAG_TRAP) !=
-                0);
-        // Stop the outer loop too. Otherwise the next unit can count
-        // below zero forever when the deployment area is already full.
-        if (count == 0) {
-          break;
-        }
-        levelMap[lx][ly][lz].siegeflag |= SIEGEFLAG_UNIT;
-      }
-      if (locations[loc].compoundWalls & COMPOUND_TANKTRAPS == 0 &&
-          locations[loc].siege.siegetype == SIEGE_POLICE &&
-          locations[loc].siege.escalationstate >= 2) {
-        levelMap[MAPX ~/ 2][1][0].siegeflag |= SIEGEFLAG_HEAVYUNIT;
-        locations[loc].siege.tanks = 1;
-      }
+      placeSiegeSupplies(
+        lootnum,
+        locations[loc].compoundWalls & COMPOUND_TRAPS != 0,
+      );
+      final siege = locations[loc].siege;
+      final tank =
+          locations[loc].compoundWalls & COMPOUND_TANKTRAPS == 0 &&
+          siege.siegetype == SIEGE_POLICE &&
+          siege.escalationstate >= 2;
+      if (placeSiegeForces(tank)) siege.tanks = 1;
     }
     await modeSite();
+  }
+
+  // Keep the stock random stream on ordinary maps. Bound retries on
+  // cramped maps and never erase the level to make room.
+  void chooseSiegeStart() {
+    const blocked =
+        SITEBLOCK_BLOCK |
+        SITEBLOCK_DOOR |
+        SITEBLOCK_FIRE_START |
+        SITEBLOCK_FIRE_PEAK |
+        SITEBLOCK_FIRE_END |
+        SITEBLOCK_EXIT;
+    locz = 0;
+    for (int attempt = 0; attempt < 1000; attempt++) {
+      locx = MAPX ~/ 2 + rng.draw(25) - 12;
+      locy = 15 - rng.draw(3);
+      if (levelMap[locx][locy][0].flag & blocked == 0) return;
+    }
+    for (int y = MAPY - 1; y >= 0; y--) {
+      for (int x = 0; x < MAPX; x++) {
+        if (levelMap[x][y][0].flag & blocked == 0) {
+          locx = x;
+          locy = y;
+          return;
+        }
+      }
+    }
+    // A completely sealed custom floor needs just one playable tile.
+    locx = MAPX ~/ 2;
+    locy = 15;
+    levelMap[locx][locy][0].flag &= ~blocked;
+  }
+
+  void placeSiegeSupplies(int loot, bool traps) {
+    const blocked = SITEBLOCK_BLOCK | SITEBLOCK_DOOR | SITEBLOCK_EXIT;
+    final available = <SiteBlock>{
+      for (final column in levelMap)
+        for (final stack in column)
+          if (stack[0].flag & blocked == 0) stack[0],
+    };
+    void place(int count, bool trap) {
+      // Rejection sampling retains Terra Vitae's placement order, including
+      // repeated hits on a pile. A sparse floor has a bounded fallback.
+      for (int i = 0; i < count && available.isNotEmpty; i++) {
+        SiteBlock? tile;
+        for (int attempt = 0; attempt < 1000; attempt++) {
+          final candidate = levelMap[rng.draw(MAPX)][rng.draw(MAPY)][0];
+          if (available.contains(candidate)) {
+            tile = candidate;
+            break;
+          }
+        }
+        final chosen = tile ?? rng.pick<SiteBlock>(available.toList());
+        if (trap) {
+          chosen.siegeflag |= SIEGEFLAG_TRAP;
+        } else {
+          chosen.flag |= SITEBLOCK_LOOT;
+        }
+      }
+    }
+
+    place(loot, false);
+    if (traps) {
+      available.removeWhere((tile) => tile.flag & SITEBLOCK_LOOT != 0);
+      place(30, true);
+    }
+  }
+
+  bool placeSiegeForces(bool tank) {
+    const center = MAPX ~/ 2;
+    bool available(int x, int y) {
+      final tile = levelMap[x][y][0];
+      return (x != locx || y != locy) &&
+          tile.flag & (SITEBLOCK_BLOCK | SITEBLOCK_DOOR | SITEBLOCK_EXIT) ==
+              0 &&
+          tile.siegeflag &
+                  (SIEGEFLAG_UNIT | SIEGEFLAG_HEAVYUNIT | SIEGEFLAG_TRAP) ==
+              0;
+    }
+
+    final slots = <(int, int)>{
+      for (int y = 0; y < 8; y++)
+        for (int x = center - 5; x <= center + 5; x++)
+          if (available(x, y)) (x, y),
+    };
+    final tankPlaced = tank && slots.isNotEmpty;
+    if (tankPlaced) {
+      final (x, y) = slots.contains((center, 1)) ? (center, 1) : slots.first;
+      slots.remove((x, y));
+      levelMap[x][y][0].siegeflag |= SIEGEFLAG_HEAVYUNIT;
+    }
+    for (int i = 0; i < 6 && slots.isNotEmpty; i++) {
+      var pick = slots.first;
+      for (int attempt = 0; attempt < 1000; attempt++) {
+        final candidate = (rng.draw(11) + center - 5, rng.draw(8));
+        if (slots.contains(candidate)) {
+          pick = candidate;
+          break;
+        }
+      }
+      slots.remove(pick);
+      levelMap[pick.$1][pick.$2][0].siegeflag |= SIEGEFLAG_UNIT;
+    }
+    return tankPlaced;
   }
 
   Future<void> modeSite() async {
@@ -246,6 +253,7 @@ extension SiteModeRules on TerraSimulation {
     }
     reloadparty(false);
     showCarPrefs = -1;
+    final startingBase = activeSquad!.squad[0]!.base;
     int bailOnBase = 1;
     if (curSite == activeSquad!.squad[0]!.base) {
       bailOnBase = 0;
@@ -259,7 +267,27 @@ extension SiteModeRules on TerraSimulation {
       int hostages = 0;
       int encsize = 0;
       int freeable = 0;
-      int enemy = 0;
+      final enemy = encounters
+          .where((e) => e.exists && e.alive && e.enemy())
+          .length;
+      bool canAddress(Creature target) =>
+          target.exists &&
+          target.alive &&
+          target.type != CREATURE_WORKER_SERVANT &&
+          target.type != CREATURE_WORKER_SWEATSHOP;
+      String? refusal(Creature target) {
+        if (target.cantBluff == 1 &&
+            (siteAlarm == 0 ||
+                !target.enemy() ||
+                target.animalGloss == ANIMALGLOSS_ANIMAL)) {
+          return "${target.name} won't talk to you.";
+        }
+        if (!target.enemy() && siteAlarm != 0 && enemy != 0) {
+          return "You have to deal with the enemies first.";
+        }
+        return null;
+      }
+
       int talkers = 0;
       for (p = 0; p < 6; p++) {
         if (activeSquad!.squad[p] != null) {
@@ -270,33 +298,17 @@ extension SiteModeRules on TerraSimulation {
         }
       }
       for (int e = 0; e < ENCMAX; e++) {
-        if (encounters[e].exists) {
+        if (encounters[e].exists && encounters[e].alive) {
           encsize++;
-          if (encounters[e].enemy()) {
-            enemy++;
-          }
           if (encounters[e].type == CREATURE_WORKER_SERVANT ||
               encounters[e].type == CREATURE_WORKER_FACTORY_CHILD ||
               encounters[e].type == CREATURE_WORKER_SWEATSHOP ||
               encounters[e].name.toString().compareTo("Prisoner") == 0 &&
                   encounters[e].align == 1) {
             freeable++;
-          } else if ((encounters[e].cantBluff != 1 || siteAlarm != 0) &&
-              !(encounters[e].align == 1 && siteAlarm != 0 && enemy != 0)) {
+          } else if (canAddress(encounters[e]) &&
+              refusal(encounters[e]) == null) {
             talkers++;
-          }
-        }
-      }
-      // If in combat, do a second check
-      if (talkers != 0 && siteAlarm != 0 && enemy != 0) {
-        talkers = 0;
-        for (int e = 0; e < ENCMAX; e++) {
-          if (encounters[e].exists) {
-            if (encounters[e].enemy() &&
-                (encounters[e].cantBluff == 0 ||
-                    encounters[e].animalGloss == ANIMALGLOSS_ANIMAL)) {
-              talkers++;
-            }
           }
         }
       }
@@ -450,15 +462,22 @@ extension SiteModeRules on TerraSimulation {
         }
         move(9, 17);
         addText("G - Get Loot");
+        if (groundLoot.isNotEmpty ||
+            levelMap[locx][locy][locz].flag & SITEBLOCK_LOOT != 0) {
+          markChoice(9, 17, 12, Key.g);
+        }
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(10, 17);
         addText("N - Options");
+        markChoice(10, 17, 11, Key.n);
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(9, 32);
         addText("M - Map");
+        markChoice(9, 32, 7, Key.m);
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(10, 32);
         addText("S - Wait");
+        markChoice(10, 32, 8, Key.s);
         if (enemy == 0 || siteAlarm == 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
@@ -466,6 +485,9 @@ extension SiteModeRules on TerraSimulation {
         }
         move(10, 42);
         addText("L - Reload");
+        if (enemy == 0 || siteAlarm == 0) {
+          markChoice(10, 42, 10, Key.l);
+        }
         if (enemy != 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
@@ -473,6 +495,9 @@ extension SiteModeRules on TerraSimulation {
         }
         move(13, 42);
         addText("K - Kidnap");
+        if (enemy != 0) {
+          markChoice(13, 42, 10, Key.k);
+        }
         if (talkers != 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
@@ -480,6 +505,9 @@ extension SiteModeRules on TerraSimulation {
         }
         move(14, 17);
         addText("T - Talk");
+        if (talkers != 0) {
+          markChoice(14, 17, 8, Key.t);
+        }
         bool graffiti = false;
         if (levelMap[locx][locy][locz].special != -1 &&
             levelMap[locx][locy][locz].special !=
@@ -541,6 +569,7 @@ extension SiteModeRules on TerraSimulation {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(9, 42);
         addText("E - Equip");
+        markChoice(9, 42, 9, Key.e);
         if (enemy != 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
@@ -549,6 +578,9 @@ extension SiteModeRules on TerraSimulation {
         move(14, 1);
         addText("F - Fight!");
         if (enemy != 0) {
+          markChoice(14, 1, 10, Key.f);
+        }
+        if (enemy != 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
@@ -556,12 +588,18 @@ extension SiteModeRules on TerraSimulation {
         move(15, 1);
         addText("H - Aim head!");
         if (enemy != 0) {
+          markChoice(15, 1, 13, Key.h);
+        }
+        if (enemy != 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
         move(15, 17);
         addText("B - Aim legs!");
+        if (enemy != 0) {
+          markChoice(15, 17, 13, Key.b);
+        }
         if (locations[curSite].siege.siege == 0) {
           if (freeable != 0 && (enemy == 0 || siteAlarm == 0)) {
             setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -601,7 +639,7 @@ extension SiteModeRules on TerraSimulation {
           if (activeSquad!.squad[p] == null) {
             continue;
           }
-          await activeSquad!.squad[p]!.die();
+          activeSquad!.squad[p]!.squadId = -1;
           activeSquad!.squad[p]!.location = -1;
           activeSquad!.squad[p] = null;
         }
@@ -626,10 +664,12 @@ extension SiteModeRules on TerraSimulation {
               if (activeSquad!.squad[p]!.prisoner!.squadId == -1) {
                 // They scream for help -- flag them kidnapped, cause alarm
                 activeSquad!.squad[p]!.prisoner!.flag |= CREATUREFLAG_KIDNAPPED;
-                if (activeSquad!.squad[p]!.type == CREATURE_RADIOPERSONALITY) {
+                if (activeSquad!.squad[p]!.prisoner!.type ==
+                    CREATURE_RADIOPERSONALITY) {
                   offendedAmradio++;
                 }
-                if (activeSquad!.squad[p]!.type == CREATURE_NEWSANCHOR) {
+                if (activeSquad!.squad[p]!.prisoner!.type ==
+                    CREATURE_NEWSANCHOR) {
                   offendedCablenews++;
                 }
                 havehostage = 1;
@@ -671,7 +711,7 @@ extension SiteModeRules on TerraSimulation {
             }
           } else if (locations[curSite].siege.siege == 0) {
             siteStory!.type = NEWSSTORY_SQUAD_KILLED_SITE;
-            await resolvesite();
+            await resolvesite(startingBase);
           }
           mode = GAMEMODE_BASE;
           showCarPrefs = 0;
@@ -868,17 +908,8 @@ extension SiteModeRules on TerraSimulation {
             }
           }
           for (int e = 0; e < ENCMAX; e++) {
-            if (encounters[e].exists &&
-                encounters[e].alive &&
-                !(encounters[e].type == CREATURE_WORKER_SERVANT ||
-                    encounters[e].type == CREATURE_WORKER_SWEATSHOP)) {
-              if (encounters[e].cantBluff != 1 || siteAlarm != 0) {
-                if (forcetk == -1) {
-                  forcetk = e;
-                } else {
-                  forcetk = -2;
-                }
-              }
+            if (canAddress(encounters[e]) && refusal(encounters[e]) == null) {
+              forcetk = forcetk == -1 ? e : -2;
             }
           }
           if (forcetk != -1 && forcesp != -1) {
@@ -897,45 +928,52 @@ extension SiteModeRules on TerraSimulation {
               addText("Dating");
               move(9, 70);
               addText("Bluff");
-              int y = 11;
-              for (int p = 0; p < 6; p++) {
-                if (activeSquad!.squad[p] != null) {
-                  if (activeSquad!.squad[p]!.alive) {
-                    move(y, 1);
-                    addChar((p + Key.num1).toSigned(8));
-                    addText(" - ");
-                    addText(activeSquad!.squad[p]!.name);
-                    move(y, 50);
-                    addText(
-                      activeSquad!.squad[p]!.getAttribute(
-                                ATTRIBUTE_CHARISMA,
-                                true,
-                              ) ~/
-                              2 +
-                          activeSquad!.squad[p]!.getSkill(SKILL_PERSUASION),
-                    );
-                    move(y, 60);
-                    addText(
-                      activeSquad!.squad[p]!.getAttribute(
-                                ATTRIBUTE_CHARISMA,
-                                true,
-                              ) ~/
-                              2 +
-                          activeSquad!.squad[p]!.getSkill(SKILL_SEDUCTION),
-                    );
-                    move(y++, 70);
-                    addText(
-                      activeSquad!.squad[p]!.getAttribute(
-                                ATTRIBUTE_CHARISMA,
-                                true,
-                              ) ~/
-                              2 +
-                          activeSquad!.squad[p]!.getSkill(SKILL_DISGUISE),
-                    );
+              while (true) {
+                int y = 11;
+                for (int p = 0; p < 6; p++) {
+                  if (activeSquad!.squad[p] != null) {
+                    if (activeSquad!.squad[p]!.alive) {
+                      move(y, 1);
+                      addChar((p + Key.num1).toSigned(8));
+                      addText(" - ");
+                      addText(activeSquad!.squad[p]!.name);
+                      markChoice(
+                        y,
+                        1,
+                        math.min(49, 4 + activeSquad!.squad[p]!.name.length),
+                        Key.num1 + p,
+                      );
+                      move(y, 50);
+                      addText(
+                        activeSquad!.squad[p]!.getAttribute(
+                                  ATTRIBUTE_CHARISMA,
+                                  true,
+                                ) ~/
+                                2 +
+                            activeSquad!.squad[p]!.getSkill(SKILL_PERSUASION),
+                      );
+                      move(y, 60);
+                      addText(
+                        activeSquad!.squad[p]!.getAttribute(
+                                  ATTRIBUTE_CHARISMA,
+                                  true,
+                                ) ~/
+                                2 +
+                            activeSquad!.squad[p]!.getSkill(SKILL_SEDUCTION),
+                      );
+                      move(y++, 70);
+                      addText(
+                        activeSquad!.squad[p]!.getAttribute(
+                                  ATTRIBUTE_CHARISMA,
+                                  true,
+                                ) ~/
+                                2 +
+                            activeSquad!.squad[p]!.getSkill(SKILL_DISGUISE),
+                      );
+                    }
                   }
                 }
-              }
-              while (true) {
+
                 final c = await getKey();
                 if (c >= Key.num1 && c <= Key.num6) {
                   sp = c - Key.num1;
@@ -966,7 +1004,8 @@ extension SiteModeRules on TerraSimulation {
                   int y = 11;
                   for (int t = 0; t < ENCMAX; t++) {
                     if (encounters[t].exists) {
-                      if (encounters[t].cantBluff != 1) {
+                      if (canAddress(encounters[t]) &&
+                          refusal(encounters[t]) == null) {
                         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
                         move(y, x);
                         addChar((t + upperA).toSigned(8));
@@ -981,6 +1020,12 @@ extension SiteModeRules on TerraSimulation {
                         }
                         addText(encounters[t].name);
                         addAge(encounters[t]);
+                        markChoice(
+                          y,
+                          x,
+                          math.min(30, 4 + encounters[t].name.length),
+                          Key.a + t,
+                        );
                         y++;
                         if (y == 17) {
                           y = 11;
@@ -998,39 +1043,16 @@ extension SiteModeRules on TerraSimulation {
                   final c = await getKey();
                   if (c >= Key.a && c <= Key.z) {
                     tk = c - Key.a;
-                    if (tk < ENCMAX) {
-                      if (encounters[tk].exists) {
-                        if (encounters[tk].alive &&
-                            !(encounters[tk].type == CREATURE_WORKER_SERVANT ||
-                                encounters[tk].type ==
-                                    CREATURE_WORKER_SWEATSHOP)) {
-                          if (encounters[tk].cantBluff == 1 &&
-                              (siteAlarm == 0 ||
-                                  encounters[tk].animalGloss ==
-                                      ANIMALGLOSS_ANIMAL)) {
-                            clearCommandArea();
-                            clearMessageArea(true);
-                            clearMapArea(true, true);
-                            setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-                            move(9, 1);
-                            addText(encounters[tk].name);
-                            addText(" won't talk to you.");
-                            await getKey();
-                          } else if (!encounters[tk].enemy() &&
-                              siteAlarm != 0 &&
-                              enemy != 0) {
-                            clearCommandArea();
-                            clearMessageArea(true);
-                            clearMapArea(true, true);
-                            setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-                            move(9, 1);
-                            addText("You have to deal with the enemies first.");
-                            await getKey();
-                          } else {
-                            break;
-                          }
-                        }
-                      }
+                    if (tk < ENCMAX && canAddress(encounters[tk])) {
+                      final why = refusal(encounters[tk]);
+                      if (why == null) break;
+                      clearCommandArea();
+                      clearMessageArea(true);
+                      clearMapArea(true, true);
+                      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
+                      move(9, 1);
+                      addText(why);
+                      await getKey();
                     }
                   }
                   if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
@@ -1164,6 +1186,8 @@ extension SiteModeRules on TerraSimulation {
           bool subdue = false;
           for (int i = 0; i < ENCMAX; i++) {
             if (encounters[i].exists &&
+                encounters[i].alive &&
+                encounters[i].enemy() &&
                 encounters[i].blood > 60 &&
                 encounters[i].type == CREATURE_COP) {
               subdue = true;
@@ -2130,7 +2154,7 @@ extension SiteModeRules on TerraSimulation {
                 // Special handling for escaping siege
                 await escapeSiege(0);
               } else {
-                await resolvesite();
+                await resolvesite(startingBase);
               }
             } else if (await endCheck(-1) == 0) {
               if (locations[curSite].siege.siege != 0) {
@@ -2145,7 +2169,7 @@ extension SiteModeRules on TerraSimulation {
                 // Or report on your failed raid
                 siteStory!.type = NEWSSTORY_SQUAD_KILLED_SITE;
                 // Would juice the party here, but you're all dead, so...
-                await resolvesite();
+                await resolvesite(startingBase);
               }
             }
             siteAlarm = 0;
@@ -2952,7 +2976,7 @@ extension SiteModeRules on TerraSimulation {
     }
   }
 
-  Future<void> resolvesite() async {
+  Future<void> resolvesite(int startingBase) async {
     if (siteAlienate != 0) {
       siteStory!.positive = 0;
     }
@@ -2989,7 +3013,7 @@ extension SiteModeRules on TerraSimulation {
               gameLog,
             );
             gameLog.newline();
-            pool[p].base = activeSquad!.squad[0]!.base;
+            pool[p].base = startingBase;
             pool[p].location = pool[p].base;
             await getKey();
           }

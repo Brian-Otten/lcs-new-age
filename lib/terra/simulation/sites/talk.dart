@@ -24,28 +24,33 @@ extension SitesTalkRules on TerraSimulation {
     clearMessageArea(true);
     clearMapArea(true, true);
     setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-    move(11, 1);
-    addText("A - Quietly pass the teller a robbery note");
-    if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-      addText(" while naked");
-    }
-    addText(".");
-    move(12, 1);
-    addText("B - Threaten bystanders and demand access to the vault");
-    if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-      addText(" while naked");
-    }
-    addText(".");
-    move(13, 1);
-    addText("C - On second thought, don't rob the bank");
-    if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-      addText(" while naked");
-    }
-    addText(".");
     int c = 0;
     do {
+      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      move(11, 1);
+      addText("A - Quietly pass the teller a robbery note");
+      markChoice(11, 1, 42, Key.a);
+      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+        addText(" while naked");
+      }
+      addText(".");
+      move(12, 1);
+      addText("B - Threaten bystanders and demand access to the vault");
+      markChoice(12, 1, 54, Key.b);
+      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+        addText(" while naked");
+      }
+      addText(".");
+      move(13, 1);
+      addText("C - On second thought, don't rob the bank");
+      markChoice(13, 1, 41, Key.c);
+      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+        addText(" while naked");
+      }
+      addText(".");
+
       c = await getKey();
-    } while (c < Key.a && c > Key.c);
+    } while (c < Key.a || c > Key.c);
     switch (c) {
       case Key.a:
         clearCommandArea();
@@ -274,60 +279,72 @@ extension SitesTalkRules on TerraSimulation {
     addAge(tk);
     addText(":");
     setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-    move(11, 1);
-    addText("A - Strike up a conversation about politics");
-    if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-      addText(" while naked");
-    }
-    addText(".");
-    move(12, 1);
-    if (tk.canDate(a)) {
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-    } else {
-      setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-    }
-    addText("B - Drop a pickup line");
-    if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-      addText(" while naked");
-    }
-    addText(".");
-    setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-    move(13, 1);
-    addText("C - On second thought, don't say anything");
-    if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-      addText(" while naked");
-    }
-    addText(".");
-    if (tk.type == CREATURE_LANDLORD && locations[curSite].renting == -1) {
-      move(14, 1);
-      addText("D - Rent a room");
-      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-        addText(" while naked");
-      }
-      addText(".");
-    } else if (tk.type == CREATURE_LANDLORD && locations[curSite].renting > 0) {
-      move(14, 1);
-      addText("D - Stop renting a room");
-      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-        addText(" while naked");
-      }
-      addText(".");
-    } else if (tk.type == CREATURE_GANGMEMBER || tk.type == CREATURE_MERC) {
-      move(14, 1);
-      addText("D - Buy weapons");
-      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-        addText(" while naked");
-      }
-      addText(".");
-    } else if (tk.type == CREATURE_BANK_TELLER) {
-      move(14, 1);
-      addText("D - Rob the bank");
-      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
-        addText(" while naked");
-      }
-      addText(".");
-    }
     while (true) {
+      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      move(11, 1);
+      addText("A - Strike up a conversation about politics");
+      markChoice(11, 1, 43, Key.a);
+      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+        addText(" while naked");
+      }
+      addText(".");
+      move(12, 1);
+      if (tk.canDate(a)) {
+        setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      } else {
+        setColor(COLOR_BLACK, COLOR_BLACK, true, false);
+      }
+      addText("B - Drop a pickup line");
+      if (tk.canDate(a)) {
+        markChoice(12, 1, 22, Key.b);
+      }
+      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+        addText(" while naked");
+      }
+      addText(".");
+      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      move(13, 1);
+      addText("C - On second thought, don't say anything");
+      markChoice(13, 1, 41, Key.c);
+      if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+        addText(" while naked");
+      }
+      addText(".");
+      if (tk.type == CREATURE_LANDLORD && locations[curSite].renting == -1) {
+        move(14, 1);
+        addText("D - Rent a room");
+        markChoice(14, 1, 15, Key.d);
+        if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+          addText(" while naked");
+        }
+        addText(".");
+      } else if (tk.type == CREATURE_LANDLORD &&
+          locations[curSite].renting > 0) {
+        move(14, 1);
+        addText("D - Stop renting a room");
+        markChoice(14, 1, 23, Key.d);
+        if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+          addText(" while naked");
+        }
+        addText(".");
+      } else if (tk.type == CREATURE_GANGMEMBER || tk.type == CREATURE_MERC) {
+        move(14, 1);
+        addText("D - Buy weapons");
+        markChoice(14, 1, 15, Key.d);
+        if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+          addText(" while naked");
+        }
+        addText(".");
+      } else if (tk.type == CREATURE_BANK_TELLER) {
+        move(14, 1);
+        addText("D - Rob the bank");
+        markChoice(14, 1, 16, Key.d);
+        if (a.isNaked() && a.animalGloss != ANIMALGLOSS_ANIMAL) {
+          addText(" while naked");
+        }
+        addText(".");
+      }
+
       final c = await getKey();
       switch (c) {
         case Key.a:
@@ -702,7 +719,12 @@ extension SitesTalkRules on TerraSimulation {
         addText("\"What exactly do you need?\"", gameLog);
         gameLog.newline();
         await getKey();
-        await armsDealer(curSite);
+        final customers = activeSquad!;
+        final buyer = customers.squad.indexOf(a);
+        if (buyer >= 0) {
+          final dealer = Shop(this, readText("art/armsdealer.xml"));
+          await dealer.choose(customers, Value<int>(buyer));
+        }
         return 1;
       default:
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -1338,7 +1360,7 @@ extension SitesTalkRules on TerraSimulation {
       if (newd == null) {
         newd = DatingSession();
         newd.macId = a.id;
-        newd.city = locations[a.location].city;
+        newd.city = locations[a.location == -1 ? curSite : a.location].city;
         dates.add(newd);
       }
       final newcr = Creature(this);
@@ -2356,29 +2378,41 @@ extension SitesTalkRules on TerraSimulation {
       cop = true;
     }
     setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-    move(11, 1);
-    addText("A - Intimidate");
-    if (hostages == 0) {
-      setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-    }
-    move(12, 1);
-    addText("B - Threaten hostages");
-    if (tk.cantBluff != 2) {
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-    } else {
-      setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-    }
-    move(13, 1);
-    addText("C - Bluff");
-    if (cop) {
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-    } else {
-      setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-    }
-    move(14, 1);
-    addText("D - Surrender to authorities");
-    setColor(COLOR_WHITE, COLOR_BLACK, false, false);
     while (true) {
+      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      move(11, 1);
+      addText("A - Intimidate");
+      markChoice(11, 1, 14, Key.a);
+      if (hostages == 0) {
+        setColor(COLOR_BLACK, COLOR_BLACK, true, false);
+      }
+      move(12, 1);
+      addText("B - Threaten hostages");
+      if (hostages != 0) {
+        markChoice(12, 1, 21, Key.b);
+      }
+      if (tk.cantBluff != 2) {
+        setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      } else {
+        setColor(COLOR_BLACK, COLOR_BLACK, true, false);
+      }
+      move(13, 1);
+      addText("C - Bluff");
+      if (tk.cantBluff != 2) {
+        markChoice(13, 1, 9, Key.c);
+      }
+      if (cop) {
+        setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      } else {
+        setColor(COLOR_BLACK, COLOR_BLACK, true, false);
+      }
+      move(14, 1);
+      addText("D - Surrender to authorities");
+      if (cop) {
+        markChoice(14, 1, 28, Key.d);
+      }
+      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+
       c = await getKey();
       if (c == Key.a) {
         break;
@@ -2625,10 +2659,10 @@ extension SitesTalkRules on TerraSimulation {
           move(16, 1);
           addText("The ploy works! The Conservatives back off.", gameLog);
           gameLog.newline();
-          for (int i = ENCMAX; i >= 0; i--) {
+          for (int i = ENCMAX - 1; i >= 0; i--) {
             if (encounters[i].exists &&
                 encounters[i].alive &&
-                encounters[i].align <= -1) {
+                encounters[i].enemy()) {
               deleteEncounter(i, 0);
             }
           }
@@ -2657,14 +2691,19 @@ extension SitesTalkRules on TerraSimulation {
           move(13, 1);
           addText("C - No reply");
           while (true) {
+            markChoice(11, 1, hostages > 1 ? 21 : 23, Key.a);
+            markChoice(12, 1, hostages > 1 ? 43 : 42, Key.b);
+            markChoice(13, 1, 12, Key.c);
             c = await getKey();
-            if (c == Key.a || c == Key.b) {
+            if (c == Key.a || c == Key.b || c == Key.c) {
               break;
             }
           }
           if (c == Key.a) {
             Creature? executer;
-            if (a.prisoner != null) {
+            if (a.prisoner != null &&
+                a.prisoner!.alive &&
+                a.prisoner!.enemy()) {
               executer = a;
             } else {
               for (int i = 0; i < 6; i++) {
@@ -2708,6 +2747,7 @@ extension SitesTalkRules on TerraSimulation {
                 executer.prisoner!.type == CREATURE_JUDGE_CONSERVATIVE) {
               siteCrime += 30;
             }
+            await executer.prisoner!.die();
             makeLoot(executer.prisoner!, groundLoot);
             await getKey();
             executer.prisoner = null;
@@ -2737,7 +2777,7 @@ extension SitesTalkRules on TerraSimulation {
                   addText("It's not worth it!\"", gameLog);
               }
               gameLog.newline();
-              for (int i = ENCMAX; i >= 0; i--) {
+              for (int i = ENCMAX - 1; i >= 0; i--) {
                 if (encounters[i].exists &&
                     encounters[i].enemy() &&
                     encounters[i].alive) {
@@ -2822,7 +2862,7 @@ extension SitesTalkRules on TerraSimulation {
               }
               gameLog.newline();
               await getKey();
-              for (int i = ENCMAX; i >= 0; i--) {
+              for (int i = ENCMAX - 1; i >= 0; i--) {
                 if (encounters[i].exists &&
                     encounters[i].enemy() &&
                     encounters[i].alive) {
@@ -3030,7 +3070,7 @@ extension SitesTalkRules on TerraSimulation {
       // Police assess stolen goods in inventory
       for (int l = 0; l < activeSquad!.loot.length; l++) {
         if (activeSquad!.loot[l].isLoot()) {
-          stolen++;
+          stolen += activeSquad!.loot[l].getNumber();
         }
       }
       for (int i = 0; i < 6; i++) {

@@ -59,6 +59,26 @@ extension MapReader on TerraSimulation {
           !_readLayer('${prefix}_Specials.csv', z, readMapCBSpecials)) {
         return z > 0;
       }
+      if (name == 'WhiteHouse' && z == 1) {
+        // The original entrance lands inside the wall beside the return
+        // stairs. Match only that layout. Pack rows end with a comma.
+        final landing = levelMap[24][1][1];
+        final adjacent = levelMap[25][1][1];
+        if (levelMap[24][1][0].special == SPECIAL_STAIRS_UP &&
+            levelMap[25][1][0].special == SPECIAL_NONE &&
+            landing.flag == SITEBLOCK_BLOCK &&
+            landing.special == SPECIAL_NONE &&
+            adjacent.special == SPECIAL_STAIRS_DOWN &&
+            adjacent.flag == 0 &&
+            !latin1
+                .decode(content['art/${prefix}_Specials.csv']!)
+                .trimRight()
+                .endsWith(',')) {
+          landing.flag = 0;
+          landing.special = SPECIAL_STAIRS_DOWN;
+          adjacent.special = SPECIAL_NONE;
+        }
+      }
     }
     return true;
   }

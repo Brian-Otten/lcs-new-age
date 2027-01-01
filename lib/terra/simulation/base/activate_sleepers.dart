@@ -51,6 +51,7 @@ extension BaseActivateSleepersRules on TerraSimulation {
         charAt(y, 0, ((y - 2) ~/ 2 + upperA).toSigned(8));
         addText(" - ");
         addText(temppool[p].name);
+        markChoice(y, 0, math.min(25, screen.x), Key.a + p % 9);
         move(y, 25);
         addText(temppool[p].getTypeName());
         move(y + 1, 6);
@@ -81,8 +82,10 @@ extension BaseActivateSleepersRules on TerraSimulation {
       move(22, 0);
       addText("Press a Letter to Assign an Activity.");
       move(23, 0);
-      addPageStr();
+      addPageStr(previous: page > 0, next: (page + 1) * 9 < temppool.length);
       addText(" T to sort people.");
+      markChoice(23, screen.x - 17, 17, Key.t);
+      doneChoice(22, 66);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       final c = await getKey();
       // PAGE UP
@@ -94,7 +97,7 @@ extension BaseActivateSleepersRules on TerraSimulation {
           (page + 1) * 9 < temppool.length) {
         page++;
       }
-      if (c >= Key.a && c <= Key.s) {
+      if (c >= Key.a && c <= Key.i) {
         final p = page * 9 + (c - Key.a);
         if (p < temppool.length) {
           await activateSleeper(temppool[p]);
@@ -116,7 +119,6 @@ extension BaseActivateSleepersRules on TerraSimulation {
 
   Future<void> activateSleeper(Creature? cr) async {
     int state = 0;
-    int choice = 0;
     while (true) {
       erase();
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -130,15 +132,19 @@ extension BaseActivateSleepersRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, state == Key.a, false);
       move(10, 1);
       addText("A - Communication and Advocacy");
+      markChoice(10, 1, 30, Key.a);
       setColor(COLOR_WHITE, COLOR_BLACK, state == Key.b, false);
       move(11, 1);
       addText("B - Espionage");
+      markChoice(11, 1, 13, Key.b);
       setColor(COLOR_WHITE, COLOR_BLACK, state == Key.c, false);
       move(12, 1);
       addText("C - Join the Active LCS");
+      markChoice(12, 1, 23, Key.c);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(20, 40);
       addText("Enter - Confirm Selection");
+      markChoice(20, 40, 25, ENTER);
       switch (state) {
         case Key.a:
           setColor(
@@ -149,6 +155,7 @@ extension BaseActivateSleepersRules on TerraSimulation {
           );
           move(10, 40);
           addText("1 - Lay Low");
+          markChoice(10, 40, 11, Key.num1);
           setColor(
             COLOR_WHITE,
             COLOR_BLACK,
@@ -157,6 +164,7 @@ extension BaseActivateSleepersRules on TerraSimulation {
           );
           move(11, 40);
           addText("2 - Advocate Liberalism");
+          markChoice(11, 40, 23, Key.num2);
           move(12, 40);
           if (subordinatesLeft(cr) != 0) {
             setColor(
@@ -166,6 +174,7 @@ extension BaseActivateSleepersRules on TerraSimulation {
               false,
             );
             addText("3 - Expand Sleeper Network");
+            markChoice(12, 40, 26, Key.num3);
           } else {
             setColor(COLOR_BLACK, COLOR_BLACK, true, false);
             if (cr.flag & CREATUREFLAG_BRAINWASHED != 0) {
@@ -183,6 +192,7 @@ extension BaseActivateSleepersRules on TerraSimulation {
           );
           move(10, 40);
           addText("1 - Uncover Secrets");
+          markChoice(10, 40, 19, Key.num1);
           setColor(
             COLOR_WHITE,
             COLOR_BLACK,
@@ -191,6 +201,7 @@ extension BaseActivateSleepersRules on TerraSimulation {
           );
           move(11, 40);
           addText("2 - Embezzle Funds");
+          markChoice(11, 40, 18, Key.num2);
           setColor(
             COLOR_WHITE,
             COLOR_BLACK,
@@ -199,6 +210,7 @@ extension BaseActivateSleepersRules on TerraSimulation {
           );
           move(12, 40);
           addText("3 - Steal Equipment");
+          markChoice(12, 40, 19, Key.num3);
       }
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       switch (cr.activity.type) {
@@ -236,42 +248,32 @@ extension BaseActivateSleepersRules on TerraSimulation {
           addText(" will steal equipment and send it to the Shelter.");
       }
       final c = await getKey();
-      if (c >= Key.a && c <= Key.z) {
+      if (c >= Key.a && c <= Key.c) {
         state = c;
-      }
-      if (c >= Key.a && c <= Key.z || c >= Key.num1 && c <= Key.num9) {
-        choice = c;
+        if (state == Key.c) cr.activity.type = ACTIVITY_SLEEPER_JOINLCS;
+      } else if (c >= Key.num1 && c <= Key.num3) {
         switch (state) {
           case Key.a:
-            switch (choice) {
+            switch (c) {
+              case Key.num1:
+                cr.activity.type = ACTIVITY_NONE;
               case Key.num2:
                 cr.activity.type = ACTIVITY_SLEEPER_LIBERAL;
               case Key.num3:
                 if (subordinatesLeft(cr) != 0) {
                   cr.activity.type = ACTIVITY_SLEEPER_RECRUIT;
                 }
-              case Key.num4:
-                if (loveSlavesLeft(cr) != 0) {
-                  cr.activity.type = ACTIVITY_SLEEPER_MARRY;
-                }
-              case Key.num1:
-              default:
-                cr.activity.type = ACTIVITY_NONE;
             }
           case Key.b:
-            switch (choice) {
+            switch (c) {
+              case Key.num1:
+                cr.activity.type = ACTIVITY_SLEEPER_SPY;
               case Key.num2:
                 cr.activity.type = ACTIVITY_SLEEPER_EMBEZZLE;
               case Key.num3:
                 cr.activity.type = ACTIVITY_SLEEPER_STEAL;
-              case Key.num1:
-              default:
-                cr.activity.type = ACTIVITY_SLEEPER_SPY;
             }
         }
-      }
-      if (state == Key.c) {
-        cr.activity.type = ACTIVITY_SLEEPER_JOINLCS;
       }
       if (c == Key.x) {
         cr.activity.type = ACTIVITY_NONE;

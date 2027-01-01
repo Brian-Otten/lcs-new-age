@@ -7,15 +7,18 @@ extension HeadquartersRules on TerraSimulation {
       return true;
     }
     music.play(MUSIC_DISBANDED);
-    for (int p = pool.length - 1; p >= 0; p--) {
-      int targetjuice = rng.draw(100 * (year - disbandtime + 1));
-      if (targetjuice > 1000) {
-        targetjuice = 1000;
-      }
-      if (pool[p].juice < targetjuice &&
-          pool[p].hireId != -1 &&
-          pool[p].flag & CREATUREFLAG_SLEEPER == 0) {
-        pool[p].alive = false;
+    // The first prompt after confirming is a preview, not a month of attrition.
+    if (oldforcemonth.value != -1) {
+      for (int p = pool.length - 1; p >= 0; p--) {
+        int targetjuice = rng.draw(100 * (year - disbandtime + 1));
+        if (targetjuice > 1000) {
+          targetjuice = 1000;
+        }
+        if (pool[p].juice < targetjuice &&
+            pool[p].hireId != -1 &&
+            pool[p].flag & CREATUREFLAG_SLEEPER == 0) {
+          pool[p].alive = false;
+        }
       }
     }
     oldforcemonth.value = month;
@@ -184,11 +187,7 @@ extension HeadquartersRules on TerraSimulation {
       setAlignmentColor(align, true);
       charAt(18, stalin, upperO);
     }
-    int mood = 0;
-    for (int v = 0; v < VIEWNUM - 3; v++) {
-      mood += attitude[v];
-    }
-    mood = 78 - mood * 77 ~/ ((VIEWNUM - 3) * 100);
+    final mood = 78 - publicMood(LAW_MOOD) * 77 ~/ 100;
     if (mood >= 64) {
       align = ALIGN_ARCHCONSERVATIVE;
     } else if (mood >= 48) {
@@ -262,23 +261,22 @@ extension HeadquartersRules on TerraSimulation {
         disbanding = await showDisbandingScreen(oldforcemonth) ? 1 : 0;
       } else {
         for (int p = 0; p < pool.length; p++) {
-          if (pool[p].alive &&
-              pool[p].align == 1 &&
-              pool[p].dating == 0 &&
-              pool[p].hiding == 0 &&
-              pool[p].flag & CREATUREFLAG_SLEEPER == 0) {
-            if (!locations[pool[p].location].partOfJusticeSystem()) {
-              canseethings = 1;
-              if (pool[p].clinic == 0) {
-                forcewait = 0;
-                break;
-              }
-            }
-          } else {
-            if (pool[p].dating == 1 && cantseereason > CANTSEE_DATING) {
-              cantseereason = CANTSEE_DATING;
-            } else if (pool[p].hiding != 0 && cantseereason > CANTSEE_HIDING) {
-              cantseereason = CANTSEE_HIDING;
+          final member = pool[p];
+          if (!member.alive ||
+              member.align != ALIGN_LIBERAL ||
+              member.flag & CREATUREFLAG_SLEEPER != 0) {
+            continue;
+          }
+          if (member.dating != 0) {
+            cantseereason = CANTSEE_DATING;
+          } else if (member.hiding != 0 || member.secretMission != 0) {
+            cantseereason = math.min(cantseereason, CANTSEE_HIDING);
+          } else if (member.location >= 0 &&
+              !locations[member.location].partOfJusticeSystem()) {
+            canseethings = 1;
+            if (member.clinic == 0) {
+              forcewait = 0;
+              break;
             }
           }
         }
@@ -316,6 +314,9 @@ extension HeadquartersRules on TerraSimulation {
         if (locations[l].isLcsSafehouse()) {
           safenumber++;
         }
+      }
+      if (activeSquad == null && selectedSiege == -1) {
+        selectedSiege = locations.indexWhere((site) => site.isLcsSafehouse());
       }
       Location? loc;
       if (selectedSiege != -1) {
@@ -365,16 +366,12 @@ extension HeadquartersRules on TerraSimulation {
         }
         numPresent[pool[p].location]++;
       }
-      int cannotwait = 0;
+      int attacked = -1;
       for (l = 0; l < locations.length; l++) {
-        if (locations[l].siege.siege == 0) {
-          continue;
-        }
-        if (locations[l].siege.underattack != 0) {
-          // Allow siege if no liberals present
-          if (numPresent[l] != 0) {
-            cannotwait = 1;
-          }
+        if (locations[l].siege.siege != 0 &&
+            locations[l].siege.underattack != 0 &&
+            numPresent[l] != 0) {
+          attacked = l;
           break;
         }
       }
@@ -384,15 +381,25 @@ extension HeadquartersRules on TerraSimulation {
           selectedSiege = -1;
         }
         locationHeader();
+        // Keep the keyboard and pointer in sync with the menu's existing
+        // disabled (dark gray) styling. Never parse a user-supplied label.
+        void action(int row, int column, String label, int key) {
+          textAt(row, column, label);
+          if (screen.foreground != COLOR_BLACK + 8) {
+            markChoice(row, column, label.length, key);
+          }
+        }
+
         if (selectedSiege != -1) {
           printLocation(selectedSiege);
           if (locations[selectedSiege].canBeUpgraded() &&
               locations[selectedSiege].siege.siege == 0) {
             setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-            textAt(8, 1, "I - Invest in this location");
+            action(8, 15, "I - Invest in this location", Key.i);
           }
         } else if (activeSquad != null) {
           printParty();
+          markPartyChoices();
         } else {
           makeDelimiter(8, 0);
         }
@@ -412,13 +419,13 @@ extension HeadquartersRules on TerraSimulation {
             }
           }
         } else {
-          if (loc!.heat > loc.heatProtection) {
+          if (loc != null && loc.heat > loc.heatProtection) {
             setColor(COLOR_YELLOW, COLOR_BLACK, true, false);
             textAt(8, 1, "Heat ");
             addText(loc.heat);
             addText("/");
             addText(loc.heatProtection);
-          } else {
+          } else if (loc != null) {
             setColor(COLOR_WHITE, COLOR_BLACK, true, false);
             textAt(8, 1, "Heat ");
             addText(loc.heat);
@@ -465,26 +472,26 @@ extension HeadquartersRules on TerraSimulation {
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
-        textAt(19, 40, "E - Equip Squad");
+        action(19, 40, "E - Equip Squad", Key.e);
         if (vehicles.isNotEmpty && partysize != 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
-        textAt(19, 60, "V - Vehicles");
+        action(19, 60, "V - Vehicles", Key.v);
         if (pool.isNotEmpty) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
-        textAt(20, 40, "R - Review Assets and Form Squads");
+        action(20, 40, "R - Review Assets and Form Squads", Key.r);
         if (partysize > 1) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
         if (partysize != 0 && sieged == 0) {
-          textAt(8, 30, "O - Reorder");
+          action(8, 30, "O - Reorder", Key.o);
         }
         if (activeSquad != null && sieged == 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -496,15 +503,15 @@ extension HeadquartersRules on TerraSimulation {
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
-        textAt(8, 43, "TAB - Next Squad");
+        action(8, 43, "TAB - Next Squad", TAB);
         if (safenumber > 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
-        textAt(8, 62, "Z - Next Location");
+        action(8, 62, "Z - Next Location", Key.z);
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        textAt(21, 40, "L - The Status of the Liberal Agenda");
+        action(21, 40, "L - The Status of the Liberal Agenda", Key.l);
         setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         for (int p = 0; p < pool.length; p++) {
           if (pool[p].isActiveLiberal()) {
@@ -520,7 +527,7 @@ extension HeadquartersRules on TerraSimulation {
             break;
           }
         }
-        textAt(21, 1, "A - Activate Liberals");
+        action(21, 1, "A - Activate Liberals", Key.a);
         setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         for (int p = 0; p < pool.length; p++) {
           if (pool[p].isLcsSleeper()) {
@@ -528,7 +535,7 @@ extension HeadquartersRules on TerraSimulation {
             break;
           }
         }
-        textAt(21, 25, "B - Sleepers");
+        action(21, 25, "B - Sleepers", Key.b);
         if (partysize != 0) {
           if (activeSquad!.activity.type != ACTIVITY_NONE) {
             setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -538,7 +545,7 @@ extension HeadquartersRules on TerraSimulation {
         } else {
           setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
-        textAt(20, 1, "C - Cancel this Squad's Departure");
+        action(20, 1, "C - Cancel this Squad's Departure", Key.c);
         if (sieged != 0) {
           if (partysize != 0) {
             setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -551,41 +558,45 @@ extension HeadquartersRules on TerraSimulation {
               }
             }
           }
-          textAt(19, 1, "F - Escape/Engage");
+          action(19, 1, "F - Escape/Engage", Key.f);
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-          textAt(19, 23, "G - Give Up");
+          action(19, 23, "G - Give Up", Key.g);
         } else {
           if (partysize != 0) {
             setColor(COLOR_WHITE, COLOR_BLACK, false, false);
           } else {
             setColor(COLOR_BLACK, COLOR_BLACK, true, false);
           }
-          textAt(19, 1, "F - Go forth to stop EVIL");
+          action(19, 1, "F - Go forth to stop EVIL", Key.f);
         }
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        textAt(23, 40, "X - Live to fight EVIL another day");
+        action(23, 40, "X - Live to fight EVIL another day", Key.x);
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        if (cannotwait != 0) {
-          textAt(23, 1, "Cannot Wait until Siege Resolved");
+        if (attacked != -1) {
+          if (loc == locations[attacked]) {
+            textAt(23, 1, "Cannot Wait until Siege Resolved");
+          } else {
+            action(23, 1, "W - Go to the base under attack", Key.w);
+          }
         } else {
           if (sieged != 0) {
-            textAt(23, 1, "W - Wait out the siege");
+            action(23, 1, "W - Wait out the siege", Key.w);
           } else {
-            textAt(23, 1, "W - Wait a day");
+            action(23, 1, "W - Wait a day", Key.w);
           }
           if (day == monthDay()) {
             addText(" (next month)");
           }
         }
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        textAt(22, 40, "S - FREE SPEECH: the Liberal Slogan");
+        action(22, 40, "S - FREE SPEECH: the Liberal Slogan", Key.s);
         if (haveflag != 0) {
           if (sieged != 0) {
             setColor(COLOR_GREEN, COLOR_BLACK, true, false);
           } else {
             setColor(COLOR_WHITE, COLOR_BLACK, false, false);
           }
-          textAt(22, 1, "P - PROTEST: burn the flag");
+          action(22, 1, "P - PROTEST: burn the flag", Key.p);
         } else {
           if (ledger.getFunds() >= 20 &&
               sieged == 0 &&
@@ -594,7 +605,7 @@ extension HeadquartersRules on TerraSimulation {
           } else {
             setColor(COLOR_BLACK, COLOR_BLACK, true, false);
           }
-          textAt(22, 1, "P - PATRIOTISM: fly a flag here (\$20)");
+          action(22, 1, "P - PATRIOTISM: fly a flag here (\$20)", Key.p);
         }
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
         if (haveflag != 0) {
@@ -616,6 +627,7 @@ extension HeadquartersRules on TerraSimulation {
           }
         case Key.l:
           disbanding = await liberalAgenda(0) ? 1 : 0;
+          if (disbanding != 0) oldforcemonth.value = -1;
         case Key.g:
           if (sieged != 0) {
             await giveUp();
@@ -646,10 +658,12 @@ extension HeadquartersRules on TerraSimulation {
         case TAB:
           if (squads.isNotEmpty) {
             if (activeSquad == null) {
+              partyStatus = -1;
               activeSquad = squads[0];
             } else {
               for (int sq = 0; sq < squads.length; sq++) {
                 if (squads[sq] == activeSquad) {
+                  if (squads.length > 1) partyStatus = -1;
                   if (sq == squads.length - 1) {
                     activeSquad = squads[0];
                   } else {
@@ -663,6 +677,7 @@ extension HeadquartersRules on TerraSimulation {
         case Key.z:
           if (safenumber != 0) {
             activeSquad = null;
+            partyStatus = -1;
             for (
               int l =
                   selectedSiege == -1 || selectedSiege + 1 >= locations.length
@@ -690,10 +705,25 @@ extension HeadquartersRules on TerraSimulation {
           }
         case Key.r:
           if (pool.isNotEmpty) {
+            final selected = partyStatus < 0
+                ? null
+                : activeSquad?.squad[partyStatus];
+            final oldSquad = activeSquad;
             await review();
+            if (oldSquad != activeSquad || selected == null) {
+              partyStatus = -1;
+            } else {
+              partyStatus = activeSquad!.squad.indexOf(selected);
+            }
           }
         case Key.w:
-          if (forcewait != 0 || cannotwait == 0) {
+          if (forcewait == 0 && attacked != -1) {
+            if (loc != locations[attacked]) {
+              activeSquad = null;
+              selectedSiege = attacked;
+              partyStatus = -1;
+            }
+          } else {
             final clearformess = Value<int>(forcewait);
             if (canseethings == 0) {
               nonsighttime++;

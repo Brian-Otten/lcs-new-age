@@ -8,7 +8,8 @@ extension CommonEquipmentRules on TerraSimulation {
     setColor(COLOR_WHITE, COLOR_BLACK, true, false);
     addText("     How many?          ");
     final str = FixedText(100);
-    await enterName(8, 30, str, 100, max.toString());
+    await enterName(8, 30, str, 100, max.toString(), cancelOnEscape: true);
+    if (str.toString().isEmpty) return 0;
     int amount = parseInt(str.toString());
     amount = amount < min ? min : amount;
     amount = amount > max ? max : amount;
@@ -26,11 +27,13 @@ extension CommonEquipmentRules on TerraSimulation {
     int page = 0;
     String? errmsg;
     while (true) {
+      page = math.min(page, math.max(0, loot.length - 1) ~/ 18);
       erase();
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(0, 0);
       addText("Equip the Squad");
       printParty();
+      markPartyChoices();
       if (errmsg != null) {
         move(8, 20);
         setColor(COLOR_CYAN, COLOR_BLACK, true, false);
@@ -52,6 +55,9 @@ extension CommonEquipmentRules on TerraSimulation {
         str.append(s);
         move(y, x);
         addText(str);
+        if (loot[l].isWeapon() || loot[l].isArmor() || loot[l].isClip()) {
+          markChoice(y, x, math.min(26, str.length), Key.a + l % 18);
+        }
         x += 26;
         if (x > 53) {
           x = 1;
@@ -75,8 +81,12 @@ extension CommonEquipmentRules on TerraSimulation {
       addText("Press a number to drop that Squad member's Conservative weapon");
       move(21, 1);
       addText("S - Liberally Strip a Squad member");
+      markChoice(21, 1, screen.x - 1, Key.s);
       move(22, 1);
-      addText("Cursors - Increase or decrease ammo allocation");
+      addText("Up - Add a clip or throwable");
+      markChoice(22, 1, screen.x - 1, KEY_UP);
+      textAt(22, 40, "Down - Drop a clip or spare throwable");
+      markChoice(22, 40, screen.x - 40, KEY_DOWN);
       if (loc != -1) {
         if (locations[loc].loot.isNotEmpty) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -86,6 +96,9 @@ extension CommonEquipmentRules on TerraSimulation {
         move(23, 1);
         addText("Y - Get things from ");
         addText(locations[loc].getName(1, false));
+        if (locations[loc].loot.isNotEmpty) {
+          markChoice(23, 1, math.min(39, screen.x - 1), Key.y);
+        }
         if (loot.isNotEmpty) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
@@ -94,10 +107,17 @@ extension CommonEquipmentRules on TerraSimulation {
         move(23, 40);
         addText("Z - Stash things at ");
         addText(locations[loc].getName(1, false));
+        if (loot.isNotEmpty) {
+          markChoice(
+            23,
+            40,
+            math.min(40, 20 + locations[loc].getName(1, false).length),
+            Key.z,
+          );
+        }
       }
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      move(24, 1);
-      addText("Enter - Done");
+      doneChoice(24, 1);
       final command = await getKey();
       final c = command;
       final increaseammo = command == KEY_UP;
@@ -133,12 +153,13 @@ extension CommonEquipmentRules on TerraSimulation {
           move(8, 20);
           setColor(COLOR_WHITE, COLOR_BLACK, true, false);
           if (increaseammo) {
-            addText("Choose a Liberal squad member to receive a clip.");
+            addText("Choose who receives a clip or spare throwable.");
           } else if (decreaseammo) {
-            addText("Choose a Liberal squad member to drop a clip.");
+            addText("Choose who drops a clip or spare throwable.");
           } else {
             addText("Choose a Liberal squad member to receive it.");
           }
+          markPartyChoices();
           c = await getKey();
         }
         if (c >= Key.num1 && c <= Key.num6) {
@@ -150,6 +171,10 @@ extension CommonEquipmentRules on TerraSimulation {
                 if (squaddie.clips.last.empty()) {
                   squaddie.clips.removeLast();
                 }
+              } else if (squaddie.extraThrowingWeapons.isNotEmpty) {
+                final spare = squaddie.extraThrowingWeapons.last;
+                loot.add(spare.split(1)!);
+                if (spare.empty()) squaddie.extraThrowingWeapons.removeLast();
               } else if (!squaddie.getWeapon().usesAmmo()) {
                 errmsg = "No ammo to drop!";
                 continue;
@@ -161,23 +186,25 @@ extension CommonEquipmentRules on TerraSimulation {
               continue;
             }
             if (increaseammo) {
-              if (!squaddie.getWeapon().usesAmmo()) {
+              final equipped = squaddie.getWeapon();
+              if (equipped.isThrowable() && squaddie.countWeapons() >= 10) {
+                errmsg = "Can't carry any more throwing weapons.";
+                continue;
+              }
+              if (!equipped.usesAmmo() && !equipped.isThrowable()) {
                 errmsg = "No ammo required!";
                 continue;
               }
               slot = -1;
               for (int sl = 0; sl < loot.length; sl++) {
-                if (loot[sl].isClip() &&
-                    squaddie.getWeapon().acceptsItem(loot[sl])) {
+                if (loot[sl].isClip() && equipped.acceptsItem(loot[sl])) {
                   slot = sl;
                   break;
-                } else if (loot[sl].isWeapon() &&
-                    loot[sl].isSameType(squaddie.getWeapon())) {
-                  final Weapon? w = loot[sl] as Weapon?;
-                  if (w!.isThrowable()) {
-                    slot = sl;
-                    break;
-                  }
+                } else if (equipped.isThrowable() &&
+                    loot[sl].isWeapon() &&
+                    loot[sl].isSameType(equipped)) {
+                  slot = sl;
+                  break;
                 }
               }
               if (slot == -1) {
@@ -206,17 +233,11 @@ extension CommonEquipmentRules on TerraSimulation {
               if (loot[slot].empty()) {
                 removeEntry(loot, slot);
               }
-              if (page * 18 >= loot.length && page != 0) {
-                page--;
-              }
             } else if (loot[slot].isArmor()) {
               final Armor? a = loot[slot] as Armor?;
               squaddie.giveArmor(a!, loot);
               if (loot[slot].empty()) {
                 removeEntry(loot, slot);
-              }
-              if (page * 18 >= loot.length && page != 0) {
-                page--;
               }
             } else if (loot[slot].isClip() && armok != 0) {
               final space = 9 - squaddie.countClips();
@@ -243,9 +264,6 @@ extension CommonEquipmentRules on TerraSimulation {
                 if (loot[slot].empty()) {
                   removeEntry(loot, slot);
                 }
-                if (page * 18 >= loot.length && page != 0) {
-                  page--;
-                }
               }
             }
             consolidateLoot(loot);
@@ -268,6 +286,7 @@ extension CommonEquipmentRules on TerraSimulation {
           move(8, 20);
           setColor(COLOR_WHITE, COLOR_BLACK, true, false);
           addText("Choose a Liberal squad member to strip down.");
+          markPartyChoices();
           c = await getKey();
         }
         if (c >= Key.num1 && c <= Key.num6) {
@@ -296,12 +315,11 @@ extension CommonEquipmentRules on TerraSimulation {
         }
       }
       // PAGE UP
-      if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
+      if ((c == pageUp || c == KEY_LEFT) && page > 0) {
         page--;
       }
       // PAGE DOWN
-      if ((c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) &&
-          (page + 1) * 18 < loot.length) {
+      if ((c == pageDown || c == KEY_RIGHT) && (page + 1) * 18 < loot.length) {
         page++;
       }
     }
@@ -341,6 +359,7 @@ extension CommonEquipmentRules on TerraSimulation {
         str.append(s);
         move(y, x);
         addText(str);
+        markChoice(y, x, math.min(26, str.length), Key.a + l % 18);
         x += 26;
         if (x > 53) {
           x = 1;
@@ -361,8 +380,7 @@ extension CommonEquipmentRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 1);
       addText("Press a letter to select an item.");
-      move(24, 1);
-      addText("Enter - Done");
+      doneChoice(24, 1);
       final c = await getKey();
       if (c >= Key.a && c <= Key.r) {
         final slot = c - Key.a + page * 18;
@@ -404,11 +422,24 @@ extension CommonEquipmentRules on TerraSimulation {
     consolidateLoot(dest);
   }
 
+  void addBasePageChoices() {
+    textAt(24, 0, ", - Prev base   . - Next base");
+    markChoice(24, 0, 13, 44);
+    markChoice(24, 16, 13, 46);
+  }
+
+  // The selected base must always be visible. Both assignment screens
+  // have nine numbered destinations per page, independent of the roster.
+  int nextBaseSelection(int selection, int count, int key) {
+    if (count <= 9 || key != 44 && key != 46) return selection;
+    final pages = (count + 8) ~/ 9;
+    return ((selection ~/ 9 + (key == 44 ? -1 : 1)) % pages) * 9;
+  }
+
   Future<void> equipmentBaseAssign() async {
     int p = 0;
     int l = 0;
     int pageLoot = 0;
-    int pageLoc = 0;
     int selectedbase = 0;
     bool sortbytype = false;
     final temploot = <Item>[];
@@ -421,6 +452,13 @@ extension CommonEquipmentRules on TerraSimulation {
         }
       }
     }
+    void transfer(Item item, Location destination) {
+      final owner = temploot2[item]!;
+      if (owner == destination || !owner.loot.remove(item)) return;
+      destination.loot.add(item);
+      temploot2[item] = destination;
+    }
+
     if (temploot.isEmpty) {
       return;
     }
@@ -456,9 +494,11 @@ extension CommonEquipmentRules on TerraSimulation {
         addChar((y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(temploot[p].equipTitle());
+        markChoice(y, 0, math.min(25, screen.x), Key.a + y - 2);
         textAt(y, 25, temploot2[temploot[p]]!.getName(1, true));
       }
       y = 2;
+      final pageLoc = selectedbase ~/ 9;
       for (
         p = pageLoc * 9;
         p < temploc.length && p < pageLoc * 9 + 9;
@@ -473,26 +513,35 @@ extension CommonEquipmentRules on TerraSimulation {
         addChar((y + Key.num1 - 2).toSigned(8));
         addText(" - ");
         addText(locations[temploc[p]].getName(1, true));
+        markChoice(
+          y,
+          51,
+          math.min(29, 4 + locations[temploc[p]].getName(1, true).length),
+          Key.num1 + y - 2,
+        );
       }
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(22, 0);
-      addText(
-        "Press a Letter to assign a base.  Press a Number to select a base.",
-      );
+      addText("Letter - Assign item    Number - Select base    Enter - Done");
+      markChoice(22, 48, 12, ENTER);
       move(23, 0);
       if (sortbytype) {
         addText("T to sort by location.");
       } else {
         addText("T to sort by type.");
       }
+      markChoice(23, 0, screen.x, Key.t);
       addText("  Shift and a Number will move ALL items!");
       move(24, 0);
       if (temploc.length > 9) {
-        addText(",. to view other base pages.");
+        addBasePageChoices();
         move(24, 34);
       }
       if (temploot.length > 19) {
-        addPageStr();
+        addPageStr(
+          previous: pageLoot > 0,
+          next: (pageLoot + 1) * 19 < temploot.length,
+        );
       }
       final c = await getKey();
       // PAGE UP (items)
@@ -504,14 +553,7 @@ extension CommonEquipmentRules on TerraSimulation {
           (pageLoot + 1) * 19 < temploot.length) {
         pageLoot++;
       }
-      // PAGE UP (locations)
-      if (c == 44 && pageLoc > 0) {
-        pageLoc--;
-      }
-      // PAGE DOWN (locations)
-      if (c == 46 && (pageLoc + 1) * 9 < temploc.length) {
-        pageLoc++;
-      }
+      selectedbase = nextBaseSelection(selectedbase, temploc.length, c);
       // Toggle sorting method
       if (c == Key.t) {
         sortbytype = !sortbytype;
@@ -531,15 +573,7 @@ extension CommonEquipmentRules on TerraSimulation {
       if (c >= Key.a && c <= Key.s) {
         final p = pageLoot * 19 + c - Key.a;
         if (p < temploot.length) {
-          // Search through the old base's stuff for this item
-          for (int l2 = 0; l2 < temploot2[temploot[p]]!.loot.length; l2++) {
-            // Remove it from that inventory and move it to the new one
-            if (temploot2[temploot[p]]!.loot[l2] == temploot[p]) {
-              temploot2[temploot[p]]!.loot.removeAt(l2);
-              locations[temploc[selectedbase]].loot.add(temploot[p]);
-              temploot2[temploot[p]] = locations[temploc[selectedbase]];
-            }
-          }
+          transfer(temploot[p], locations[temploc[selectedbase]]);
         }
       }
       if (c >= Key.num1 && c <= Key.num9) {
@@ -557,17 +591,8 @@ extension CommonEquipmentRules on TerraSimulation {
           final basechoice = pageLoc * 9 + upnumi;
           if (basechoice < temploc.length) {
             selectedbase = basechoice;
-            // Search through the old base's stuff for this item
-            for (int p = 0; p < temploot.length; p++) {
-              // Search through the old base's stuff for this item
-              for (int l2 = 0; l2 < temploot2[temploot[p]]!.loot.length; l2++) {
-                // Remove it from that inventory and move it to the new one
-                if (temploot2[temploot[p]]!.loot[l2] == temploot[p]) {
-                  temploot2[temploot[p]]!.loot.removeAt(l2);
-                  locations[temploc[selectedbase]].loot.add(temploot[p]);
-                  temploot2[temploot[p]] = locations[temploc[selectedbase]];
-                }
-              }
+            for (final item in temploot) {
+              transfer(item, locations[temploc[selectedbase]]);
             }
           }
         }
@@ -579,18 +604,17 @@ extension CommonEquipmentRules on TerraSimulation {
   }
 
   void consolidateLoot(List<Item> loot) {
-    int l = 0;
-    int l2 = 0;
-    // PUT THINGS TOGETHER
-    for (l = loot.length - 1; l >= 1; l--) {
-      for (l2 = l - 1; l2 >= 0; l2--) {
-        loot[l2].merge(loot[l]);
-        if (loot[l].empty()) {
-          removeEntry(loot, l);
-          break;
-        }
-      }
+    // Keep the earliest compatible stack, as the original reverse scan
+    // did. Merge still checks loaded ammo, wear and non-stackable items.
+    final stacks = <(Type, String), List<Item>>{};
+    int kept = 0;
+    for (final item in loot) {
+      final group = stacks[(item.runtimeType, item.itemTypeName)] ??= [];
+      if (group.any((earlier) => earlier.merge(item))) continue;
+      group.add(item);
+      loot[kept++] = item;
     }
+    if (kept < loot.length) loot.length = kept;
     sortByRule(loot, Item.sortCompare);
   }
 

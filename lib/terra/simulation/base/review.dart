@@ -4,7 +4,9 @@ part of '../../simulation.dart';
 extension BaseReviewRules on TerraSimulation {
   Future<void> review() async {
     int page = 0;
+    bool inventoryChanged = true;
     while (true) {
+      page = math.min(page, (squads.length + REVIEWMODENUM) ~/ 19);
       music.play(MUSIC_REVIEWMODE);
       erase();
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -40,11 +42,12 @@ extension BaseReviewRules on TerraSimulation {
         }
       }
       for (int l = 0; l < locations.length; l++) {
-        consolidateLoot(locations[l].loot);
+        if (inventoryChanged) consolidateLoot(locations[l].loot);
         if (locations[l].siege.siege == 0) {
           n[7] += locations[l].loot.length;
         }
       }
+      inventoryChanged = false;
       for (
         int p = page * 19;
         p < squads.length + REVIEWMODENUM + 1 && p < page * 19 + 19;
@@ -55,6 +58,7 @@ extension BaseReviewRules on TerraSimulation {
           charAt(y, 0, (y + upperA - 2).toSigned(8));
           addText(" - ");
           addText(squads[p].name);
+          markChoice(y, 0, math.min(31, screen.x), Key.a + p % 19);
           if (squads[p].squad[0] != null &&
               squads[p].squad[0]!.location != -1) {
             final Location loc = locations[squads[p].squad[0]!.location];
@@ -122,6 +126,9 @@ extension BaseReviewRules on TerraSimulation {
           setColor(COLOR_CYAN, COLOR_BLACK, true, false);
           textAt(y, 0, "8 - Review and Move Equipment (${n[7]})");
         }
+        if (p >= squads.length && n[p - squads.length] > 0) {
+          markChoice(y, 0, screen.x, Key.num1 + p - squads.length);
+        }
       }
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       textAt(21, 0, "Press V to Inspect Liberal finances.");
@@ -131,20 +138,28 @@ extension BaseReviewRules on TerraSimulation {
         textAt(21, 38, "Press Y to turn on some Music.");
       }
       move(22, 0);
-      addText("Press a Letter to select a squad.  1-7 to view Liberal groups.");
-      move(23, 0);
-      addPageStr();
-      addText("  Press U to Promote Liberals.");
-      move(24, 0);
       addText(
-        "Press Z to Assemble a New Squad.  Press T to Assign New Bases to the Squadless.",
+        "Press a Letter to select a squad.  1-7 for groups, 8 for equipment.",
       );
+      move(23, 0);
+      addPageStr(
+        previous: page > 0,
+        next: (page + 1) * 19 < squads.length + REVIEWMODENUM + 1,
+      );
+      addText("  U - Promote Liberals");
+      markChoice(23, screen.x - 20, 20, Key.u);
+      doneChoice(23, 66);
+      move(24, 0);
+      addText("Press Z to Assemble a New Squad.");
+      markChoice(24, 0, screen.x, Key.z);
+      textAt(24, 34, "Press T to Assign New Bases to the Squadless.");
+      markChoice(24, 34, screen.x - 34, Key.t);
       final c = await getKey();
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
         page--;
       }
       if ((c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) &&
-          (page + 1) * 19 < squads.length + REVIEWMODENUM) {
+          (page + 1) * 19 < squads.length + REVIEWMODENUM + 1) {
         page++;
       }
       if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
@@ -155,6 +170,7 @@ extension BaseReviewRules on TerraSimulation {
         if (sq < squads.length && sq >= 0) {
           if (squads[sq] == activeSquad) {
             await assembleSquad(squads[sq]);
+            inventoryChanged = true;
           } else {
             activeSquad = squads[sq];
           }
@@ -162,12 +178,15 @@ extension BaseReviewRules on TerraSimulation {
       }
       if (c >= Key.num1 && c <= Key.num7) {
         await reviewMode((c - Key.num1).toSigned(16));
+        inventoryChanged = true;
       }
       if (c == Key.num8) {
         await equipmentBaseAssign();
+        inventoryChanged = true;
       }
       if (c == Key.z) {
         await assembleSquad(null);
+        inventoryChanged = true;
         if (activeSquad == null && squads.isNotEmpty) {
           activeSquad = squads[squads.length - 1];
         }
@@ -194,7 +213,6 @@ extension BaseReviewRules on TerraSimulation {
   Future<void> reviewMode(int mode) async {
     final temppool = <Creature>[];
     Creature? swap;
-    int swapPos = 0;
     for (int p = 0; p < pool.length; p++) {
       switch (mode) {
         case REVIEWMODE_LIBERALS:
@@ -236,7 +254,8 @@ extension BaseReviewRules on TerraSimulation {
       false,
     );
     int page = 0;
-    while (true) {
+    while (temppool.isNotEmpty) {
+      page = math.min(page, (temppool.length - 1) ~/ 19);
       erase();
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(0, 0);
@@ -283,6 +302,7 @@ extension BaseReviewRules on TerraSimulation {
         charAt(y, 0, (y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(temppool[p].name);
+        markChoice(y, 0, math.min(25, screen.x), Key.a + p % 19);
         int bright = 0;
         int skill = 0;
         for (int sk = 0; sk < SKILLNUM; sk++) {
@@ -449,8 +469,10 @@ extension BaseReviewRules on TerraSimulation {
         addText("Reorder Liberals");
       }
       move(23, 0);
-      addPageStr();
+      addPageStr(previous: page > 0, next: (page + 1) * 19 < temppool.length);
       addText(" T to sort people.");
+      markChoice(23, screen.x - 17, 17, Key.t);
+      doneChoice(24, 66);
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
@@ -652,6 +674,7 @@ extension BaseReviewRules on TerraSimulation {
                   addText("to testify against ", gameLog);
                   addText(pool[boss].name, gameLog);
                   addText(" in court.", gameLog);
+                  await getKey();
                   criminalize(pool[boss], LAWFLAG_RACKETEERING);
                   pool[boss].confessions++;
                   final home = pool[boss].base;
@@ -664,6 +687,7 @@ extension BaseReviewRules on TerraSimulation {
                   }
                 }
                 gameLog.nextMessage();
+                swap = null;
                 // Remove squad member
                 removeSquadInfo(temppool[p]);
                 cleanGoneSquads();
@@ -879,6 +903,8 @@ extension BaseReviewRules on TerraSimulation {
                   }
                 }
                 gameLog.nextMessage();
+                swap = null;
+                temppool.removeAt(p);
                 break;
               }
             } else {
@@ -922,7 +948,7 @@ extension BaseReviewRules on TerraSimulation {
           // Get first member to swap
           final p = page * 19 + c - Key.a;
           if (p < temppool.length) {
-            swap = temppool[swapPos = p];
+            swap = temppool[p];
           }
         } else {
           addText(swap.name);
@@ -937,6 +963,7 @@ extension BaseReviewRules on TerraSimulation {
           Creature? swap2;
           final p = page * 19 + c - Key.a;
           if (p < temppool.length && temppool[p] != swap) {
+            final swapPos = temppool.indexOf(swap);
             swap2 = temppool[p];
             for (int i = 0; i < pool.length; i++) {
               if (pool[i].id == swap.id) {
@@ -987,6 +1014,21 @@ extension BaseReviewRules on TerraSimulation {
       activeSortingChoice[SORTINGCHOICE_ASSEMBLESQUAD],
       false,
     );
+    // Returning a borrowed member in this menu must restore the source
+    // squad in its original order, even after several transfers.
+    final borrowed = <Creature, Squad>{};
+    final originals = <Squad, List<Creature>>{};
+    void release(Creature member) {
+      final source = borrowed.remove(member);
+      member.squadId = source?.id ?? -1;
+      if (source == null) return;
+      var slot = 0;
+      for (final original in originals[source]!) {
+        if (original.squadId == source.id) source.squad[slot++] = original;
+      }
+      source.squad.fillRange(slot, source.squad.length, null);
+    }
+
     // BUILD LIST OF BASES FOR EACH SQUAD IN CASE IT ENDS UP EMPTY
     // THEN WILL DROP ITS LOOT THERE
     final squadloc = <int>[];
@@ -1029,6 +1071,7 @@ extension BaseReviewRules on TerraSimulation {
         charAt(y, 0, (y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(temppool[p].name);
+        markChoice(y, 0, math.min(25, screen.x), Key.a + p % 19);
         int bright = 0;
         int skill = 0;
         for (int sk = 0; sk < SKILLNUM; sk++) {
@@ -1073,16 +1116,19 @@ extension BaseReviewRules on TerraSimulation {
       move(22, 0);
       addText("Press a Letter to add or remove a Liberal from the squad.");
       move(23, 0);
-      addPageStr();
-      addText(" T to sort people.");
+      addPageStr(previous: page > 0, next: (page + 1) * 19 < temppool.length);
+      textAt(23, 39, "T - Sort");
+      markChoice(23, 39, 8, Key.t);
       move(23, 50);
       addText("V - View a Liberal");
+      markChoice(23, 50, 18, Key.v);
       move(24, 0);
       if (partysize > 0) {
         addText("Enter - The squad is ready.");
       } else {
         addText("Enter - I need no squad!");
       }
+      markChoice(24, 0, screen.x, ENTER);
       if (partysize > 0) {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       } else {
@@ -1147,7 +1193,7 @@ extension BaseReviewRules on TerraSimulation {
               for (int pt = 0; pt < 6; pt++) {
                 if (cursquad.squad[pt] == temppool[p]) {
                   flipstart = true;
-                  cursquad.squad[pt]!.squadId = -1;
+                  release(temppool[p]);
                 }
                 if (flipstart && pt < 5) {
                   cursquad.squad[pt] = cursquad.squad[pt + 1];
@@ -1159,6 +1205,14 @@ extension BaseReviewRules on TerraSimulation {
             } else if (partysize < 6) {
               for (int pt = 0; pt < 6; pt++) {
                 if (cursquad.squad[pt] == null) {
+                  final source = squadById(temppool[p].squadId);
+                  if (source != null) {
+                    borrowed[temppool[p]] = source;
+                    originals.putIfAbsent(
+                      source,
+                      () => source.squad.whereType<Creature>().toList(),
+                    );
+                  }
                   removeSquadInfo(temppool[p]);
                   cursquad.squad[pt] = temppool[p];
                   temppool[p].squadId = cursquad.id;
@@ -1191,23 +1245,23 @@ extension BaseReviewRules on TerraSimulation {
         addText(
           "                                                                                ",
         );
+        for (
+          int i = page * 19;
+          i < temppool.length && i < (page + 1) * 19;
+          i++
+        ) {
+          markChoice(
+            2 + i % 19,
+            0,
+            math.min(25, temppool[i].name.length + 4),
+            Key.a + i % 19,
+          );
+        }
         final c2 = await getKey();
         if (c2 >= Key.a && c2 <= Key.s) {
           final p = page * 19 + c2 - Key.a;
           if (p < temppool.length) {
-            // Create a temporary squad from which to view this character - even if they already have a squad.
-            final Squad? oldactivesquad = activeSquad;
-            final oldSquadID = temppool[p].squadId;
-            // create a temp squad containing just this liberal
-            activeSquad = Squad();
-            activeSquad!.name.setText("Temporary Squad");
-            activeSquad!.id = nextSquadId;
-            activeSquad!.squad[0] = temppool[p];
-            temppool[p].squadId = activeSquad!.id;
-            await fullStatus(0);
-            activeSquad = null;
-            temppool[p].squadId = oldSquadID;
-            activeSquad = oldactivesquad;
+            await fullStatus(0, candidate: temppool[p]);
           }
         }
       }
@@ -1246,7 +1300,7 @@ extension BaseReviewRules on TerraSimulation {
       if (c == Key.num9) {
         for (int p = 0; p < 6; p++) {
           if (cursquad.squad[p] != null) {
-            cursquad.squad[p]!.squadId = -1;
+            release(cursquad.squad[p]!);
             cursquad.squad[p] = null;
           }
         }
@@ -1303,7 +1357,6 @@ extension BaseReviewRules on TerraSimulation {
     int p = 0;
     int l = 0;
     int pageLib = 0;
-    int pageLoc = 0;
     int selectedbase = 0;
     final temppool = <Creature>[];
     for (p = 0; p < pool.length; p++) {
@@ -1360,12 +1413,16 @@ extension BaseReviewRules on TerraSimulation {
         charAt(y, 0, (y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(temppool[p].name);
+        if (screen.foreground == COLOR_WHITE) {
+          markChoice(y, 0, math.min(25, screen.x), Key.a + p % 19);
+        }
         textAt(y, 25, locations[temppool[p].base].getName(1, true));
         if (locations[temppool[p].base].siege.siege != 0) {
           addText(" <Under Siege>");
         }
       }
       y = 2;
+      final pageLoc = selectedbase ~/ 9;
       for (
         p = pageLoc * 9;
         p < temploc.length && p < pageLoc * 9 + 9;
@@ -1379,7 +1436,9 @@ extension BaseReviewRules on TerraSimulation {
         }
         charAt(y, 51, (y + Key.num1 - 2).toSigned(8));
         addText(" - ");
-        addText(locations[temploc[p]].getName(1, true));
+        final label = locations[temploc[p]].getName(1, true);
+        addText(label);
+        markChoice(y, 51, label.length + 4, Key.num1 + p % 9);
       }
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       textAt(
@@ -1394,14 +1453,18 @@ extension BaseReviewRules on TerraSimulation {
       );
       if (temppool.length > 19) {
         move(23, 0);
-        addPageStr();
+        addPageStr(
+          previous: pageLib > 0,
+          next: (pageLib + 1) * 19 < temppool.length,
+        );
       }
       if (temploc.length > 9) {
         move(24, 0);
-        addText(",. to view other Base pages.");
+        addBasePageChoices();
       }
-      move(23, 35);
-      addText("T to sort people.");
+      textAt(23, 40, "T to sort people.");
+      markChoice(23, 40, 17, Key.t);
+      doneChoice(23, 66);
       final c = await getKey();
       // PAGE UP (people)
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && pageLib > 0) {
@@ -1412,14 +1475,7 @@ extension BaseReviewRules on TerraSimulation {
           (pageLib + 1) * 19 < temppool.length) {
         pageLib++;
       }
-      // PAGE UP (locations)
-      if (c == 44 && pageLoc > 0) {
-        pageLoc--;
-      }
-      // PAGE DOWN (locations)
-      if (c == 46 && (pageLoc + 1) * 9 < temploc.length) {
-        pageLoc++;
-      }
+      selectedbase = nextBaseSelection(selectedbase, temploc.length, c);
       if (c >= Key.a && c <= Key.s) {
         final p = pageLib * 19 + c - Key.a;
         // Assign new base, IF the selected letter is a liberal, AND the Liberal is not under siege or in a different city
@@ -1520,7 +1576,10 @@ extension BaseReviewRules on TerraSimulation {
     if (temppool.isEmpty) {
       return;
     }
-    // SORT
+    final contacts = <int, Creature>{};
+    for (final person in pool) {
+      if (person.alive) contacts.putIfAbsent(person.id, () => person);
+    }
     sortByHire(temppool, level);
     // PROMOTE
     int page = 0;
@@ -1546,30 +1605,23 @@ extension BaseReviewRules on TerraSimulation {
         charAt(y, 0, (y + upperA - 2).toSigned(8));
         addText(" - ");
         move(y, 27);
-        int p2 = 0;
-        for (p2 = 0; p2 < pool.length; p2++) {
-          int p3 = 0;
-          if (pool[p2].alive && pool[p2].id == temppool[p].hireId) {
-            printName(pool[p2]);
-            move(y, 54);
-            for (p3 = 0; p3 < pool.length; p3++) {
-              if (pool[p3].alive && pool[p3].id == pool[p2].hireId) {
-                if (temppool[p].flag & CREATUREFLAG_LOVESLAVE != 0) {
-                  addText("<Refuses Promotion>");
-                } else if (subordinatesLeft(pool[p3]) == 0 &&
-                    temppool[p].flag & CREATUREFLAG_BRAINWASHED == 0) {
-                  addText("<Can't Lead More>");
-                } else {
-                  printName(pool[p3]);
-                }
-                break;
-              }
-            }
-            break;
-          }
-        }
-        if (p2 == pool.length) {
+        final boss = contacts[temppool[p].hireId];
+        if (boss == null) {
           addText("<LCS Leader>");
+        } else {
+          printName(boss);
+          move(y, 54);
+          final next = contacts[boss.hireId];
+          if (next != null) {
+            if (temppool[p].flag & CREATUREFLAG_LOVESLAVE != 0) {
+              addText("<Refuses Promotion>");
+            } else if (subordinatesLeft(next) == 0 &&
+                temppool[p].flag & CREATUREFLAG_BRAINWASHED == 0) {
+              addText("<Can't Lead More>");
+            } else {
+              printName(next);
+            }
+          }
         }
         move(y++, 4 + level[p]);
         printName(temppool[p]);
@@ -1618,7 +1670,10 @@ extension BaseReviewRules on TerraSimulation {
       );
       if (temppool.length > PAGELENGTH) {
         move(24, 0);
-        addPageStr();
+        addPageStr(
+          previous: page > 0,
+          next: (page + 1) * PAGELENGTH < temppool.length,
+        );
       }
       final c = await getKey();
       // PAGE UP
@@ -1630,27 +1685,18 @@ extension BaseReviewRules on TerraSimulation {
           (page + 1) * PAGELENGTH < temppool.length) {
         page++;
       }
-      if (c >= Key.a && c <= Key.a + PAGELENGTH) {
+      if (c >= Key.a && c < Key.a + PAGELENGTH) {
         final p = page * PAGELENGTH + (c - Key.a);
         if (p < temppool.length &&
             temppool[p].hiding == 0 &&
             temppool[p].flag & CREATUREFLAG_LOVESLAVE == 0) {
-          for (int p2 = 0; p2 < pool.length; p2++) {
-            if (pool[p2].alive && pool[p2].id == temppool[p].hireId) {
-              addText(pool[p2].name);
-              for (int p3 = 0; p3 < pool.length; p3++) {
-                // Can't promote if new boss can't accept more subordinates
-                if (pool[p3].alive &&
-                    pool[p3].id == pool[p2].hireId &&
-                    (temppool[p].flag & CREATUREFLAG_BRAINWASHED != 0 ||
-                        subordinatesLeft(pool[p3]) != 0)) {
-                  temppool[p].hireId = pool[p2].hireId;
-                  sortByHire(temppool, level);
-                  break;
-                }
-              }
-              break;
-            }
+          final boss = contacts[temppool[p].hireId];
+          final next = contacts[boss?.hireId];
+          if (next != null &&
+              (temppool[p].flag & CREATUREFLAG_BRAINWASHED != 0 ||
+                  subordinatesLeft(next) != 0)) {
+            temppool[p].hireId = next.id;
+            sortByHire(temppool, level);
           }
         }
       }
@@ -1661,32 +1707,29 @@ extension BaseReviewRules on TerraSimulation {
   }
 
   void sortByHire(List<Creature> temppool, List<int> level) {
-    final newpool = <Creature>[];
-    level.clear();
-    for (int i = temppool.length - 1; i >= 0; i--) {
-      if (temppool[i].hireId == -1) {
-        newpool.insert(0, temppool[i]);
-        level.insert(0, 0);
-        temppool.removeAt(i);
+    // Visit each leader's descendants in roster order. Orphaned contacts
+    // are not promotable. Consume each ID once, including in legacy saves.
+    final children = <int, List<Creature>>{};
+    for (final member in temppool) {
+      (children[member.hireId] ??= []).add(member);
+    }
+    final stack = <(Creature, int)>[];
+    void enqueue(int id, int depth) {
+      final members = children.remove(id);
+      if (members == null) return;
+      for (final member in members.reversed) {
+        stack.add((member, depth));
       }
     }
-    bool changed = false;
-    do {
-      changed = false;
-      for (int i = 0; i < newpool.length; i++) {
-        for (int j = temppool.length - 1; j >= 0; j--) {
-          if (temppool[j].hireId == newpool[i].id) {
-            newpool.insert(i + 1, temppool[j]);
-            level.insert(i + 1, level[i] + 1);
-            temppool.removeAt(j);
-            changed = true;
-          }
-        }
-      }
-    } while (changed);
+
+    enqueue(-1, 0);
     temppool.clear();
-    for (int p = 0; p < newpool.length; p++) {
-      temppool.add(newpool[p]);
+    level.clear();
+    while (stack.isNotEmpty) {
+      final (member, depth) = stack.removeLast();
+      temppool.add(member);
+      level.add(depth);
+      enqueue(member.id, depth + 1);
     }
   }
 
@@ -2354,7 +2397,7 @@ extension BaseReviewRules on TerraSimulation {
       }
       // PAGE DOWN
       if ((c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) &&
-          (page + 1) * 19 < lobbies.length) {
+          (page + 1) * 19 < revolutionaryArmies.length) {
         page++;
       }
       if (c >= Key.a && c <= Key.s) {

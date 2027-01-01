@@ -324,127 +324,26 @@ class MapScript extends SiteCommand {
   }
 
   void generatestairsrandom(int rx, int ry, int rz, int dx, int dy, int dz) {
-    int x = 0;
-    int y = 0;
-    int z = 0;
-    List<(int, int)> secure = <(int, int)>[];
-    final secureAbove = <(int, int)>[];
-    List<(int, int)> unsecure = <(int, int)>[];
-    final unsecureAbove = <(int, int)>[];
-    // Look through bottom level for secure and unsecure tiles.
-    for (final xi = Value<int>(xstart); xi.value <= xend; xi.value++) {
-      for (final yi = Value<int>(ystart); yi.value <= yend; yi.value++) {
-        if (game.levelMap[xi.value][yi.value][0].flag &
-                    (SITEBLOCK_DOOR |
-                        SITEBLOCK_BLOCK |
-                        SITEBLOCK_EXIT |
-                        SITEBLOCK_OUTDOOR) ==
-                0 &&
-            game.levelMap[xi.value][yi.value][0].special == SPECIAL_NONE) {
-          if (game.levelMap[xi.value][yi.value][0].flag &
-                  SITEBLOCK_RESTRICTED !=
-              0) {
-            secure.add((xi.value, yi.value));
-          } else {
-            unsecure.add((xi.value, yi.value));
-          }
+    const blocked =
+        SITEBLOCK_DOOR | SITEBLOCK_BLOCK | SITEBLOCK_EXIT | SITEBLOCK_OUTDOOR;
+    bool available(SiteBlock tile) =>
+        tile.flag & blocked == 0 && tile.special == SPECIAL_NONE;
+    for (int z = rz; z < rz + dz; z++) {
+      final secure = <(int, int)>[];
+      final open = <(int, int)>[];
+      for (int x = rx; x <= rx + dx; x++) {
+        for (int y = ry; y <= ry + dy; y++) {
+          final below = game.levelMap[x][y][z];
+          final above = game.levelMap[x][y][z + 1];
+          if (!available(below) || !available(above)) continue;
+          if ((below.flag ^ above.flag) & SITEBLOCK_RESTRICTED != 0) continue;
+          (below.flag & SITEBLOCK_RESTRICTED != 0 ? secure : open).add((x, y));
         }
       }
-    }
-    for (int zi = zstart + 1; zi <= zend; zi++) {
-      // Look through level above for secure and unsecure tiles.
-      for (final xi = Value<int>(xstart); xi.value <= xend; xi.value++) {
-        for (final yi = Value<int>(ystart); yi.value <= yend; yi.value++) {
-          if (game.levelMap[xi.value][yi.value][zi].flag &
-                      (SITEBLOCK_DOOR |
-                          SITEBLOCK_BLOCK |
-                          SITEBLOCK_EXIT |
-                          SITEBLOCK_OUTDOOR) ==
-                  0 &&
-              game.levelMap[xi.value][yi.value][zi].special == SPECIAL_NONE) {
-            if (game.levelMap[xi.value][yi.value][zi].flag &
-                    SITEBLOCK_RESTRICTED !=
-                0) {
-              secureAbove.add((xi.value, yi.value));
-            } else {
-              unsecureAbove.add((xi.value, yi.value));
-            }
-          }
-        }
-      }
-      // Stairs in secure areas should only lead into secure areas.
-      // Removing secure tiles without secure tiles above them.
-      int i = 0;
-      int j = 0;
-      for (i = unsecure.length - 1; i >= 0; i--) {
-        for (j = 0; j < secureAbove.length; j++) {
-          if (secureAbove[j] == secure[i]) {
-            break;
-          } else if (secureAbove[j].$1 == secure[i].$1 &&
-                  secureAbove[j].$2 > secure[i].$2 ||
-              secureAbove[j].$1 > secure[i].$1) {
-            secure.removeAt(i);
-            break;
-          }
-        }
-        if (j == secureAbove.length) {
-          secure.removeAt(i);
-        }
-      }
-      // Stairs in unsecure areas should only lead into unsecure areas.
-      // Removing unsecure tiles without unsecure tiles above them.
-      for (i = unsecure.length - 1; i >= 0; i--) {
-        for (j = 0; j < unsecureAbove.length; j++) {
-          if (unsecureAbove[j] == unsecure[i]) {
-            break;
-          } else if (unsecureAbove[j].$1 == unsecure[i].$1 &&
-                  unsecureAbove[j].$2 > unsecure[i].$2 ||
-              unsecureAbove[j].$1 > unsecure[i].$1) {
-            unsecure.removeAt(i);
-            break;
-          }
-        }
-        if (j == unsecureAbove.length) {
-          unsecure.removeAt(i);
-        }
-      }
-      // Place stairs in secure area if possible, otherwise unsecure area.
-      if (secure.isNotEmpty) {
-        final choice = game.rng.pick(secure);
-        x = choice.$1;
-        y = choice.$2;
-        z = zi - 1;
-        // The tile receiving the stairs down will not eligible for stairs
-        // up later.
-        for (j = 0; j < secureAbove.length; j++) {
-          if (secureAbove[j].$1 == x && secureAbove[j].$2 == y) {
-            secureAbove.removeAt(j);
-            break;
-          }
-        }
-      } else if (unsecure.isNotEmpty) {
-        final choice = game.rng.pick(unsecure);
-        x = choice.$1;
-        y = choice.$2;
-        z = zi - 1;
-        // The tile receiving the stairs down will not eligible for stairs
-        // up later.
-        for (j = 0; j < unsecureAbove.length; j++) {
-          if (unsecureAbove[j].$1 == x && unsecureAbove[j].$2 == y) {
-            unsecureAbove.removeAt(j);
-            break;
-          }
-        }
-      } else {
-        continue;
-      }
+      if (secure.isEmpty && open.isEmpty) continue;
+      final (x, y) = game.rng.pick(secure.isNotEmpty ? secure : open);
       game.levelMap[x][y][z].special = SPECIAL_STAIRS_UP;
       game.levelMap[x][y][z + 1].special = SPECIAL_STAIRS_DOWN;
-      // Move up on level for next iteration.
-      secure = secureAbove.toList();
-      secureAbove.clear();
-      unsecure = unsecureAbove.toList();
-      unsecureAbove.clear();
     }
   }
 }
@@ -565,7 +464,8 @@ class MapSpecial extends SiteCommand {
     for (int x = xstart; x <= xend; x++) {
       for (int y = ystart; y <= yend; y++) {
         for (int z = zstart; z <= zend; z++) {
-          if (game.rng.draw(freq) == 0) {
+          if (game.rng.draw(freq) == 0 &&
+              game.levelMap[x][y][z].special == SPECIAL_NONE) {
             game.levelMap[x][y][z].special = special;
           }
         }
@@ -1558,6 +1458,7 @@ extension SitesBuildMapRules on TerraSimulation {
       final x = loc.changes[i].x;
       final y = loc.changes[i].y;
       final z = loc.changes[i].z;
+      if (!insideSite(x, y, z)) continue;
       switch (loc.changes[i].flag) {
         case SITEBLOCK_GRAFFITI_OTHER:
         case SITEBLOCK_GRAFFITI_CCS:

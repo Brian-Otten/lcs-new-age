@@ -97,5 +97,17 @@
       };
     });
   }
-  root.TerraStorage = {open, save, name, inspect, digest, snapshot, verify};
+  // Both the backup page and an interrupted checkpoint use this exact format.
+  function backup(profile, {files, hashes, time}) {
+    const encoded = {};
+    for (const [file, bytes] of Object.entries(files)) {
+      let binary = '';
+      for (let i=0; i<bytes.length; i+=16384) {
+        binary += String.fromCharCode(...bytes.subarray(i, i+16384));
+      }
+      encoded[file] = btoa(binary);
+    }
+    return JSON.stringify({format:'Terra Vitae 3.0.2 backup v1', profile, files:encoded, hashes, time});
+  }
+  root.TerraStorage = {open, save, name, inspect, digest, snapshot, verify, backup};
 })(globalThis);

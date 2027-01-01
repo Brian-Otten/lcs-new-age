@@ -1,0 +1,313 @@
+PR	New Age change	Decision	Terra Vitae finding
+1	Restore the full range of torso wounds on damaging hits	present	combat/fight.attack rolls 11 torso outcomes with explicit spine, organ and rib branches. New Age rib weighting would change injury odds.
+2	Apply armor penalties to dodge defense and attack accuracy	distinct	combat/fight.attack uses nonnegative dodge dice before health penalties. TV armor has no New Age dodge or accuracy penalty fields. Retained TV training and weapon accuracy.
+3	Use the intended skills for Molotovs and flamethrowers	present	terra/art/weapons.xml uses HEAVYWEAPONS for the flamethrower and THROWING for the Molotov.
+4	Remove the obsolete landlord threat shortcut	distinct	sites/talk.heyIWantToRentARoom offers a functioning landlord threat with its own consequences. Retained it.
+5	Apply the torch penalty to the final stealth roll	distinct	Creature.skillRoll uses armor quality and damage without the New Age torch rule.
+6	Apply driving injury penalties and score replacement drivers once	fixed	combat/chase.drivingUpdate evaluates each mobile candidate once with driveSkill's existing injury modifiers.
+7	Limit the iOS keyboard focus area to keep the console visible	present	TerraConsoleView uses shared ConsoleWidget iOS focus handling.
+8	Coalesce console text into foreground runs	present	ConsoleWidget coalesces foreground text runs.
+9	Protect newer saves when retrying partial legacy imports	distinct	TerraStorage uses one revision per pack without a legacy Sembast import queue.
+10	Resolve site references without copying the entire world	present	TerraSimulation.locations is already a flat campaign list indexed directly by site number.
+11	Skip console rebuilds when the highlighted action stays the same	present	Shared ConsoleWidget handles hover and Terra main disables mouse commands.
+12	Share special tile labels across the two site map layouts	distinct	sites/display.printsitemap uses a terminal caption and separate tile glyphs, not two caption layouts.
+13	Process bulk pawn sales in one inventory pass	fixed	sites/shop.sellLoot filters inventory in one pass retaining stack valuation, sale eligibility and noQuickFencing.
+14	Exclude dead squad members from class fees and teaching experience	present	Both doActivityTeach passes require living students.
+15	Keep cloth when a clothing or flag order is unaffordable	present	makeArmor checks the reduced price before touching either cloth inventory.
+16	Count completed campaigns only once in lifetime totals	distinct	start/high_scores.dart records completed scores without combining live slots.
+17	Allow save export when a world cannot be loaded	fixed	backups.js offers a raw download after integrity verification fails.
+18	Read each campaign once to render the title screen	present	TerraStorage.load reads one slot once and the title has no campaign list.
+19	Validate a campaign before importing it over an existing save	present	backups.js verifies profile, allowed files, date and hashes before the replace prompt.
+20	Keep the block painter invalidation callback after widget setup	present	Shared ConsoleWidget includes block paint invalidation.
+21	Restore mutant recruitment when the laws change	fixed	recruitFindDifficulty and recruitSelect share live mutant difficulty. Kept the Terra Vitae 2/6/9 thresholds.
+22	Stop empty clothing stacks from consuming repair turns	fixed	repairArmor ignores empty storage stacks. The existing split requires multiple garments.
+23	Avoid repeated roster scans when finding daily medics	present	advanceDay applies foodDaysLeft once per site after selecting medics.
+24	Find sleeper landlords once per rent cycle	distinct	advanceDay charges rent directly without a sleeper landlord search.
+25	Extract siege unit movement and share trap handling	distinct	sites/site_mode.modeSite moves a snapshot of siege units including TV traps and heavy units. New Age movement is a different implementation.
+26	Separate equipment transfers and sorting from keyboard handling	fixed	equipmentBaseAssign uses one transfer operation for individual and bulk orders and avoids moving an item back onto itself.
+27	Reject shortcuts for off-screen items in multi-line menus	distinct	Simulation menus read keys directly without New Age multi-row shortcut registration.
+28	Let More Bases return to the first page in assignment menus	fixed	nextBaseSelection wraps both assignment menus using the existing comma and period controls.
+29	Use one paging key mapping for prompts and buttons	distinct	terminal.dart maps paging keys to the simulation protocol, independent of New Age button labels.
+30	Allow a veto override at exactly two thirds of the House	present	Both congressional paths use >= HOUSESUPERMAJORITY (290).
+31	Deliver buffered keyboard and mobile input once, in order	present	Shared ConsoleWidget dispatches input to TerraConsole.keyEvent.
+32	Keep saves with missing version metadata accessible for recovery	fixed	backups.js exposes a wrong-version raw file without migrating it.
+33	Apply the stat changes shown during prison rehabilitation	present	reeducation applies addJuice or wisdom adjustment as described.
+34	Keep charges pending when a hung jury orders a retrial	fixed	trial returns on retrial, retaining court, charges, testimony, heat and any earlier sentence.
+35	Record each obstacle crash once and handle chases without a news story	fixed	combat/chase.dodgeDrive and drivingUpdate now tolerate a missing news story. Each crash already appends once.
+36	Drop departed vehicles from chase targeting	unneeded	combat/chase.footChase clears vehicles. There is no separate map of distances in Terra Vitae.
+37	Let available squad medics treat bleeding wounds	fixed	sites/advance.advanceCreature skips medic searches for non-squad and nonbleeding patients, retaining TV medic thresholds.
+38	Let blocked fires spread upward within the site map	fixed	sites/advance.creatureAdvance handles four blocked directions and bounds the floor above, excluding exits.
+39	Choose a workplace in one pass over city sites	present	verifyWorkLocation builds the acceptable site criteria once and fills goodlist with a single traversal.
+40	Reuse eligible attributes when distributing character points	present	makeCreature maintains a shrinking possible list across rolls and keeps TV heart and wisdom redirects.
+41	Preserve unsorted roster order and sort location ties by name	distinct	common/roster.dart uses sortName without New Age screen-specific sort preferences.
+42	Keep thrown items in the loot pile when the equipped stack is full	present	Creature.giveWeapon splits only when the throwable count is below ten.
+43	Make the equipment row reachable on the last squad review page	fixed	review includes the eighth equipment row when paging and clamps after squad removal.
+44	Restrict sleeper shortcuts to the agents and activities on screen	fixed	activateSleepers limits letters to the nine displayed agents and activateSleeper restricts choices to displayed categories.
+45	Use the same eligibility checks for profile shortcuts and buttons	present	reviewMode checks alignment, leader, recruiter presence and co-location before the corresponding profile actions.
+46	Prevent cash and flags from merging into a single loot stack	present	Money.merge requires isMoney and a matching type. Location.haveflag is a separate property.
+47	Keep compatible spare rounds when changing weapons	present	Creature.giveWeapon retains compatible clips and returns incompatible clips to available loot.
+48	Resolve default armor without building the upgrade list	distinct	Armor uses armorTypeIndex and XML properties directly. No New Age outfit upgrade list is built.
+49	Count a prison death once and leave the deceased out of escapes	fixed	Prison cleanup avoids a second die call and both group escapes skip deceased prisoners.
+50	Apply time served only to fixed sentences after acquittal	present	trial deducts time served only for sentences greater than one, preserving negative life terms.
+51	Count ratified amendments while the player is in hiding	present	tossJustices and amendmentTermlimits increment amendNum independently of display.
+52	Compute public support once per law during voting	fixed	Both congressional loops reuse publicMood per bill. Propositions already do so.
+53	Clip overlapping chase cars at the left edge of the road	unneeded	sites/display.printchaseencounter is a text list without road sprites.
+54	Let ordinary pursuers stop to make an arrest in a foot chase	present	combat/chase.evasiveRun already removes ordinary captors and retains tanks and death squads using a conjunction.
+55	Release the hostage when a carrier can no longer move	fixed	combat/hostages.squadgrabImmobile now frees the hostage through the disabled carrier.
+56	Avoid counting the same casualty twice during wound and body handling	fixed	sites/advance.advanceCreature exits after fatal burns. combat/hostages detaches bodies without duplicate deaths, news or overwriting causes.
+57	Keep members with no contact out of the active roster	present	isActiveLiberal requires hiding == 0 and reviewMode lists indefinite hiding as No Contact under Away.
+58	Rebuild the roster after a member leaves during review	fixed	reviewMode removes departed and executed members from the review list, clears pending moves and clamps the last page.
+59	Scan weighted choices in order without repeated indexing	distinct	CampaignRandom uses the original deterministic stream without New Age weightedChoice.
+60	Restore cash on first load and preserve item factory quantities	present	Item.fromXml reads number and Money.fromXml loads the amount from the saved XML.
+61	Check ammunition compatibility without scanning the catalog	distinct	sites/shop uses typed Clip objects and Creature.takeClips. No New Age ammo catalog predicate in the shop.
+62	Preserve equipment when showing a date’s profile	fixed	datePreview equips a copy, preserving the actual companion's weapon, armor and clips.
+63	Collect pending incident charges without sorting every participant	distinct	criminalize updates fixed per-crime counters directly without sorted incidents.
+64	Reuse voter weights by issue and party within a presidential election	distinct	politics.dart uses getSimpleVoter and TV issue draws instead of a voter weight table.
+65	Prevent a second turn after an earlier target leaves classic combat	fixed	combat/fight.enemyAttack corrects the loop index when a lower-index victim is removed from the fixed encounter array.
+66	Clear defeated squads without modifying the list being traversed	fixed	combat/chase and sites/site_mode detach defeated members without invoking death side effects again.
+67	Handle drivers and carried casualties once when a car crashes	fixed	combat/chase.crashFriendlyCar avoids reinjuring dead drivers and resolves carried members and deaths once.
+68	Inspect squad candidates without moving them into a temporary squad	fixed	fullStatus takes a candidate directly. assembleSquad no longer changes any squad or member ID to inspect a profile.
+69	Return from vacation to an available safehouse	fixed	advanceDay vacation return keeps a safe home or uses the date city for shelter.
+70	Keep the selected roster member when sorting during a move	fixed	reviewMode resolves the moving member's index after sorting, before removing and inserting.
+71	Keep district and city workplaces when a character moves	present	Creature.workLocation holds any flat world index independently of current location.
+72	Resolve ammunition damage per weapon without changing shared attacks	distinct	combat/fight.attack uses local damage values, not mutable per-cartridge damage on a shared New Age attack.
+73	Make the seventh major activity reward reachable	distinct	doActivityHacking uses twelve outcomes including TV-specific events.
+74	Follow staircases between floors when exploring a site	distinct	sites/build_map.knowMap reveals immediate neighbors. TV has no New Age exploration flood-fill.
+75	Clear blood and line of sight when switching sites	present	runtime/maps.readMap and sites/build_map.initSite reset tile flags. TV stores blood as flags and has no separate visibility history.
+76	Limit minimap visibility updates to the old and new sight areas	unneeded	sites/display.printsitemap already bounds preliminary sight checks to a five by five area.
+77	Enable squad status shortcuts in the pawn menu	fixed	sites/shop.sellLoot now handles the displayed numeric squad status shortcuts.
+78	Recognize a completed class or practice session at the XP threshold	present	Creature.skillUp uses >= against the current skill XP threshold.
+79	Index class locations once before checking prospective students	present	doActivityTeach compares integer locations directly without per-student site searches.
+80	Find the car for sale in one fleet pass	fixed	dealership uses idGetcar once and checks for a local sleeper discount only when shopping.
+81	Stop a cancelled graffiti job when no paint is available	fixed	doActivityGraffiti verifies usable paint before police and reward rolls.
+82	Require power and available cloth for tailoring during a siege	distinct	advanceDay cancels manufacturing under siege altogether. Powered siege tailoring would change eligibility.
+83	Charge active Guardian publishers once for each leaked document	fixed	Monthly classified special editions charge active Guardian writers at publishing presses once, excluding bystanders.
+84	Evaluate neutral coverage after generating the events of a CCS attack	distinct	ccsStrikesStory uses explicit CCS spin and displayNewspaper applies Guardian framing without neutral outlets.
+85	Refresh site names after nuclear and labor law transitions	present	updateworldLaws matches initLocation for nuclear bans and TV corporate feudalism (tax plus corporate).
+86	Clip long labels and mouse regions at the console edges	present	Shared console.dart includes edge clipping and Terra uses fixed-size frames.
+87	Read vehicle preferences once when drawing the fleet	fixed	setVehicles builds current and other squad preference sets once per redraw.
+88	Keep a safehouse’s original name when setting up a business front	present	investLocation assigns frontName and frontShortname separately from the site's original names.
+89	Share purchase checks with the safehouse upgrade menu	fixed	investLocation registers price and installation together with the enabled label. Retained all upgrade restrictions and prices.
+90	Propagate site access from newly opened tiles	distinct	sites/build_map.MapUnique propagates access with in-place tile updates. Reordering those updates could change generated security.
+91	Restore the original map when undoing an overlapping rotation	present	map_editor_controller.dart includes reverse edit undo.
+92	Switch the map canvas between painting, preview and pan controls	present	map_canvas.dart switches preview, pan and paint handlers.
+93	Handle a confession after the recruiter has left	present	monthly.dart checks getPoolCreature before filing charges and continues confession if the recruiter is gone.
+94	Promote the vice president only once after a sleeper arrest	distinct	sleeper_update.dart has no separate presidential promotion on arrest. Creature.die handles succession.
+95	Count opposition to the CCS from sleeper assignments	present	sleeperInfluence transfers across all VIEWNUM entries, including the CCS view.
+96	Keep newspaper text within ad margins and finish long lines	fixed	displayNewsStory wraps oversized words, handles escaped ampersands and preserves blocked ad rows.
+97	Find a safe fallback for squadless members with missing locations	fixed	advanceDay resolves missing active locations from a valid base or shelter before justice and siege checks.
+98	Stop rolling siege events after an empty safehouse is cleared	fixed	daily/siege.siegeTurn skips further siege events after an empty or TV-owned location resolves.
+99	Compare siege interview candidates on the same score	fixed	daily/siege.siegeTurn keeps its combined interview score and skips an empty roster instead of selecting pool slot zero.
+100	Group residents once during daily siege checks	distinct	daily/siege.siegeTurn already counts living residents by location. siegeCheck uses live global scans including other sites and sleepers.
+101	Index direct reports once when checking dispersal	fixed	dispersalCheck indexes reports after promotions and removals, preserving descending roster traversal.
+102	Handle deceased hostages separately from rescues during surrender	distinct	daily/siege.giveUp already clears hostage-tending assignments for corpses. TV charges for living captives only. Expanding evidence alters criminal liability.
+103	Draw warehouse names from all nineteen existing options	distinct	world.dart uses ten local warehouse variants with all ten cases reachable by rng.draw(10).
+104	Use one equipped throwable per attack	present	combat/fight.attack counts thrown weapons against Creature.countWeapons and drops one weapon per throw with separate spares.
+105	Use the siege food count for safehouse estimates	present	daily/siege.foodDaysLeft and numberEating already supply common/display from compoundStores with TV rounding.
+106	Validate map layers before replacing unsaved edits	present	map_editor_controller.dart stages imported maps before applying changes.
+107	Use the in-game entrance in White House map previews	present	map_editor_controller.dart already uses the game entrance for the White House preview.
+108	Prevent painting hidden specials onto opaque map tiles	present	editor_tools.dart restricts specials on opaque terrain.
+109	Record hostage deaths and share retreat handling in dialogue	fixed	sites/talk.talkInCombat records executed hostage death and starts retreat loops at the last valid encounter slot.
+110	Keep the teller menu open on invalid keys	fixed	sites/talk.talkToBankTeller rejects out-of-range keys. The two note outcomes already each record a single offense.
+111	Include the sixth insurance finding in Guardian investigations	unneeded	monthly/squad.dart printNews has no insurance-fraud findings or retirement issue table.
+112	Find eligible CCS attack locations in one pass per city	fixed	ccsStrikesStory skips an empty target set instead of looping forever. Existing valid-site draws remain.
+113	Rank newspaper stories once before assigning pages	fixed	assignPageNumbersToNewspaperStories ranks indices once with original order as the tie breaker.
+114	Stop looking through districts after the first match	present	Location.duplicatelocation returns immediately on a match in the flat locations list.
+115	Count hostage deaths through the existing death handler	fixed	tendHostage avoids repeated die calls or duplicate leader stories after earlier fatal scenes.
+116	Complete releases during sieges and retire closed sessions	distinct	tendHostage has escape and conversion but no New Age release-session or return-to-work queue.
+117	Keep only the selected companion when starting a vacation	fixed	startVacation retains the chosen companion by reference before clearing other dates.
+118	Consolidate inventory by type before comparing individual stacks	fixed	consolidateLoot groups by item class and XML type before applying the existing merge rules for ammo, wear and quality.
+119	Compare damaged clothing in consistent limb order	distinct	Armor.merge and sortCompareSpecial use aggregate damage, blood and quality fields without a dynamic limb map.
+120	Keep ammunition transfers within the source and capacity limits	present	takeClips bounds quantities by available clips, compatibility and the nine-clip limit.
+121	Keep the current site and buyer when shopping through dialogue	fixed	sites/talk.heyINeedAGun browses the dealer in place with the speaker's squad index, without relocating the party.
+122	Pair special conversation choices with their handlers	present	sites/talk.talkToGeneric already pairs the D prompt and handler tests for the landlord, weapons and bank.
+123	Disable unavailable combat dialogue buttons	fixed	sites/talk.talkInCombat marks mouse targets only for enabled dialogue options, matching keyboard availability.
+124	Address the newly released lab creature even when bystanders are present	distinct	sites/specials.specialLabGeneticCagedanimals releases multiple monsters and triggers alarm or alienation, without automatic dialogue.
+125	Skip unavailable dates and resolve the daily schedule in one roster pass	fixed	advanceDay cancels dates for dead, detained, hidden or sleeper members while preserving hospital dates.
+126	Restore recruitment meetings only for their actual recruiters	present	daily.dart looks up recruiterId in the live pool at each meeting and runtime/save.dart stores the ID.
+127	Keep disabled interrogation options from clearing an existing plan	fixed	tendHostage rejects disabled technique keys during the exclusive final option.
+128	Generate birthdays that respect the configured minimum age	present	CreatureType assigns age directly from storedAge independently of the birthday.
+129	Include the current year in vehicle ranges that request it	present	VehicleType.makeyear already uses an inclusive current-year bound.
+130	Restore unique character links with one roster pass	fixed	UniqueCreatures.fromXml recovers mirrored president IDs only from an explicitly saved politician record.
+131	Give the two ammo controls their own clickable shortcuts	fixed	equip marks separate Up and Down controls and dispatches their existing key codes.
+132	Keep the equipment page in range after stashing items	fixed	equip clamps the inventory page on each redraw including after bulk stash transfers and consolidation.
+133	Let the ammo shortcuts adjust an equipped stack of throwables	fixed	equip adds or returns a spare throwable with the arrow controls while retaining the equipped item and ten-item cap.
+134	Make inventory transfer labels and page controls clickable	fixed	equip and moveLoot expose stack rows, enabled stash transfers, paging and Done to the pointer.
+135	Keep the current archive page after reading an article	distinct	news.dart handles individual issues without a browsable New Age media archive or persistent archive page.
+136	Start Next Location at the first safehouse from squad view	present	baseMode resets selectedSiege while in a squad and Next Location starts at zero from squad view.
+137	Keep the negotiation fixture stable and test the injury cutoff	unneeded	Changes a New Age hostage test fixture, outside the Terra test harness.
+138	Keep the right weapons and ammunition when importing early saves	distinct	Weapon.fromXml uses Terra Vitae item and clip identifiers. New Age legacy JSON aliases are not valid Terra Vitae IDs.
+139	Restore clothing and protection from early campaign saves	distinct	Creature.fromXml and Armor.fromXml load the Terra Vitae XML record, not New Age legacy outfit maps.
+140	Add missing 1.5 sites once in each eligible city	distinct	runtime/save.dart uses fixed 40705 site records without New Age 1.5 migrations.
+141	Parse negative values in creature data ranges	present	parseInterval in common/roster.dart searches for the separator after the sign.
+142	Process sleepers in the first roster slot	fixed	Monthly sleeperEffect iteration includes the first living sleeper at index zero.
+143	Keep trials and retrials in the city where the defendant was arrested	fixed	trial retains the current court through sleeper selection, retrial and imprisonment. Only release travels home.
+144	Keep earlier starting gear when the founder receives a rifle	distinct	start/new_game.dart grants Sword skill and strength, no prior sword item to lose.
+145	Skip roster searches for empty recruiter rewards	fixed	common/actions.dart skips the recruiter scan when the integer share is zero.
+146	Honor the displayed minimum for leadership succession	present	promoteSubordinates compares strictly against 0 and 99, admitting juice 1 and 100 respectively.
+147	Count a lost squad member once in campaign statistics	distinct	Creature.die updates political and army effects without incrementing statKills. reviewMode increments that counter once.
+148	Look up available flags once per menu and skip empty stacks	distinct	Location.haveflag is a boolean and baseMode checks it directly. No flag inventory stacks exist.
+149	Keep cost, heat and crafting difficulty visible on flag screens	distinct	baseMode shows the fixed $20 flag price. Terra Vitae has no separate flag crafting screen.
+150	Apply birthday milestones on the day leap-day members age	fixed	campaignBirthday normalizes child and adult anniversaries across leap and ordinary years, including old month-end overflows.
+151	Stop processing age and health changes for deceased members	present	advanceDay increments deathDays then continues before aging and healing.
+152	Advance by calendar day across daylight saving changes	present	advanceDay increments an integer day. baseMode uses monthDay for both the prompt and the month rollover.
+153	Restore site-specific characters from their saved data	fixed	UniqueCreatures.showXml preserves separate president state and nonzero supervillain base exploration fields.
+154	Load tank bodies in new and older campaign saves	distinct	Creature.showXml serializes fixed body arrays and creature type without polymorphic JSON body tags.
+155	Treat sleeper hospital staff separately from patients	present	Monthly care requires Creature.clinic > 0 independently of workplace.
+156	Fill missing income and expense categories on older ledgers	distinct	runtime/save.dart uses fixed ledger arrays under format 40705 without absent JSON enum keys.
+157	Enforce travel options and reset the page when changing districts	fixed	stopEvil checks ticket funds, resets paging on area changes and places intercity travel on the appropriate page. Kept local siege rules.
+158	Check trip funds before reserving vehicles or awarding experience	fixed	advanceDay checks fares before reserving cars, training drivers or consuming individual orders.
+159	Clear driver status when assigning a passenger to a car	fixed	advanceDay resets stale driver flags alongside car IDs, including on canceled travel days.
+160	Clear the selected member when changing squads	fixed	baseMode clears partyStatus on squad and location changes and tracks a retained member by identity after review.
+161	Offer the jump to an attack when another location is under siege	fixed	baseMode detects occupied bases under attack even after an empty siege and lets W navigate there without advancing time.
+162	Highlight the right campaign on the high score screen	present	saveHighScore resets yourScore and assigns the inserted row directly for viewHighScores.
+163	Share campaign totals and ranking rules across score updates	distinct	start/high_scores.dart stores a fixed table without New Age lifetime aggregation.
+164	Keep damaged high scores from blocking the title screen	present	runtime/archive.dart ignores truncated or outdated score tables without blocking the campaign.
+165	Store a purchase when the equipped stack is full	present	sites/shop purchases retain the unconsumed Weapon after giveWeapon. Buyer base corrected in #271.
+166	Keep target selection open after an invalid choice	fixed	combat/hostages.kidnapAttempt clears the preselected first target while waiting for a valid multi-target choice.
+167	Use the campaign year for retirement news forecasts	unneeded	news/major_events.dart contains no retirement insolvency forecast or wall clock year.
+168	Fit colored paragraphs to the last available row and column	present	Shared engine changes already integrated. Terra renders complete 80 by 25 frames.
+169	Keep stored saves with damaged headers available for recovery	fixed	backups.js allows raw export of a slot with an invalid date or header.
+170	Make the visible save details clickable	present	saves.html uses native buttons for export, recovery and restore.
+171	Let other actors finish their turns when an ally has no viable target	fixed	combat/fight.enemyAttack and siege cover skip only the acting member when there is no target.
+172	Apply wound effects once per pursuit turn	present	combat/chase.drivingUpdate has no wound processing. Each combat turn already calls creatureAdvance once.
+173	Discard the clothing preview when cancelling a sewing task	present	selectMakeclothing only writes the order after selecting a valid row. Leaving has no preview assignment.
+174	Keep the selected clothing visible when using arrow keys	distinct	selectMakeclothing pages a list of letter choices with no persistent cursor or preview to scroll.
+175	Restore the active squad after individual equipment changes	distinct	sites/talk uses the real squad rather than a temporary one for dealer purchases. Solo pursuit state addressed separately.
+176	Restore squad selection by member after a solo pursuit	fixed	combat/chase.finishSoloChase restores the selected survivor by object after roster compaction.
+177	Load usable game options when one saved setting has the wrong type	distinct	main.dart bypasses New Age saved game options and keyboard preferences.
+178	Rank victories directly by campaign year and month	fixed	saveHighScore uses year and month, then compares income plus expenses consistently for tied victories.
+179	Allow prisoner assignment by clicking the listed name	fixed	selectTendhostage maps displayed prisoner names to their letter keys.
+180	Keep unequipped gear after escaping a solo chase	fixed	combat/chase.finishSoloChase returns unequipped gear on escape to the original squad or home inventory.
+181	Station newly recruited sleepers at their own workplaces	fixed	sleeperRecruit and sleeperMarry station recruits and spouses at their respective workplaces.
+182	Keep returning sleepers in their home city when possible	present	ACTIVITY_SLEEPER_JOINLCS uses findHomelessShelterFor with the member's current location.
+183	Start loading when the first console frame is ready	present	main.dart starts the worker on the first mounted frame.
+184	Index saved skills and crimes once for roster loading	present	Creature.fromXml decodes skills and offenses sequentially into indexed fixed arrays.
+185	Respect hidden vehicle shortcuts while navigating an obstacle	fixed	combat/chase.chaseSequence ignores hidden H during obstacles and shows both attack labels. Bail and pull over are visible options in TV.
+186	Schedule chase redraws on the existing road animation clock	unneeded	combat/chase.chaseSequence waits for keys, without an animated road timer.
+187	Keep damaged migration settings from blocking startup	distinct	TerraStorage.open has no New Age migration preference state.
+188	Show the founder name literally in the Continue shortcut	distinct	start/title_screen.dart does not embed the founder in a Continue shortcut.
+189	Prevent loading a campaign that points to another save slot	present	TerraStorage.open scopes each slot to its profile and backups.js rejects cross-pack restores.
+190	Wait for the complete service worker cache before testing offline play	present	Offline browser checks exercise the installed service worker and real saved campaign.
+191	Fill missing skill and crime counts when opening an old campaign	distinct	runtime/save.dart rejects truncated binary fields instead of migrating JSON skill arrays.
+192	Handle Page Up, Page Down and numeric keypad Enter	present	terminal.dart handles Page Up, Page Down and keypad Enter.
+193	Exclude misplaced save copies from career totals	distinct	start/high_scores.dart does not scan multiple campaign slots for career totals.
+194	Reject fractional campaign IDs before an import can overwrite a save	distinct	runtime/archive.dart stores fixed-width integer IDs. JSON fractional slot IDs have no binary counterpart.
+195	Reroll protests targeting abolished practices	present	doActivityTrouble sets done only for an eligible death penalty protest. No stale issue ends the reroll.
+196	Skip brownie sales interrupted by a police chase	fixed	doActivitySellBrownies skips proceeds and training after a police chase interrupts a sale.
+197	Use the current city for a newly rescued squad member’s date	fixed	sites/talk.doYouComeHereOften uses curSite for the date city when a rescued member lacks a location.
+198	Show the first monthly prompt after each confirmed disbandment	fixed	confirmDisband handles the last character safely. showDisbandingScreen prompts each time without an extra monthly loyalty roll.
+199	Charge for planned activities only when they take place	fixed	tendHostage charges planned supplies after early termination and technique cancellation.
+200	Recheck the available team after a pickup arrest	unneeded	tendHostage has no ransom pickup arrest phase. Its team includes living members on site.
+201	Use the hostage’s identity when witnesses react to a kidnapping	fixed	sites/site_mode.modeSite checks the screaming captive's type instead of the carrier's for TV radio and cable news backlash.
+202	Correct the web release command and include offline setup	present	docs/BUILD.md describes web target, data staging and service worker steps.
+203	Restore missing character attributes when loading a partial roster	distinct	runtime/archive.dart refuses partial binary records. Inferring attributes would alter the campaign.
+204	Check law changes and find the sleeper CEO during daily siege upkeep	present	daily/siege.siegeCheck already checks law state and scans sleeper flags and CEO type, including TV-specific warnings.
+205	Restore missing campaign approval counters on load	distinct	runtime/save.dart has a versioned approval layout without optional JSON fields.
+206	Skip a trip when an earlier arrest empties the squad	fixed	advanceDay drops queued trips with an empty squad before using its leader.
+207	Book arrested sleepers in the city where they work	fixed	combat/fight.captureCreature accepts an off-site arrest location. CCS and monthly sleeper arrests use workLocation. TV presidential succession remains death-based.
+208	Return exposed sleepers home even when a raid wipes out the squad	fixed	sites/site_mode.resolvesite uses the starting base captured before casualties when relocating exposed CCS sleepers.
+209	Count a kidnapping during a date only once	present	completeDate increments statKidnappings once and does not also call the site kidnapping counter.
+210	Keep damaged campaigns in the save manager for recovery	present	backups.js keeps failed verification in the recovery view without retrying loads.
+211	Keep unreadable saves visible and export their original text	fixed	backups.js downloads original unverified campaign bytes separately from verified backups.
+212	Keep long leader names inside the save list column	distinct	saves.html shows date and profile without a fixed-width leader column.
+213	Ignore blank and off-page rows when promoting members	fixed	promoteLiberals accepts only the visible page's letters and checks the roster bound before promotion.
+214	Let Escape cancel a stack quantity	fixed	promptAmount opts into Escape cancellation in enterName and returns zero without moving the stack.
+215	Restore squad order when returning borrowed members	fixed	assembleSquad restores borrowed members in source order when removed again. baseMode follows the selected member across edits.
+216	Apply the same computer skill requirement in both assignment menus	present	activateBulk and the default individual fundraising choice already use SKILL_COMPUTERS above 1. Manual assignment remains distinct.
+217	Build the promotion list in one pass over the roster	fixed	sortByHire indexes contact links once and walks them in roster order. promoteLiberals resolves leaders by live ID.
+218	Align the second-floor White House stairs with the landing below	fixed	runtime/maps.dart aligns the legacy White House entrance landing, retaining pack layouts.
+219	Keep encounter redraws from changing combat decisions	present	sites/display.printencounter draws names and colors without morale rolls. Fight decisions occur in combat/fight.
+220	Apply the obstacle distance once to each surviving pursuit car	unneeded	combat/chase.obstacleDrive has no New Age car-distance table to advance.
+221	Match mouse and keyboard choices when talking during an alarm	fixed	sites/site_mode.modeSite adds selectable speakers and living conversation targets with the keyboard eligibility rules.
+222	Stop the sentence countdown after escape or death	fixed	prison returns after death, defection or escape before advancing the sentence.
+223	Apply abolition when a recaptured escapee returns to prison	fixed	trial uses the same abolition commutation as prison, including the TV Autoexecut exception.
+224	Count monthly relationship experience without rescanning the roster	fixed	monthly.dart counts living flagged partners by recruiter once, preserving training and movie order.
+225	Check adjacent wall markings in one pass	present	sites/display.printwall reads each neighboring tile's flags once and preserves directional blood and graffiti.
+226	Count a casualty only once during a siege	fixed	daily/siege checks living participants before car bomb and surrender casualty processing, avoiding repeat deaths.
+227	Keep the correct cash reserve after a police surrender	present	daily/siege.giveUp adds the reserve adjustment net of the original confiscation, leaving the intended reserve.
+228	Restore city and site records without spending live IDs	present	runtime/save.dart restores locations via the plain Location constructor and _location without calling initLocation or generating names.
+229	Reuse the site index when displaying a planned visit	present	stopEvil and getActivity both use the same direct index into the current locations list.
+230	Cancel an unavailable visit before assigning the squad	fixed	advanceDay validates destinations before checking closures, assigning people or booking cars.
+231	Read stored roster entries without generating replacement traits	distinct	Creature.fromXml restores fields without creatureInit. Other 40705 constructors intentionally preserve reference RNG draws.
+232	Ask before an imported save replaces an existing campaign	present	saves.html requires confirmation before replacing the local slot, record and scores.
+233	Reserve a free slot on a new campaign’s first save	distinct	runtime/save.dart uses one campaign per profile. terra/platform/storage.js guards revisions instead of claiming numbered slots.
+234	Make save management work with a mouse and Escape	fixed	backups.js accepts Escape at restore confirmation and returns focus to the initiating control.
+235	Restore the previous game when a save upgrade fails	present	TerraStorage.load fails before gameplay on invalid data. Save decoding does not write back.
+236	Select a visible destination after paging through bases	fixed	Both equipmentBaseAssign and squadlessBaseAssign select the first visible target when changing destination pages.
+237	Ignore unlisted digits when assigning sleepers	fixed	activateSleeper ignores unlisted numbers without clearing the previous assignment or selecting a hidden activity.
+238	Make reassignment rows clickable and reuse the base list	fixed	squadlessBaseAssign maps visible eligible names and numbered destination labels to existing actions. Locations already use integer indexes.
+239	Add mouse navigation to squad and assignment menus	fixed	Added explicit Done targets to activation, sleeper, review, assignment and equipment menus.
+240	Allow passengers and drivers to be assigned by mouse	fixed	setVehicles maps the displayed letter to the uppercase driver command and the vehicle name to the passenger command.
+241	Avoid sorting every safehouse inventory on each page turn	fixed	review consolidates inventory on entry and after potentially mutating submenus, not during ordinary paging.
+242	Carry out the arrests announced during a camp sweep	distinct	daily/siege.giveUp announces and books criminals. No equivalent New Age homeless camp sweep announcement.
+243	Leave a car available when nobody in the squad can drive it	fixed	canUseTravelCar requires an available vehicle and mobile assigned member before reservation.
+244	Fill siege vacancies after a defender falls	fixed	combat/fight.autoPromote fills dead slots even when total slot count happened to equal the living resident count.
+245	Use the remaining encounter capacity during a camp siege	unneeded	daily/siege lacks New Age camp bystander generation. TV siege encounters fill fixed encounter slots.
+246	Park a newly purchased car at the buyer’s base	fixed	dealership calls setLocation with the buyer's base, consistent with stolen vehicles and siege accounting.
+247	Choose a replacement driver before the first chase maneuver	fixed	combat/chase.chaseSequence checks drivers before the first maneuver without rolling the next obstacle or advancing wounds.
+248	Keep converted allies out of pursuit and arrest rolls	fixed	combat/chase.evasiveRun chooses living hostile pursuers for rolls and arrests instead of blindly using slot zero.
+249	Offer hospital care for untreated injuries at full blood	present	activateOne already uses clinicTime for both the displayed hospital action and its shortcut.
+250	Allow conversation with alerted officers and ignore fallen opponents	fixed	sites/site_mode.modeSite shares eligibility and refusal checks between the talk prompt, keyboard and mouse. Only living enemies restrict conversations.
+251	Check living officers and defenders before a combat arrest	fixed	sites/site_mode.modeSite requires a living hostile officer. The existing loop already considers all surviving squad members.
+252	Resolve incoming vehicle contact once per chase turn	distinct	combat/chase.evasiveDrive uses competing driving rolls without New Age distance/contact counters.
+253	Skip new campaign setup while reading a saved game	present	runtime/save.dart restores executive, law and slogan fields directly without generating a new government.
+254	Keep a rescued prisoner's background and skills	present	makeCreature selects a single background in the prisoner branch and reapplies TV prisoner-specific equipment.
+255	Restore saved vehicles without rolling a different color or model year	present	Vehicle.fromXml reads the saved color and year directly, bypassing vehicle generation.
+256	Match saved squads to the roster in their own campaign	present	runtime/save.dart links squad slots through the saved campaign's local last-ID map.
+257	Keep campaign backup filenames portable	present	backups.js uses validated profile IDs and timestamps instead of founder names.
+258	Keep the save menu usable when file selection or export fails	fixed	backups.js reports picker and download errors in the existing management screen, keeping retry controls available.
+259	Read the save list from a single storage snapshot	present	TerraStorage.read retrieves revision, current and previous data in one transaction.
+260	Skip roster and vehicle scans for unassigned characters	distinct	Creature stores integer squad and car IDs without New Age lazy assignment getters.
+261	Keep location indexes tied to the campaign being previewed	present	TerraSimulation owns the flat locations array without global nested city index construction.
+262	Restore meeting interest without polling the active campaign	distinct	runtime/save.dart overwrites eagerness1 with its saved value. Preserved the documented reference RNG draw sequence in Recruitment to avoid shifting future events.
+263	Apply the amendment thresholds to the right votes	distinct	ratify uses TV's explicit 290 House, 67 Senate and 37 state thresholds. Changing the state threshold alters victory balance.
+264	Compute the national poll once per amendment vote	present	ratify already computes publicMood once before voting.
+265	Preserve individual orders when a squad cannot depart	fixed	advanceDay defers individual order replacement until closure, siege, transport and fare checks pass.
+266	Recheck the required base facility after relocation	distinct	ACTIVITY_CCFRAUD has no hacker-den requirement in TV assignment or execution. Adding one would change eligibility.
+267	Release the player from an abandoned bouncer checkpoint	fixed	sites/specials.specialBouncerAssessSquad clears the forced action when no bouncer appears during an alarm.
+268	Use the free speech law when censoring major event stories	distinct	newMajorEvent and constructEventStory use TV speech-law conditions without the New Age shared profanity expression.
+269	Look up the abortion law in clinic reports	present	constructEventStory uses LAW_SEXUALFREEDOM for the abortion clinic story separately from LAW_WOMEN.
+270	Show each issue once across the opinion pages	present	daily/activities.dart uses the same surveyPageSize for display and offset. Fixed a separate selectView topic paging mismatch in base/activate.dart.
+271	Sell gear from the selected buyer’s base	fixed	sites/shop uses the selected buyer's inventory for purchasing, equipment, pawning and selective sales.
+272	Let Escape cancel pending sales and transfers	fixed	sites/shop.fenceselect now lets Escape discard pending sales before removing inventory.
+273	Charge writers only when their story actually runs in the Guardian	fixed	displayNewspaper charges eligible Guardian writers only when a non-major story runs in their edition.
+274	Keep front-page events consistent with current laws	present	newMajorEvent filters illegal issue and spin pairs. displayNewspaper excludes major events from Guardian spin changes.
+275	Make squad rows clickable while giving or dropping equipment	fixed	markPartyChoices exposes numbered members in equip, including follow-up prompts for recipients.
+276	Support mouse selection and confirmation at the pawnshop	fixed	sites/shop.fenceselect renders real selection letters and marks eligible items, page controls, confirmations and cancellation for mouse input.
+277	Keep prison stairwells connected across multiple floors	fixed	sites/build_map.MapScript.generatestairsrandom matches coordinates, security and open spaces on each floor pair without indexing the wrong list.
+278	Protect unique objectives when placing random room contents	fixed	sites/build_map.MapSpecial.build keeps existing objectives and stairs when placing random overlay specials.
+279	Apply the clothing alarm flag to disguises	distinct	sites/stealth.hasDisguise uses explicit armor and location checks. New Age's alarming clothing category would replace TV-specific rules.
+280	Respect clothing requirements for people at checkpoints	distinct	sites/specials.specialSecurity checks nudity except animals. TV separately handles law-dependent swimwear in disguiseCheck. Retained those thresholds.
+281	Roll once per eligible member when choosing a claims terminal operator	unneeded	sites/specials has no claims terminal hacker selection. TV supercomputer uses the common hacking action.
+282	Reset the bank response limit when a new visit starts	fixed	sites/site_mode.enterSite resets the SWAT response counter once per visit instead of resetting at the cash tile.
+283	Recover the current campaign if saving fails	fixed	terra/platform/worker.js and browser storage recovery keep failed writes available for retry or export.
+284	Skip empty offenses when working out heat	present	trial skips zero counts before lawFlagHeat. Routine criminalize updates stored heat incrementally.
+285	Avoid repeat heat calculations for siege diagnostics	unneeded	daily/siege has no New Age verbose debug heat calculation.
+286	Look up the selected squad in the campaign being read	present	runtime/save.dart resolves activeSquad against the receiving TerraSimulation.squads collection.
+287	Read a campaign without generating an unrelated game first	distinct	runtime/save.dart reads the binary record into the live simulation without a disposable game.
+288	Give incoming siege teams separate legal positions	fixed	sites/site_mode.placeSiegeForces reserves legal distinct tank and unit positions and stops when slots are exhausted.
+289	Choose a safe ground-floor start during a siege	fixed	sites/site_mode.chooseSiegeStart bounds placement, searches the intact floor, and clears just one tile if completely sealed.
+290	Place supplies and traps without repeatedly scanning the map	fixed	sites/site_mode.placeSiegeSupplies precomputes candidates and bounds retries while retaining normal TV random placement and pile stacking.
+291	Skip obsolete map changes outside the current site	fixed	sites/build_map.initSite validates saved change coordinates with insideSite before replay.
+292	Bound graffiti placement when a map runs out of space	present	sites/build_map.initSite already caps graffiti by the number of eligible walls.
+293	Keep detained members in custody when the squad disbands	fixed	disperseMember keeps police, courthouse and prison custody intact and uses the original city for shelter.
+294	Report prison deaths separately from executions	fixed	Monthly custody records whether a fatal scene or scheduled execution triggered the defeat check.
+295	Recognize when the remaining team is in custody	fixed	baseMode filters dead members, non-Liberals and sleepers before choosing the forced-wait reason. CANTSEE_OTHER is the existing prison ending.
+296	Wait for the remaining vote interval in Congress	present	politics.dart uses positive pauseMs calls without subtracting a frame deadline in reverse.
+297	Finish drawing election results after slow frames	present	TV election loops render final results without an elapsed-time frame skip in politics.dart.
+298	Explain when a sleeper judge blocks testimony	fixed	trial announces blocked testimony before a sleeper judge clears confessions.
+299	Show the standard public mood poll during disbanding	fixed	showDisbandingScreen uses publicMood(LAW_MOOD) for the national indicator, leaving the special Stalinist scale intact.
+300	Keep the accused boss visible in an informant warning	fixed	reviewMode waits for acknowledgement after showing the informant and accused recruiter before redrawing.
+301	Use actual pawn values in the monthly assets report	fixed	fundReport values eligible nonempty stacks at LCS-controlled locations using the pawnshop per-item value.
+302	Describe flag sewing orders and their cost	distinct	Terra Vitae purchases a location flag through baseMode. There is no flag sewing order or fabric cost for it.
+303	Make destination paging accessible by mouse	fixed	stopEvil page controls appear below the list and expose their active shortcuts without obscuring heat and secrecy values.
+304	Make special edition documents clickable	fixed	chooseSpecialEdition maps visible documents, decline and valid page controls and bounds pages by available documents.
+305	Keep equipment menus from reaching a previous site’s stash	present	baseMode passes -1 for the stash argument to equip. Stash access is local to the current call.
+306	Make the safehouse arrival prompt clickable	fixed	advanceDay maps safe house, trouble and both to the rendered arrival prompt.
+307	Allow vehicle selection by clicking the name or letter	fixed	carSelect maps visible vehicle labels and available navigation labels to keyboard choices.
+308	Convert spare magazines to rounds in weapon rewards	distinct	sites/specials.specialArmory awards Clip items. TV stores magazines rather than New Age loose round stacks.
+309	Require a carrier for prisoners who cannot move independently	fixed	sites/actions.partyrescue uses living, mobile carriers with free slots including wheelchair users. Immobile inmates require a carrier.
+310	Count the same number of stolen items for both arrest paths	fixed	sites/site_mode.fightSubdued and sites/talk.talkInCombat count individual stolen loot pieces instead of stacks.
+311	Apply the first-round surrender rule consistently during chases	present	combat/chase.makeChasers already disables pulling over when a death squad is created.
+312	Count Bleeding Heart conversions toward site objectives	distinct	combat/fight.specialAttack conversion is a TV ideological change. Siege and CCS kill counters are death-based and remain unchanged.

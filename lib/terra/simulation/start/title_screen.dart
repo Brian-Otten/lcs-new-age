@@ -578,6 +578,7 @@ extension StartTitleScreenRules on TerraSimulation {
     move(20, 39 - (str.length - 1 >> 1));
     addText(str);
     str.setText("Press any other key to pursue your Liberal Agenda!");
+    final startWidth = str.length;
     move(22, 39 - (str.length - 1 >> 1));
     addText(str);
     move(24, 79);
@@ -595,6 +596,8 @@ extension StartTitleScreenRules on TerraSimulation {
       }
       move(21, 39 - (str.length - 1 >> 1));
       addText(str);
+      markChoice(21, screen.x - str.length, str.length, Key.m);
+      markChoice(22, 39 - ((startWidth - 1) >> 1), startWidth, Key.space);
       if (c == ESC) {
         endGame(0);
       }

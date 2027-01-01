@@ -137,6 +137,7 @@ extension MonthlySquadRules on TerraSimulation {
         str.append(lootTypes[loottypeindex[l]].getName());
         move(y, x);
         addText(str);
+        markChoice(y, x, math.min(26, str.length), Key.a + l - page * 18);
         x += 26;
         if (x > 53) {
           x = 1;
@@ -147,14 +148,17 @@ extension MonthlySquadRules on TerraSimulation {
       if (page > 0) {
         move(17, 1);
         addPrevPageStr();
+        markChoice(17, 1, screen.x - 1, pageUp);
       }
       // PAGE DOWN
-      if ((page + 1) * 18 < lootTypes.length) {
+      if ((page + 1) * 18 < loottypeindex.length) {
         move(17, 53);
         addNextPageStr();
+        markChoice(17, 53, screen.x - 53, pageDown);
       }
       move(24, 1);
       addText("Enter - Not in this month's Liberal Guardian");
+      markChoice(24, 1, screen.x - 1, ENTER);
       final c = await getKey();
       if (c >= Key.a && c <= Key.r) {
         final slot = c - Key.a + page * 18;
@@ -206,7 +210,7 @@ extension MonthlySquadRules on TerraSimulation {
       }
       // PAGE DOWN
       if ((c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) &&
-          (page + 1) * 18 < lootTypes.length) {
+          (page + 1) * 18 < loottypeindex.length) {
         page++;
       }
     }
@@ -1839,8 +1843,10 @@ extension MonthlySquadRules on TerraSimulation {
       int clipValue = 0;
       int lootValue = 0;
       for (int j = 0; j < locations.length; j++) {
+        if (!locations[j].lcsRenting()) continue;
         for (int i = 0; i < locations[j].loot.length; i++) {
           final Item item = locations[j].loot[i];
+          if (item.empty() || !item.isGoodForSale()) continue;
           if (item.isWeapon()) {
             weaponValue += item.getFencevalue() * item.getNumber();
           }

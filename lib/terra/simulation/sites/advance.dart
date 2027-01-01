@@ -176,9 +176,10 @@ extension SitesAdvanceRules on TerraSimulation {
                   dir++;
                   dir = dir.remainder(4);
                 }
-                if (tries == 5) {
+                if (tries == 4) {
                   // Check if up is valid
-                  if (z < MAPZ &&
+                  if (z + 1 < MAPZ &&
+                      levelMap[x][y][z + 1].flag & SITEBLOCK_EXIT == 0 &&
                       levelMap[x][y][z + 1].flag & SITEBLOCK_FIRE_START == 0 &&
                       levelMap[x][y][z + 1].flag & SITEBLOCK_DEBRIS == 0 &&
                       levelMap[x][y][z + 1].flag & SITEBLOCK_FIRE_PEAK == 0 &&
@@ -239,16 +240,18 @@ extension SitesAdvanceRules on TerraSimulation {
     int bleed = 0;
     int topmedicalskill = 0;
     Creature? topmedical;
-    for (int i = 0; i < 6; i++) {
-      if (activeSquad!.squad[i] != null &&
-          activeSquad!.squad[i]!.alive &&
-          activeSquad!.squad[i]!.stunned == 0 &&
-          activeSquad!.squad[i]!.blood > 40 &&
-          activeSquad!.squad[i]!.id != cr.id &&
-          activeSquad!.squad[i]!.getSkill(SKILL_FIRSTAID) > topmedicalskill) {
-        topmedicalskill = (topmedical = activeSquad!.squad[i])!.getSkill(
-          SKILL_FIRSTAID,
-        );
+    if (cr.squadId != -1 && cr.wound.any((w) => w & WOUND_BLEEDING != 0)) {
+      for (int i = 0; i < 6; i++) {
+        if (activeSquad!.squad[i] != null &&
+            activeSquad!.squad[i]!.alive &&
+            activeSquad!.squad[i]!.stunned == 0 &&
+            activeSquad!.squad[i]!.blood > 40 &&
+            activeSquad!.squad[i]!.id != cr.id &&
+            activeSquad!.squad[i]!.getSkill(SKILL_FIRSTAID) > topmedicalskill) {
+          topmedicalskill = (topmedical = activeSquad!.squad[i])!.getSkill(
+            SKILL_FIRSTAID,
+          );
+        }
       }
     }
     for (int w = 0; w < BODYPARTNUM; w++) {
@@ -343,6 +346,7 @@ extension SitesAdvanceRules on TerraSimulation {
         if (cr.prisoner != null) {
           await freehostage(cr, 1);
         }
+        return; // A fatal burn must not trigger a second death from bleeding.
       } else {
         setColor(COLOR_RED, COLOR_BLACK, false, false);
         move(16, 1);

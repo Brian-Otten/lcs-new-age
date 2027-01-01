@@ -75,8 +75,10 @@ extension MonthRules on TerraSimulation {
         await printNews(loottypeindex, nploc.length);
         if (lootTypes[loottypeindex].getIdname() == "LOOT_INTHQDISK" ||
             lootTypes[loottypeindex].getIdname() == "LOOT_SECRETDOCUMENTS") {
-          for (int l = 0; l < nploc.length; l++) {
-            criminalizePool(LAWFLAG_TREASON, -1, nploc[l]);
+          for (final writer in pool.where(isGuardianWriter)) {
+            if (nploc.contains(writer.location)) {
+              criminalize(writer, LAWFLAG_TREASON);
+            }
           }
         }
       }
@@ -88,7 +90,7 @@ extension MonthRules on TerraSimulation {
     }
     final conspower = 200 - attitude[VIEW_AMRADIO] - attitude[VIEW_CABLENEWS];
     // HAVING SLEEPERS
-    for (int pl = pool.length - 1; pl > 0; pl--) {
+    for (int pl = pool.length - 1; pl >= 0; pl--) {
       if (pool[pl].alive && pool[pl].flag & CREATUREFLAG_SLEEPER != 0) {
         await sleeperEffect(pool[pl], clearformess, canseethings, libpower);
       }
@@ -380,11 +382,18 @@ extension MonthRules on TerraSimulation {
     // Seduction monthly experience stipends for those liberals
     // who have been getting it on with their love slaves/masters
     // in the background
+    final partners = <int, int>{};
+    for (final member in pool) {
+      if (member.alive && member.flag & CREATUREFLAG_LOVESLAVE != 0) {
+        partners.update(member.hireId, (count) => count + 1, ifAbsent: () => 1);
+      }
+    }
     for (int s = 0; s < pool.length; s++) {
       int stipendsize = 0;
       int localgenre = -1;
       stipendsize =
-          loveSlaves(pool[s]) * pool[s].getAttribute(ATTRIBUTE_HEALTH, true);
+          (partners[pool[s].id] ?? 0) *
+          pool[s].getAttribute(ATTRIBUTE_HEALTH, true);
       if (pool[s].flag & CREATUREFLAG_LOVESLAVE != 0) {
         stipendsize += pool[s].getAttribute(ATTRIBUTE_HEALTH, true);
         localgenre = await getDatingMovieGenre(
@@ -537,6 +546,7 @@ extension MonthRules on TerraSimulation {
     // UPDATE THE WORLD IN CASE THE LAWS HAVE CHANGED
     updateworldLaws(laws, oldlaw);
     // THE SYSTEM!
+    int custodyEnding = END_EXECUTED;
     for (p = pool.length - 1; p >= 0; p--) {
       if (disbanding != 0) {
         break;
@@ -682,8 +692,14 @@ extension MonthRules on TerraSimulation {
         await trial(pool[p]);
         clearformess.value = 1;
       } else if (locations[pool[p].location].type == SITE_GOVERNMENT_PRISON) {
-        if (await prison(pool[p]) != 0) {
+        final prisoner = pool[p];
+        final scheduled =
+            prisoner.deathPenalty != 0 || prisoner.name.contains("Autoexecut");
+        if (await prison(prisoner) != 0) {
           clearformess.value = 1;
+        }
+        if (!prisoner.alive) {
+          custodyEnding = scheduled ? END_EXECUTED : END_DEAD;
         }
       }
     }
@@ -695,12 +711,12 @@ extension MonthRules on TerraSimulation {
       if (locations[pool[p].location].type == SITE_GOVERNMENT_PRISON &&
           !pool[p].alive) {
         removeSquadInfo(pool[p]);
-        await pool[p].die();
+        // prison() already applied death, lobby and army effects.
         pool[p].location = -1;
       }
     }
     // MUST DO AN END OF GAME CHECK HERE BECAUSE OF EXECUTIONS
-    await endCheck(END_EXECUTED);
+    await endCheck(custodyEnding);
     // DISPERSAL CHECK
     await dispersalCheck(clearformess);
     // FUND REPORTS

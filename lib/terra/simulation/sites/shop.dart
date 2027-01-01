@@ -211,7 +211,16 @@ class Shop extends ShopOption {
           game.addChar((upperA + takenLetters++).toSigned(8));
         }
         game.addText(" - ");
-        game.addText(availableOptions[p].getDescriptionHalfscreen());
+        final label = availableOptions[p].getDescriptionHalfscreen();
+        game.addText(label);
+        if (availableOptions[p].isAvailable()) {
+          game.markChoice(
+            y,
+            x == 1 ? 1 : 40,
+            math.min(39, 4 + label.length),
+            availableOptions[p].storedLetter,
+          );
+        }
         if (x == 1) {
           x = 2;
         } else {
@@ -236,12 +245,21 @@ class Shop extends ShopOption {
       game.addText("E - Look over Equipment");
       if (storedAllowSelling) {
         game.move(y++, 1);
-        if (game.locations[customers.squad[0]!.base].loot.isNotEmpty) {
+        if (game
+            .locations[customers.squad[buyer.value]!.base]
+            .loot
+            .isNotEmpty) {
           game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         } else {
           game.setColor(COLOR_BLACK, COLOR_BLACK, true, false);
         }
         game.addText("S - Sell something");
+        if (game
+            .locations[customers.squad[buyer.value]!.base]
+            .loot
+            .isNotEmpty) {
+          game.markChoice(y - 1, 1, 18, Key.s);
+        }
       }
       if (game.partyStatus != -1) {
         game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -264,10 +282,14 @@ class Shop extends ShopOption {
       }
       game.move(y, 1);
       game.addText("B - Choose a buyer");
+      if (partysize >= 2) {
+        game.markChoice(y, 1, 18, Key.b);
+      }
       game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       game.move(y, 40);
       game.addText("Enter - ");
       game.addText(storedExit);
+      game.markChoice(y, 40, 8 + storedExit.length, ENTER);
       final c = await game.getKey();
       for (int i = 0; i < availableOptions.length; i++) {
         if (c == availableOptions[i].storedLetter) {
@@ -275,12 +297,15 @@ class Shop extends ShopOption {
           break;
         }
       }
-      if (c == Key.e && customers.squad[0]!.base != -1) {
-        await game.equip(game.locations[customers.squad[0]!.base].loot, -1);
+      if (c == Key.e && customers.squad[buyer.value]!.base != -1) {
+        await game.equip(
+          game.locations[customers.squad[buyer.value]!.base].loot,
+          -1,
+        );
       } else if (c == Key.s &&
           storedAllowSelling &&
-          game.locations[customers.squad[0]!.base].loot.isNotEmpty) {
-        await sellLoot(customers);
+          game.locations[customers.squad[buyer.value]!.base].loot.isNotEmpty) {
+        await sellLoot(customers, buyer);
       } else if (c == Key.m &&
           storedSellMasks &&
           game.ledger.getFunds() >= 15) {
@@ -332,7 +357,11 @@ class Shop extends ShopOption {
         game.move(y, 0);
         game.addChar((upperA + y - 2).toSigned(8));
         game.addText(" - ");
-        game.addText(availableOptions[p].getDescriptionFullscreen());
+        final label = availableOptions[p].getDescriptionFullscreen();
+        game.addText(label);
+        if (availableOptions[p].isAvailable()) {
+          game.markChoice(y, 0, math.min(80, 4 + label.length), Key.a + y - 2);
+        }
       }
       game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       game.move(22, 0);
@@ -364,7 +393,8 @@ class Shop extends ShopOption {
     }
   }
 
-  Future<void> sellLoot(Squad customers) async {
+  Future<void> sellLoot(Squad customers, Value<int> buyer) async {
+    final inventory = game.locations[customers.squad[buyer.value]!.base].loot;
     final partysize = game.squadSize(customers);
     while (true) {
       game.erase();
@@ -373,41 +403,56 @@ class Shop extends ShopOption {
       game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       game.move(10, 1);
       game.addText("E - Look over Equipment");
-      if (game.locations[customers.squad[0]!.base].loot.isNotEmpty) {
+      if (inventory.isNotEmpty) {
         game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       } else {
         game.setColor(COLOR_BLACK, COLOR_BLACK, true, false);
       }
       game.move(10, 40);
       game.addText("F - Pawn Selectively");
-      if (game.locations[customers.squad[0]!.base].loot.isNotEmpty) {
+      if (inventory.isNotEmpty) {
+        game.markChoice(10, 40, 20, Key.f);
+      }
+      if (inventory.isNotEmpty) {
         game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       } else {
         game.setColor(COLOR_BLACK, COLOR_BLACK, true, false);
       }
       game.move(11, 1);
       game.addText("W - Pawn all Weapons");
-      if (game.locations[customers.squad[0]!.base].loot.isNotEmpty) {
+      if (inventory.isNotEmpty) {
+        game.markChoice(11, 1, 20, Key.w);
+      }
+      if (inventory.isNotEmpty) {
         game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       } else {
         game.setColor(COLOR_BLACK, COLOR_BLACK, true, false);
       }
       game.move(11, 40);
       game.addText("A - Pawn all Ammunition");
-      if (game.locations[customers.squad[0]!.base].loot.isNotEmpty) {
+      if (inventory.isNotEmpty) {
+        game.markChoice(11, 40, 23, Key.a);
+      }
+      if (inventory.isNotEmpty) {
         game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       } else {
         game.setColor(COLOR_BLACK, COLOR_BLACK, true, false);
       }
       game.move(12, 1);
       game.addText("C - Pawn all Clothes");
-      if (game.locations[customers.squad[0]!.base].loot.isNotEmpty) {
+      if (inventory.isNotEmpty) {
+        game.markChoice(12, 1, 20, Key.c);
+      }
+      if (inventory.isNotEmpty) {
         game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       } else {
         game.setColor(COLOR_BLACK, COLOR_BLACK, true, false);
       }
       game.move(12, 40);
       game.addText("L - Pawn all Loot");
+      if (inventory.isNotEmpty) {
+        game.markChoice(12, 40, 17, Key.l);
+      }
       if (game.partyStatus != -1) {
         game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       } else {
@@ -425,12 +470,24 @@ class Shop extends ShopOption {
       game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       game.move(16, 40);
       game.addText("Enter - Done pawning");
+      game.markChoice(16, 40, 20, ENTER);
       int c = await game.getKey();
       if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
         break;
       }
-      if (c == Key.e && customers.squad[0]!.base != -1) {
-        await game.equip(game.locations[customers.squad[0]!.base].loot, -1);
+      if (c == Key.num0) {
+        game.partyStatus = -1;
+      } else if (c >= Key.num1 &&
+          c <= Key.num6 &&
+          customers.squad[c - Key.num1] != null) {
+        if (game.partyStatus == c - Key.num1) {
+          await game.fullStatus(game.partyStatus);
+        } else {
+          game.partyStatus = c - Key.num1;
+        }
+      }
+      if (c == Key.e) {
+        await game.equip(inventory, -1);
       }
       if (c == Key.w || c == Key.a || c == Key.c) {
         game.move(18, 1);
@@ -449,6 +506,10 @@ class Shop extends ShopOption {
               "Really sell all clothes? (Y)es to confirm.           ",
             );
         }
+        game.markChoice(18, c == Key.a ? 23 : 26, 5, Key.y);
+        game.move(18, 45);
+        game.addText("(N)o");
+        game.markChoice(18, 45, 4, Key.n);
         if (await game.getKey() != Key.y) {
           c = 0;
         }
@@ -458,59 +519,23 @@ class Shop extends ShopOption {
               c == Key.l ||
               c == Key.a ||
               c == Key.f) &&
-          game.locations[customers.squad[0]!.base].loot.isNotEmpty) {
+          inventory.isNotEmpty) {
         int fenceamount = 0;
         if (c == Key.f) {
-          fenceamount = await fenceselect(customers);
+          fenceamount = await fenceselect(inventory);
         } else {
-          for (
-            int l = game.locations[customers.squad[0]!.base].loot.length - 1;
-            l >= 0;
-            l--
-          ) {
-            if (c == Key.w &&
-                game.locations[customers.squad[0]!.base].loot[l].isWeapon() &&
-                game.locations[customers.squad[0]!.base].loot[l]
-                    .isGoodForSale()) {
-              fenceamount +=
-                  game.locations[customers.squad[0]!.base].loot[l]
-                      .getFencevalue() *
-                  game.locations[customers.squad[0]!.base].loot[l].getNumber();
-              removeEntry(game.locations[customers.squad[0]!.base].loot, l);
-            } else if (c == Key.c &&
-                game.locations[customers.squad[0]!.base].loot[l].isArmor() &&
-                game.locations[customers.squad[0]!.base].loot[l]
-                    .isGoodForSale()) {
-              fenceamount +=
-                  game.locations[customers.squad[0]!.base].loot[l]
-                      .getFencevalue() *
-                  game.locations[customers.squad[0]!.base].loot[l].getNumber();
-              removeEntry(game.locations[customers.squad[0]!.base].loot, l);
-            } else if (c == Key.a &&
-                game.locations[customers.squad[0]!.base].loot[l].isClip() &&
-                game.locations[customers.squad[0]!.base].loot[l]
-                    .isGoodForSale()) {
-              fenceamount +=
-                  game.locations[customers.squad[0]!.base].loot[l]
-                      .getFencevalue() *
-                  game.locations[customers.squad[0]!.base].loot[l].getNumber();
-              removeEntry(game.locations[customers.squad[0]!.base].loot, l);
-            } else if (c == Key.l &&
-                game.locations[customers.squad[0]!.base].loot[l].isLoot() &&
-                game.locations[customers.squad[0]!.base].loot[l]
-                    .isGoodForSale()) {
-              final Loot? a =
-                  game.locations[customers.squad[0]!.base].loot[l] as Loot?;
-              if (!a!.noQuickFencing()) {
-                fenceamount +=
-                    game.locations[customers.squad[0]!.base].loot[l]
-                        .getFencevalue() *
-                    game.locations[customers.squad[0]!.base].loot[l]
-                        .getNumber();
-                removeEntry(game.locations[customers.squad[0]!.base].loot, l);
-              }
-            }
-          }
+          inventory.removeWhere((item) {
+            final matches = switch (c) {
+              Key.w => item.isWeapon(),
+              Key.c => item.isArmor(),
+              Key.a => item.isClip(),
+              Key.l => item is Loot && !item.noQuickFencing(),
+              _ => false,
+            };
+            if (!matches || !item.isGoodForSale()) return false;
+            fenceamount += item.getFencevalue() * item.getNumber();
+            return true;
+          });
         }
         if (fenceamount != 0) {
           game.setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -525,15 +550,11 @@ class Shop extends ShopOption {
     }
   }
 
-  Future<int> fenceselect(Squad customers) async {
+  Future<int> fenceselect(List<Item> inventory) async {
     int ret = 0;
     int page = 0;
-    game.consolidateLoot(game.locations[customers.squad[0]!.base].loot);
-    final selected = List<int>.filled(
-      game.locations[customers.squad[0]!.base].loot.length,
-      0,
-      growable: true,
-    );
+    game.consolidateLoot(inventory);
+    final selected = List<int>.filled(inventory.length, 0, growable: true);
     while (true) {
       game.erase();
       game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -549,32 +570,33 @@ class Shop extends ShopOption {
       int y = 10;
       String outstr = '';
       String itemstr = '';
-      for (
-        int l = page * 18;
-        l < game.locations[customers.squad[0]!.base].loot.length &&
-            l < page * 18 + 18;
-        l++
-      ) {
+      for (int l = page * 18; l < inventory.length && l < page * 18 + 18; l++) {
         if (selected[l] != 0) {
           game.setColor(COLOR_GREEN, COLOR_BLACK, true, false);
         } else {
           game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         }
-        itemstr = game.locations[customers.squad[0]!.base].loot[l].equipTitle();
-        if (game.locations[customers.squad[0]!.base].loot[l].getNumber() > 1) {
+        itemstr = inventory[l].equipTitle();
+        if (inventory[l].getNumber() > 1) {
           if (selected[l] != 0) {
             itemstr += " ${selected[l]}/";
           } else {
             itemstr += " x";
           }
-          itemstr += game.locations[customers.squad[0]!.base].loot[l]
-              .getNumber()
-              .toString();
+          itemstr += inventory[l].getNumber().toString();
         }
-        outstr = (l - page * 18 + upperA).toSigned(8).toString();
+        outstr = String.fromCharCode(l - page * 18 + upperA);
         outstr += " - $itemstr";
         game.move(y, x);
         game.addText(outstr);
+        if (inventory[l].isGoodForSale()) {
+          game.markChoice(
+            y,
+            x,
+            math.min(26, outstr.length),
+            Key.a + l - page * 18,
+          );
+        }
         x += 26;
         if (x > 53) {
           x = 1;
@@ -586,58 +608,51 @@ class Shop extends ShopOption {
       if (page > 0) {
         game.move(17, 1);
         game.addPrevPageStr();
+        game.markChoice(17, 1, game.pageUp < 0 ? 15 : 12, game.pageUp);
       }
       // PAGE DOWN
-      if ((page + 1) * 18 <
-          game.locations[customers.squad[0]!.base].loot.length) {
+      if ((page + 1) * 18 < inventory.length) {
         game.move(17, 53);
         game.addNextPageStr();
+        game.markChoice(17, 53, game.pageUp < 0 ? 11 : 8, game.pageDown);
       }
       game.setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       game.move(23, 1);
       game.addText("Press a letter to select an item to sell.");
       game.move(24, 1);
-      game.addText("Enter - Done");
+      game.addText("Enter - Sell     Esc - Cancel");
+      game.markChoice(24, 1, 12, ENTER);
+      game.markChoice(24, 18, 12, ESC);
       final c = await game.getKey();
+      if (c == ESC) return 0;
       if (c >= Key.a && c <= Key.r) {
         final slot = c - Key.a + page * 18;
-        if (slot >= 0 &&
-            slot < game.locations[customers.squad[0]!.base].loot.length) {
+        if (slot >= 0 && slot < inventory.length) {
           if (selected[slot] != 0) {
-            ret -=
-                game.locations[customers.squad[0]!.base].loot[slot]
-                    .getFencevalue() *
-                selected[slot];
+            ret -= inventory[slot].getFencevalue() * selected[slot];
             selected[slot] = 0;
           } else {
-            if (!game.locations[customers.squad[0]!.base].loot[slot]
-                .isGoodForSale()) {
+            if (!inventory[slot].isGoodForSale()) {
               game.printParty();
               game.move(8, 15);
               game.setColor(COLOR_WHITE, COLOR_BLACK, true, false);
               game.addText(" You can't sell damaged goods.");
               await game.getKey();
             } else {
-              if (game.locations[customers.squad[0]!.base].loot[slot]
-                      .getNumber() >
-                  1) {
+              if (inventory[slot].getNumber() > 1) {
                 selected[slot] = await game.promptAmount(
                   0,
-                  game.locations[customers.squad[0]!.base].loot[slot]
-                      .getNumber(),
+                  inventory[slot].getNumber(),
                 );
               } else {
                 selected[slot] = 1;
               }
-              ret +=
-                  game.locations[customers.squad[0]!.base].loot[slot]
-                      .getFencevalue() *
-                  selected[slot];
+              ret += inventory[slot].getFencevalue() * selected[slot];
             }
           }
         }
       }
-      if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
+      if (c == Key.x || c == ENTER || c == SPACEBAR) {
         break;
       }
       // PAGE UP
@@ -646,22 +661,15 @@ class Shop extends ShopOption {
       }
       // PAGE DOWN
       if ((c == game.pageDown || c == KEY_DOWN || c == KEY_RIGHT) &&
-          (page + 1) * 18 <
-              game.locations[customers.squad[0]!.base].loot.length) {
+          (page + 1) * 18 < inventory.length) {
         page++;
       }
     }
-    for (
-      int l = game.locations[customers.squad[0]!.base].loot.length - 1;
-      l >= 0;
-      l--
-    ) {
+    for (int l = inventory.length - 1; l >= 0; l--) {
       if (selected[l] != 0) {
-        game.locations[customers.squad[0]!.base].loot[l].decreaseNumber(
-          selected[l],
-        );
-        if (game.locations[customers.squad[0]!.base].loot[l].empty()) {
-          removeEntry(game.locations[customers.squad[0]!.base].loot, l);
+        inventory[l].decreaseNumber(selected[l]);
+        if (inventory[l].empty()) {
+          removeEntry(inventory, l);
         }
       }
     }
@@ -856,10 +864,10 @@ class ShopItem extends ShopOption {
           );
           customers.squad[buyer.value]!.giveWeapon(
             i,
-            game.locations[customers.squad[0]!.base].loot,
+            game.locations[customers.squad[buyer.value]!.base].loot,
           );
           if (!i.empty()) {
-            game.locations[customers.squad[0]!.base].loot.add(i);
+            game.locations[customers.squad[buyer.value]!.base].loot.add(i);
           }
           break;
         }
@@ -872,7 +880,7 @@ class ShopItem extends ShopOption {
           );
           customers.squad[buyer.value]!.takeClips(i, 1);
           if (!i.empty()) {
-            game.locations[customers.squad[0]!.base].loot.add(i);
+            game.locations[customers.squad[buyer.value]!.base].loot.add(i);
           }
           break;
         }
@@ -886,10 +894,10 @@ class ShopItem extends ShopOption {
           );
           customers.squad[buyer.value]!.giveArmor(
             i,
-            game.locations[customers.squad[0]!.base].loot,
+            game.locations[customers.squad[buyer.value]!.base].loot,
           );
           if (!i.empty()) {
-            game.locations[customers.squad[0]!.base].loot.add(i);
+            game.locations[customers.squad[buyer.value]!.base].loot.add(i);
           }
           break;
         }
@@ -900,7 +908,7 @@ class ShopItem extends ShopOption {
             game.lootTypes[game.lootTypeIndex(itemTypeName)],
             1,
           );
-          game.locations[customers.squad[0]!.base].loot.add(i);
+          game.locations[customers.squad[buyer.value]!.base].loot.add(i);
           break;
         }
     }

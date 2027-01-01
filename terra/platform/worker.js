@@ -2,7 +2,8 @@
 importScripts('simulation.js', 'storage.js');
 
 const pending = [];
-let reader, storage, stopped = false;
+let reader, storage, retry, stopped = false;
+let frameId = 0;
 
 function post(type, data) {
   self.postMessage({type, data});
@@ -20,7 +21,15 @@ self.onunhandledrejection = event => {
   fatal(event.reason);
 };
 self.onmessage = ({data}) => {
-  if (stopped || data?.type !== 'key' || !Number.isInteger(data.key)) return;
+  if (retry) {
+    if (data?.type === 'retry') retry();
+    return;
+  }
+  // A second click must never queue a command for the next prompt.
+  if (data?.type === 'click') {
+    if (!reader || data.frameId !== frameId) return;
+  } else if (data?.type !== 'key') return;
+  if (stopped || !Number.isInteger(data.key)) return;
   if (reader) {
     const next = reader;
     reader = null;
@@ -53,14 +62,33 @@ async function main() {
   storage = await TerraStorage.open(manifest.profile);
   const [files, restored] = await Promise.all([loadFiles(manifest), storage.load()]);
   const problem = await runTerra(files, restored, {
-    frame(bytes, position) {
-      self.postMessage({type:'frame', bytes, position}, [bytes.buffer]);
+    frame(bytes, position, choices) {
+      self.postMessage({type:'frame', bytes, position, choices, frameId:++frameId}, [bytes.buffer]);
     },
     music: path => post('music', path),
     volume: value => post('volume', value),
     poll: () => pending.shift() ?? -1,
     sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
-    persist: files => storage.write(files),
+    async persist(files) {
+      // Keep this exact checkpoint suspended. Never reload the slot here:
+      // a stale writer must not acquire another window's newer revision.
+      for (;;) {
+        try {
+          const revision = await storage.write(files);
+          if (retry) {
+            retry = null;
+            post('saved');
+          }
+          return revision;
+        } catch (reason) {
+          pending.length = 0;
+          const snapshot = await TerraStorage.snapshot(files);
+          const backup = files[TerraStorage.save] ? TerraStorage.backup(manifest.profile,snapshot) : null;
+          post('saveFailure', {message:reason.message, profile:manifest.profile, backup});
+          await new Promise(resolve => { retry = resolve; });
+        }
+      }
+    },
     async read() {
       if (pending.length) return pending.shift();
       return new Promise(resolve => { reader = resolve; });

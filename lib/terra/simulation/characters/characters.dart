@@ -1722,6 +1722,8 @@ class UniqueCreatures {
     storedSupervillain1 = Creature(game);
     storedSupervillain2 = Creature(game);
     storedSupervillain3 = Creature(game);
+    bool hasPresidentId = false;
+    bool hasPresidentRecord = false;
     final xml = XmlRecord();
     xml.setDoc(inputXml);
     xml.findElem(null);
@@ -1739,7 +1741,10 @@ class UniqueCreatures {
         if (tag == "CEO") {
           storedCeo.copyFrom(Creature.fromXml(game, xml.getSubDoc()));
         } else if (tag == "Pres") {
-          storedPres.copyFrom(Creature.fromXml(game, xml.getSubDoc()));
+          final record = xml.getSubDoc();
+          storedPres.copyFrom(Creature.fromXml(game, record));
+          hasPresidentRecord =
+              record.contains("<id>") && storedPres.type == CREATURE_POLITICIAN;
         } else if (tag == "TV_Leader") {
           storedTvLeader.copyFrom(Creature.fromXml(game, xml.getSubDoc()));
         } else if (tag == "Supervillain1_") {
@@ -1756,6 +1761,7 @@ class UniqueCreatures {
         ceoState = parseInt(xml.getData());
       } else if (tag == "Pres_ID") {
         presID = parseInt(xml.getData());
+        hasPresidentId = true;
       } else if (tag == "Pres_state") {
         presState = parseInt(xml.getData());
       } else if (tag == "TV_Leader_ID") {
@@ -1805,6 +1811,14 @@ class UniqueCreatures {
         game.addText(tag);
         throw const FormatException("Invalid unique creature data");
       }
+    }
+    // Original 40705 saves mirror CEO_ID in Pres_ID. The actual president
+    // is stored separately in Pres. Never substitute a placeholder actor.
+    if (hasPresidentId &&
+        hasPresidentRecord &&
+        presID == ceoId &&
+        presID >= 0) {
+      presID = storedPres.id;
     }
   }
 
@@ -2230,8 +2244,16 @@ class UniqueCreatures {
     xml.addElem("CEO_state", ceoState, 0);
     xml.addElem("CEO", null, 0);
     xml.addChildSubDoc(storedCeo.showXml());
-    xml.addElem("Pres_ID", ceoId, 0);
-    xml.addElem("Pres_state", ceoState, 0);
+    // Keep ordinary reference saves byte-compatible. Only mirror the ID
+    // when it can be recovered exactly from the embedded president.
+    final mirror =
+        ceoId >= 0 &&
+        presID >= 0 &&
+        presID == storedPres.id &&
+        storedPres.type == CREATURE_POLITICIAN &&
+        presState == ceoState;
+    xml.addElem("Pres_ID", mirror ? ceoId : presID, 0);
+    xml.addElem("Pres_state", presState, 0);
     xml.addElem("Pres", null, 0);
     xml.addChildSubDoc(storedPres.showXml());
     xml.addElem("TV_Leader_ID", tvLeaderID, 0);
@@ -2243,6 +2265,9 @@ class UniqueCreatures {
     xml.addElem("Evil_Plan_1_Status", evilPlan1Status, 0);
     xml.addElem("Villain_Alignment_1", villainAlignment1, 0);
     xml.addElem("Villain_Base_1", villainBase1, 0);
+    if (secretBase1Explored != 0) {
+      xml.addElem("Secret_Base_1_Explored", secretBase1Explored, 0);
+    }
     xml.addElem("Supervillain1_", null, 0);
     xml.addChildSubDoc(storedSupervillain1.showXml());
     xml.addElem("Supervillain2_ID", supervillain2ID, 0);
@@ -2250,6 +2275,9 @@ class UniqueCreatures {
     xml.addElem("Evil_Plan_2_Status", evilPlan2Status, 0);
     xml.addElem("Villain_Alignment_2", villainAlignment2, 0);
     xml.addElem("Villain_Base_2", villainBase2, 0);
+    if (secretBase2Explored != 0) {
+      xml.addElem("Secret_Base_2_Explored", secretBase2Explored, 0);
+    }
     xml.addElem("Supervillain2_", null, 0);
     xml.addChildSubDoc(storedSupervillain2.showXml());
     xml.addElem("Supervillain3_ID", supervillain3ID, 0);
@@ -2257,6 +2285,9 @@ class UniqueCreatures {
     xml.addElem("Evil_Plan_3_Status", evilPlan3Status, 0);
     xml.addElem("Villain_Alignment_3", villainAlignment3, 0);
     xml.addElem("Villain_Base_3", villainBase3, 0);
+    if (secretBase3Explored != 0) {
+      xml.addElem("Secret_Base_3_Explored", secretBase3Explored, 0);
+    }
     xml.addElem("Supervillain3_", null, 0);
     xml.addChildSubDoc(storedSupervillain3.showXml());
     return xml.getDoc();

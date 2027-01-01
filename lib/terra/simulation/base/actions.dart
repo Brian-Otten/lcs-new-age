@@ -211,30 +211,6 @@ extension BaseActionsRules on TerraSimulation {
       }
     }
     final temploc = <int>[];
-    // 1. LCS safe houses
-    for (l = 0; l < locations.length; l++) {
-      if (locations[l].parent == loc &&
-          locations[l].lcsRenting() &&
-          !locations[l].hidden) {
-        temploc.add(l);
-      }
-    }
-    // 2. CCS safe houses
-    for (l = 0; l < locations.length; l++) {
-      if (locations[l].parent == loc &&
-          locations[l].renting == RENTING_CCS &&
-          !locations[l].hidden) {
-        temploc.add(l);
-      }
-    }
-    // 3. Other sites
-    for (l = 0; l < locations.length; l++) {
-      if (locations[l].parent == loc &&
-          locations[l].renting == RENTING_NOCONTROL &&
-          !locations[l].hidden) {
-        temploc.add(l);
-      }
-    }
     // Determine cost of tickets for travel
     final ticketprice = 100 * squadSize(activeSquad);
     while (true) {
@@ -277,16 +253,29 @@ extension BaseActionsRules on TerraSimulation {
           temploc.add(l);
         }
       }
+      final showTravel =
+          multipleCityMode &&
+          loc != -1 &&
+          locations[loc].type == locations[loc].city;
+      if (showTravel) temploc.add(-1);
       int y = 10;
       for (p = page * 11; p < temploc.length && p < page * 11 + 11; p++) {
-        if (p == -1) {
+        if (temploc[p] == -1) {
           break;
         }
         final Location thisLocation = locations[temploc[p]];
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         charAt(y, 0, (y - 10 + upperA).toSigned(8));
         addText(" - ");
-        addText(locations[temploc[p]].getName(0, false));
+        addText(thisLocation.getName(0, false));
+        if (thisLocation.closed == 0 &&
+            (havecar ||
+                thisLocation.area == squadLocation.area &&
+                    thisLocation.city == squadLocation.city) &&
+            (thisLocation.type != SITE_TRAVEL ||
+                ledger.getFunds() >= ticketprice)) {
+          markChoice(y, 0, math.min(50, screen.x), Key.a + p % 11);
+        }
         bool showSafehouseInfo = false;
         if (thisLocation == squadLocation) {
           setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -352,12 +341,16 @@ extension BaseActionsRules on TerraSimulation {
         }
         y++;
       }
-      if (multipleCityMode &&
-          loc != -1 &&
-          locations[loc].type == locations[loc].city) {
+      if (showTravel &&
+          p < temploc.length &&
+          temploc[p] == -1 &&
+          p < (page + 1) * 11) {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         charAt(y + 1, 0, (y - 10 + upperA).toSigned(8));
         addText(" - Travel to a Different City");
+        if (havecar && ledger.getFunds() >= ticketprice) {
+          markChoice(y + 1, 0, screen.x, Key.a + p % 11);
+        }
         if (!havecar) {
           setColor(COLOR_YELLOW, COLOR_BLACK, true, false);
           addText(" (Need Car)");
@@ -369,17 +362,16 @@ extension BaseActionsRules on TerraSimulation {
           }
           addText(" (\$$ticketprice)");
         }
-        temploc.add(-1);
       }
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       // PAGE UP
       if (page > 0) {
-        move(10, 60);
+        move(23, 1);
         addPrevPageStr();
       }
       // PAGE DOWN
       if ((page + 1) * 11 < temploc.length) {
-        move(20, 60);
+        move(23, 60);
         addNextPageStr();
       }
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -390,6 +382,7 @@ extension BaseActionsRules on TerraSimulation {
       } else {
         addText("Enter - Back one step.");
       }
+      markChoice(24, 1, screen.x - 1, ENTER);
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
@@ -404,12 +397,19 @@ extension BaseActionsRules on TerraSimulation {
         final sq = page * 11 + c - Key.a;
         if (sq < temploc.length && sq >= 0) {
           final oldloc = loc;
-          loc = temploc[sq];
+          final destination = temploc[sq];
+          if ((destination == -1 ||
+                  locations[destination].type == SITE_TRAVEL) &&
+              ledger.getFunds() < ticketprice) {
+            continue;
+          }
+          loc = destination;
           if ((loc == -1 ||
                   multipleCityMode &&
                       locations[loc].city != squadLocation.city) &&
               !havecar) {
             loc = oldloc;
+            continue;
           }
           int subcount = 0;
           for (l = 0; l < locations.length; l++) {
@@ -417,7 +417,7 @@ extension BaseActionsRules on TerraSimulation {
               subcount++;
             }
           }
-          if (subcount == 0 ||
+          if (loc != -1 && subcount == 0 ||
               multipleCityMode &&
                   loc >= 0 &&
                   locations[loc].city != squadLocation.city) {
@@ -432,6 +432,7 @@ extension BaseActionsRules on TerraSimulation {
               loc = oldloc;
             }
           }
+          if (loc != oldloc) page = 0;
         }
       }
       if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
@@ -439,6 +440,7 @@ extension BaseActionsRules on TerraSimulation {
             (locations[loc].city != locations[loc].type ||
                 locations[loc].city != squadLocation.city)) {
           loc = locations[loc].parent;
+          page = 0;
         } else {
           activeSquad!.activity.type = ACTIVITY_NONE;
           break;
@@ -453,283 +455,219 @@ extension BaseActionsRules on TerraSimulation {
       erase();
       locationHeader();
       printLocation(loc);
-      if (locations[loc].canBeFortified()) {
-        if (ledger.getFunds() >= 2000) {
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        } else {
-          setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-        }
-        move(8, 1);
-        if (locations[loc].type == SITE_OUTDOOR_BUNKER) {
-          addText("W - Repair the Bunker Fortifications (\$2000)");
-        } else if (locations[loc].type == SITE_RESIDENTIAL_BOMBSHELTER) {
-          addText("W - Fortify the Bomb Shelter Entrances (\$2000)");
-        } else {
-          addText("W - Fortify the Compound for a Siege (\$2000)");
-        }
+      final site = locations[loc];
+      final offers = <int, (int, int)>{};
+      void offer(int row, int key, int price, int upgrade, String label) {
+        if (site.compoundWalls & upgrade != 0) return;
+        final affordable = ledger.getFunds() >= price;
+        if (affordable) offers[key] = (price, upgrade);
+        setColor(
+          affordable ? COLOR_WHITE : COLOR_BLACK,
+          COLOR_BLACK,
+          !affordable,
+          false,
+        );
+        final amount = price >= 10000 ? "${price ~/ 1000},000" : "$price";
+        textAt(row, 1, "$label (\$$amount)");
+        if (affordable) markChoice(row, 1, screen.x - 1, key);
       }
-      if (locations[loc].compoundWalls & COMPOUND_CAMERAS == 0) {
-        if (ledger.getFunds() >= 2000) {
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        } else {
-          setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-        }
-        move(9, 1);
-        addText("C - Place Security Cameras around the Compound (\$2000)");
+
+      if (site.canBeFortified()) {
+        offer(8, Key.w, 2000, COMPOUND_BASIC, switch (site.type) {
+          SITE_OUTDOOR_BUNKER => "W - Repair the Bunker Fortifications",
+          SITE_RESIDENTIAL_BOMBSHELTER =>
+            "W - Fortify the Bomb Shelter Entrances",
+          _ => "W - Fortify the Compound for a Siege",
+        });
       }
-      if (locations[loc].canBeTrapped()) {
-        if (ledger.getFunds() >= 3000) {
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        } else {
-          setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-        }
-        move(10, 1);
-        addText("B - Place Booby Traps throughout the Compound (\$3000)");
-      }
-      if (locations[loc].canInstallTanktraps()) {
-        if (ledger.getFunds() >= 3000) {
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        } else {
-          setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-        }
-        move(11, 1);
-        addText("T - Ring the Compound with Tank Traps (\$3000)");
-      }
-      if (locations[loc].compoundWalls & COMPOUND_GENERATOR == 0) {
-        if (ledger.getFunds() >= 3000) {
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        } else {
-          setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-        }
-        move(12, 1);
-        addText("G - Buy a Generator for emergency electricity (\$3000)");
-      }
-      if (locations[loc].compoundWalls & COMPOUND_AAGUN == 0) {
-        if (laws[LAW_GUNCONTROL] == ALIGN_ARCHCONSERVATIVE) {
-          if (ledger.getFunds() >= 35000) {
-            setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-          }
-          move(13, 1);
-          addText(
-            "A - Install a perfectly legal Anti-Aircraft gun on the roof (\$35,000)",
-          );
-        } else {
-          if (ledger.getFunds() >= 200000) {
-            setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-          } else {
-            setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-          }
-          move(13, 1);
-          addText(
-            "A - Install and conceal an illegal Anti-Aircraft gun on the roof (\$200,000)",
-          );
-        }
-      }
-      if (locations[loc].compoundWalls & COMPOUND_PRINTINGPRESS == 0) {
-        if (ledger.getFunds() >= 3000) {
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        } else {
-          setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-        }
-        move(14, 1);
-        addText(
-          "P - Buy a Printing Press to start your own newspaper (\$3000)",
+      offer(
+        9,
+        Key.c,
+        2000,
+        COMPOUND_CAMERAS,
+        "C - Place Security Cameras around the Compound",
+      );
+      if (site.canBeTrapped()) {
+        offer(
+          10,
+          Key.b,
+          3000,
+          COMPOUND_TRAPS,
+          "B - Place Booby Traps throughout the Compound",
         );
       }
-      if (locations[loc].canHaveBusinessfront()) {
-        if (ledger.getFunds() >= 3000) {
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        } else {
-          setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-        }
-        move(15, 1);
-        addText("F - Setup a Business Front to ward off suspicion (\$3000)");
+      if (site.canInstallTanktraps()) {
+        offer(
+          11,
+          Key.t,
+          3000,
+          COMPOUND_TANKTRAPS,
+          "T - Ring the Compound with Tank Traps",
+        );
       }
-      if (ledger.getFunds() >= 150) {
-        setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      offer(
+        12,
+        Key.g,
+        3000,
+        COMPOUND_GENERATOR,
+        "G - Buy a Generator for emergency electricity",
+      );
+      if (laws[LAW_GUNCONTROL] == ALIGN_ARCHCONSERVATIVE) {
+        offer(
+          13,
+          Key.a,
+          35000,
+          COMPOUND_AAGUN,
+          "A - Install a perfectly legal Anti-Aircraft gun on the roof",
+        );
       } else {
-        setColor(COLOR_BLACK, COLOR_BLACK, true, false);
+        offer(
+          13,
+          Key.a,
+          200000,
+          COMPOUND_AAGUN,
+          "A - Install and conceal an illegal Anti-Aircraft gun on the roof",
+        );
       }
-      move(16, 1);
-      addText("R - Stockpile 20 daily rations of food (\$150)");
-      move(17, 1);
-      addText("Enter - Done");
+      offer(
+        14,
+        Key.p,
+        3000,
+        COMPOUND_PRINTINGPRESS,
+        "P - Buy a Printing Press to start your own newspaper",
+      );
+      if (site.canHaveBusinessfront()) {
+        offer(
+          15,
+          Key.f,
+          3000,
+          0,
+          "F - Setup a Business Front to ward off suspicion",
+        );
+      }
+      offer(16, Key.r, 150, 0, "R - Stockpile 20 daily rations of food");
+      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+      doneChoice(17, 1);
       final c = await getKey();
       if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
         break;
       }
-      if (c == Key.w) {
-        if (locations[loc].canBeFortified() && ledger.getFunds() >= 2000) {
-          ledger.subtractFunds(2000, EXPENSE_COMPOUND);
-          locations[loc].compoundWalls |= COMPOUND_BASIC;
-        }
-      }
-      if (c == Key.c) {
-        if (locations[loc].compoundWalls & COMPOUND_CAMERAS == 0 &&
-            ledger.getFunds() >= 2000) {
-          ledger.subtractFunds(2000, EXPENSE_COMPOUND);
-          locations[loc].compoundWalls |= COMPOUND_CAMERAS;
-        }
-      }
-      if (c == Key.b) {
-        if (locations[loc].canBeTrapped() && ledger.getFunds() >= 3000) {
-          ledger.subtractFunds(3000, EXPENSE_COMPOUND);
-          locations[loc].compoundWalls |= COMPOUND_TRAPS;
-        }
-      }
-      if (c == Key.t) {
-        if (locations[loc].canInstallTanktraps() && ledger.getFunds() >= 3000) {
-          ledger.subtractFunds(3000, EXPENSE_COMPOUND);
-          locations[loc].compoundWalls |= COMPOUND_TANKTRAPS;
-        }
-      }
-      if (c == Key.g) {
-        if (locations[loc].compoundWalls & COMPOUND_GENERATOR == 0 &&
-            ledger.getFunds() >= 3000) {
-          ledger.subtractFunds(3000, EXPENSE_COMPOUND);
-          locations[loc].compoundWalls |= COMPOUND_GENERATOR;
-        }
-      }
-      if (c == Key.a) {
-        int aagunPrice = 200000;
-        if (laws[LAW_GUNCONTROL] == ALIGN_ARCHCONSERVATIVE) {
-          aagunPrice = 35000;
-        }
-        if (locations[loc].compoundWalls & COMPOUND_AAGUN == 0 &&
-            ledger.getFunds() >= aagunPrice) {
-          ledger.subtractFunds(aagunPrice, EXPENSE_COMPOUND);
-          locations[loc].compoundWalls |= COMPOUND_AAGUN;
-        }
-      }
-      if (c == Key.p) {
-        if (locations[loc].compoundWalls & COMPOUND_PRINTINGPRESS == 0 &&
-            ledger.getFunds() >= 3000) {
-          ledger.subtractFunds(3000, EXPENSE_COMPOUND);
-          locations[loc].compoundWalls |= COMPOUND_PRINTINGPRESS;
-        }
-      }
-      if (c == Key.r) {
-        if (ledger.getFunds() >= 150) {
-          ledger.subtractFunds(150, EXPENSE_COMPOUND);
-          locations[loc].compoundStores += 20;
-        }
-      }
+      final purchase = offers[c];
+      if (purchase == null) continue;
+      ledger.subtractFunds(purchase.$1, EXPENSE_COMPOUND);
+      site.compoundWalls |= purchase.$2;
+      if (c == Key.r) site.compoundStores += 20;
       if (c == Key.f) {
-        if (locations[loc].canHaveBusinessfront() &&
-            ledger.getFunds() >= 3000) {
-          ledger.subtractFunds(3000, EXPENSE_COMPOUND);
-          do {
-            locations[loc].frontBusiness = rng.draw(BUSINESSFRONTNUM);
-            lastName(locations[loc].frontName, true);
-            locations[loc].frontName.append(" ");
-            switch (locations[loc].frontBusiness) {
-              case BUSINESSFRONT_INSURANCE:
-                switch (rng.draw(7)) {
-                  case 0:
-                    locations[loc].frontName.append("Auto");
-                    locations[loc].frontShortname.setText("Auto");
-                  case 1:
-                    locations[loc].frontName.append("Life");
-                    locations[loc].frontShortname.setText("Life");
-                  case 2:
-                    locations[loc].frontName.append("Health");
-                    locations[loc].frontShortname.setText("Health");
-                  case 3:
-                    locations[loc].frontName.append("Home");
-                    locations[loc].frontShortname.setText("Home");
-                  case 4:
-                    locations[loc].frontName.append("Boat");
-                    locations[loc].frontShortname.setText("Boat");
-                  case 5:
-                    locations[loc].frontName.append("Fire");
-                    locations[loc].frontShortname.setText("Fire");
-                  case 6:
-                    locations[loc].frontName.append("Flood");
-                    locations[loc].frontShortname.setText("Flood");
-                }
-                locations[loc].frontName.append(" Insurance");
-                locations[loc].frontShortname.append(" Ins.");
-              case BUSINESSFRONT_TEMPAGENCY:
-                switch (rng.draw(7)) {
-                  case 0:
-                    locations[loc].frontName.append("Temp Agency");
-                    locations[loc].frontShortname.setText("Agency");
-                  case 1:
-                    locations[loc].frontName.append("Manpower, LLC");
-                    locations[loc].frontShortname.setText("Manpower");
-                  case 2:
-                    locations[loc].frontName.append("Staffing, Inc");
-                    locations[loc].frontShortname.setText("Staff");
-                  case 3:
-                    locations[loc].frontName.append("Labor Ready");
-                    locations[loc].frontShortname.setText("Labor");
-                  case 4:
-                    locations[loc].frontName.append("Employment");
-                    locations[loc].frontShortname.setText("Employ");
-                  case 5:
-                    locations[loc].frontName.append("Services");
-                    locations[loc].frontShortname.setText("Services");
-                  case 6:
-                    locations[loc].frontName.append("Solutions");
-                    locations[loc].frontShortname.setText("Solutns");
-                }
-              case BUSINESSFRONT_RESTAURANT:
-                switch (rng.draw(7)) {
-                  case 0:
-                    locations[loc].frontName.append("Fried Chicken");
-                    locations[loc].frontShortname.setText("Chicken");
-                  case 1:
-                    locations[loc].frontName.append("Hamburgers");
-                    locations[loc].frontShortname.setText("Burgers");
-                  case 2:
-                    locations[loc].frontName.append("Steakhouse");
-                    locations[loc].frontShortname.setText("Steak");
-                  case 3:
-                    locations[loc].frontName.append("Wok Buffet");
-                    locations[loc].frontShortname.setText("Wok");
-                  case 4:
-                    locations[loc].frontName.append("Thai Cuisine");
-                    locations[loc].frontShortname.setText("Thai");
-                  case 5:
-                    locations[loc].frontName.append("Pizzeria");
-                    locations[loc].frontShortname.setText("Pizza");
-                  case 6:
-                    locations[loc].frontName.append("Fine Dining");
-                    locations[loc].frontShortname.setText("Diner");
-                }
-              case BUSINESSFRONT_MISCELLANEOUS:
-                switch (rng.draw(7)) {
-                  case 0:
-                    locations[loc].frontName.append("Real Estate");
-                    locations[loc].frontShortname.setText("Realty");
-                  case 1:
-                    locations[loc].frontName.append("Imported Goods");
-                    locations[loc].frontShortname.setText("Import");
-                  case 2:
-                    locations[loc].frontName.append("Waste Disposal");
-                    locations[loc].frontShortname.setText("Disposal");
-                  case 3:
-                    locations[loc].frontName.append("Liquor Shop");
-                    locations[loc].frontShortname.setText("Liquor");
-                  case 4:
-                    locations[loc].frontName.append("Antiques");
-                    locations[loc].frontShortname.setText("Antique");
-                  case 5:
-                    locations[loc].frontName.append("Repair, Inc");
-                    locations[loc].frontShortname.setText("Repair");
-                  case 6:
-                    locations[loc].frontName.append("Pet Store");
-                    locations[loc].frontShortname.setText("Pets");
-                }
-            }
-          } while (locations[loc].duplicatelocation());
-        }
+        do {
+          locations[loc].frontBusiness = rng.draw(BUSINESSFRONTNUM);
+          lastName(locations[loc].frontName, true);
+          locations[loc].frontName.append(" ");
+          switch (locations[loc].frontBusiness) {
+            case BUSINESSFRONT_INSURANCE:
+              switch (rng.draw(7)) {
+                case 0:
+                  locations[loc].frontName.append("Auto");
+                  locations[loc].frontShortname.setText("Auto");
+                case 1:
+                  locations[loc].frontName.append("Life");
+                  locations[loc].frontShortname.setText("Life");
+                case 2:
+                  locations[loc].frontName.append("Health");
+                  locations[loc].frontShortname.setText("Health");
+                case 3:
+                  locations[loc].frontName.append("Home");
+                  locations[loc].frontShortname.setText("Home");
+                case 4:
+                  locations[loc].frontName.append("Boat");
+                  locations[loc].frontShortname.setText("Boat");
+                case 5:
+                  locations[loc].frontName.append("Fire");
+                  locations[loc].frontShortname.setText("Fire");
+                case 6:
+                  locations[loc].frontName.append("Flood");
+                  locations[loc].frontShortname.setText("Flood");
+              }
+              locations[loc].frontName.append(" Insurance");
+              locations[loc].frontShortname.append(" Ins.");
+            case BUSINESSFRONT_TEMPAGENCY:
+              switch (rng.draw(7)) {
+                case 0:
+                  locations[loc].frontName.append("Temp Agency");
+                  locations[loc].frontShortname.setText("Agency");
+                case 1:
+                  locations[loc].frontName.append("Manpower, LLC");
+                  locations[loc].frontShortname.setText("Manpower");
+                case 2:
+                  locations[loc].frontName.append("Staffing, Inc");
+                  locations[loc].frontShortname.setText("Staff");
+                case 3:
+                  locations[loc].frontName.append("Labor Ready");
+                  locations[loc].frontShortname.setText("Labor");
+                case 4:
+                  locations[loc].frontName.append("Employment");
+                  locations[loc].frontShortname.setText("Employ");
+                case 5:
+                  locations[loc].frontName.append("Services");
+                  locations[loc].frontShortname.setText("Services");
+                case 6:
+                  locations[loc].frontName.append("Solutions");
+                  locations[loc].frontShortname.setText("Solutns");
+              }
+            case BUSINESSFRONT_RESTAURANT:
+              switch (rng.draw(7)) {
+                case 0:
+                  locations[loc].frontName.append("Fried Chicken");
+                  locations[loc].frontShortname.setText("Chicken");
+                case 1:
+                  locations[loc].frontName.append("Hamburgers");
+                  locations[loc].frontShortname.setText("Burgers");
+                case 2:
+                  locations[loc].frontName.append("Steakhouse");
+                  locations[loc].frontShortname.setText("Steak");
+                case 3:
+                  locations[loc].frontName.append("Wok Buffet");
+                  locations[loc].frontShortname.setText("Wok");
+                case 4:
+                  locations[loc].frontName.append("Thai Cuisine");
+                  locations[loc].frontShortname.setText("Thai");
+                case 5:
+                  locations[loc].frontName.append("Pizzeria");
+                  locations[loc].frontShortname.setText("Pizza");
+                case 6:
+                  locations[loc].frontName.append("Fine Dining");
+                  locations[loc].frontShortname.setText("Diner");
+              }
+            case BUSINESSFRONT_MISCELLANEOUS:
+              switch (rng.draw(7)) {
+                case 0:
+                  locations[loc].frontName.append("Real Estate");
+                  locations[loc].frontShortname.setText("Realty");
+                case 1:
+                  locations[loc].frontName.append("Imported Goods");
+                  locations[loc].frontShortname.setText("Import");
+                case 2:
+                  locations[loc].frontName.append("Waste Disposal");
+                  locations[loc].frontShortname.setText("Disposal");
+                case 3:
+                  locations[loc].frontName.append("Liquor Shop");
+                  locations[loc].frontShortname.setText("Liquor");
+                case 4:
+                  locations[loc].frontName.append("Antiques");
+                  locations[loc].frontShortname.setText("Antique");
+                case 5:
+                  locations[loc].frontName.append("Repair, Inc");
+                  locations[loc].frontShortname.setText("Repair");
+                case 6:
+                  locations[loc].frontName.append("Pet Store");
+                  locations[loc].frontShortname.setText("Pets");
+              }
+          }
+        } while (locations[loc].duplicatelocation());
       }
     }
   }
 
   Future<void> setVehicles() async {
-    int p = 0;
     int l = 0;
     if (activeSquad == null) {
       return;
@@ -743,28 +681,20 @@ extension BaseActionsRules on TerraSimulation {
       int x = 1;
       int y = 10;
       final str = FixedText(200);
+      final assignedHere = {
+        for (final member in activeSquad!.squad)
+          if (member != null && member.alive) member.prefCarid,
+      };
+      final assignedElsewhere = {
+        for (final member in pool)
+          if (member.alive &&
+              member.squadId != -1 &&
+              member.squadId != activeSquad!.id)
+            member.prefCarid,
+      };
       for (l = page * 18; l < vehicles.length && l < page * 18 + 18; l++) {
-        bool thisSquad = false;
-        bool anotherSquad = false;
-        for (p = 0; p < 6; p++) {
-          if (activeSquad!.squad[p] == null) {
-            continue;
-          }
-          if (activeSquad!.squad[p]!.alive &&
-              activeSquad!.squad[p]!.prefCarid == vehicles[l].id()) {
-            thisSquad = true;
-            break;
-          }
-        }
-        for (p = 0; p < pool.length; p++) {
-          if (pool[p].squadId != -1 &&
-              pool[p].alive &&
-              pool[p].prefCarid == vehicles[l].id() &&
-              pool[p].squadId != activeSquad!.id) {
-            anotherSquad = true;
-            break;
-          }
-        }
+        final thisSquad = assignedHere.contains(vehicles[l].id());
+        final anotherSquad = assignedElsewhere.contains(vehicles[l].id());
         if (thisSquad && anotherSquad) {
           setColor(COLOR_RED, COLOR_BLACK, true, false);
         } else if (anotherSquad) {
@@ -779,6 +709,8 @@ extension BaseActionsRules on TerraSimulation {
         str.append(" - ");
         str.append(vehicles[l].fullname(true));
         textAt(y, x, str);
+        markChoice(y, x, 1, upperA + l % 18);
+        markChoice(y, x + 4, math.min(22, str.length - 4), Key.a + l % 18);
         x += 26;
         if (x > 53) {
           x = 1;
@@ -799,9 +731,9 @@ extension BaseActionsRules on TerraSimulation {
       textAt(
         18,
         1,
-        "Press a letter to specify passengers for that Liberal vehicle",
+        "Press a letter or click a vehicle name to assign passengers.",
       );
-      textAt(19, 1, "Capitalize the letter to designate a driver.");
+      textAt(19, 1, "Capitalize or click its letter to designate a driver.");
       textAt(
         20,
         1,
@@ -822,7 +754,8 @@ extension BaseActionsRules on TerraSimulation {
         1,
         "       These cars may be used by both squads but not on the same day.",
       );
-      textAt(24, 1, "Enter - Done");
+      doneChoice(24, 1);
+      markPartyChoices();
       final c = await getKeyCaseSensitive();
       if (c >= upperA && c <= upperR) {
         final slot = c - upperA + page * 18;
@@ -841,6 +774,7 @@ extension BaseActionsRules on TerraSimulation {
           if (choice) {
             setColor(COLOR_WHITE, COLOR_BLACK, true, false);
             textAt(8, 20, "Choose a Liberal squad member to drive it.");
+            markPartyChoices();
             c = await getKey();
           }
           if (c >= Key.num1 && c <= Key.num6) {
@@ -872,6 +806,7 @@ extension BaseActionsRules on TerraSimulation {
           if (choice) {
             setColor(COLOR_WHITE, COLOR_BLACK, true, false);
             textAt(8, 20, "Choose a Liberal squad member to be a passenger.");
+            markPartyChoices();
             c = await getKey();
           }
           if (c >= Key.num1 && c <= Key.num6) {

@@ -181,6 +181,31 @@ extension CommonDisplayRules on TerraSimulation {
   String _headerText(String value, int width) =>
       value.length <= width ? value : "${value.substring(0, width - 3)}...";
 
+  void markPartyChoices() {
+    final squad = activeSquad;
+    if (squad == null) return;
+    if (partyStatus != -1) {
+      markChoice(1, 0, 1, Key.num1 + partyStatus);
+      return;
+    }
+    for (final (slot, member) in squad.squad.indexed) {
+      if (member != null) {
+        markChoice(
+          slot + 2,
+          0,
+          math.min(22, member.name.length + 2),
+          Key.num1 + slot,
+        );
+      }
+    }
+  }
+
+  void doneChoice(int row, int column) {
+    const label = "Enter - Done";
+    textAt(row, column, label);
+    markChoice(row, column, label.length, ENTER);
+  }
+
   void printParty() {
     final party = <Creature?>[null, null, null, null, null, null];
     if (activeSquad != null) {
@@ -828,10 +853,12 @@ extension CommonDisplayRules on TerraSimulation {
     }
   }
 
-  Future<void> fullStatus(int p) async {
-    if (activeSquad == null) {
-      return;
-    }
+  Future<void> fullStatus(int p, {Creature? candidate}) async {
+    final party = candidate == null
+        ? activeSquad?.squad
+        : <Creature?>[candidate];
+    if (party == null || party[p] == null) return;
+    final canCycle = party.length > 1 && party[1] != null;
     const pagenum = 3;
     int page = 0;
     while (true) {
@@ -840,26 +867,26 @@ extension CommonDisplayRules on TerraSimulation {
       move(0, 0);
       addText("Profile of a Liberal");
       if (page == 0) {
-        printLiberalStats(activeSquad!.squad[p]!);
+        printLiberalStats(party[p]!);
       } else if (page == 1) {
-        printLiberalSkills(activeSquad!.squad[p]!);
+        printLiberalSkills(party[p]!);
       } else if (page == 2) {
-        printLiberalCrimes(activeSquad!.squad[p]!);
+        printLiberalCrimes(party[p]!);
       }
       move(23, 0);
       addText("N - Change Code Name      G - Fix Gender Label");
-      if (activeSquad!.squad[1] != null) {
+      if (canCycle) {
         addText("    LEFT/RIGHT - Other Liberals");
       }
       move(24, 0);
       addText("Press any other key to continue the Struggle");
       addText("    UP/DOWN  - More Info");
       final c = await getKey();
-      if (activeSquad!.squad[1] != null && (c == KEY_LEFT || c == KEY_RIGHT)) {
+      if (canCycle && (c == KEY_LEFT || c == KEY_RIGHT)) {
         final sx = c == KEY_LEFT ? -1 : 1;
         do {
           p = (p + 6 + sx).remainder(6);
-        } while (activeSquad!.squad[p] == null);
+        } while (party[p] == null);
       } else if (c == KEY_DOWN) {
         page++;
         page = page.remainder(pagenum);
@@ -884,14 +911,14 @@ extension CommonDisplayRules on TerraSimulation {
         await enterName(
           24,
           0,
-          activeSquad!.squad[p]!.name,
+          party[p]!.name,
           CREATURE_NAMELEN,
-          activeSquad!.squad[p]!.properName.toString(),
+          party[p]!.properName.toString(),
         );
       } else if (c == Key.g) {
-        activeSquad!.squad[p]!.genderLiberal++;
-        if (activeSquad!.squad[p]!.genderLiberal > 2) {
-          activeSquad!.squad[p]!.genderLiberal = 0;
+        party[p]!.genderLiberal++;
+        if (party[p]!.genderLiberal > 2) {
+          party[p]!.genderLiberal = 0;
         }
       } else {
         break;
@@ -1687,6 +1714,7 @@ extension CommonDisplayRules on TerraSimulation {
   }
 
   void addNextPageStr() {
+    final start = screen.x;
     if (pageUp == 91) {
       addText("] - Next");
     } else if (pageUp == 46) {
@@ -1694,9 +1722,11 @@ extension CommonDisplayRules on TerraSimulation {
     } else {
       addText("PGDN - Next");
     }
+    markChoice(screen.y, start, screen.x - start, pageDown);
   }
 
   void addPrevPageStr() {
+    final start = screen.x;
     if (pageUp == 91) {
       addText("[ - Previous");
     } else if (pageUp == 46) {
@@ -1704,15 +1734,32 @@ extension CommonDisplayRules on TerraSimulation {
     } else {
       addText("PGUP - Previous");
     }
+    markChoice(screen.y, start, screen.x - start, pageUp);
   }
 
-  void addPageStr() {
+  void addPageStr({bool previous = false, bool next = false}) {
+    final start = screen.x;
     if (pageUp == 91) {
       addText("[] to view other Liberal pages.");
     } else if (pageUp == 46) {
       addText("; and : to view other Liberal pages.");
     } else {
       addText("PGUP/PGDN to view other Liberal pages.");
+    }
+    final size = pageUp == 91 || pageUp == 46 ? 1 : 4;
+    if (previous) markChoice(screen.y, start, size, pageUp);
+    if (next) {
+      markChoice(
+        screen.y,
+        start +
+            (pageUp == 91
+                ? 1
+                : pageUp == 46
+                ? 6
+                : 5),
+        size,
+        pageDown,
+      );
     }
   }
 

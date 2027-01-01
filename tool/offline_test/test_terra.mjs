@@ -64,6 +64,7 @@ try {
           if (data.type === 'music') output.tracks.push(data.data);
           if (data.type === 'exit') output.exited = true;
           if (data.type === 'error') output.error = data.data;
+          if (data.type === 'saveFailure') output.failures = (output.failures ?? 0) + 1;
           if (data.type !== 'frame') return;
           let chars = '';
           for (let i=0; i<data.bytes.length; i+=3) {
@@ -126,6 +127,14 @@ try {
   await waitForTitle();
   await checkAudio();
   await capture('title');
+  if (process.argv.includes('--clicks')) {
+    // At the fixed 1280x720 viewport, the title music prompt is row 21.
+    await page.mouse.click(640, 140);
+    await page.mouse.click(640, 558);
+    await page.waitForFunction(() => observed.text.includes('turn on some Music'));
+    await press('m');
+    console.log('PASS blank click ignored and title music toggled by mouse.');
+  }
   assert.match((await press('m')).text, /turn on some Music/);
   assert.match((await press('m')).text, /turn off the Music/);
   assert.match((await press('Space')).text, /Advanced Gameplay Options/);
@@ -151,7 +160,13 @@ try {
   assert.ok(state.text.includes(hq), state.text);
   assert.match(state.text, /1 test +/);
   await capture('hq');
-  const agenda = (await press('l')).text;
+  if (process.argv.includes('--clicks')) {
+    await page.mouse.click(740, 558);
+    await page.waitForFunction(() => observed.text.includes('Vice President'));
+  } else {
+    await press('l');
+  }
+  const agenda = (await result()).text;
   assert.match(agenda, /Vice President/);
   const issues = (await press('PageDown')).text;
   assert.match(issues, /The Status of the Liberal Agenda/);
@@ -204,6 +219,27 @@ try {
     await page.goto(origin+base);
     await waitForTitle();
     assert.match((await press('Space')).text, /Jan\. 4, 2009/);
+    // Create a genuine revision conflict in this isolated browser profile.
+    const other = await context.newPage();
+    await other.goto(origin+base+'saves.html');
+    await other.waitForSelector('#export:enabled');
+    await other.evaluate(async profile => {
+      const slot = await TerraStorage.open(profile);
+      await slot.write(await slot.load());
+      slot.close();
+    },content.profile);
+    await page.bringToFront();
+    await page.keyboard.press('x');
+    await page.waitForFunction(() => observed.failures === 1);
+    await page.keyboard.press('r');
+    await page.waitForFunction(() => observed.failures === 2);
+    const [download] = await Promise.all([page.waitForEvent('download'),page.keyboard.press('e')]);
+    await other.setInputFiles('#file',await download.path());
+    await other.waitForSelector('#review');
+    assert.match(await other.textContent('#incoming'),/January 4, 2009/);
+    assert.equal((await result()).exited,false);
+    await other.close();
+    console.log('PASS stale game stays paused, retry respects conflict, pending export validates.');
   }
   assert.deepEqual(errors, []);
   console.log('PASS', engine, 'Terra Vitae founder, audio toggles, autosave, exit, offline reload and next day.');

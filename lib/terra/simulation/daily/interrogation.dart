@@ -316,7 +316,7 @@ extension DailyInterrogationRules on TerraSimulation {
         addText("Press Enter to Confirm the Plan");
         showInterrogationSidebar(cr, a);
         final c = await getKey();
-        if (c >= Key.a && c <= Key.e) {
+        if (!techniques[TECHNIQUE_KILL] && c >= Key.a && c <= Key.e) {
           techniques[c - Key.a] = !techniques[c - Key.a];
         }
         if (c == Key.k) {
@@ -325,16 +325,6 @@ extension DailyInterrogationRules on TerraSimulation {
         if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
           break;
         }
-      }
-      if (techniques[TECHNIQUE_PROPS] && ledger.getFunds() >= 250) {
-        ledger.subtractFunds(250, EXPENSE_HOSTAGE);
-      } else {
-        techniques[TECHNIQUE_PROPS] = false;
-      }
-      if (techniques[TECHNIQUE_DRUGS] && ledger.getFunds() >= 50) {
-        ledger.subtractFunds(50, EXPENSE_HOSTAGE);
-      } else {
-        techniques[TECHNIQUE_DRUGS] = false;
       }
       if (techniques[TECHNIQUE_KILL]) {
         erase();
@@ -441,6 +431,16 @@ extension DailyInterrogationRules on TerraSimulation {
           }
           return;
         }
+      }
+      if (techniques[TECHNIQUE_PROPS] && ledger.getFunds() >= 250) {
+        ledger.subtractFunds(250, EXPENSE_HOSTAGE);
+      } else {
+        techniques[TECHNIQUE_PROPS] = false;
+      }
+      if (techniques[TECHNIQUE_DRUGS] && ledger.getFunds() >= 50) {
+        ledger.subtractFunds(50, EXPENSE_HOSTAGE);
+      } else {
+        techniques[TECHNIQUE_DRUGS] = false;
       }
       erase();
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -1452,9 +1452,13 @@ extension DailyInterrogationRules on TerraSimulation {
       }
       // Death
       if (!cr.alive || cr.blood < 1) {
-        await cr.die();
-        if (cr.type == CREATURE_TERRAVITAE_LEADER) {
-          newsStories.add(tvLeaderDiesStory(cr, TVDEATH_INTERROGATION)!);
+        // Earlier scenes may have already applied lobby and army effects
+        // and published the leader's specific cause of death.
+        if (cr.alive) {
+          await cr.die();
+          if (cr.type == CREATURE_TERRAVITAE_LEADER) {
+            newsStories.add(tvLeaderDiesStory(cr, TVDEATH_INTERROGATION)!);
+          }
         }
         statKills++;
         move(++y, 0);

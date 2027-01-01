@@ -118,7 +118,7 @@ extension DailyActivitiesRules on TerraSimulation {
     } else if (cr.squadId != -1) {
       final sq = getSquad(cr.squadId);
       for (int l = 0; l < squads[sq].loot.length; l++) {
-        if (squads[sq].loot[l].isArmor()) {
+        if (squads[sq].loot[l].isArmor() && !squads[sq].loot[l].empty()) {
           final Armor? a = squads[sq].loot[l] as Armor?;
           if (a!.isBloody() || a.isDamaged()) {
             armor = a;
@@ -135,7 +135,8 @@ extension DailyActivitiesRules on TerraSimulation {
     for (int passnum = 0; passnum < 3 && !dothis; passnum++) {
       if (armor == null && cr.location != -1) {
         for (int l = 0; l < locations[cr.location].loot.length; l++) {
-          if (locations[cr.location].loot[l].isArmor()) {
+          if (locations[cr.location].loot[l].isArmor() &&
+              !locations[cr.location].loot[l].empty()) {
             final Armor? a = locations[cr.location].loot[l] as Armor?;
             switch (passnum) {
               case 0:
@@ -1787,6 +1788,7 @@ extension DailyActivitiesRules on TerraSimulation {
           "selling brownies",
           clearformess.value,
         );
+        continue;
       }
       int money =
           brownies[s].skillRoll(SKILL_PERSUASION) +
@@ -2231,6 +2233,7 @@ extension DailyActivitiesRules on TerraSimulation {
           }
           gameLog.nextMessage();
         }
+        if (!graffiti[s].getWeapon().canGraffiti()) continue;
         int issue = VIEW_LIBERALCRIMESQUAD;
         int power = 1;
         if (clearformess.value != 0) {
@@ -5191,6 +5194,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addChar((y + upperA - 2).toSigned(8));
         addText(" - ");
         addText(vehicleTypes[cart[p]].longname());
+        markChoice(y, 0, math.min(49, screen.x), Key.a + p - page * 19);
         move(y++, 49);
         difficulty = vehicleTypes[cart[p]].stealDifficultytofind();
         switch (difficulty) {
@@ -5233,7 +5237,15 @@ extension DailyActivitiesRules on TerraSimulation {
       move(22, 0);
       addText("Press a Letter to select a Type of Car");
       move(23, 0);
-      addPageStr();
+      if (page > 0) {
+        addPrevPageStr();
+        markChoice(23, 0, screen.x, pageUp);
+      }
+      if ((page + 1) * 19 < cart.length) {
+        move(23, 24);
+        addNextPageStr();
+        markChoice(23, 24, screen.x - 24, pageDown);
+      }
       final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
