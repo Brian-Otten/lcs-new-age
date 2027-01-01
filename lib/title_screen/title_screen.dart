@@ -253,9 +253,20 @@ Future<void> interfaceOptionsMenu() async {
       console.y + 1,
       8,
       x2: 72,
-      "This option changes the size of the font in the game. Sizes that are "
-      "too large for the screen will be scaled down and may cause small "
-      "black lines to appear. Default is 16.",
+      "Sets the base font size. Default is 16.",
+    );
+    addOptionText(
+      console.y + 1,
+      4,
+      "F",
+      "F - Game Panel Size: &G${gameOptions.panelSize.label}&x",
+    );
+    setColor(midGray);
+    addparagraph(
+      console.y + 1,
+      8,
+      x2: 72,
+      "Cycle through 100%, 150%, 200%, 250% and Fit to Window.",
     );
     addOptionText(console.y + 1, 4, "B", "B - Back to Title Screen");
 
@@ -283,6 +294,9 @@ Future<void> interfaceOptionsMenu() async {
         if (gameOptions.fontSize < GameOptions.minFontSize) {
           gameOptions.fontSize = GameOptions.minFontSize;
         }
+        await gameOptions.save();
+      case Key.f:
+        gameOptions.panelSize = gameOptions.panelSize.next;
         await gameOptions.save();
       case Key.i:
         gameOptions.fontSize = gameOptions.fontSize + 1;
