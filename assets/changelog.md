@@ -1,5 +1,5 @@
 ## New Age — Skill growth
-* Open **N → 3** for two new switches in **Growth and economy**. Both start off. Use **O → G → 3** to save defaults for future campaigns.
+* Open **N → 3** for **Growth and economy**. Select **G** or **H** to read the description, press **Space** to toggle and **Enter** to apply. Both start off. Use **O → G → 3** to edit defaults for future campaigns.
 * **G — Attribute-based skill XP** uses the current attribute after Juice, age, injuries and blood loss. A score of 3 gives half XP, 6 gives normal XP and 12 gives double XP.
 * **H — Instant raid level-ups** lets the squad gain multiple levels during a raid and its escape. New levels count on the next roll. The governing attribute still caps each skill.
 
