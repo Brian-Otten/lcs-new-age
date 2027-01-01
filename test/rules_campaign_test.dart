@@ -305,6 +305,44 @@ void main() {
   );
 
   test(
+    'Growth switches work by key and click and persist as campaign defaults',
+    () async {
+      final input = _Input(['3', 'g', (12, 57), 'Enter', 'Enter']);
+      console = input;
+      await campaignOptions(editDefaults: true);
+      expect(
+        input.screens[1],
+        matches(RegExp(r'Attribute-based skill XP +Off')),
+      );
+      expect(input.screens[1], matches(RegExp(r'Instant raid level-ups +Off')));
+      expect(
+        input.screens[2],
+        matches(RegExp(r'Attribute-based skill XP +On')),
+      );
+      expect(input.screens[2], matches(RegExp(r'Instant raid level-ups +Off')));
+      expect(input.screens[3], matches(RegExp(r'Instant raid level-ups +On')));
+      expect(input.screens.last, contains('Growth and economy (2)'));
+      expect(input.keys, isEmpty);
+
+      final saved = await CampaignPreset.loadDefaults();
+      expect(saved.rules[Rule.attributeSkillXp], 1);
+      expect(saved.rules[Rule.raidSkillUps], 1);
+      console = _Input([
+        't',
+        ...'raidSkillUps'.split(''),
+        'Enter',
+        'a',
+        'Escape',
+        'Enter',
+      ]);
+      final campaign = (await campaignOptions())!;
+      expect(campaign.rules[Rule.attributeSkillXp], 1);
+      expect(campaign.rules[Rule.raidSkillUps], 0);
+      expect((await CampaignPreset.loadDefaults()).rules[Rule.raidSkillUps], 1);
+    },
+  );
+
+  test(
     'category five edits all Juice rules by mouse and persists defaults',
     () async {
       const group = CampaignSection.juice;

@@ -14,7 +14,9 @@ Our focus is on keeping long campaigns playable.
 
 ## Custom campaigns
 
-Choose **N** to set the starting world, founder, economy and difficulty. Press **5** for [Juice and combat rewards](mods/README.md#juice-and-ranks). **T** searches the major rules. **D** lists the default scenario and any scenarios added by XML mods. Use **O → G** to save future defaults. You can also import [a sample campaign](mods/head_start.json).
+Choose **N** to set the starting world, founder, economy and difficulty. Press **3** for [Growth and economy](mods/README.md#skill-growth). **G** scales skill XP with the governing attribute. **H** lets squad members level up repeatedly during a raid and use new levels on the next roll. Both options start off.
+
+Press **5** for [Juice and combat rewards](mods/README.md#juice-and-ranks). **T** searches the major rules. **D** lists the default scenario and any scenarios added by XML mods. Use **O → G** to save future defaults. You can also import [a sample campaign](mods/head_start.json).
 
 For [advanced settings](mods/README.md#advanced-settings), edit `gameplay.ini` beside **Play New Age.cmd** or in the deployed web root. Remove the leading `;` from a setting, change the number and reopen **N**. Active entries override presets and XML for new campaigns. Existing campaigns keep their own rules. See the [template](web/gameplay.ini) and [full rule reference](mods/RULES.md).
 

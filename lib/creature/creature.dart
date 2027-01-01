@@ -655,13 +655,34 @@ class Creature {
       skillXP(s) >= skillXpNeeded(skill(s)) && skill(s) < skillCap(s);
 
   void train(Skill skill, int experience) {
+    if (experience <= 0) return;
     final level = rawSkill[skill]!;
-    if (experience <= 0 || skillCap(skill) <= level) return;
-    final gain = gameState.rules.scale(Rule.skillXpPercent, experience);
-    rawSkillXP[skill] = min(
-      skillXP(skill) + max(1, gain),
-      (skillXpNeeded(level) * 1.5).round(),
-    );
+    final cap = skillCap(skill);
+    if (level >= cap) return;
+    final rules = gameState.rules;
+    // Terra Vitae uses the attribute before Juice and temporary blood loss.
+    if (rules[Rule.attributeSkillXp] == 1) {
+      final ability = max(1, permanentAttribute(skill.attribute));
+      experience = max(1, experience * ability ~/ 6);
+    }
+    final gain = max(1, rules.scale(Rule.skillXpPercent, experience));
+    final xp = skillXP(skill) + gain;
+    if (rules[Rule.raidSkillUps] == 1 && _inRaidingSquad) {
+      rawSkillXP[skill] = xp;
+      _levelSkill(skill, cap);
+    } else {
+      rawSkillXP[skill] = min(xp, (skillXpNeeded(level) * 1.5).round());
+    }
+  }
+
+  // Enemies train too. Only the active squad gets immediate levels.
+  bool get _inRaidingSquad {
+    final inRaid = switch (mode) {
+      GameMode.site => true,
+      GameMode.carChase || GameMode.footChase => chaseSequence?.fromRaid ?? false,
+      GameMode.title || GameMode.base => false,
+    };
+    return inRaid && (activeSquad?.members.contains(this) ?? false);
   }
 
   void strip({List<Item>? lootPile}) {
@@ -766,15 +787,19 @@ class Creature {
 
   void skillUp() {
     for (Skill skill in rawSkill.keys) {
-      int skillxp = rawSkillXP[skill] ?? 0;
-      int level = rawSkill[skill]!;
-      int cap = skillCap(skill);
-      while (skillxp >= skillXpNeeded(level) && level < cap) {
-        skillxp -= skillXpNeeded(level);
-        rawSkillXP[skill] = skillxp;
-        rawSkill[skill] = ++level;
-        if (level >= cap) rawSkillXP[skill] = 0;
-      }
+      _levelSkill(skill, skillCap(skill));
+    }
+  }
+
+  void _levelSkill(Skill skill, int cap) {
+    int xp = skillXP(skill);
+    int level = rawSkill[skill]!;
+    while (level < cap) {
+      final cost = skillXpNeeded(level);
+      if (xp < cost) break;
+      xp -= cost;
+      rawSkill[skill] = ++level;
+      rawSkillXP[skill] = level == cap ? 0 : xp;
     }
   }
 

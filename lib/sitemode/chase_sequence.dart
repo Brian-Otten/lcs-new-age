@@ -38,7 +38,9 @@ import 'package:lcs_new_age/vehicles/vehicle.dart';
 import 'package:lcs_new_age/vehicles/vehicle_type.dart';
 
 class ChaseSequence {
-  ChaseSequence(this.location);
+  ChaseSequence(this.location, {this.fromRaid = false});
+  // Car chases move from the site to its district, then may continue on foot.
+  final bool fromRaid;
   Location location;
   late CarChaseAnimation chaseAnimation = CarChaseAnimation(this);
   Site? get site => location is Site ? location as Site : null;

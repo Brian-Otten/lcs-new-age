@@ -349,9 +349,13 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
   }
 }
 
+bool _isToggle(Rule rule) =>
+    rule.group != RuleGroup.quick && rule.min == 0 && rule.max == 1;
+
 String _displayRule(Rule rule, int value) {
   if (rule == Rule.juiceRewardCap && value == -1) return 'Per activity';
   if (rule == Rule.capitalAllowed) return value == 1 ? 'Allowed' : 'Disabled';
+  if (_isToggle(rule)) return value == 1 ? 'On' : 'Off';
   return rule.display(value);
 }
 
@@ -363,10 +367,18 @@ Future<void> _editRules(CampaignPreset preset, CampaignSection group) =>
       (r) => _displayRule(r, preset.rules[r]),
       (r) => preset.rules[r] != r.standard,
       (r) => _editRule(preset, r),
+      notes: group == CampaignSection.growth
+          ? const [
+              'G - XP scales with the skill\'s permanent attribute before Juice.',
+              '    A score of 3 gives half XP, 6 gives normal XP and 12 doubles it.',
+              'H - New levels count on the next roll, even in the same raid.',
+              '    There is no per-raid limit. The attribute cap still applies.',
+            ]
+          : const [],
     );
 
 Future<void> _editRule(CampaignPreset preset, Rule r) async {
-  if (r == Rule.capitalAllowed) {
+  if (_isToggle(r)) {
     preset.rules[r] = 1 - preset.rules[r];
     return;
   }
@@ -731,6 +743,7 @@ Future<void> _list<T>(
   Future<void> Function(T) edit, {
   String hint =
       'Select a setting to edit it. Green values differ from standard.',
+  List<String> notes = const [],
 }) async {
   const size = 15;
   final pages = (rows.length + size - 1) ~/ size;
@@ -747,6 +760,9 @@ Future<void> _list<T>(
       addstrc(lightGray, ' - ${_fit(label(entry), 46)}');
       mvaddstrc(5 + i, 56, changed(entry) ? lightGreen : white, value(entry));
       registerMouseRegion(5 + i, 4, 73, 1, key);
+    }
+    for (final (i, note) in notes.indexed) {
+      mvaddstrc(6 + visible.length + i, 4, midGray, note);
     }
     if (pages > 1) addPageButtons(y: 21, x: 4, current: page + 1, max: pages);
     addBackButton(y: 23, x: 4);

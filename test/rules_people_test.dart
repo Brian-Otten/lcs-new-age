@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/common_actions/common_actions.dart';
 import 'package:lcs_new_age/common_display/print_creature_info.dart';
@@ -8,11 +10,16 @@ import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/advance_day.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/game_mode.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
+import 'package:lcs_new_age/gamestate/squad.dart';
 import 'package:lcs_new_age/location/city.dart';
 import 'package:lcs_new_age/location/location_type.dart';
+import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/laws.dart';
+import 'package:lcs_new_age/sitemode/chase_sequence.dart';
+import 'package:lcs_new_age/sitemode/miscactions.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 
 import 'test_support.dart';
@@ -43,6 +50,126 @@ void main() {
     pool.add(recruit);
     return recruit;
   }
+
+  Creature startRaid() {
+    mode = GameMode.site;
+    activeSite = Site(SiteType.warehouse);
+    squads.add(Squad());
+    activeSquad = squads.single;
+    return member()..squad = activeSquad;
+  }
+
+  test('attribute XP uses the permanent ability before campaign scaling', () {
+    final student = member()
+      ..rawAttributes[Attribute.agility] = 12
+      ..rawAttributes[Attribute.intelligence] = 6
+      ..rawAttributes[Attribute.charisma] = 3;
+    student.train(Skill.driving, 10);
+    expect(student.skillXP(Skill.driving), 10);
+    gameState.rules[Rule.attributeSkillXp] = 1;
+    gameState.rules[Rule.skillXpPercent] = 150;
+    student.juice = 1000;
+    expect(student.skillCap(Skill.firearms), greaterThan(12));
+    student.train(Skill.firearms, 10);
+    expect(student.skillXP(Skill.firearms), 30);
+    student.blood = student.maxBlood ~/ 2;
+    student.train(Skill.computers, 10);
+    expect(student.skillXP(Skill.computers), 15);
+    student.train(Skill.persuasion, 11); // 5.5 truncates to 5 before 150%.
+    expect(student.skillXP(Skill.persuasion), 8);
+    student.train(Skill.teaching, 0);
+    student.train(Skill.teaching, -1);
+    expect(student.skillXP(Skill.teaching), 0);
+    student.train(Skill.teaching, 1);
+    expect(student.skillXP(Skill.teaching), 2);
+  });
+
+  test('standard raids still bank only 1.5 levels of XP until rollover', () {
+    final raider = startRaid();
+    raider.train(Skill.firearms, 500);
+    expect(raider.skill(Skill.firearms), 0);
+    expect(raider.skillXP(Skill.firearms), 150);
+    raider.skillUp();
+    expect(raider.skill(Skill.firearms), 1);
+    expect(raider.skillXP(Skill.firearms), 50);
+  });
+
+  test('raid awards cross repeated thresholds and stop at the attribute', () {
+    final raider = startRaid()..rawAttributes[Attribute.agility] = 5;
+    gameState.rules[Rule.raidSkillUps] = 1;
+    raider.rawSkillXP[Skill.law] = 100;
+    raider.train(Skill.firearms, 337);
+    expect(raider.skill(Skill.firearms), 3);
+    expect(raider.skillXP(Skill.firearms), 7);
+    expect(raider.skill(Skill.law), 0);
+    raider.train(Skill.firearms, 123);
+    expect(raider.skill(Skill.firearms), 4);
+    expect(raider.skillXP(Skill.firearms), 0);
+    raider.train(Skill.firearms, 1000);
+    raider.train(Skill.firearms, 1000);
+    expect(raider.skill(Skill.firearms), 5);
+    expect(raider.skillXP(Skill.firearms), 0);
+    raider.skillUp();
+    expect(raider.skill(Skill.firearms), 5);
+    expect(raider.skill(Skill.law), 1);
+  });
+
+  test(
+    'picking a lock improves the next check and saves the new level',
+    () async {
+      final raider = startRaid()
+        ..rawAttributes[Attribute.intelligence] = 12
+        ..rawSkill[Skill.security] = 3;
+      gameState.rules[Rule.raidSkillUps] = 1;
+      gameState.rules[Rule.attributeSkillXp] = 1;
+      gameState.rules[Rule.skillXpBase] = 25;
+      gameState.rules[Rule.skillXpStep] = 0;
+      expect(raider.skillCheck(Skill.security, 12, take10: true), isFalse);
+      // Even the lowest roll opens a cage. The award is 30 XP, doubled to 60.
+      expect(await unlock(UnlockTypes.cage), UnlockResult.unlocked);
+      expect(raider.skillCheck(Skill.security, 12, take10: true), isTrue);
+      expect(raider.skill(Skill.security), 5);
+      expect(raider.skillXP(Skill.security), 10);
+      final restored = GameState.fromJson(jsonDecode(jsonEncode(gameState)));
+      expect(restored.rules[Rule.raidSkillUps], 1);
+      expect(restored.rules[Rule.attributeSkillXp], 1);
+      final saved = restored.lcs.pool.single;
+      expect(saved.skill(Skill.security), 5);
+      expect(saved.skillXP(Skill.security), 10);
+    },
+  );
+
+  test(
+    'only raiding squad members gain levels immediately, including escape',
+    () {
+      final raider = startRaid();
+      final enemy = Creature()..align = Alignment.conservative;
+      final reserve = member();
+      gameState.rules[Rule.raidSkillUps] = 1;
+      for (final other in [enemy, reserve]) {
+        other.train(Skill.dodge, 200);
+        expect(other.skill(Skill.dodge), 0);
+        expect(other.skillXP(Skill.dodge), 150);
+      }
+      final originalChase = chaseSequence;
+      addTearDown(() => chaseSequence = originalChase);
+      chaseSequence = ChaseSequence(activeSite!, fromRaid: true)
+        ..location = City('Washington', 'DC', '').addDistrict('Central', '');
+      mode = GameMode.carChase;
+      raider.train(Skill.driving, 100);
+      expect(raider.skill(Skill.driving), 1);
+      mode = GameMode.footChase;
+      raider.train(Skill.dodge, 100);
+      expect(raider.skill(Skill.dodge), 1);
+      chaseSequence = ChaseSequence(chaseSequence!.location);
+      raider.train(Skill.dodge, 200);
+      expect(raider.skill(Skill.dodge), 1);
+      mode = GameMode.base;
+      raider.train(Skill.business, 500);
+      expect(raider.skill(Skill.business), 0);
+      expect(raider.skillXP(Skill.business), 150);
+    },
+  );
 
   test('training, level indicators and rollover use the same XP curve', () {
     gameState.rules[Rule.skillXpBase] = 50;
