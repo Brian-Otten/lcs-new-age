@@ -1,3 +1,6 @@
+## New Age — Animal starting skills
+* Guard dogs start with 4-5 Martial Arts and 2 Dodge. Genetic monsters start with 6-8 in each, subject to their skill limits. Existing animals keep their skills.
+
 ## New Age — Guard dogs
 * Guard dogs use their full Strength from the start. They stay dogs on birthdays, and older saves recover dogs that were mistakenly classified as humans.
 
