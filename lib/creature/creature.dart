@@ -660,10 +660,9 @@ class Creature {
     final cap = skillCap(skill);
     if (level >= cap) return;
     final rules = gameState.rules;
-    // Terra Vitae uses the attribute before Juice and temporary blood loss.
     if (rules[Rule.attributeSkillXp] == 1) {
-      final ability = max(1, permanentAttribute(skill.attribute));
-      experience = max(1, experience * ability ~/ 6);
+      // The skill cap is the governing attribute with all current modifiers.
+      experience = max(1, experience * cap ~/ 6);
     }
     final gain = max(1, rules.scale(Rule.skillXpPercent, experience));
     final xp = skillXP(skill) + gain;

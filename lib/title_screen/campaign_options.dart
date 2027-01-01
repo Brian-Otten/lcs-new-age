@@ -369,7 +369,7 @@ Future<void> _editRules(CampaignPreset preset, CampaignSection group) =>
       (r) => _editRule(preset, r),
       notes: group == CampaignSection.growth
           ? const [
-              'G - XP scales with the skill\'s permanent attribute before Juice.',
+              'G - XP uses the attribute after Juice, age, injuries and blood loss.',
               '    A score of 3 gives half XP, 6 gives normal XP and 12 doubles it.',
               'H - New levels count on the next roll, even in the same raid.',
               '    There is no per-raid limit. The attribute cap still applies.',

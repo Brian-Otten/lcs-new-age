@@ -208,7 +208,7 @@ enum Rule {
     0,
     0,
     1,
-    "Scale XP by the skill's permanent attribute divided by 6 before the campaign XP multiplier.",
+    "Scale XP by the current governing attribute divided by 6. This includes Juice, age, injuries and blood loss. Apply the campaign XP multiplier afterward.",
   ),
   raidSkillUps(
     RuleGroup.training,

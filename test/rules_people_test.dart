@@ -5,6 +5,7 @@ import 'package:lcs_new_age/common_actions/common_actions.dart';
 import 'package:lcs_new_age/common_display/print_creature_info.dart';
 import 'package:lcs_new_age/common_display/print_party.dart';
 import 'package:lcs_new_age/creature/attributes.dart';
+import 'package:lcs_new_age/creature/body.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/advance_day.dart';
@@ -59,7 +60,7 @@ void main() {
     return member()..squad = activeSquad;
   }
 
-  test('attribute XP uses the permanent ability before campaign scaling', () {
+  test('attribute XP applies before campaign scaling and rounds down', () {
     final student = member()
       ..rawAttributes[Attribute.agility] = 12
       ..rawAttributes[Attribute.intelligence] = 6
@@ -68,11 +69,8 @@ void main() {
     expect(student.skillXP(Skill.driving), 10);
     gameState.rules[Rule.attributeSkillXp] = 1;
     gameState.rules[Rule.skillXpPercent] = 150;
-    student.juice = 1000;
-    expect(student.skillCap(Skill.firearms), greaterThan(12));
     student.train(Skill.firearms, 10);
     expect(student.skillXP(Skill.firearms), 30);
-    student.blood = student.maxBlood ~/ 2;
     student.train(Skill.computers, 10);
     expect(student.skillXP(Skill.computers), 15);
     student.train(Skill.persuasion, 11); // 5.5 truncates to 5 before 150%.
@@ -82,6 +80,32 @@ void main() {
     expect(student.skillXP(Skill.teaching), 0);
     student.train(Skill.teaching, 1);
     expect(student.skillXP(Skill.teaching), 2);
+  });
+
+  test('each XP award reflects age, injuries, Juice and recovery', () {
+    final student = member()
+      ..birthDate = DateTime(1965)
+      ..rawAttributes[Attribute.charisma] = 10;
+    gameState.rules[Rule.attributeSkillXp] = 1;
+    void checkGain(int expected) {
+      final before = student.skillXP(Skill.persuasion);
+      student.train(Skill.persuasion, 6);
+      expect(student.skillXP(Skill.persuasion) - before, expected);
+    }
+
+    checkGain(12); // +2 Charisma for age.
+    (student.body as HumanoidBody).missingLeftEye = true;
+    checkGain(10);
+    student.juice = 50;
+    checkGain(12);
+    student.blood = student.maxBlood ~/ 2;
+    checkGain(6);
+    student.blood = student.maxBlood;
+    checkGain(12);
+    student.juice = -10;
+    checkGain(6);
+    gameState.rules[Rule.juiceAttributePenaltyPercent] = 0;
+    checkGain(10);
   });
 
   test('standard raids still bank only 1.5 levels of XP until rollover', () {
@@ -118,14 +142,16 @@ void main() {
     'picking a lock improves the next check and saves the new level',
     () async {
       final raider = startRaid()
-        ..rawAttributes[Attribute.intelligence] = 12
+        ..rawAttributes[Attribute.intelligence] = 10
+        ..juice = 50
         ..rawSkill[Skill.security] = 3;
       gameState.rules[Rule.raidSkillUps] = 1;
       gameState.rules[Rule.attributeSkillXp] = 1;
       gameState.rules[Rule.skillXpBase] = 25;
       gameState.rules[Rule.skillXpStep] = 0;
       expect(raider.skillCheck(Skill.security, 12, take10: true), isFalse);
-      // Even the lowest roll opens a cage. The award is 30 XP, doubled to 60.
+      // Even the lowest roll opens a cage. Juice raises Intelligence to 12,
+      // doubling the 30 XP award to 60.
       expect(await unlock(UnlockTypes.cage), UnlockResult.unlocked);
       expect(raider.skillCheck(Skill.security, 12, take10: true), isTrue);
       expect(raider.skill(Skill.security), 5);
