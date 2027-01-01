@@ -2813,39 +2813,19 @@ extension StartNewGameRules on TerraSimulation {
               newArmy.laws[l] = ALIGN_ELITELIBERAL;
             }
           }
-        } else if (line.contains("C/")) {
-          for (l = 0; l < LAWNUM; l++) {
-            newArmy.laws[l] = ALIGN_CONSERVATIVE;
+        } else if (line.contains("C/") ||
+            line.contains("m/") ||
+            line.contains("L/")) {
+          final base = line.contains("C/")
+              ? ALIGN_CONSERVATIVE
+              : line.contains("L/")
+              ? ALIGN_LIBERAL
+              : ALIGN_MODERATE;
+          newArmy.laws.fillRange(0, LAWNUM, base);
+          for (final law in [LAW_FREESPEECH, LAW_FLAGBURNING, LAW_RELIGION]) {
+            newArmy.laws[law]++;
           }
-          if ((l = LAW_FREESPEECH) != 0 ||
-              (l = LAW_FLAGBURNING) != 0 ||
-              l == LAW_RELIGION) {
-            newArmy.laws[l]++;
-          } else if (l == LAW_GUNCONTROL) {
-            newArmy.laws[l]--;
-          }
-        } else if (line.contains("m/")) {
-          for (l = 0; l < LAWNUM; l++) {
-            newArmy.laws[l] = ALIGN_MODERATE;
-          }
-          if ((l = LAW_FREESPEECH) != 0 ||
-              (l = LAW_FLAGBURNING) != 0 ||
-              l == LAW_RELIGION) {
-            newArmy.laws[l]++;
-          } else if (l == LAW_GUNCONTROL) {
-            newArmy.laws[l]--;
-          }
-        } else if (line.contains("L/")) {
-          for (l = 0; l < LAWNUM; l++) {
-            newArmy.laws[l] = ALIGN_LIBERAL;
-          }
-          if ((l = LAW_FREESPEECH) != 0 ||
-              (l = LAW_FLAGBURNING) != 0 ||
-              l == LAW_RELIGION) {
-            newArmy.laws[l]++;
-          } else if (l == LAW_GUNCONTROL) {
-            newArmy.laws[l]--;
-          }
+          newArmy.laws[LAW_GUNCONTROL]--;
         } else if (line.contains("N+")) {
           for (l = 0; l < LAWNUM; l++) {
             if (l == LAW_GUNCONTROL ||
@@ -2882,7 +2862,7 @@ extension StartNewGameRules on TerraSimulation {
           newArmy.ccsAlignment = 1;
           newArmy.corpAlignment = 1;
           newArmy.tvAlignment = -1;
-        } else if (line.contains("R=")) {
+        } else if (line.contains("R=") || line.contains("R0")) {
           for (l = 0; l < LAWNUM; l++) {
             newArmy.laws[l] = ALIGN_ARCHCONSERVATIVE + rng.draw(5);
           }
@@ -3282,12 +3262,16 @@ extension StartNewGameRules on TerraSimulation {
         }
       }
     }
+    if (revolutionaryArmies.isEmpty) {
+      civilwarcherry = -1;
+      return;
+    }
     a = 0;
     totalpercent = 0;
     for (; a.toUnsigned(32) < revolutionaryArmies.length; a++) {
       revolutionaryArmies[a].mapcoverage = 100 ~/ revolutionaryArmies.length;
       revolutionaryArmies[a].strength = revolutionaryArmies.length;
-      totalpercent++;
+      totalpercent += revolutionaryArmies[a].mapcoverage;
     }
     while (totalpercent < 100) {
       revolutionaryArmies[rng.draw(revolutionaryArmies.length)].mapcoverage++;
@@ -3354,45 +3338,17 @@ extension StartNewGameRules on TerraSimulation {
         case SITE_CITY_CHARLOTTE_AMALIE:
           locations[l].armyController = rng.draw(revolutionaryArmies.length);
         case SITE_CITY_SEATTLE:
-          if (globalDifficultyCounter == 0) {
-            for (
-              int a = 0;
-              a.toUnsigned(32) < revolutionaryArmies.length;
-              a++
-            ) {
-              if (revolutionaryArmies[a].lcsAlignment > 0) {
-                locations[l].armyController = a;
-                break;
-              }
-            }
-            if (a == revolutionaryArmies.length) {
-              locations[l].armyController = rng.draw(
-                revolutionaryArmies.length,
-              );
-            }
-          } else {
-            locations[l].armyController = rng.draw(revolutionaryArmies.length);
-          }
         case SITE_CITY_LOS_ANGELES:
-          if (globalDifficultyCounter == 0) {
-            for (
-              int a = 0;
-              a.toUnsigned(32) < revolutionaryArmies.length;
-              a++
-            ) {
-              if (revolutionaryArmies[a].tvAlignment > 0) {
-                locations[l].armyController = a;
-                break;
-              }
-            }
-            if (a == revolutionaryArmies.length) {
-              locations[l].armyController = rng.draw(
-                revolutionaryArmies.length,
-              );
-            }
-          } else {
-            locations[l].armyController = rng.draw(revolutionaryArmies.length);
-          }
+          final ally = globalDifficultyCounter == 0
+              ? revolutionaryArmies.indexWhere(
+                  (army) => locations[l].type == SITE_CITY_SEATTLE
+                      ? army.lcsAlignment > 0
+                      : army.tvAlignment > 0,
+                )
+              : -1;
+          locations[l].armyController = ally >= 0
+              ? ally
+              : rng.draw(revolutionaryArmies.length);
         case SITE_CITY_WASHINGTON_DC:
           {
             final misfit = <int>[];
@@ -3413,12 +3369,13 @@ extension StartNewGameRules on TerraSimulation {
                 for (int l2 = 0; l2 < LAWNUM; l2++) {
                   if (stalinView(l2, true)) {
                     misfit[a] +=
-                        revolutionaryArmies[a].laws[l2].abs() -
-                        ALIGN_ELITELIBERAL;
+                        (revolutionaryArmies[a].laws[l2] - ALIGN_ELITELIBERAL)
+                            .abs();
                   } else {
                     misfit[a] +=
-                        revolutionaryArmies[a].laws[l2].abs() -
-                        ALIGN_ARCHCONSERVATIVE;
+                        (revolutionaryArmies[a].laws[l2] -
+                                ALIGN_ARCHCONSERVATIVE)
+                            .abs();
                   }
                 }
               }
