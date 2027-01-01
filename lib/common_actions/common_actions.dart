@@ -23,7 +23,13 @@ void juiceparty(int juice, int cap) {
 
 /* common - gives juice to a given creature */
 void addjuice(Creature cr, int juice, int cap) {
-  // Ignore zero changes
+  final rules = gameState.rules;
+  if (juice > 0) cap = rules.juiceCap(cap);
+  _applyJuice(cr, rules.juiceChange(juice), cap);
+}
+
+// Recruiter shares are already scaled. Never multiply them again.
+void _applyJuice(Creature cr, int juice, int cap) {
   if (juice == 0) return;
 
   // Check against cap
@@ -40,7 +46,7 @@ void addjuice(Creature cr, int juice, int cap) {
   final share = gameState.rules.scale(Rule.recruiterSharePercent, juice);
   if (share != 0 && cr.hasBoss) {
     final recruiter = cr.boss;
-    if (recruiter != null) addjuice(recruiter, share, cap);
+    if (recruiter != null) _applyJuice(recruiter, share, cap);
   }
 
   // Bounds check

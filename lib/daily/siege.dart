@@ -668,7 +668,7 @@ Future<void> siegeCheck() async {
                 if (oneIn(2)) {
                   int namelength = pool[i].name.length;
                   pool[i].blood -=
-                      lcsRandom(max(1, 101 - pool[i].juice ~/ 10)) + 10;
+                      lcsRandom(max(1, 101 - gameState.rules.scale(Rule.juiceSiegePercent, pool[i].juice) ~/ 10)) + 10;
                   if (pool[i].blood < 0) {
                     if (killedX + namelength > 78) {
                       killedY++;
@@ -878,7 +878,7 @@ Future<void> siegeCheck() async {
         p.skill(Skill.religion) +
         p.skill(Skill.law);
     // Juice influences who speaks, but not how well the interview goes.
-    final score = skill + p.juice ~/ 20;
+    final score = skill + gameState.rules.scale(Rule.juiceSiegePercent, p.juice) ~/ 20;
     if (bestScore == null || score > bestScore) {
       bestScore = score;
       best = (speaker: p, skill: skill);
@@ -1010,7 +1010,7 @@ Future<void> siegeTurn() async {
               )
               .randomOrNull;
           if (target != null) {
-            if (lcsRandom(100) > target.juice) {
+            if (lcsRandom(100) > gameState.rules.scale(Rule.juiceSiegePercent, target.juice)) {
               await showMessage("A sniper takes out ${target.name}!");
               if (target.align == Alignment.liberal) {
                 liberalcount--;
@@ -1048,7 +1048,7 @@ Future<void> siegeTurn() async {
                   "Hit! One of the bombers slams into to the ground.",
                 );
                 await showMessage(
-                  "It's all over the TV. The whole squad gains ${rules[Rule.aaJuice]} Juice!",
+                  "It's all over the TV. Squad Juice award: ${rules.juiceChange(rules[Rule.aaJuice])}!",
                 );
                 for (Creature p in pool) {
                   addjuice(p, rules[Rule.aaJuice], 1000);
@@ -1086,7 +1086,7 @@ Future<void> siegeTurn() async {
                   .where((p) => p.location == l && p.alive)
                   .randomOrNull;
               if (victim != null) {
-                if (lcsRandom(100) > victim.juice) {
+                if (lcsRandom(100) > gameState.rules.scale(Rule.juiceSiegePercent, victim.juice)) {
                   await showMessage("The blast kills ${victim.name}!");
                   if (victim.align == Alignment.liberal) {
                     liberalcount--;
@@ -1987,10 +1987,10 @@ Future<void> conquerTextCCS() async {
         "The CCS has been completely ${pacifist ? "neutralized" : "destroyed"}.  Now wasn't there a "
         "revolution to attend to?\n\n";
     text +=
-        "+200 JUICE TO EVERYONE FOR ${pacifist ? "CONVERTING" : "ERADICATING"} THE CONSERVATIVE CRIME SQUAD";
+        "+${gameState.rules.juiceChange(gameState.rules[Rule.juiceCcsVictory])} JUICE TO EVERYONE FOR ${pacifist ? "CONVERTING" : "ERADICATING"} THE CONSERVATIVE CRIME SQUAD";
 
     for (Creature p in pool) {
-      addjuice(p, 200, 1000);
+      addjuice(p, gameState.rules[Rule.juiceCcsVictory], 1000);
     }
     for (Site s in sites) {
       if (s.controller == SiteController.ccs) {

@@ -295,7 +295,7 @@ Future<Ending?> advanceCustody() async {
         if (copstrength > 200) copstrength = 200;
 
         int libstrength =
-            p.juice +
+            gameState.rules.scale(Rule.juiceLoyaltyPercent, p.juice) +
             (p.attribute(Attribute.heart) * 5) -
             (p.attribute(Attribute.wisdom) * 5) +
             (p.skill(Skill.psychology) * 5) +

@@ -489,7 +489,8 @@ Future<void> dispersalCheck() async {
               (p.typeId != CreatureTypeIds.lawyer || !p.sleeperAgent)) {
             // Recruited by seduction loses juice when not in prison
             // with their lover
-            p.juice--;
+            p.juice += gameState.rules.juiceChange(
+                -gameState.rules[Rule.juiceSeparationLoss]);
             if (p.juice < -50) dispersalval = DispersalTypes.abandonLCS;
           }
           dispersalStatus[p] = dispersalval; // Guaranteed contactable in prison

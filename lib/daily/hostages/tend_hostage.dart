@@ -270,7 +270,7 @@ Future<void> tendHostage(InterrogationSession intr) async {
     successChance -= cr.attribute(Attribute.wisdom) * 30;
 
     // Reduce by 2% for each point of juice
-    successChance -= cr.juice * 2;
+    successChance -= gameState.rules.scale(Rule.juiceHostagePercent, cr.juice * 2);
 
     String reaction;
     if (successChance >= 100) {

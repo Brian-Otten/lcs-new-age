@@ -105,6 +105,7 @@ Future<void> makeCharacter({CampaignPreset? preset}) async {
   final rules = gameState.rules;
   Creature founder = Creature.fromId(CreatureTypeIds.politicalActivist);
   founder.align = Alignment.liberal;
+  founder.juice = (founder.juice + rules[Rule.juiceFounderBonus]).clamp(-50, 1000);
 
   founder.rawAttributes[Attribute.heart] = rules[Rule.founderHeart];
   founder.rawAttributes[Attribute.wisdom] = rules[Rule.founderWisdom];

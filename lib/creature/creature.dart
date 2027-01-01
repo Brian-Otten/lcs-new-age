@@ -711,7 +711,8 @@ class Creature {
   int get maxSubordinates {
     if (brainwashed) return 0;
 
-    int recruitCap = juiceRanks[level].recruits;
+    int recruitCap = gameState.rules.scale(
+        Rule.juiceRecruitPercent, juiceRanks[level].recruits);
     if (hireId == null && align == Alignment.liberal) {
       recruitCap += gameState.rules[Rule.founderRecruitBonus];
     }
@@ -931,7 +932,8 @@ class Creature {
     if (blood < maxBlood * 0.45) fear += 100;
     if (!clothing.fireResistant) fear += fire * 100;
     if (nonCombatant) fear += 1000;
-    int courage = juice + lcsRandom(50);
+    int courage = gameState.rules.scale(Rule.juiceCouragePercent, juice) +
+        lcsRandom(50);
     if (!isEnemy) {
       if (!activeSiteUnderSiege) {
         fear += 500;

@@ -37,6 +37,31 @@
   <rule idname="teachingBonus" value="3"/>
   <rule idname="lessonXpLimit" value="50"/>
   <rule idname="teacherXp" value="1"/>
+  <!-- Juice and ranks -->
+  <rule idname="juiceGainPercent" value="100"/>
+  <rule idname="juiceLossPercent" value="100"/>
+  <rule idname="juiceCapPercent" value="100"/>
+  <rule idname="juiceRankPercent" value="100"/>
+  <rule idname="juiceAttributeBonusPercent" value="100"/>
+  <rule idname="juiceAttributePenaltyPercent" value="100"/>
+  <rule idname="juiceRecruitPercent" value="100"/>
+  <rule idname="juiceCouragePercent" value="100"/>
+  <rule idname="juiceSiegePercent" value="100"/>
+  <rule idname="juiceLoyaltyPercent" value="100"/>
+  <rule idname="juiceHostagePercent" value="100"/>
+  <rule idname="juiceSleeperPercent" value="100"/>
+  <rule idname="juiceSpeechPercent" value="100"/>
+  <rule idname="juiceSocialPercent" value="100"/>
+  <rule idname="juiceExecutionPercent" value="100"/>
+  <rule idname="juiceFounderBonus" value="0"/>
+  <rule idname="juiceSeparationLoss" value="1"/>
+  <rule idname="juiceServiceGain" value="1"/>
+  <rule idname="juiceServiceCap" value="10"/>
+  <rule idname="juiceKillBase" value="5"/>
+  <rule idname="juiceKillTargetPercent" value="100"/>
+  <rule idname="juiceMajorKillBonus" value="50"/>
+  <rule idname="juiceKillPenalty" value="25"/>
+  <rule idname="juiceCcsVictory" value="200"/>
   <!-- Recruitment and leadership -->
   <rule idname="founderRecruitBonus" value="6"/>
   <rule idname="recruitBonus" value="0"/>

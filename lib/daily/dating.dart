@@ -343,7 +343,8 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
       int c = await getKey();
 
       int aroll = p.skillRoll(Skill.seduction);
-      int troll = e.attributeRoll(Attribute.wisdom, take10: true) + e.level;
+      int troll = e.attributeRoll(Attribute.wisdom, take10: true) +
+          gameState.rules.scale(Rule.juiceSocialPercent, e.level);
 
       bool shouldDoDate = false;
       aroll += thingsincommon * 3;
@@ -943,7 +944,8 @@ Future<bool> completeVacation(DatingSession d, Creature p) async {
   addstr(" is back from vacation.");
 
   int aroll = p.skillRoll(Skill.seduction, advantage: true);
-  int troll = e.attributeRoll(Attribute.wisdom, take10: true) + e.level;
+  int troll = e.attributeRoll(Attribute.wisdom, take10: true) +
+          gameState.rules.scale(Rule.juiceSocialPercent, e.level);
 
   p.train(Skill.seduction, lcsRandom(28) + 35);
   if (eIsSexworker) p.train(Skill.seduction, 100);

@@ -1,6 +1,6 @@
 # Campaign rule reference
 
-For manual tuning, see [Advanced settings](README.md#advanced-settings). The following 25 keys are available in the game menu. The other 292 keys are in `gameplay.ini`.
+For manual tuning, see [Advanced settings](README.md#advanced-settings). The following 25 keys are available in the game menu. The other 316 keys are in `gameplay.ini`.
 
 | Shortcut | Menu | Rules |
 | --- | --- | --- |
@@ -68,6 +68,35 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | `teachingBonus` | 3 | 0–100 | Add this many XP per Teaching level to each student's base lesson gain. |
 | `lessonXpLimit` | 50 | 1–1000 | Maximum base XP for each skill learned from a teammate in a day. |
 | `teacherXp` | 1 | 0–1000 | Teaching XP the instructor earns for each skill taught to each student. |
+
+## Juice and ranks
+
+| Key | Standard | Range | Effect |
+| --- | --- | --- | --- |
+| `juiceGainPercent` | 100% | 0–500 | Scale positive awards once before caps and recruiter shares. Zero disables gains. |
+| `juiceLossPercent` | 100% | 0–500 | Scale penalties and direct losses. Zero disables losses, including separation decay. Alignment resets still apply. |
+| `juiceCapPercent` | 100% | 0–500 | Scale positive activity ceilings up to 1000. Loss floors stay unchanged. |
+| `juiceRankPercent` | 100% | 0–500 | Scale positive Juice for rank lookup only. At 200%, 25 Juice counts as 50. Zero keeps nonnegative ranks at civilian. |
+| `juiceAttributeBonusPercent` | 100% | 0–500 | Scale only the portion of a rank multiplier above 100%. Applies to all characters. |
+| `juiceAttributePenaltyPercent` | 100% | 0–500 | Scale only the portion below 100%. Adjusted attributes have a minimum of one. |
+| `juiceRecruitPercent` | 100% | 0–500 | Scale rank-based recruit slots before flat recruitment bonuses. |
+| `juiceCouragePercent` | 100% | 0–500 | Scale Juice in combat courage checks. |
+| `juiceSiegePercent` | 100% | 0–500 | Scale Juice in siege survival and spokesperson selection. |
+| `juiceLoyaltyPercent` | 100% | 0–500 | Scale Juice when resisting interrogation or returning after disbanding. |
+| `juiceHostagePercent` | 100% | 0–500 | Scale the effect of hostage Juice on conversion and release chances. |
+| `juiceSleeperPercent` | 100% | 0–500 | Scale the Juice contribution to Senate confirmation votes for sleeper presidents. |
+| `juiceSpeechPercent` | 100% | 0–500 | Scale the Juice contribution to combat speech attacks. |
+| `juiceSocialPercent` | 100% | 0–500 | Scale the rank contribution to recruitment and dating difficulty. |
+| `juiceExecutionPercent` | 100% | 0–500 | Scale Juice when checking willingness to execute a hostage. |
+| `juiceFounderBonus` | 0 | -50–1000 | Add to the initial founder roll before origin choices. Origins that set Juice replace this value. |
+| `juiceSeparationLoss` | 1 | 0–100 | Daily Juice lost by eligible seduced members separated by imprisonment. |
+| `juiceServiceGain` | 1 | 0–1000 | Juice awarded for community service. |
+| `juiceServiceCap` | 10 | 0–1000 | Juice ceiling for community service. |
+| `juiceKillBase` | 5 | 0–1000 | Base Juice for killing a character of the opposite alignment. |
+| `juiceKillTargetPercent` | 100% | 0–500 | Scale the target Juice contribution to the kill reward. |
+| `juiceMajorKillBonus` | 50 | 0–1000 | Extra Juice for killing a major enemy or tank of the opposite alignment. |
+| `juiceKillPenalty` | 25 | 0–1000 | Juice lost when killing someone without opposite alignment. |
+| `juiceCcsVictory` | 200 | 0–1000 | Juice awarded to each member when the CCS is defeated. |
 
 ## Recruitment and leadership
 

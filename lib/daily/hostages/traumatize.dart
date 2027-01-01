@@ -3,6 +3,7 @@ import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/daily/advance_day.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/game_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
@@ -94,7 +95,7 @@ Future<int> traumatize(Creature lead, String action, int y) async {
         }
         lead.location = null;
         lead.die(); // they might be alive, but it doesn't matter to the LCS
-        lead.boss?.juice -= 25;
+        lead.boss?.juice += gameState.rules.juiceChange(-25);
         if (oneIn(2)) {
           lead.base?.siege.timeUntilCops = 2;
         }

@@ -1190,14 +1190,16 @@ Future<void> hit(
       if (!alreadydead) {
         target.die();
 
-        int killjuice = 5 + (t.juice / 20).round();
+        final rules = gameState.rules;
+        int killjuice = rules[Rule.juiceKillBase] +
+            rules.scale(Rule.juiceKillTargetPercent, t.juice / 20);
         if ((t.align.index - a.align.index).abs() == 2) {
           if (t.type.majorEnemy || t.type.tank) {
-            killjuice += 50;
+            killjuice += rules[Rule.juiceMajorKillBonus];
           }
           addjuice(a, killjuice, 1000); // Instant juice
         } else {
-          addjuice(a, -25, -50);
+          addjuice(a, -rules[Rule.juiceKillPenalty], -50);
         }
 
         if (target.isEnemy && (!t.type.animal || animalsArePeopleToo)) {

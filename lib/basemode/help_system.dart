@@ -25,7 +25,8 @@ Future<void> helpOnActivity(ActivityType type) async {
           "get you into the news and make you a household name if you're not "
           "giving people another reason to care.\n\n"
           "The other power community service has is that it can forge civilians "
-          "into activists, steadily increasing Juice up to a maximum of 10.");
+          "into activists, with a Juice cap of "
+          "${gameState.rules.juiceCap(gameState.rules[Rule.juiceServiceCap])}.");
     case ActivityType.trouble:
       _head("=== Liberal Disobedience ===");
       _body("Liberal Disobedience is an occasionally illegal "
@@ -33,7 +34,8 @@ Future<void> helpOnActivity(ActivityType type) async {
           "Public Opinion on a handful of issues. Although not without risk, "
           "it is not as dangerous as some other activities, and Liberals who "
           "are caught will usually face only small amounts of jail time.\n\n"
-          "Liberal Disobedience can be used to gain up to 50 juice.\n\n"
+          "Liberal Disobedience can be used to gain up to "
+          "${gameState.rules.juiceCap(gameState.rules[Rule.troubleJuiceCap])} Juice.\n\n"
           "Art and Street Smarts are the most important skills for this "
           "activity, and will improve the impact on public opinion. Street "
           "Smarts will also reduce the chance of being hassled by the cops "

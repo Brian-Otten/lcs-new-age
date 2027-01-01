@@ -35,7 +35,7 @@ void letTheUnworthyLeave() {
   for (int p = pool.length - 1; p >= 0; p--) {
     int targetjuice = lcsRandom(100 * (year - disbandTime + 1));
     if (targetjuice > 1000) targetjuice = 1000;
-    if (pool[p].juice < targetjuice &&
+    if (gameState.rules.scale(Rule.juiceLoyaltyPercent, pool[p].juice) < targetjuice &&
         pool[p].hireId != null &&
         !pool[p].sleeperAgent) {
       pool[p].alive = false;

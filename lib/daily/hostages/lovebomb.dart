@@ -4,6 +4,7 @@ import 'package:lcs_new_age/creature/dice.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/hostages/tend_hostage.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
@@ -217,7 +218,7 @@ Future<void> handleLoveBombing(
   if (marginOfSuccess < attack) {
     // Reduce juice if any is there
     if (cr.juice > 0) {
-      cr.juice -= marginOfSuccess;
+      cr.juice += gameState.rules.juiceChange(-marginOfSuccess);
       if (cr.juice < 0) cr.juice = 0;
     } else if (cr.juice == 0) {
       // Otherwise, modify heart and wisdom when juice is 0

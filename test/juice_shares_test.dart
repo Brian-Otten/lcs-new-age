@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/common_actions/common_actions.dart';
 import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
+import 'package:lcs_new_age/gamestate/gameplay_ini.dart';
 
 import 'test_support.dart';
 
@@ -64,5 +65,42 @@ void main() {
     expect([recruit.juice, recruiter.juice, founder.juice], [60, 12, 2]);
     addjuice(recruit, 50, 60);
     expect([recruit.juice, recruiter.juice, founder.juice], [60, 12, 2]);
+  });
+
+  test('campaign multipliers apply once before recruiter shares', () {
+    final founder = Creature();
+    final recruiter = Creature()..boss = founder;
+    final member = Creature()..boss = recruiter;
+    gameState.lcs.pool = [founder, recruiter, member];
+    gameState.rules.applyOverrides(
+      parseGameplayIni('''
+[juice]
+juiceGainPercent = 200
+juiceLossPercent = 50
+juiceCapPercent = 150
+'''),
+    );
+    addjuice(member, 50, 100);
+    expect([member.juice, recruiter.juice, founder.juice], [100, 20, 4]);
+    addjuice(member, -50, -50);
+    expect([member.juice, recruiter.juice, founder.juice], [75, 15, 3]);
+    addjuice(member, 50, 100);
+    expect(member.juice, 150);
+    addjuice(member, -200, 100);
+    expect(member.juice, 100);
+    expect(GameRules.fromSave(gameState.rules.toJson()).juiceChange(10), 20);
+    expect(GameRules.fromSave(<String, dynamic>{}).juiceChange(10), 10);
+  });
+
+  test('zero multipliers disable rewards and losses independently', () {
+    final member = Creature()..juice = 20;
+    gameState.rules[Rule.juiceGainPercent] = 0;
+    addjuice(member, 50, 100);
+    expect(member.juice, 20);
+    addjuice(member, -10, -50);
+    expect(member.juice, 10);
+    gameState.rules[Rule.juiceLossPercent] = 0;
+    addjuice(member, -10, -50);
+    expect(member.juice, 10);
   });
 }

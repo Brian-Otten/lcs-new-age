@@ -581,7 +581,7 @@ Future<void> intimidate(Creature liberal) async {
   for (int i = encounter.length - 1; i >= 0; i--) {
     Creature e = encounter[i];
     if (e.alive && e.isEnemy) {
-      int attack = (liberal.juice / 50 + publicOpinion[View.lcsKnown]! / 10)
+      int attack = (gameState.rules.scale(Rule.juiceSpeechPercent, liberal.juice) / 50 + publicOpinion[View.lcsKnown]! / 10)
           .round();
       int defense = e.attributeRoll(Attribute.wisdom);
       if (e.type.intimidationResistant) defense = defense * 2;

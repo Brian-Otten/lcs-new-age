@@ -61,7 +61,7 @@ Future<void> handleRelease(
   successChance += lead.skill(Skill.psychology) * 5;
   successChance += ((intr.rapport[lead.id] ?? 0) * 10).round();
   successChance -= cr.attribute(Attribute.wisdom) * 30;
-  successChance -= cr.juice * 2;
+  successChance -= gameState.rules.scale(Rule.juiceHostagePercent, cr.juice * 2);
 
   String reaction;
   if (successChance >= 100) {

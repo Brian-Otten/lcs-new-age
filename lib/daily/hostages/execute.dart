@@ -4,6 +4,7 @@ import 'package:lcs_new_age/creature/creature.dart';
 import 'package:lcs_new_age/daily/hostages/tend_hostage.dart';
 import 'package:lcs_new_age/daily/hostages/traumatize.dart';
 import 'package:lcs_new_age/engine/engine.dart';
+import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
@@ -24,7 +25,8 @@ Future<int> handleExecution(
   Creature? killer;
 
   for (int i = 0; i < tenders.length; i++) {
-    if (lcsRandom(50) < tenders[i].juice ||
+    if (lcsRandom(50) < gameState.rules.scale(
+            Rule.juiceExecutionPercent, tenders[i].juice) ||
         lcsRandom(9) + 1 >=
             (tenders[i].rawAttributes[Attribute.heart] ?? 0) +
                 (intr.rapport[tenders[i].id] ?? 0)) {

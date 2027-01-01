@@ -164,7 +164,8 @@ Future<void> soloActivities(bool disbanding) async {
       case ActivityType.communityService:
         if (disbanding) continue;
         for (Creature p in people) {
-          addjuice(p, 1, 10);
+          addjuice(p, gameState.rules[Rule.juiceServiceGain],
+              gameState.rules[Rule.juiceServiceCap]);
           if (politics.publicOpinion[View.lcsKnown]! > lcsRandom(100)) {
             changePublicOpinion(View.lcsLiked, 1, noPublicInterest: true);
           }

@@ -569,7 +569,7 @@ Future<void> sleeperRecruit(Creature cr, Map<View, int> libpower) async {
 
         // President's charisma and juice can help convince some Senators
         int bonusVotes = (cr.attribute(Attribute.charisma) / 10).round() +
-            (cr.juice / 100).round();
+            (gameState.rules.scale(Rule.juiceSleeperPercent, cr.juice) / 100).round();
 
         // Try each more Liberal alignment until we find the most Liberal one that can get confirmed
         for (int i = currentAlign.index + 1;

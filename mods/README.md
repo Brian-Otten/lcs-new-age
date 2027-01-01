@@ -400,6 +400,23 @@ Use whole numbers. Keep the section headers, write each key once and use `;` or 
 
 Active settings apply to **all new campaigns** on this installation, including imported presets, scenarios and XML defaults. Resetting the menu keeps file overrides. **O → G** saves the underlying choices separately so you can switch overrides off later. **E** exports the effective values, including active overrides. Continuing a saved game keeps the rules saved with that campaign.
 
+### Juice and ranks
+
+The [juice settings](RULES.md#juice-and-ranks) work with the active [rank table](../assets/xml/juice_ranks.xml). This example doubles awards, halves losses and increases attribute bonuses by half.
+
+```ini
+[juice]
+juiceGainPercent = 200
+juiceLossPercent = 50
+juiceAttributeBonusPercent = 150
+```
+
+A 10-point award becomes 20, subject to the activity ceiling. The standard 20% recruiter share passes 4 points up the chain, then 1. Each step rounds to the nearest whole point, with halves rounded away from zero. The gain multiplier applies once. Use `juiceCapPercent` to change positive reward ceilings separately. Initial Juice, explicit origin assignments and alignment resets bypass award scaling.
+
+At a rank with a 20% attribute bonus, the example gives a 30% bonus. Setting `juiceAttributeBonusPercent` to 0 removes the bonus. Use `juiceAttributePenaltyPercent` for penalties. These settings affect allies and opponents alike. Liberal Wisdom and conservative Heart keep their usual exemptions.
+
+Use `juiceRankPercent` to change how quickly characters rise through positive ranks. At 200%, the standard 50-point rank requires 25 Juice. The character screen shows the adjusted target. Stored Juice and direct checks such as succession keep their original units. Values below 100% can make the highest ranks unreachable within the 1000-point limit. Negative ranks still use the original thresholds.
+
 ## Make a campaign
 
 Press **N** at the title screen. **A**, **B** and **C** cycle the original climate, rival and initiative choices. **Enter** continues straight to character creation.

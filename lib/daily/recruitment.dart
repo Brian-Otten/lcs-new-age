@@ -312,7 +312,8 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
         await getKey();
       }
 
-      difficulty += r.recruit.level - 1;
+      difficulty += gameState.rules.scale(
+          Rule.juiceSocialPercent, r.recruit.level - 1);
 
       if (p.skillCheck(Skill.persuasion, difficulty)) {
         setColor(lightBlue);
