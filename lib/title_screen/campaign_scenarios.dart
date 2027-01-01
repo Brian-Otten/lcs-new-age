@@ -16,6 +16,7 @@ Map<String, CampaignScenario> readScenarios(
     final row = entry.value;
     checkAttributes(row, const {'idname', 'value'});
     checkContainer(row);
+    if (retiredJuiceRules.contains(entry.key)) continue;
     final rule = rules[entry.key];
     if (rule == null || row.childElements.isNotEmpty) {
       throw FormatException('Unknown or malformed gameplay rule ${entry.key}.');

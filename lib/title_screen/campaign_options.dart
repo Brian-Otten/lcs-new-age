@@ -80,7 +80,15 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
   String? warning;
   try {
     final source = await readGameplayIni();
-    if (source != null) overrides = parseGameplayIni(source);
+    if (source != null) {
+      overrides = parseGameplayIni(
+        source,
+        onLegacyJuice: () {
+          warning =
+              'Old Juice entries ignored in gameplay.ini. Use 5 for Juice settings.';
+        },
+      );
+    }
   } on FormatException catch (error) {
     warning = 'Ignored gameplay.ini - ${error.message}';
   } catch (_) {
@@ -123,7 +131,15 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
       final count = group.rules
           .where((r) => preset.rules[r] != r.standard)
           .length;
-      category(10 + i % 2, i < 2 ? 3 : 42, '${i + 1}', group.label, count);
+      // Preserve the original four shortcuts and their mouse positions.
+      final (y, x) = switch (group) {
+        CampaignSection.start => (10, 3),
+        CampaignSection.founder => (11, 3),
+        CampaignSection.growth => (10, 42),
+        CampaignSection.difficulty => (11, 42),
+        CampaignSection.juice => (12, 3),
+      };
+      category(y, x, '${i + 1}', group.label, count);
     }
     mvaddstrc(13, 3, white, 'Campaign setup');
     addOptionText(13, 26, 'I', 'I - Import preset');
@@ -334,6 +350,7 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
 }
 
 String _displayRule(Rule rule, int value) {
+  if (rule == Rule.juiceRewardCap && value == -1) return 'Per activity';
   if (rule == Rule.capitalAllowed) return value == 1 ? 'Allowed' : 'Disabled';
   return rule.display(value);
 }
@@ -361,7 +378,7 @@ Future<void> _editRule(CampaignPreset preset, Rule r) async {
     r.min,
     r.max,
     r.standard,
-    r.display,
+    (value) => _displayRule(r, value),
   );
   if (result != null) preset.rules[r] = result;
 }

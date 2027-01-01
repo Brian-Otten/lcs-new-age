@@ -7,8 +7,7 @@ import 'package:lcs_new_age/creature/juice_ranks.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 
-int levelFromXP(int juice) => juiceRanks.levelFor(juice,
-    percent: gameState.rules[Rule.juiceRankPercent]);
+int levelFromXP(int juice) => juiceRanks.levelFor(juice);
 
 int levelAttribute(Creature creature, Attribute attribute) {
   final value = creature.permanentAttribute(attribute);

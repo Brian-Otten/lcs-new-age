@@ -33,37 +33,19 @@ void main() {
     console = Console();
   });
 
-  test('scaled rank targets match thresholds and preserve recovery', () {
-    for (final percent in [0, 25, 99, 150, 200, 500]) {
-      gameState.rules[Rule.juiceRankPercent] = percent;
-      expect(levelFromXP(-50), -2);
-      expect(juiceRanks.nextTarget(-1, percent: percent), 0);
-      for (int juice = 0; juice <= 1000; juice++) {
-        final next = juiceRanks.nextTarget(juice, percent: percent);
-        if (next == null) {
-          expect(levelFromXP(juice), levelFromXP(1000));
-        } else {
-          expect(levelFromXP(next - 1), levelFromXP(juice));
-          expect(levelFromXP(next), greaterThan(levelFromXP(juice)));
-        }
-      }
-    }
-  });
-
   test('rank bonuses, penalties and recruitment scale independently', () {
     final member = Creature()
       ..align = Alignment.liberal
       ..hireId = 51
       ..birthDate = DateTime(1995, 6, 1)
-      ..juice = 25;
+      ..juice = 50;
     final rules = gameState.rules;
-    rules[Rule.juiceRankPercent] = 200;
     rules[Rule.juiceAttributeBonusPercent] = 200;
     rules[Rule.juiceRecruitPercent] = 300;
     rules[Rule.recruitBonus] = 2;
     expect(member.level, 3);
     expect(member.maxSubordinates, 5);
-    expect(member.juice, 25);
+    expect(member.juice, 50);
     final base = member.permanentAttribute(Attribute.intelligence);
     expect(
       levelAttribute(member, Attribute.intelligence),
