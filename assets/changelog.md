@@ -1,3 +1,6 @@
+## New Age — Genetic monsters
+* Genetic monsters start fully grown and keep their species on birthdays. Loading an older save restores monsters that became teenagers or political activists.
+
 ## New Age — Prisoner conversion
 * The lead's clothing bonus now counts toward conversion rolls during **Casual Conversation** and **Enlightening Activities**. Previously it only helped select the lead.
 

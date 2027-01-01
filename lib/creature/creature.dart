@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:lcs_new_age/basemode/activities.dart';
+import 'package:lcs_new_age/creature/aging.dart';
 import 'package:lcs_new_age/creature/attributes.dart';
 import 'package:lcs_new_age/creature/body.dart';
 import 'package:lcs_new_age/creature/creature_builder.dart';
@@ -75,6 +76,22 @@ class Creature {
   Creature._restore(this.id, this.birthDate, this.gender);
   factory Creature.fromJson(Map<String, dynamic> json) {
     final creature = _$CreatureFromJson(json);
+    // Older builds assigned human occupations on a monster's 13th or
+    // 18th birthday. Its original body survives in the save.
+    if ((creature.typeId == CreatureTypeIds.teenager ||
+            creature.typeId == CreatureTypeIds.politicalActivist) &&
+        const {
+          BodyType.monster,
+          BodyType.sixLeggedPig,
+          BodyType.flamingRabbit,
+          BodyType.giantMosquito,
+          BodyType.purpleGorilla,
+          BodyType.madCow,
+          BodyType.warpedBear,
+          BodyType.pinkElephant,
+        }.contains(creature.body.type)) {
+      creature.typeId = CreatureTypeIds.genetic;
+    }
     final oldArmor = json['equippedArmor'];
     if (!json.containsKey('equippedClothing') &&
         oldArmor is Map<String, dynamic>) {
@@ -523,7 +540,9 @@ class Creature {
 
   int permanentAttribute(Attribute a) {
     int value = rawAttributes[a]!;
-    value = max(1, body.permanentAttributeMods(a, value, age));
+    // Genetic monsters are fully grown at spawn. Keep later aging and injuries.
+    final statAge = typeId == CreatureTypeIds.genetic ? max(teenAge, age) : age;
+    value = max(1, body.permanentAttributeMods(a, value, statAge));
     if (a == Attribute.heart) value -= heartDamage;
     return value;
   }
