@@ -610,7 +610,9 @@ int compareVersionStrings(String a, String b) {
 void returnAnimalEquipment() {
   for (final animal in poolAndProspects.followedBy(encounter)) {
     if (!animal.type.animal ||
-        (animal.equippedWeapon == null && animal.spareAmmo == null)) continue;
+        (animal.equippedWeapon == null && animal.spareAmmo == null)) {
+      continue;
+    }
     final storage = animal.squad?.loot ??
         animal.base?.loot ??
         activeSafehouse?.loot ??

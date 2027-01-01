@@ -39,7 +39,7 @@ final _fields = <String, Set<String>>{
     'name name_future name_large_subtype name_small_subtype name_large_subtype_future name_small_subtype_future shortname shortname_future description looks_dangerous suspicious can_take_hostages threatening can_threaten_hostages protects_against_kidnapping instrument graffiti banned_at_gun_control price fencevalue auto_break_locks size attack magazine_size ammo_plus_one found_loaded',
   ),
   'attack': _words(
-    'priority ranged thrown cartridge initiative attack_description hit_description always_describe_hit hit_punctuation skill accuracy_bonus can_backstab number_attacks successive_attacks_difficulty strentgh_min strength_min strength_max damage bruises tears cuts burns shoots bleeding stuns alignment_restriction severtype social_damage no_damage_reduction_for_limbs_chance fire',
+    'priority ranged thrown cartridge initiative attack_description hit_description always_describe_hit hit_punctuation skill accuracy_bonus can_backstab number_attacks successive_attacks_difficulty strentgh_min strength_min strength_max damage stun_chance armor_penetration blood_drain_percent bruises tears cuts burns shoots bleeding stuns alignment_restriction severtype social_damage no_damage_reduction_for_limbs_chance fire',
   ),
   'fire': _words('chance chance_causes_debris'),
   'creaturetype': _words(
@@ -238,7 +238,10 @@ bool _validValue(String parent, String field, String value) {
         range.$2 <= max &&
         range.$2 >= range.$1;
   }
-  if (field == 'seethroughstealth' ||
+  if (field == 'stun_chance' ||
+      field == 'armor_penetration' ||
+      field == 'blood_drain_percent' ||
+      field == 'seethroughstealth' ||
       field == 'seeThroughStealth' ||
       field == 'seethroughdisguise' ||
       field == 'seeThroughDisguise') {

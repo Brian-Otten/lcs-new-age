@@ -155,6 +155,12 @@ Attack parseAttack(XmlElement element) {
         attack.strengthMax = int.tryParse(e.innerText) ?? attack.strengthMax;
       case "damage":
         attack.damage = int.tryParse(e.innerText) ?? attack.damage;
+      case "stun_chance":
+        attack.stunChance = int.parse(e.innerText, radix: 10);
+      case "armor_penetration":
+        attack.armorPenetration = int.parse(e.innerText, radix: 10);
+      case "blood_drain_percent":
+        attack.bloodDrainPercent = int.parse(e.innerText, radix: 10);
       case "bruises":
         attack.bruises = parseBool(e.innerText) ?? attack.bruises;
       case "tears":

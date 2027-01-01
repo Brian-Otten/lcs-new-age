@@ -1,17 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/common_actions/equipment.dart';
 import 'package:lcs_new_age/creature/creature.dart';
+import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
-import 'package:lcs_new_age/items/weapon.dart';
-import 'package:lcs_new_age/location/city.dart';
-import 'package:lcs_new_age/location/location_type.dart';
-import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/items/ammo.dart';
 import 'package:lcs_new_age/items/clothing.dart';
+import 'package:lcs_new_age/items/weapon.dart';
 import 'package:lcs_new_age/items/weapon_type.dart';
+import 'package:lcs_new_age/location/city.dart';
+import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/saveload/save_load.dart';
 
 import 'test_support.dart';

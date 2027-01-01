@@ -935,6 +935,7 @@
             <priority>1</priority>
             <attack_description>pounds on</attack_description>
             <hit_description>pummeling</hit_description>
+            <stun_chance>20</stun_chance>
             <damage>55</damage>
             <number_attacks>3</number_attacks>
             <successive_attacks_difficulty>3</successive_attacks_difficulty>
@@ -972,6 +973,7 @@
             <priority>1</priority>
             <attack_description>lowers its horns at</attack_description>
             <hit_description>goring</hit_description>
+            <armor_penetration>30</armor_penetration>
             <damage>80</damage>
             <number_attacks>2</number_attacks>
             <successive_attacks_difficulty>4</successive_attacks_difficulty>
@@ -1010,6 +1012,7 @@
             <priority>1</priority>
             <attack_description>lunges toward</attack_description>
             <hit_description>draining</hit_description>
+            <blood_drain_percent>25</blood_drain_percent>
             <damage>60</damage>
             <number_attacks>2</number_attacks>
             <successive_attacks_difficulty>3</successive_attacks_difficulty>
