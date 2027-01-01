@@ -1,3 +1,6 @@
+## New Age - Natural weapons
+* Nine animal body types have distinct XML attacks. Guard dogs start with 3-4 Dodge. Flaming rabbits use a bite to counter and have a 10% chance to ignite a site with fire breath.
+
 ## New Age - Animal defense
 * Animals can counter a badly missed melee attack under the same blood and miss thresholds as humans. Counters require an available melee attack.
 
@@ -5,7 +8,7 @@
 * Animals can wear armor. Weapons and ammunition from older saves return to squad inventory or storage on load.
 
 ## New Age — Animal starting skills
-* Guard dogs start with 4-5 Martial Arts and 2 Dodge. Genetic monsters start with 6-8 in each, subject to their skill limits. Existing animals keep their skills.
+* Guard dogs start with 4-5 Martial Arts and 3-4 Dodge. Genetic monsters start with 6-8 in each, subject to their skill limits. Existing animals keep their skills.
 
 ## New Age — Guard dogs
 * Guard dogs use their full Strength from the start. They stay dogs on birthdays, and older saves recover dogs that were mistakenly classified as humans.

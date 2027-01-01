@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lcs_new_age/basemode/activities.dart';
+import 'package:lcs_new_age/creature/body.dart';
 import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/creature_type_xml.dart';
 import 'package:lcs_new_age/creature/creature_variants.dart';
@@ -344,11 +345,20 @@ class PreparedGameData {
       catalog.rows('backgrounds'),
       data.creatures.keys.toSet(),
     );
-    data.variants = VariantReader(
+    final reader = VariantReader(
       data.weapons.keys.toSet(),
       data.clothes.keys.toSet(),
       data.armor.keys.toSet(),
-    ).read(catalog.rows('variants'));
+    );
+    data.variants = reader.read(catalog.rows('variants'));
+    for (final id in reader.naturalWeapons.values) {
+      final weapon = data.weapons[id]!;
+      if (weapon.usesAmmo || weapon.thrown || weapon.attacks.isEmpty ||
+          weapon.attacks.any((a) => a.socialDamage || a.attackDescription.isEmpty)) {
+        throw FormatException('Invalid natural weapon: $id.');
+      }
+    }
+    data.naturalWeapons = Map.unmodifiable(reader.naturalWeapons);
     data.units = SiegeUnits.read(
       catalog.rows('siegeUnits'),
       data.creatures.keys.toSet(),
@@ -399,6 +409,7 @@ class PreparedGameData {
   late final Map<String, XmlSiteMap> maps;
   late final WorldConditions conditions;
   late final Map<String, EncounterBackground> backgrounds;
+  late final Map<BodyType, String> naturalWeapons;
   late final Map<String, CreatureEffect> variants;
   late final Map<String, CampaignScenario> scenarios;
   late final String modList;
@@ -528,6 +539,7 @@ class PreparedGameData {
     xmlSiteMaps = maps;
     worldConditions = conditions;
     encounterBackgrounds = backgrounds;
+    naturalWeaponIds = naturalWeapons;
     creatureVariants = variants;
     campaignScenarios = scenarios;
     campaignModList = modList;

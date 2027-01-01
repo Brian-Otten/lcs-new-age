@@ -26,6 +26,7 @@ Map<String, CreatureEffect> creatureVariants = const {};
 /// consult the current world only when a person is actually created.
 class VariantReader {
   VariantReader(this.weapons, this.clothes, this.armor);
+  final naturalWeapons = <BodyType, String>{};
   final Set<String> weapons, clothes, armor;
   final _effects = <String, CreatureEffect>{};
   final _sizes = <String, int>{};
@@ -382,9 +383,20 @@ class VariantReader {
           c.alreadyNamed = true;
         };
       case 'body':
-        checkAttributes(node, const {'type'});
+        checkAttributes(node, const {'type', 'naturalWeapon'});
         final body = _known(_bodies, type, 'body');
-        return (c) => c.body = body();
+        final weapon = node.getAttribute('naturalWeapon');
+        if (weapon != null) {
+          _require(weapon, weapons, 'natural weapon');
+          final kind = type == 'dog'
+              ? BodyType.canine
+              : BodyType.values.byName(type!);
+          if (kind == BodyType.tank ||
+              naturalWeapons.putIfAbsent(kind, () => weapon) != weapon) {
+            throw FormatException('Invalid or conflicting natural weapon for $type.');
+          }
+        }
+        return (c) => c.body = body()..applyNaturalWeapon();
       case 'disarm':
         checkAttributes(node, const {});
         return (c) => c.equippedWeapon = null;

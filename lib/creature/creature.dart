@@ -97,6 +97,7 @@ class Creature {
           break;
       }
     }
+    if (creature.type.animal) creature.body.applyNaturalWeapon();
     final oldArmor = json['equippedArmor'];
     if (!json.containsKey('equippedClothing') &&
         oldArmor is Map<String, dynamic>) {

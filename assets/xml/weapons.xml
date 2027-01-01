@@ -865,20 +865,137 @@
     </weapontype>
 
     <weapontype idname="WEAPON_BITE">
-        <name>Fangs</name>
+        <name>Savage Bite</name>
         <can_take_hostages>true</can_take_hostages>
         <threatening>true</threatening>
         <price>0</price>
-        <description>The teeth of a carnivore.</description>
+        <description>Natural attack: Savage Bite.</description>
         <size>0</size>
         <attack>
-            <attack_description>snarls and lunges at</attack_description>
-            <hit_description>savagely biting</hit_description>
-            <damage>30</damage>
+            <priority>1</priority>
+            <attack_description>snaps at</attack_description>
+            <hit_description>biting</hit_description>
+            <damage>35</damage>
+            <number_attacks>2</number_attacks>
+            <successive_attacks_difficulty>4</successive_attacks_difficulty>
+            <accuracy_bonus>2</accuracy_bonus>
+            <tears>true</tears>
+            <bleeding>true</bleeding>
+        </attack>
+    </weapontype>
+
+    <weapontype idname="WEAPON_MUTATED_FANGS">
+        <name>Mutated Fangs</name>
+        <can_take_hostages>true</can_take_hostages>
+        <threatening>true</threatening>
+        <price>0</price>
+        <description>Natural attack: Mutated Fangs.</description>
+        <size>0</size>
+        <attack>
+            <priority>1</priority>
+            <attack_description>lunges at</attack_description>
+            <hit_description>mauling</hit_description>
+            <damage>50</damage>
+            <number_attacks>3</number_attacks>
+            <successive_attacks_difficulty>4</successive_attacks_difficulty>
             <tears>true</tears>
             <bleeding>true</bleeding>
             <severtype>NASTY</severtype>
-            <number_attacks>1</number_attacks>
+        </attack>
+    </weapontype>
+
+    <weapontype idname="WEAPON_RENDING_CLAWS">
+        <name>Rending Claws</name>
+        <can_take_hostages>true</can_take_hostages>
+        <threatening>true</threatening>
+        <price>0</price>
+        <description>Natural attack: Rending Claws.</description>
+        <size>0</size>
+        <attack>
+            <priority>1</priority>
+            <attack_description>swipes at</attack_description>
+            <hit_description>raking</hit_description>
+            <damage>65</damage>
+            <number_attacks>3</number_attacks>
+            <successive_attacks_difficulty>5</successive_attacks_difficulty>
+            <tears>true</tears>
+            <bleeding>true</bleeding>
+            <severtype>NASTY</severtype>
+        </attack>
+    </weapontype>
+
+    <weapontype idname="WEAPON_CRUSHING_FISTS">
+        <name>Crushing Fists</name>
+        <can_take_hostages>true</can_take_hostages>
+        <threatening>true</threatening>
+        <price>0</price>
+        <description>Natural attack: Crushing Fists.</description>
+        <size>0</size>
+        <attack>
+            <priority>1</priority>
+            <attack_description>pounds on</attack_description>
+            <hit_description>pummeling</hit_description>
+            <damage>55</damage>
+            <number_attacks>3</number_attacks>
+            <successive_attacks_difficulty>3</successive_attacks_difficulty>
+            <bruises>true</bruises>
+        </attack>
+    </weapontype>
+
+    <weapontype idname="WEAPON_TRAMPLE">
+        <name>Trample</name>
+        <can_take_hostages>true</can_take_hostages>
+        <threatening>true</threatening>
+        <price>0</price>
+        <description>Natural attack: Trample.</description>
+        <size>0</size>
+        <attack>
+            <priority>1</priority>
+            <attack_description>charges at</attack_description>
+            <hit_description>trampling</hit_description>
+            <damage>100</damage>
+            <number_attacks>2</number_attacks>
+            <successive_attacks_difficulty>6</successive_attacks_difficulty>
+            <accuracy_bonus>-2</accuracy_bonus>
+            <bruises>true</bruises>
+        </attack>
+    </weapontype>
+
+    <weapontype idname="WEAPON_HORN_GORE">
+        <name>Horn Gore</name>
+        <can_take_hostages>true</can_take_hostages>
+        <threatening>true</threatening>
+        <price>0</price>
+        <description>Natural attack: Horn Gore.</description>
+        <size>0</size>
+        <attack>
+            <priority>1</priority>
+            <attack_description>lowers its horns at</attack_description>
+            <hit_description>goring</hit_description>
+            <damage>80</damage>
+            <number_attacks>2</number_attacks>
+            <successive_attacks_difficulty>4</successive_attacks_difficulty>
+            <cuts>true</cuts>
+            <bleeding>true</bleeding>
+        </attack>
+    </weapontype>
+
+    <weapontype idname="WEAPON_FRENZIED_MAULING">
+        <name>Frenzied Mauling</name>
+        <can_take_hostages>true</can_take_hostages>
+        <threatening>true</threatening>
+        <price>0</price>
+        <description>Natural attack: Frenzied Mauling.</description>
+        <size>0</size>
+        <attack>
+            <priority>1</priority>
+            <attack_description>leaps at</attack_description>
+            <hit_description>mauling</hit_description>
+            <damage>35</damage>
+            <number_attacks>5</number_attacks>
+            <successive_attacks_difficulty>3</successive_attacks_difficulty>
+            <tears>true</tears>
+            <bleeding>true</bleeding>
         </attack>
     </weapontype>
 
@@ -887,14 +1004,17 @@
         <can_take_hostages>true</can_take_hostages>
         <threatening>true</threatening>
         <price>0</price>
-        <description>The feeding tube of a blood sucking insect.</description>
+        <description>Natural attack: Proboscis.</description>
         <size>0</size>
         <attack>
+            <priority>1</priority>
             <attack_description>lunges toward</attack_description>
             <hit_description>draining</hit_description>
-            <damage>50</damage>
+            <damage>60</damage>
+            <number_attacks>2</number_attacks>
+            <successive_attacks_difficulty>3</successive_attacks_difficulty>
+            <accuracy_bonus>2</accuracy_bonus>
             <bleeding>true</bleeding>
-            <number_attacks>1</number_attacks>
         </attack>
     </weapontype>
 
@@ -903,18 +1023,28 @@
         <can_take_hostages>true</can_take_hostages>
         <threatening>true</threatening>
         <price>0</price>
-        <description>Ignition of a spray of combustible chemicals.</description>
+        <description>Natural attack: Fire Breath.</description>
         <size>0</size>
         <attack>
             <priority>1</priority>
-            <ranged>true</ranged>
             <attack_description>breathes fire at</attack_description>
             <hit_description>burning</hit_description>
-            <damage>100</damage>
+            <damage>150</damage>
+            <number_attacks>2</number_attacks>
+            <successive_attacks_difficulty>4</successive_attacks_difficulty>
+            <ranged>true</ranged>
             <burns>true</burns>
             <fire>
-                <chance>33</chance>
+                <chance>10</chance>
             </fire>
+        </attack>
+        <attack>
+            <priority>2</priority>
+            <attack_description>snaps at</attack_description>
+            <hit_description>biting</hit_description>
+            <damage>30</damage>
+            <tears>true</tears>
+            <bleeding>true</bleeding>
         </attack>
     </weapontype>
 

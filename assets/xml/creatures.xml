@@ -1006,7 +1006,7 @@ Elements marked as hardcoded may have their values overridden by the game.
         </attributes>
         <skills>
             <martialArts>4-5</martialArts>
-            <dodge>2</dodge>
+            <dodge>3-4</dodge>
         </skills>
         <animal>true</animal>
         <dog>true</dog>
