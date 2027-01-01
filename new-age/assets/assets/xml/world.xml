@@ -1,0 +1,53 @@
+<world>
+  <!-- City order controls the default starting city and travel list. -->
+  <city idname="SEA" name="Seattle, WA" description="Birthplace of the LCS"
+        hospital="UW Medical Center" hospitalShort="UW Medical">
+    <district id="shopping" short="Shopping" name="Shopping"
+              sites="departmentStore pawnShop oubliette carDealership"/>
+    <district id="downtown" short="Downtown" name="Downtown Seattle"
+              sites="upscaleApartment policeStation courthouse bank insuranceOffice amRadioStation latteStand barAndGrill"/>
+    <district id="udistrict" short="U-District" name="University District"
+              sites="apartment universityHospital nursingHome geneticsLab cosmeticsLab veganCoOp juiceBar internetCafe publicPark"/>
+    <district id="idistrict" short="I-District" name="Industrial District"
+              sites="homelessEncampment warehouse tenement dirtyIndustry sweatshop drugHouse"/>
+    <district id="outskirts" short="Outskirts" name="Eastern Washington" outOfTown="true"
+              sites="prison intelligenceHQ corporateHQ armyBase"/>
+  </city>
+  <city idname="NYC" name="New York, NY" description="Wall Street and Big Media"
+        hospital="NewYork-Presbyterian Hospital" hospitalShort="NYP Hospital">
+    <district id="shopping" short="Shopping" name="Shopping"
+              sites="departmentStore pawnShop oubliette carDealership"/>
+    <district id="manhattan" short="Manhattan" name="Manhattan Island"
+              sites="latteStand upscaleApartment policeStation courthouse bank insuranceOffice corporateHQ amRadioStation cableNewsStation intelligenceHQ publicPark prison"/>
+    <district id="brooklynqueens" short="Brooklyn &amp; Queens" name="Long Island"
+              sites="warehouse apartment nursingHome universityHospital juiceBar internetCafe dirtyIndustry geneticsLab armyBase bombShelter"/>
+    <district id="thebronx" short="The Bronx" name="The Bronx"
+              sites="homelessEncampment tenement sweatshop cosmeticsLab veganCoOp drugHouse publicPark"/>
+    <district id="outskirts" short="Outskirts" name="Upstate New York" outOfTown="true"
+              sites="nuclearPlant"/>
+  </city>
+  <city idname="LA" name="Los Angeles, CA" description="Hollywood and Trade"
+        hospital="LA General Medical Center" hospitalShort="LA General">
+    <district id="shopping" short="Shopping" name="Shopping"
+              sites="departmentStore pawnShop oubliette carDealership"/>
+    <district id="downtown" short="Downtown" name="Downtown"
+              sites="latteStand homelessEncampment apartment nursingHome policeStation courthouse bank insuranceOffice corporateHQ universityHospital"/>
+    <district id="hollywood" short="Hollywood" name="Greater Hollywood"
+              sites="upscaleApartment veganCoOp amRadioStation cableNewsStation publicPark ceoHouse"/>
+    <district id="seaport" short="Seaport" name="Seaport Area"
+              sites="warehouse tenement geneticsLab cosmeticsLab dirtyIndustry sweatshop drugHouse"/>
+    <district id="outskirts" short="Outskirts" name="Outskirts &amp; Orange County" outOfTown="true"
+              sites="prison nuclearPlant armyBase bunker"/>
+  </city>
+  <city idname="DC" name="Washington DC" description="The Nation's Capital"
+        hospital="MedStar Washington" hospitalShort="MedStar">
+    <district id="shopping" short="Shopping" name="Shopping"
+              sites="departmentStore pawnShop oubliette carDealership"/>
+    <district id="downtown" short="Downtown" name="Downtown"
+              sites="upscaleApartment policeStation courthouse latteStand publicPark whiteHouse"/>
+    <district id="wards" short="Wards" name="Outer Wards"
+              sites="upscaleApartment apartment tenement homelessEncampment nursingHome insuranceOffice universityHospital bank publicPark"/>
+    <district id="arlington" short="Arlington" name="Arlington, VA"
+              sites="warehouse prison intelligenceHQ armyBase"/>
+  </city>
+</world>

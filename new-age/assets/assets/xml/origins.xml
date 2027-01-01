@@ -1,0 +1,312 @@
+<origins>
+  <!-- Choose an answer for each enabled question. Effects run in order. -->
+  <question idname="birth" prompt="In the moments after I was born in 2004...">
+    <answer id="a" text="American torture of prisoners in Iraq was revealed on national TV."
+            summary="+2 Agility, June 30th">
+      <birth year="2004" month="6" day="30"/>
+      <attribute name="agility" by="2"/>
+    </answer>
+    <answer id="b" text="Ronald Reagan died."
+            summary="+2 Strength, June 5th">
+      <birth year="2004" month="6" day="5"/>
+      <attribute name="strength" by="2"/>
+    </answer>
+    <answer id="c" text="Firefox was released, challenging Microsoft's dominance over web browsers."
+            summary="+2 Intelligence, November 9th">
+      <birth year="2004" month="11" day="9"/>
+      <attribute name="intelligence" by="2"/>
+    </answer>
+    <answer id="d" text="Kenyan democracy activist Wangarĩ Maathai received the Nobel Peace Prize."
+            summary="+2 Charisma, October 8th">
+      <birth year="2004" month="10" day="8"/>
+      <attribute name="charisma" by="2"/>
+    </answer>
+    <answer id="e" text="Massachusetts became the first State to legalize same-sex marriage."
+            summary="+2 Heart, May 17th">
+      <birth year="2004" month="5" day="17"/>
+      <attribute name="heart" by="2"/>
+    </answer>
+  </question>
+  <question idname="discipline" prompt="As a kid, when I was bad...">
+    <answer id="a" text="my parents threw away my toys.  I started to hide what I cared about."
+            summary="+1 Stealth, +1 Agility">
+      <skill name="stealth" by="1"/>
+      <attribute name="agility" by="1"/>
+    </answer>
+    <answer id="b" text="my father beat me.  I learned to take a punch earlier than most."
+            summary="+1 Martial Arts, +1 Strength">
+      <skill name="martialArts" by="1"/>
+      <attribute name="strength" by="1"/>
+    </answer>
+    <answer id="c" text="I was locked in my room, where I studied quietly by myself, alone."
+            summary="+1 Computers, +1 Intelligence">
+      <skill name="computers" by="1"/>
+      <attribute name="intelligence" by="1"/>
+    </answer>
+    <answer id="d" text="I was never punished.  I was good at lying.  Their innocent little angel."
+            summary="+1 Disguise, +1 Charisma">
+      <skill name="disguise" by="1"/>
+      <attribute name="charisma" by="1"/>
+    </answer>
+    <answer id="e" text="I was grounded from electronics.  I spent a lot of time drawing."
+            summary="+1 Art, +1 Heart">
+      <skill name="art" by="1"/>
+      <attribute name="heart" by="1"/>
+    </answer>
+  </question>
+  <question idname="school" prompt="In elementary school...">
+    <answer id="a" text="I was mischevious, and always up to something."
+            summary="+1 Disguise, +1 Agility">
+      <skill name="disguise" by="1"/>
+      <attribute name="agility" by="1"/>
+    </answer>
+    <answer id="b" text="I was unruly and often fought with other children."
+            summary="+1 Martial Arts, +1 Strength">
+      <skill name="martialArts" by="1"/>
+      <attribute name="strength" by="1"/>
+    </answer>
+    <answer id="c" text="I was the head of the class, and I worked very hard."
+            summary="+1 Writing, +1 Intelligence">
+      <skill name="writing" by="1"/>
+      <attribute name="intelligence" by="1"/>
+    </answer>
+    <answer id="d" text="I was the class clown.  I even had some friends."
+            summary="+1 Persuasion, +1 Charisma">
+      <skill name="persuasion" by="1"/>
+      <attribute name="charisma" by="1"/>
+    </answer>
+    <answer id="e" text="I was a daydreamer.  What is, what was, what could be."
+            summary="+1 Art, +1 Heart">
+      <skill name="art" by="1"/>
+      <attribute name="heart" by="1"/>
+    </answer>
+  </question>
+  <question idname="divorce" prompt="When I turned 10, my parents divorced.">
+    <answer id="a" text="Acrimoniously.  I once tripped over the paperwork!"
+            summary="+1 Law, +1 Agility">
+      <skill name="law" by="1"/>
+      <attribute name="agility" by="1"/>
+    </answer>
+    <answer id="b" text="Violently."
+            summary="+1 Martial Arts, +1 Strength">
+      <skill name="martialArts" by="1"/>
+      <attribute name="strength" by="1"/>
+    </answer>
+    <answer id="c" text="My studies suffered, but I continued working."
+            summary="+1 Computers, +1 Intelligence">
+      <skill name="computers" by="1"/>
+      <attribute name="intelligence" by="1"/>
+    </answer>
+    <answer id="d" text="This was when I began to understand that words were weapons."
+            summary="+1 Psychology, +1 Charisma">
+      <skill name="psychology" by="1"/>
+      <attribute name="charisma" by="1"/>
+    </answer>
+    <answer id="e" text="I kept a journal online.  It still hurts to read the old entries."
+            summary="+1 Writing, +1 Heart">
+      <skill name="writing" by="1"/>
+      <attribute name="heart" by="1"/>
+    </answer>
+  </question>
+  <question idname="middleSchool" prompt="In middle school...">
+    <answer id="a" text="I broke into lockers and was into punk rock."
+            summary="+2 Security, +1 Agility, Punk Jacket">
+      <skill name="security" by="2"/>
+      <skill name="music" by="1"/>
+      <attribute name="agility" by="1"/>
+      <clothing type="CLOTHING_PUNK_JACKET" armor="ARMOR_LEATHER" storeOld="false"/>
+    </answer>
+    <answer id="b" text="I was obsessed with Japanese swords and started lifting weights."
+            summary="+2 Martial Arts, +1 Strength, Katana and Wakizashi">
+      <skill name="martialArts" by="2"/>
+      <attribute name="strength" by="1"/>
+      <weapon type="WEAPON_DAISHO"/>
+    </answer>
+    <answer id="c" text="I created my own chess engine.  I had no friends."
+            summary="+2 Computers, +1 Intelligence">
+      <skill name="computers" by="2"/>
+      <attribute name="intelligence" by="1"/>
+    </answer>
+    <answer id="d" text="I joined the drama club, but they never had enough roles for me."
+            summary="+2 Disguise, +1 Charisma">
+      <skill name="disguise" by="2"/>
+      <attribute name="charisma" by="1"/>
+    </answer>
+    <answer id="e" text="I tried starting a band.  I had to play all the instruments myself."
+            summary="+2 Music, +1 Heart">
+      <skill name="music" by="2"/>
+      <attribute name="heart" by="1"/>
+    </answer>
+  </question>
+  <question idname="turmoil" prompt="Things were getting really bad...">
+    <answer id="a" text="when I stole my first car.  I got a few blocks before I totaled it."
+            summary="+2 Security, +1 Driving">
+      <skill name="security" by="2"/>
+      <skill name="driving" by="1"/>
+    </answer>
+    <answer id="b" text="and I went to live with my dad.  I learned gun safety the hard way."
+            summary="+2 Firearms, +1 First Aid">
+      <skill name="firearms" by="2"/>
+      <skill name="firstAid" by="1"/>
+    </answer>
+    <answer id="c" text="and I tried being a teacher's assistant.  It just made me a target."
+            summary="+2 Teaching, +1 Science">
+      <skill name="teaching" by="2"/>
+      <skill name="science" by="1"/>
+    </answer>
+    <answer id="d" text="so I ran for class president.  The campaign was a disaster."
+            summary="+2 Persuasion, +1 Writing">
+      <skill name="persuasion" by="2"/>
+      <skill name="writing" by="1"/>
+    </answer>
+    <answer id="e" text="and I went completely goth.  I had no friends and made my own clothes."
+            summary="+2 Tailoring, +1 Disguise, Black Formalwear">
+      <skill name="tailoring" by="2"/>
+      <skill name="disguise" by="1"/>
+      <clothing type="CLOTHING_BLACKDRESS" male="CLOTHING_BLACKSUIT"/>
+    </answer>
+  </question>
+  <question idname="breakingPoint" prompt="Well, I knew it had reached a crescendo when...">
+    <answer id="a" text="I stole a cop car when I was only 14.  I went to juvie for 6 months."
+            summary="+1 Driving, +1 Security, +1 Street Smarts">
+      <skill name="driving" by="1"/>
+      <skill name="security" by="1"/>
+      <skill name="streetSmarts" by="1"/>
+    </answer>
+    <answer id="b" text="my step mom shot her ex-husband, my dad, with a shotgun.  She got off."
+            summary="+1 Firearms, +1 Dodge, +1 Law">
+      <skill name="firearms" by="1"/>
+      <skill name="dodge" by="1"/>
+      <skill name="law" by="1"/>
+    </answer>
+    <answer id="c" text="I got caught hacking my grades.  But they made it so fucking easy!"
+            summary="+3 Computers">
+      <skill name="computers" by="3"/>
+    </answer>
+    <answer id="d" text="I resorted to controlling people.  I built my own clique of outcasts."
+            summary="+2 Persuasion, +1 Street Smarts">
+      <skill name="persuasion" by="2"/>
+      <skill name="streetSmarts" by="1"/>
+    </answer>
+    <answer id="e" text="I got caught making out with {partner}.  So God hated me for that?"
+            summary="+2 Seduction, +1 Religion">
+      <skill name="seduction" by="2"/>
+      <skill name="religion" by="1"/>
+      <sameGenderPartner/>
+    </answer>
+  </question>
+  <question idname="runaway" prompt="I was only 15 when I ran away, and...">
+    <answer id="a" text="I started robbing houses:  rich people only.  I was fed up with their crap."
+            summary="+2 Security, +1 Stealth, +1 Agility">
+      <skill name="security" by="2"/>
+      <skill name="stealth" by="1"/>
+      <attribute name="agility" by="1"/>
+    </answer>
+    <answer id="b" text="I hung out with thugs and beat the shit out of people."
+            summary="+2 Martial Arts, +1 Street Smarts, +1 Strength">
+      <skill name="martialArts" by="2"/>
+      <skill name="streetSmarts" by="1"/>
+      <attribute name="strength" by="1"/>
+    </answer>
+    <answer id="c" text="I learned what it took to survive.  When to move on, where to hide."
+            summary="+2 Street Smarts, +1 Stealth, +1 Intelligence">
+      <skill name="streetSmarts" by="2"/>
+      <skill name="stealth" by="1"/>
+      <attribute name="intelligence" by="1"/>
+    </answer>
+    <answer id="d" text="I volunteered for a left-wing candidate.  {pronoun} didn't even come close."
+            summary="+2 Persuasion, +1 Law, +1 Charisma">
+      <skill name="persuasion" by="2"/>
+      <skill name="law" by="1"/>
+      <attribute name="charisma" by="1"/>
+    </answer>
+    <answer id="e" text="I let people pay me for sex.  I needed the money to survive."
+            summary="+2 Seduction, +1 Street Smarts, +1 Heart">
+      <skill name="seduction" by="2"/>
+      <skill name="streetSmarts" by="1"/>
+      <attribute name="heart" by="1"/>
+    </answer>
+  </question>
+  <question idname="birthday" prompt="Life went on.  On my 18th birthday...">
+    <answer id="a" text="I stole a sports car.  The owner must have been pissed!"
+            summary="+1 Driving, Sports Car">
+      <skill name="driving" by="1"/>
+      <vehicle type="SPORTSCAR" heat="1"/>
+    </answer>
+    <answer id="b" text="I bought myself an assault rifle.  An AK-102.  Fully automatic."
+            summary="+1 Firearms, AK-102">
+      <skill name="firearms" by="1"/>
+      <weapon type="WEAPON_AK102" magazines="9"/>
+    </answer>
+    <answer id="c" text="I celebrated by counting my savings!"
+            summary="+1 Business, at least ${savings}">
+      <skill name="business" by="1"/>
+      <savings rule="birthdaySavings"/>
+    </answer>
+    <answer id="d" text="I started wearing a security uniform to explore major buildings downtown."
+            summary="+1 Disguise, Security Uniform, Downtown Maps">
+      <skill name="disguise" by="1"/>
+      <clothing type="CLOTHING_SECURITYUNIFORM"/>
+      <map district="1" except="oubliette"/>
+    </answer>
+    <answer id="e" text="I went to a party and met a cool law student.  We've been dating since."
+            summary="+1 Seduction, Sleeper Lawyer">
+      <skill name="seduction" by="1"/>
+      <contact type="CREATURE_LAWYER" workplace="courthouse" age="25" juice="100" train="law persuasion" partner="true" redistribute="true"/>
+    </answer>
+  </question>
+  <question idname="career" prompt="For the last year or so, I've been...">
+    <answer id="a" text="stealing from Corporations.  I know they're hiding the truth."
+            summary="+3 Agility, +1 Intelligence, +2 Security Stealth Computers and Disguise">
+      <attribute name="agility" by="3"/>
+      <attribute name="intelligence" by="1"/>
+      <skill name="security" by="2"/>
+      <skill name="stealth" by="2"/>
+      <skill name="computers" by="2"/>
+      <skill name="disguise" by="2"/>
+      <career type="CREATURE_THIEF"/>
+      <clothing type="CLOTHING_BLACKCLOTHES" ifWearing="CLOTHING_CLOTHES"/>
+    </answer>
+    <answer id="b" text="a violent gang leader.  Nothing can change me, or stand in my way."
+            summary="+3 Agility and Strength, +3 Firearms and Martial Arts, {gangSize} Gang Member{plural}">
+      <attribute name="agility" by="3"/>
+      <attribute name="strength" by="3"/>
+      <skill name="firearms" by="3"/>
+      <skill name="martialArts" by="3"/>
+      <skill name="firstAid" by="1"/>
+      <career type="CREATURE_GANGMEMBER"/>
+      <recruits type="CREATURE_GANGMEMBER" rule="gangSize" weapon="WEAPON_9MM_HANDGUN" replace="WEAPON_AK102 WEAPON_MP5" magazines="4" convertWisdom="true"/>
+      <clothing type="CLOTHING_STREETWEAR" ifWearing="CLOTHING_CLOTHES" storeOld="false"/>
+    </answer>
+    <answer id="c" text="taking college courses.  I'm starting to understand what needs to be done."
+            summary="+4 Int, +2 Science Computers Writing and Teaching, +1 Business and Law">
+      <attribute name="intelligence" by="4"/>
+      <skill name="science" by="2"/>
+      <skill name="computers" by="2"/>
+      <skill name="writing" by="2"/>
+      <skill name="teaching" by="2"/>
+      <skill name="business" by="1"/>
+      <skill name="law" by="1"/>
+      <career type="CREATURE_COLLEGESTUDENT"/>
+    </answer>
+    <answer id="d" text="writing my manifesto and refining my image.  I'm ready to change the world."
+            summary="+3 Charisma, +1 Int, +2 Persuasion, +1 Law and Writing, +{manifestoJuice} juice">
+      <attribute name="charisma" by="3"/>
+      <attribute name="intelligence" by="1"/>
+      <skill name="persuasion" by="2"/>
+      <skill name="law" by="1"/>
+      <skill name="writing" by="1"/>
+      <career type="CREATURE_POLITICALACTIVIST"/>
+      <juice rule="manifestoJuice"/>
+    </answer>
+    <answer id="e" text="surviving alone, just like everyone else.  But we can't go on like this."
+            summary="+4 Heart, +1 Intelligence Strength Agility and Charisma">
+      <attribute name="heart" by="4"/>
+      <attribute name="intelligence" by="1"/>
+      <attribute name="strength" by="1"/>
+      <attribute name="agility" by="1"/>
+      <attribute name="charisma" by="1"/>
+      <career type="CREATURE_HSDROPOUT"/>
+    </answer>
+  </question>
+</origins>

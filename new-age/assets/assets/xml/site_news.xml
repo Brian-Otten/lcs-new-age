@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<siteNews>
+  <!-- Use SiteType and View identifiers, not their displayed labels.
+       focus picks the headline theme for direct LCS actions.
+       issues lists the public opinions affected by coverage of LCS and CCS actions.
+       censorshipIssues adds issues when free speech is at its strictest.
+       priority scales the LCS story score as a percentage (default 100).
+       actionPriority overrides priority for direct LCS actions, including deaths.
+       A supplied row replaces a site's whole rule. Omit it for standard effects.
+       An empty row with just idname gives that site normal priority and no topics. -->
+  <site idname="cosmeticsLab" focus="animalResearch" issues="animalResearch womensRights"/>
+  <site idname="geneticsLab" focus="genetics" issues="animalResearch genetics"/>
+  <site idname="policeStation" priority="200" focus="policeBehavior"
+        issues="policeBehavior prisons drugs gunControl"/>
+  <site idname="fireStation" priority="200" censorshipIssues="freeSpeech"/>
+  <site idname="courthouse" priority="200" focus="justices"
+        issues="deathPenalty justices freeSpeech lgbtRights womensRights civilRights"/>
+  <site idname="whiteHouse" priority="200"
+        issues="deathPenalty justices freeSpeech lgbtRights womensRights civilRights"/>
+  <site idname="prison" priority="200" focus="deathPenalty"
+        issues="deathPenalty drugs torture prisons"/>
+  <site idname="armyBase" priority="200" issues="torture military gunControl"/>
+  <site idname="intelligenceHQ" priority="200" focus="intelligence"
+        issues="intelligence torture prisons"/>
+  <site idname="sweatshop" focus="sweatshops" issues="sweatshops immigration"/>
+  <site idname="dirtyIndustry" focus="pollution" issues="sweatshops pollution"/>
+  <site idname="nuclearPlant" priority="200" focus="nuclearPower" issues="nuclearPower"/>
+  <site idname="corporateHQ" priority="200" focus="corporateCulture"
+        issues="taxes corporateCulture womensRights"/>
+  <site idname="ceoHouse" priority="200" focus="ceoSalary" issues="taxes ceoSalary housing"/>
+  <site idname="amRadioStation" priority="200" focus="amRadio"
+        issues="amRadio freeSpeech lgbtRights womensRights civilRights"/>
+  <site idname="cableNewsStation" priority="200" focus="cableNews"
+        issues="cableNews freeSpeech lgbtRights womensRights civilRights"/>
+  <site idname="upscaleApartment" focus="housing"
+        issues="taxes ceoSalary gunControl housing retirement"/>
+  <site idname="apartment" issues="housing"/>
+  <site idname="tenement" priority="10" issues="housing"/>
+  <site idname="homelessEncampment" issues="housing"/>
+  <site idname="drugHouse" actionPriority="0"/>
+  <site idname="barAndGrill" focus="taxes"
+        issues="taxes ceoSalary womensRights gunControl lgbtRights"/>
+  <site idname="bank" priority="200" focus="taxes"
+        issues="taxes ceoSalary corporateCulture retirement housing"/>
+  <site idname="insuranceOffice" focus="healthcare" issues="healthcare corporateCulture"/>
+  <site idname="nursingHome" focus="retirement" issues="housing retirement healthcare"/>
+</siteNews>

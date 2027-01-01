@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<securityPosts>
+  <post idname="default">
+    <guard type="CREATURE_MERC" min="2"/>
+  </post>
+  <post idname="policeStation">
+    <guard type="CREATURE_COP" min="2"/>
+  </post>
+  <post idname="courthouse">
+    <guard type="CREATURE_COP" min="2"/>
+  </post>
+  <post idname="publicPark">
+    <guard type="CREATURE_COP" min="2"/>
+  </post>
+  <post idname="prison">
+    <guard type="CREATURE_PRISONGUARD" min="2"/>
+    <guard type="CREATURE_GUARDDOG" min="1"/>
+  </post>
+  <post idname="whiteHouse">
+    <guard type="CREATURE_SECRET_SERVICE" min="4"/>
+  </post>
+  <post idname="intelligenceHQ">
+    <guard type="CREATURE_AGENT" min="2"/>
+    <guard type="CREATURE_GUARDDOG" min="1"/>
+  </post>
+  <post idname="armyBase">
+    <guard type="CREATURE_MILITARYPOLICE" min="2"/>
+  </post>
+  <post idname="barAndGrill">
+    <guard type="CREATURE_CCS_VIGILANTE" min="2" when="ccs"/>
+  </post>
+  <post idname="bombShelter">
+    <guard type="CREATURE_CCS_VIGILANTE" min="2" when="ccs"/>
+  </post>
+  <post idname="bunker">
+    <guard type="CREATURE_CCS_VIGILANTE" min="2" when="ccs"/>
+  </post>
+  <post idname="armory">
+    <guard type="CREATURE_MERC" min="2" max="5"/>
+  </post>
+  <post idname="armory.armyBase">
+    <guard type="CREATURE_SOLDIER" min="2" max="5"/>
+  </post>
+  <post idname="trap">
+    <guard type="CREATURE_MERC" min="4" max="9"/>
+  </post>
+  <post idname="trap.armyBase">
+    <guard type="CREATURE_SOLDIER" min="4" max="9"/>
+  </post>
+</securityPosts>

@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#111111",
     "theme_color": "#028121",
-    "description": "A satirical game about American politics.",
+    "description": "An independent AI-made fork of Liberal Crime Squad: New Age with save recovery, combat fixes, improved controls, custom campaigns and XML mods.",
     "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [

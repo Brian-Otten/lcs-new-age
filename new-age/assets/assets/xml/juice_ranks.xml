@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Keep levels -2 through 7 in order. minJuice is inclusive and must
+  increase with each row. Levels -2, 1 and 7 start at -50, 0 and 1000.
+  recruits (0-30) is the capacity before campaign recruitment bonuses.
+  attributePercent (0-300) scales rank-adjusted attributes, with a floor
+  of one point. Titles are plain text up to 30 characters each.
+  The table applies to all campaigns after loading the game.
+-->
+<juiceRanks>
+  <rank level="-2" minJuice="-50" recruits="0" attributePercent="0"
+        liberal="In Crisis" moderate="In Crisis" conservative="In Crisis"/>
+  <rank level="-1" minJuice="-49" recruits="0" attributePercent="60"
+        liberal="Unstable" moderate="Unstable" conservative="Unstable"/>
+  <rank level="0" minJuice="-9" recruits="0" attributePercent="80"
+        liberal="Struggling" moderate="Struggling" conservative="Struggling"/>
+  <rank level="1" minJuice="0" recruits="0" attributePercent="100"
+        liberal="Civilian" moderate="Civilian" conservative="Mindless Conservative"/>
+  <rank level="2" minJuice="10" recruits="0" attributePercent="110"
+        liberal="Activist" moderate="Hard Worker" conservative="Heckler"/>
+  <rank level="3" minJuice="50" recruits="1" attributePercent="120"
+        liberal="Socialist Threat" moderate="Respected" conservative="Right-Wing Goon"/>
+  <rank level="4" minJuice="100" recruits="3" attributePercent="130"
+        liberal="Revolutionary" moderate="Upstanding Citizen" conservative="Violent Vigilante"/>
+  <rank level="5" minJuice="200" recruits="5" attributePercent="140"
+        liberal="Urban Commando" moderate="Great Person" conservative="Rural Reactionary"/>
+  <rank level="6" minJuice="500" recruits="6" attributePercent="150"
+        liberal="Liberal Guardian" moderate="Peacemaker" conservative="Conservative Crusader"/>
+  <rank level="7" minJuice="1000" recruits="6" attributePercent="160"
+        liberal="Elite Liberal" moderate="Peace Prize Winner" conservative="Arch Conservative"/>
+</juiceRanks>

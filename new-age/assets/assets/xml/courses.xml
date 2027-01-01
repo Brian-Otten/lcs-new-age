@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Paid classes and the three teaching activities. Order controls the menu
+     or the order in which teammates are taught. -->
+<courses>
+  <course idname="takeClass">
+    <skill idname="art" text="Painting, color theory, and more."/>
+    <skill idname="business" text="Economics and business management."/>
+    <skill idname="computers" text="Computer science and programming."/>
+    <skill idname="disguise" text="Acting. Theater. Become a character."/>
+    <skill idname="dodge" text="Master dancing. Move like water."/>
+    <skill idname="driving" text="Advanced vehicle handling and racing."/>
+    <skill idname="firstAid" text="Identify and treat injuries."/>
+    <skill idname="law" text="Criminal justice law and procedure."/>
+    <skill idname="martialArts" text="Train with your body and melee weapons."/>
+    <skill idname="music" text="Play instruments and learn music theory."/>
+    <skill idname="persuasion" text="Make speeches, learn rhetoric and debate."/>
+    <skill idname="firearms" text="Safely maintain and shoot firearms."/>
+    <skill idname="psychology" text="Study of the human mind and its functions."/>
+    <skill idname="religion" text="Theology and religious studies."/>
+    <skill idname="science" text="Chemistry, biology, physics, and more."/>
+    <skill idname="tailoring" text="Sewing, pattern making, and more."/>
+    <skill idname="teaching" text="The method and practice of pedagogy."/>
+    <skill idname="writing" text="Creative writing and essays."/>
+  </course>
+  <course idname="teachLiberalArts">
+    <skill idname="law"/>
+    <skill idname="persuasion"/>
+    <skill idname="writing"/>
+    <skill idname="religion"/>
+    <skill idname="business"/>
+    <skill idname="science"/>
+    <skill idname="psychology"/>
+    <skill idname="music"/>
+    <skill idname="art"/>
+  </course>
+  <course idname="teachCovert">
+    <skill idname="security"/>
+    <skill idname="computers"/>
+    <skill idname="disguise"/>
+    <skill idname="tailoring"/>
+    <skill idname="stealth"/>
+    <skill idname="seduction"/>
+    <skill idname="driving"/>
+    <skill idname="streetSmarts"/>
+  </course>
+  <course idname="teachFighting">
+    <skill idname="heavyWeapons"/>
+    <skill idname="throwing"/>
+    <skill idname="martialArts"/>
+    <skill idname="dodge"/>
+    <skill idname="firstAid"/>
+    <skill idname="firearms"/>
+  </course>
+</courses>

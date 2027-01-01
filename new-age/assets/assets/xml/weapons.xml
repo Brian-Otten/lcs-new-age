@@ -239,6 +239,7 @@
     </weapontype>
 
     <weapontype idname="WEAPON_DESERT_EAGLE">
+        <found_loaded>true</found_loaded>
         <name>Desert Eagle</name>
         <shortname>Deagle</shortname>
         <can_take_hostages>true</can_take_hostages>
@@ -404,6 +405,7 @@
     </weapontype>
 
     <weapontype idname="WEAPON_FLAMETHROWER">
+        <found_loaded>true</found_loaded>
         <name>M2 Flamethrower</name>
         <shortname>M2A1-7</shortname>
         <can_take_hostages>true</can_take_hostages>
