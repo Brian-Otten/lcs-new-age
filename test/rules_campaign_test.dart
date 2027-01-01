@@ -403,7 +403,7 @@ void main() {
     'category five edits all Juice rules by mouse and persists defaults',
     () async {
       const group = CampaignSection.juice;
-      expect(group.rules.length, 11);
+      expect(group.rules.length, 10);
       final input = _Input([
         (12, 8),
         for (int i = 0; i < group.rules.length; i++) ...[
@@ -419,32 +419,27 @@ void main() {
       console = input;
       await campaignOptions(editDefaults: true);
       expect(input.screens.first, contains('5 - Juice and combat rewards'));
-      expect(input.screens[1], contains('Per activity'));
-      expect(input.screens.last, contains('Juice and combat rewards (11)'));
+      expect(input.screens.last, contains('Juice and combat rewards (10)'));
       final saved = await CampaignPreset.loadDefaults();
       for (final rule in group.rules) {
         expect(saved.rules[rule], 175, reason: rule.name);
       }
-      expect(saved.rules.juiceCap(10), 175);
       expect(input.keys, isEmpty);
     },
   );
 
   test(
-    'old presets preserve other settings without rescaling ranks or caps',
+    'old presets preserve other settings without rescaling ranks',
     () {
       final preset = CampaignPreset.fromData({
         'format': 1,
         'rules': {
-          'juiceCapPercent': 250,
           'juiceRankPercent': 150,
           'juiceGainPercent': 125,
         },
       });
-      expect(preset.rules.juiceCap(10), 10);
       expect(preset.rules[Rule.juiceGainPercent], 125);
       expect(preset.encode(), isNot(contains('juiceRankPercent')));
-      expect(preset.encode(), isNot(contains('juiceCapPercent')));
     },
   );
 
