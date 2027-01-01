@@ -433,6 +433,12 @@ int combatDefense(Creature target, Attack attack) {
 int accuracyModifier(Creature attacker, Attack attack) =>
     attack.accuracyBonus - (attacker.clothing.armor?.accuracyPenalty ?? 0);
 
+bool canCounterMelee(Creature defender, int missMargin) =>
+    missMargin > 10 &&
+    defender.blood > 70 &&
+    (defender.human || defender.type.animal) &&
+    defender.getAttack(false, true, true) != null;
+
 /* attack handling for an individual creature and its target */
 Future<bool> attack(
   Creature a,
@@ -945,11 +951,7 @@ Future<bool> attack(
   } else {
     setColor(white);
 
-    if (melee &&
-        aroll < droll - 10 &&
-        t.blood > 70 &&
-        t.human &&
-        t.getAttack(false, true, true) != null) {
+    if (melee && canCounterMelee(t, droll - aroll)) {
       mvaddstr(10, 1, "${t.name} knocks the blow aside and counters!");
       await getKey();
       await attack(t, a, false, forceMelee: true);
