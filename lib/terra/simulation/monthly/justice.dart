@@ -967,6 +967,7 @@ extension MonthlyJusticeRules on TerraSimulation {
     if (g.name.contains("Autoexecut")) {
       g.deathPenalty = 1;
     }
+    if (rules[CampaignRule.capitalAllowed] == 0) g.deathPenalty = 0;
     for (int l = 0; l < LAWFLAGNUM; l++) {
       if (g.crimesSuspected[l] > 10) {
         g.crimesSuspected[l] = 10;
@@ -1064,6 +1065,9 @@ extension MonthlyJusticeRules on TerraSimulation {
       } else if (g.crimesSuspected[LAWFLAG_TREASON] != 0) {
         g.sentence = (-1 * g.crimesSuspected[LAWFLAG_TREASON]).toSigned(16);
       }
+      if (g.sentence > 0) {
+        g.sentence = rules.scale(CampaignRule.sentencePercent, g.sentence);
+      }
       if (lenient != 0 && g.sentence != -1) {
         g.sentence ~/= 2;
       }
@@ -1071,7 +1075,10 @@ extension MonthlyJusticeRules on TerraSimulation {
         g.sentence = (240 + rng.draw(120)).toSigned(16);
       }
       if (rng.draw(2) == 0) {
-        g.sentence += (120 + rng.draw(241)) * g.crimesSuspected[LAWFLAG_MAGIC];
+        g.sentence += rules.scale(
+          CampaignRule.sentencePercent,
+          (120 + rng.draw(241)) * g.crimesSuspected[LAWFLAG_MAGIC],
+        );
       } else if (g.crimesSuspected[LAWFLAG_MAGIC] != 0) {
         g.sentence = (-1 * g.crimesSuspected[LAWFLAG_MAGIC]).toSigned(16);
       }
@@ -1443,7 +1450,9 @@ extension MonthlyJusticeRules on TerraSimulation {
       g.sentence--;
       if (g.sentence <= 0) {
         // EXECUTE
-        if (g.deathPenalty != 0 || g.name.contains("Autoexecut")) {
+        if (g.deathPenalty != 0 ||
+            (rules[CampaignRule.capitalAllowed] != 0 &&
+                g.name.contains("Autoexecut"))) {
           String localstr = '';
           erase();
           setColor(COLOR_RED, COLOR_BLACK, true, false);

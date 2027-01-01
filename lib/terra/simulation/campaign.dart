@@ -17,6 +17,7 @@ final class TerraSimulation extends _Session {
     rng = CampaignRandom(initialSeed);
   }
 
+  CampaignRules rules = CampaignRules();
   late List<Creature> encounters;
   late UniqueCreatures uniqueCreatures;
   List<SiteMap> siteMaps = <SiteMap>[];

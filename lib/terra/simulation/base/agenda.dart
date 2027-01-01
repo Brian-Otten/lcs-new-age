@@ -550,11 +550,11 @@ extension BaseAgendaRules on TerraSimulation {
                 case LAW_UNITEDNATIONS:
                   if (won == -2) {
                     addText(
-                      "The United Nations has fallen like the League of Nations before it, for the same reason.",
+                      "The U.N. has collapsed for the same reason the League of Nations did.",
                     );
                   } else if (won == -1) {
                     addText(
-                      "The United Nations has fallen like the League of Nations before it, for the same reason.",
+                      "The U.N. has collapsed for the same reason the League of Nations did.",
                     );
                   } else if (laws[l] == ALIGN_ARCHCONSERVATIVE) {
                     addText(
@@ -575,7 +575,7 @@ extension BaseAgendaRules on TerraSimulation {
                   } else if (won == 0 ||
                       won == 1 && winCondition != WINCONDITION_ELITE) {
                     addText(
-                      "The United States actively contributes to United Nations peacekeeping around the world.",
+                      "The U.S. actively supports U.N. peacekeeping around the world.",
                     );
                   } else if (won == 1) {
                     addText("America is a nation in the U.N., like any other.");
@@ -708,15 +708,15 @@ extension BaseAgendaRules on TerraSimulation {
                     );
                   } else if (won == -1) {
                     addText(
-                      "Sex is a crime even for married people, except with permits from a recognized corporation or the state.",
+                      "Even married couples need a state or corporate permit to have sex.",
                     );
                   } else if (laws[l] == ALIGN_ARCHCONSERVATIVE) {
                     addText(
-                      "Marriages are arranged, and sex contrary to the genetic fitness of the state state is treason.",
+                      "Marriages are arranged. Sex that harms the state's genetic fitness is treason.",
                     );
                   } else if (laws[l] == -1) {
                     addText(
-                      "People are mostly free to marry as they choose (with exceptions), but sex outside of marriage is a serious crime.",
+                      "Most can marry freely, but sex outside marriage is a serious crime.",
                     );
                   } else if (laws[l] == 0) {
                     addText("Free love is officially discouraged by law.");
@@ -899,7 +899,7 @@ extension BaseAgendaRules on TerraSimulation {
                   } else if (laws[l] == ALIGN_ARCHCONSERVATIVE &&
                       laws[LAW_POLLUTION] == ALIGN_ELITELIBERAL) {
                     addText(
-                      "Nuclear power is rapidly proliferating but excessive engineering has made it safe.",
+                      "Nuclear power is spreading rapidly, but overengineering has made it safe.",
                     );
                   } else if (laws[l] == -1) {
                     addText(
@@ -1423,7 +1423,7 @@ extension BaseAgendaRules on TerraSimulation {
         textAt(
           24,
           0,
-          "D - disband; L - lobbies; M - movies; A - armies; cursors - other pages; other - exit.",
+          "D - Disband  L - Lobbies  M - Movies  A - Armies  Arrows - Pages  Esc - Exit",
         );
         final c = await getKey();
         if (c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) {

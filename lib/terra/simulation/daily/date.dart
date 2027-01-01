@@ -684,11 +684,20 @@ extension DailyDateRules on TerraSimulation {
         int aroll = pool[p].skillRoll(SKILL_SEDUCTION);
         int troll = d.date[e].attributeRoll(ATTRIBUTE_WISDOM);
         if (d.date[e].align == ALIGN_CONSERVATIVE) {
-          troll += troll * (d.date[e].juice ~/ 100);
+          troll += rules.scale(
+            CampaignRule.juiceSocialPercent,
+            troll * (d.date[e].juice ~/ 100),
+          );
         } else if (d.date[e].align == ALIGN_MODERATE) {
-          troll += troll * (d.date[e].juice ~/ 150);
+          troll += rules.scale(
+            CampaignRule.juiceSocialPercent,
+            troll * (d.date[e].juice ~/ 150),
+          );
         } else {
-          troll += troll * (d.date[e].juice ~/ 200);
+          troll += rules.scale(
+            CampaignRule.juiceSocialPercent,
+            troll * (d.date[e].juice ~/ 200),
+          );
         }
         int test = 0;
         aroll += thingsincommon * 3;

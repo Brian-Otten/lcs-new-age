@@ -46,12 +46,44 @@
     ui('damaged').hidden = true;
     ui('export').disabled = ui('record').disabled = ui('recover').hidden = true;
     record = await storage.read();
+    const archives = await storage.archives();
+    ui('others').hidden = !archives.length;
+    ui('archives').replaceChildren();
+    for (const {id, label, snapshot} of archives.reverse()) {
+      const row = document.createElement('div');
+      row.className = 'row actions';
+      const name = document.createElement('span');
+      name.textContent = (label || 'Campaign') + ' · ' + date(snapshot.files) +
+        ' · ' + new Date(snapshot.time).toLocaleString();
+      const load = document.createElement('button');
+      load.textContent = 'Load';
+      load.onclick = async () => {
+        load.disabled = true;
+        try {
+          const files = await verify(snapshot);
+          await storage.write(files, {archive:true, load:id, founder:label});
+          location.assign('./');
+        } catch (reason) { report(reason); load.disabled = false; }
+      };
+      const exportButton = document.createElement('button');
+      exportButton.textContent = 'Download';
+      exportButton.onclick = async () => {
+        try {
+          await verify(snapshot);
+          download('terra-' + profile + '-' + snapshot.time + '.tvsave',
+            TerraStorage.backup(profile, snapshot), 'application/json');
+        } catch (reason) { report(reason); }
+      };
+      row.append(name, load, exportButton);
+      ui('archives').append(row);
+    }
     ui('choose').disabled = false;
     try {
       const current = record.current;
       const files = current || record.revision ? await verify(current) : {};
       if (files[save]) {
-        ui('summary').textContent = date(files) + ' · Saved ' + new Date(current.time).toLocaleString();
+        ui('summary').textContent = (record.label ? record.label + ' · ' : '') +
+          date(files) + ' · Saved ' + new Date(current.time).toLocaleString();
         ui('export').disabled = false;
       } else {
         ui('summary').textContent = 'No active campaign in this browser profile.';
@@ -119,7 +151,7 @@
     cancel();
     ui('choose').disabled = true;
     try {
-      await storage.write(files,{recovery});
+      await storage.write(files,{recovery, archive:!recovery && !ui('export').disabled});
       await refresh();
       message('Campaign restored. Return to the game to continue.');
     } catch (reason) {
@@ -130,10 +162,17 @@
   async function init() {
     const response = await fetch('terra/content.json');
     if (!response.ok) throw Error('This edition could not be identified.');
-    profile = (await response.json()).profile;
+    profile = (await TerraStorage.activePack(await response.json())).profile;
     ui('profile').textContent = profile;
     storage = await TerraStorage.open(profile);
     await refresh();
+    if (new URLSearchParams(location.search).has('import')) {
+      document.title = 'Import a Save · Terra Vitae';
+      ui('choose').focus();
+    }
   }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !proposal) location.assign('./');
+  });
   init().catch(report);
 })();

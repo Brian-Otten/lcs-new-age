@@ -57,9 +57,21 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
     List<int> libpower,
   ) async {
     int power =
-        cr.getAttribute(ATTRIBUTE_CHARISMA, true) +
-        cr.getAttribute(ATTRIBUTE_HEART, true) +
-        cr.getAttribute(ATTRIBUTE_INTELLIGENCE, true) +
+        cr.getAttribute(
+          ATTRIBUTE_CHARISMA,
+          true,
+          juiceContext: CampaignRule.juiceSleeperPercent,
+        ) +
+        cr.getAttribute(
+          ATTRIBUTE_HEART,
+          true,
+          juiceContext: CampaignRule.juiceSleeperPercent,
+        ) +
+        cr.getAttribute(
+          ATTRIBUTE_INTELLIGENCE,
+          true,
+          juiceContext: CampaignRule.juiceSleeperPercent,
+        ) +
         cr.getSkill(SKILL_PERSUASION);
     int i = 0;
     int j = 0;
@@ -435,7 +447,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
   ) async {
     final homes = findHomelessShelterFor(cr);
     if (rng.draw(100).toDouble() > float32(100.0 * cr.infiltration)) {
-      cr.juice -= 1;
+      cr.juice += rules.juiceChange(-1);
       if (cr.juice < -2) {
         erase();
         move(6, 1);
@@ -465,11 +477,9 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
       return;
     }
     // Improves juice, as confidence improves
-    if (cr.juice < 100) {
-      cr.juice += 10;
-      if (cr.juice > 100) {
-        cr.juice = 100;
-      }
+    final ceiling = rules.juiceCap(100);
+    if (cr.juice < ceiling) {
+      cr.juice = math.min(ceiling, cr.juice + rules.juiceChange(10));
     }
     locations[cr.base].mapped = true;
     bool pause = false;
@@ -732,7 +742,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
     List<int> libpower,
   ) async {
     if (rng.draw(100).toDouble() > float32(100.0 * cr.infiltration)) {
-      cr.juice -= 1;
+      cr.juice += rules.juiceChange(-1);
       if (cr.juice < -2) {
         erase();
         move(6, 1);
@@ -759,11 +769,9 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
       return;
     }
     // Improves juice, as confidence improves
-    if (cr.juice < 100) {
-      cr.juice += 10;
-      if (cr.juice > 100) {
-        cr.juice = 100;
-      }
+    final ceiling = rules.juiceCap(100);
+    if (cr.juice < ceiling) {
+      cr.juice = math.min(ceiling, cr.juice + rules.juiceChange(10));
     }
     int income = 0;
     switch (cr.type) {
@@ -787,7 +795,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
     List<int> libpower,
   ) async {
     if (rng.draw(100).toDouble() > float32(100.0 * cr.infiltration)) {
-      cr.juice -= 1;
+      cr.juice += rules.juiceChange(-1);
       if (cr.juice < -2) {
         erase();
         move(6, 1);
@@ -814,11 +822,9 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
       return;
     }
     // Improves juice, as confidence improves
-    if (cr.juice < 100) {
-      cr.juice += 10;
-      if (cr.juice > 100) {
-        cr.juice = 100;
-      }
+    final ceiling = rules.juiceCap(100);
+    if (cr.juice < ceiling) {
+      cr.juice = math.min(ceiling, cr.juice + rules.juiceChange(10));
     }
     cr.infiltration = float32(
       cr.infiltration -

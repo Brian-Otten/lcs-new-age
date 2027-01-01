@@ -26,7 +26,10 @@ async function replay(simulation, save, steps) {
   const result = await play({simulation, first:false, save, steps,
     onMusic(name) { music.push(name); },
     onPrompt({frame,cursor,text}) {
-      traces.push([digest(frame),cursor,text.split('\n')[0]]);
+      // The C++ release has the former title. Compare the resumed campaign.
+      if (!/Liberal Crime Squad - Terra Vitae mod|LIBERAL CRIME SQUAD: TERRA VITAE/.test(text)) {
+        traces.push([digest(frame),cursor,text.split('\n')[0]]);
+      }
     },
   });
   const bytes = Buffer.from(result.files[slot]);

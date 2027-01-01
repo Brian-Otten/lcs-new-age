@@ -52,6 +52,24 @@
         db.onversionchange = () => db.close();
         let revision;
 
+        // Keep preferences and inactive campaigns out of the three-file
+        // backup format. Array keys cannot collide with legacy profile IDs.
+        const archived = IDBKeyRange.bound([profile, 0], [profile, Infinity]);
+        function query(action, mode = 'readonly') {
+          return new Promise((ok, fail) => {
+            const tx = db.transaction('campaigns', mode);
+            const result = action(tx.objectStore('campaigns'));
+            tx.onabort = () => fail(tx.error);
+            tx.oncomplete = () => ok(result.result);
+          });
+        }
+        const hasArchives = async () => (await query(table => table.count(archived))) > 0;
+        const archives = () => query(table => table.getAll(archived));
+        const mods = () => query(table => table.get([profile, 'mods']));
+        const setMods = value => query(table => table.put(value, [profile, 'mods']), 'readwrite');
+        const preferences = () => query(table => table.get([profile, 'options']));
+        const setPreferences = value => query(table => table.put(value, [profile, 'options']), 'readwrite');
+
         function read() {
           return new Promise((ok, fail) => {
             const tx = db.transaction('campaigns', 'readonly');
@@ -85,15 +103,25 @@
               }
               // A game-initiated deletion (loss, victory) also retires the
               // automatic fallback. It must not revive the ended campaign.
-              const previous = files[save] ?
+              // Re-importing the current backup should not create a duplicate.
+              const switching = options.archive && (options.load != null ||
+                allowed.some(name => existing.current?.hashes?.[name] !== current.hashes[name]));
+              if (switching && existing.current?.files?.[save]) {
+                table.add({id:revision, label:options.label || existing.label,
+                  snapshot:existing.current}, [profile, revision]);
+              }
+              if (options.load != null) table.delete([profile, options.load]);
+              const previous = files[save] && !switching ?
                 (options.recovery ? existing.previous : existing.current) : undefined;
-              table.put({current, previous, revision:revision + 1}, profile);
+              const label = options.founder ?? (switching ? undefined : existing.label);
+              table.put({current, previous, label, revision:revision + 1}, profile);
             };
             tx.onabort = () => fail(mismatch ? Error(conflict) : tx.error);
             tx.oncomplete = () => { revision++; ok(revision); };
           });
         }
-        resolve({read, load, write, close: () => db.close()});
+        resolve({read, load, write, mods, setMods, hasArchives, archives, preferences, setPreferences,
+          close: () => db.close()});
       };
     });
   }
@@ -109,5 +137,20 @@
     }
     return JSON.stringify({format:'Terra Vitae 3.0.2 backup v1', profile, files:encoded, hashes, time});
   }
-  root.TerraStorage = {open, save, name, inspect, digest, snapshot, verify, backup};
+  // The game and backup manager must agree on the profile. A different
+  // patch set gets its own campaigns and cannot replace the stock slot.
+  async function activePack(manifest) {
+    const base = await open(manifest.profile);
+    try {
+      const library = await base.mods();
+      if (!library?.active?.length) return {profile:manifest.profile, active:[]};
+      for (const patch of library.active) {
+        if (manifest.files[patch.path] !== patch.base) {
+          throw Error('A mod needs updating. Open mods.html and reapply or disable it.');
+        }
+      }
+      return library;
+    } finally { base.close(); }
+  }
+  root.TerraStorage = {open, activePack, save, name, inspect, digest, snapshot, verify, backup};
 })(globalThis);

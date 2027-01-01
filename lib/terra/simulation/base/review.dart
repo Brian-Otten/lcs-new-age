@@ -2340,10 +2340,10 @@ extension BaseReviewRules on TerraSimulation {
     while (true) {
       erase();
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      move(1, 0);
-      addText(
-        "\u00c4\u00c4\u00c4\u00c4ARMY NAME\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4RELATIONS\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4COVERAGE\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4\u00c4",
-      );
+      textAt(1, 0, '\u00c4' * 80);
+      textAt(1, 4, 'ARMY NAME');
+      textAt(1, 30, 'RELATIONS');
+      textAt(1, 60, 'COVERAGE');
       int y = 2;
       for (
         int a = page * 19;
@@ -2355,7 +2355,7 @@ extension BaseReviewRules on TerraSimulation {
         setColor(aligncolor, COLOR_BLACK, false, false);
         charAt(y, 0, (y + upperA - 2).toSigned(8));
         addText(" - ");
-        addText(revolutionaryArmies[a].name);
+        addText(_headerText(revolutionaryArmies[a].name.toString(), 25));
         move(y, 30);
         if (aligncolor == COLOR_GREEN) {
           addText("Friendly");

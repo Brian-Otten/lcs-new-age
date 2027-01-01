@@ -794,7 +794,9 @@ extension DayRules on TerraSimulation {
             if (pool[p].blood < 100 - (clinicTime(pool[p]) - 1) * 20) {
               // Add health
               if (pool[p].location > -1) {
-                pool[p].blood += 1 + healing[pool[p].location] ~/ 3;
+                pool[p].blood +=
+                    rules[CampaignRule.baseHealing] +
+                    healing[pool[p].location] ~/ 3;
               }
               if (pool[p].blood > 100 - (clinicTime(pool[p]) - 1) * 20) {
                 pool[p].blood = (100 - (clinicTime(pool[p]) - 1) * 20).toSigned(
@@ -1165,7 +1167,10 @@ extension DayRules on TerraSimulation {
       }
       // Heal over time
       if (pool[p].blood < 100) {
-        pool[p].blood++;
+        pool[p].blood = math.min(
+          100,
+          pool[p].blood + rules[CampaignRule.baseHealing],
+        );
       }
       // Complete secret missions
       if (pool[p].hiding == 1 && pool[p].secretMission > 0) {
@@ -1331,7 +1336,9 @@ extension DayRules on TerraSimulation {
               if (dispersalStatus[p] == DISPERSAL_BOSSINPRISON &&
                       inprison == 0 ||
                   dispersalStatus[p] == DISPERSAL_BOSSSAFE && inprison != 0) {
-                pool[p].juice--;
+                pool[p].juice += rules.juiceChange(
+                  -rules[CampaignRule.juiceSeparationLoss],
+                );
                 if (pool[p].juice < -50) {
                   dispersalval = DISPERSAL_ABANDONLCS;
                 }

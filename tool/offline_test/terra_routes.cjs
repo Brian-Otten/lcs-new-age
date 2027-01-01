@@ -7,7 +7,7 @@ const {gunzipSync} = require('node:zlib');
 const {play} = require('./terra_campaign.cjs');
 const {run, keys} = require('../terra_console.cjs');
 const slot = 'saveTV3.0.dat';
-const title = /Liberal Crime Squad - Terra Vitae mod/;
+const title = /Liberal Crime Squad - Terra Vitae mod|LIBERAL CRIME SQUAD: TERRA VITAE/;
 const hq = /Live to fight EVIL another day/;
 const agenda = /The Status of the Liberal Agenda/;
 
@@ -34,7 +34,7 @@ async function menus() {
   const {files} = await play({steps:1, war:'d'});
   const motto = 'Test the save';
   const after = await visit(files, [
-    [title,' '],
+    [title,'c'],
     [hq,'v'], [/Choosing the Right Liberal Vehicle/,' '],
     [hq,'e'], [/Equip the Squad/,' '],
     [hq,'r'], [/Review your Liberals/,' '],
@@ -49,7 +49,7 @@ async function menus() {
     [new RegExp(motto),'x'],
   ]);
   assert.ok(after[slot]);
-  await visit(after, [[title,' '],[new RegExp(motto),'x']]);
+  await visit(after, [[title,'c'],[new RegExp(motto),'x']]);
   console.log('PASS HQ menus, political pages, lobbies, armies and persisted slogan.');
 }
 
@@ -61,7 +61,7 @@ async function siege() {
   const before = Buffer.from(files[slot]);
   const danger = /Cannot Wait until Siege Resolved/;
   const ended = await visit(files, [
-    [title,' '], [danger,'g'], [/Everyone in .* is slain/,' '],
+    [title,'c'], [danger,'g'], [/Everyone in .* is slain/,' '],
     [/The Liberal ELITE[\s\S]*Universal Liberal Statistics/,' '],
   ]);
   assert.ok(!ended[slot], 'Loss left an active campaign');
@@ -78,7 +78,7 @@ async function siege() {
     save:files,
     input({text, frame}) {
       switch (step++) {
-        case 0: assert.match(text,title); return 32;
+        case 0: assert.match(text,title); return 99;
         case 1: assert.match(text,danger); return 102;
         case 2: assert.match(text,/UNDER ATTACK: ESCAPE OR ENGAGE/); return 32;
         case 3:

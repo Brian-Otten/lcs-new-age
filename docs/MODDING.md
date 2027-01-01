@@ -1,5 +1,11 @@
 # Terra Vitae content packs
 
+## Browser XML patches
+
+Press **M** at the title to import one or more table patches or try the included speedloader label change. **Apply and return** saves the selected patches in this browser. Later patches take precedence for the same field. Disable all and apply to return to the original campaigns. Use the same patch set to resume its saves. The browser checks the table, record IDs and field names. Use the pack validator below for cross-table reference checks.
+
+The browser uses the Terra Vitae table format described under **Patch a table**. New Age campaign XML uses a different schema. Export your patches before changing computers or clearing site data. To recover from a broken patch, open [XML Mods](http://127.0.0.1:18480/mods.html) and disable it.
+
 A pack is a directory under `terra/mods/`. The original `terra/art/` files are the baseline. The packaged game can build a new pack with Python 3.11+ and Node.js. The simulation and Flutter UI are reused.
 
 ## Make your first pack

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TERRA = ROOT / "terra"
 PLATFORM = TERRA / "platform"
 BUILD = ROOT / "build"
-BRIDGE = ("storage.js", "host.js", "worker.js", "vorbis.js", "backups.js")
+BRIDGE = ("storage.js", "host.js", "worker.js", "vorbis.js", "backups.js", "mods.js", "menus.css")
 SIMULATION = BUILD / "terra-dart" / "simulation.js"
 
 
@@ -69,7 +69,8 @@ def stage(web: Path, profile: str = STOCK) -> None:
     shutil.copyfile(SIMULATION, dest / "simulation.js")
     for name in BRIDGE:
         shutil.copyfile(PLATFORM / name, dest / name)
-    shutil.copyfile(PLATFORM / "saves.html", web / "saves.html")
+    for page in ("saves.html", "mods.html"):
+        shutil.copyfile(PLATFORM / page, web / page)
     shutil.copytree(PLATFORM / "vendor", dest / "vendor", dirs_exist_ok=True)
     install_content(dest, content)
     prepare_page(web)

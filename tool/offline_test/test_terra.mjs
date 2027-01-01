@@ -16,7 +16,7 @@ const engine = process.argv[3] ?? 'chromium';
 const base = process.argv[4] ?? '/';
 const evidence = 'build/verification/terra-' + engine;
 const {server, origin} = await serve(root, base);
-const title = 'Liberal Crime Squad - Terra Vitae mod';
+const title = 'LIBERAL CRIME SQUAD: TERRA VITAE';
 const hq = 'Live to fight EVIL another day';
 const errors = [];
 let browser, page;
@@ -127,24 +127,108 @@ try {
   await waitForTitle();
   await checkAudio();
   await capture('title');
+  for (const key of ['Space','Enter','z','c','l','h']) assert.ok((await press(key)).text.includes(title));
   if (process.argv.includes('--clicks')) {
-    // At the fixed 1280x720 viewport, the title music prompt is row 21.
     await page.mouse.click(640, 140);
-    await page.mouse.click(640, 558);
-    await page.waitForFunction(() => observed.text.includes('turn on some Music'));
-    await press('m');
-    console.log('PASS blank click ignored and title music toggled by mouse.');
+    await page.mouse.click(430, 426);
+    await page.waitForFunction(() => observed.text.includes('GAME OPTIONS'));
+  } else {
+    assert.match((await press('o')).text, /GAME OPTIONS/);
   }
-  assert.match((await press('m')).text, /turn on some Music/);
-  assert.match((await press('m')).text, /turn off the Music/);
-  assert.match((await press('Space')).text, /Advanced Gameplay Options/);
+  assert.match((await press('i')).text, /INTERFACE OPTIONS/);
+  assert.match((await press('s')).text, /Music: Off/);
+  assert.match((await press('s')).text, /Music: On/);
+  await press('b');
+  assert.match((await press('g')).text, /GAMEPLAY DEFAULTS/);
+  const modes = /Classic Mode|Strong CCS|Nightmare Mode|National LCS|Marathon Mode|Stalinist Mode|Your Agenda|Civil War|Field Learning|Movies/;
+  assert.doesNotMatch((await result()).text, modes);
+  await capture('defaults');
+  assert.match((await press('5')).text, /JUICE AND COMBAT REWARDS/);
+  assert.match((await press('c')).text, /juiceRewardCap/);
+  for (const key of ['1','5','0','Enter']) await press(key);
+  assert.match((await result()).text, /Juice reward cap +150/);
+  await press('Escape');
+  assert.doesNotMatch((await press('d')).text, modes);
+  await press('Enter');
+  await press('b');
+  await page.reload();
+  await waitForTitle();
+  assert.match((await press('n')).text, /\[ \] National LCS/);
+  await capture('new-game-modes');
+  if (process.argv.includes('--clicks')) {
+    await page.mouse.click(425,294);
+    await page.waitForFunction(() => observed.text.includes('[X] National LCS'));
+  } else {
+    assert.match((await press('d')).text, /\[X\] National LCS/);
+  }
+  assert.match((await press('m')).text, /Movies: Common/);
+  const campaignModes = (await result()).text;
+  assert.doesNotMatch(campaignModes, /Juice and combat rewards/i);
+  assert.equal((await press('5')).text, campaignModes);
+  assert.match((await press('o')).text, /5 - Juice and combat rewards/);
+  assert.match((await press('v')).text, /Juice reward cap +Juice and combat rewards +150/);
+  await press('Escape');
+  if (process.argv.includes('--clicks')) {
+    await page.mouse.click(408, 294);
+    await page.waitForFunction(() => observed.text.includes('JUICE AND COMBAT REWARDS'));
+  } else {
+    assert.match((await press('5')).text, /JUICE AND COMBAT REWARDS/);
+  }
+  await capture('juice');
+  assert.match((await press('x')).text, /Community service reward/);
+  await capture('advanced-juice');
+  await press('Escape');
+  await press('c');
+  await capture('juice-cap');
+  await press('r');
+  assert.match((await press('Enter')).text, /Juice reward cap +Per activity/);
+  await press('Escape');
+  assert.match((await press('Escape')).text, /CAMPAIGN MODES/);
+  await press('Escape');
+  assert.match((await press('v')).text, /CHANGELOG/);
+  await press('b');
+  const fresh = (await press('n')).text;
+  assert.match(fresh, /CAMPAIGN MODES/);
+  assert.match(fresh, /\[ \] National LCS/);
+  assert.match(fresh, /Movies: Frequent/);
+  assert.doesNotMatch((await press('o')).text, modes);
+  assert.match((await press('t')).text, /FIND A MENU RULE/);
+  for (const key of 'juice cap') await press(key === ' ' ? 'Space' : key);
+  if (process.argv.includes('--clicks')) {
+    await page.mouse.click(408, 206);
+    await page.waitForFunction(() => observed.text.includes('juiceRewardCap'));
+  } else {
+    await press('Enter');
+    assert.match((await press('a')).text, /juiceRewardCap/);
+  }
+  await press('Escape');
+  await press('Escape');
+  await press('r');
   await capture('options');
-  assert.match((await press('Space')).text, /Your Agenda/);
-  assert.match((await press('Space')).text, /Fires of Civil War/);
-  await capture('war');
+  // Keep the new campaign's rules distinct from the cap of 150 in defaults.
+  for (const key of ['5','c','8','0','Enter','x','j','4','Enter','Escape','Escape']) await press(key);
+  assert.match((await press('Enter')).text, /CAMPAIGN MODES/);
+  assert.match((await press('Enter')).text, /The Founder/);
+  assert.match((await press('Enter')).text, /Agility \+2/);
+  await capture('childhood');
+  if (process.argv.includes('--clicks')) {
+    // The effect line is clickable too. The next question must retain the bonus.
+    const before = (await result()).frame;
+    await page.mouse.click(340, 250);
+    await page.waitForFunction(n => observed.frame > n, before);
+    // Movie inspiration can interrupt the story between any two answers.
+    if (!(await result()).text.includes('When I was bad')) await press('Space');
+    assert.match((await result()).text, /When I was bad/);
+    assert.match((await result()).text, /AGI 7/);
+  }
   let state = await result();
   let prompted = false;
   for (let i=0; i<70 && !state.text.includes(hq); ++i) {
+    if (state.text.includes('For the past few years')) {
+      assert.match(state.text, /Health \+3/);
+      assert.match(state.text, /First Aid \+2, Street Sense \+2, Homeless shelter/);
+      await capture('backgrounds');
+    }
     if (state.text.includes('What is your name to the People?')) {
       assert.ok(state.position >= 0);
       assert.ok(!prompted);
@@ -202,7 +286,8 @@ try {
   await context.setOffline(true);
   await page.reload();
   await waitForTitle();
-  state = await press('Space');
+  assert.match((await result()).text, /Continue as test/);
+  state = await press('c');
   assert.equal(state.text.split('\n')[0], header);
   assert.match(state.text, /1 test +/);
   assert.ok(state.text.includes(hq), state.text);
@@ -218,16 +303,22 @@ try {
     await testBackups(page, origin+base, capture);
     await page.goto(origin+base);
     await waitForTitle();
-    assert.match((await press('Space')).text, /Jan\. 4, 2009/);
+    assert.match((await press('c')).text, /Jan\. 4, 2009/);
     // Create a genuine revision conflict in this isolated browser profile.
     const other = await context.newPage();
     await other.goto(origin+base+'saves.html');
     await other.waitForSelector('#export:enabled');
     await other.evaluate(async profile => {
       const slot = await TerraStorage.open(profile);
-      await slot.write(await slot.load());
+      const files = await slot.load();
+      const save = new TextDecoder().decode(files['saveTV3.0.dat']);
+      if (!save.includes('"juiceRewardCap":80') || !save.includes('"juiceSeparationLoss":4')) {
+        throw new Error('Custom Juice rules did not survive offline reload and backup restore');
+      }
+      await slot.write(files);
       slot.close();
     },content.profile);
+    console.log('PASS custom Juice rules survive offline reload and backup restore.');
     await page.bringToFront();
     await page.keyboard.press('x');
     await page.waitForFunction(() => observed.failures === 1);
@@ -240,6 +331,71 @@ try {
     assert.equal((await result()).exited,false);
     await other.close();
     console.log('PASS stale game stays paused, retry respects conflict, pending export validates.');
+  }
+  if (process.argv.includes('--menus')) {
+    await page.reload();
+    await waitForTitle();
+    assert.match((await result()).text, /Continue as test/);
+    await page.keyboard.press('i');
+    await page.waitForSelector('#choose:enabled');
+    assert.match(page.url(), /saves\.html\?import$/);
+    await page.keyboard.press('Escape');
+    await waitForTitle();
+    await page.keyboard.press('m');
+    await page.waitForSelector('#sample:enabled');
+    await page.click('#sample');
+    await page.waitForSelector('#library input:checked');
+    await page.click('#apply');
+    await waitForTitle();
+    assert.match((await result()).text, /XML Mods \(1 on\)/);
+    assert.doesNotMatch((await result()).text, /Continue as test/);
+    await page.keyboard.press('m');
+    await page.waitForSelector('#disable:enabled');
+    await page.click('#disable');
+    await page.click('#apply');
+    await waitForTitle();
+    assert.match((await result()).text, /Continue as test/);
+    await press('o');
+    await press('e');
+    await page.waitForTimeout(700);
+    await capture('editor');
+    await page.mouse.click(1250, 27);
+    await page.waitForTimeout(500);
+    assert.ok((await press('b')).text.includes(title));
+    await press('n');
+    for (const key of ['o','r','Enter']) await press(key);
+    for (let i=0; i<5; ++i) await press('m');
+    await press('Enter');
+    await page.waitForFunction(() => observed.text.includes('The Founder of'));
+    await page.reload();
+    await waitForTitle();
+    assert.match((await result()).text, /Continue as test/);
+    await press('n');
+    for (const key of ['o','r','Enter']) await press(key);
+    for (let i=0; i<5; ++i) await press('m');
+    await press('Enter');
+    await page.waitForFunction(() => observed.text.includes('The Founder of'));
+    await press('Enter');
+    for (let i=0; i<10; i++) await press('c');
+    assert.match((await press('Space')).text, /What is your name to the People/);
+    for (const key of 'second') await press(key);
+    assert.ok((await press('Enter')).text.includes(hq));
+    await press('x');
+    await page.waitForFunction(() => observed.exited);
+    await page.reload();
+    await waitForTitle();
+    assert.match((await result()).text, /Continue as second/);
+    await page.keyboard.press('l');
+    await page.waitForSelector('#archives button');
+    assert.match(await page.textContent('#archives'), /test .*January 4, 2009/);
+    await page.locator('#archives .row').filter({hasText:'test'}).first().getByRole('button',
+      {name:'Load', exact:true}).click();
+    await waitForTitle();
+    assert.match((await result()).text, /Continue as test/);
+    assert.match((await press('c')).text, /Jan\. 4, 2009/);
+    await press('x');
+    await page.waitForFunction(() => observed.exited);
+    console.log('PASS offline XML patch isolation, editor, import link, abandoned new game and switching saves.');
   }
   assert.deepEqual(errors, []);
   console.log('PASS', engine, 'Terra Vitae founder, audio toggles, autosave, exit, offline reload and next day.');

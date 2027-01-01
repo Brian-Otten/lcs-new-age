@@ -221,7 +221,9 @@ extension SitesStealthRules on TerraSimulation {
           disguiseDifficulty += 3;
         }
         // Sneaking with a party is hard
-        stealthDifficulty += (partysize - 1) * 3;
+        stealthDifficulty +=
+            rules[CampaignRule.enemyStealth] + (partysize - 1) * 3;
+        disguiseDifficulty += rules[CampaignRule.enemyDisguise];
         // Make the attempt!
         for (int i = 0; i < 6; i++) {
           if (activeSquad!.squad[i] == null) {

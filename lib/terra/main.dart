@@ -1,12 +1,16 @@
+import 'dart:async';
 import 'dart:js_interop';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lcs_new_age/map_editor/map_editor_screen.dart';
 import 'package:lcs_new_age/terra/console_view.dart';
+import 'package:lcs_new_age/terra/maps.dart';
 import 'package:lcs_new_age/terra/terminal.dart';
 import 'package:lcs_new_age/utils/game_options.dart';
 
 @JS('terraHost.start')
-external void _start(JSFunction draw, JSFunction status);
+external void _start(JSFunction draw, JSFunction status, JSFunction action);
 
 @JS('terraHost.input')
 external void _input(int key, bool repeat);
@@ -51,8 +55,23 @@ class _GameState extends State<_Game> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _view.requestFocus();
-      _start(_draw.toJS, _status.toJS);
+      _start(_draw.toJS, _status.toJS, _action.toJS);
     });
+  }
+
+  void _action(String action, String value) {
+    if (!mounted) return;
+    if (action == 'editor') unawaited(_openEditor());
+    if (action == 'font') gameOptions.fontSize = double.parse(value);
+  }
+
+  Future<void> _openEditor() async {
+    final maps = await loadTerraMaps(rootBundle);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => MapEditorScreen(terraMaps: maps)),
+    );
+    if (mounted) _view.requestFocus();
   }
 
   void _draw(JSUint8Array bytes, int position, JSInt16Array? choices) {

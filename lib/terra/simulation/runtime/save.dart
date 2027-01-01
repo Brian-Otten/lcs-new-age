@@ -149,7 +149,7 @@ extension _CampaignStorage on TerraSimulation {
     });
     _culture(io);
     _civilWar(io);
-    _missionProgress(io);
+    _extensions(io);
     if (io.reading) {
       vehicles.removeWhere(
         (vehicle) => vehicleTypeIndex(vehicle.vtypeidname()) < 0,
@@ -157,15 +157,59 @@ extension _CampaignStorage on TerraSimulation {
     }
   }
 
+  // Optional trailers follow the original armies. Never infer the rules of
+  // a restored game from the current title screen preferences.
+  void _extensions(_Archive io) {
+    const mission = 0x3143454e; // NEC1
+    const gameplay = 0x314c5552; // RUL1
+    if (!io.reading) {
+      const split = SKILLNUM ~/ 4;
+      if (necDefeats[split] >> 16 != 0 ||
+          necDefeats.skip(split + 1).any((n) => n != 0)) {
+        io.i32(mission);
+        _missionProgress(io);
+      }
+      final values = rules.saved;
+      if (values.isNotEmpty) {
+        io.i32(gameplay);
+        io.writeString(jsonEncode(values));
+      }
+      return;
+    }
+    rules = CampaignRules();
+    if (io.remaining == 0) return;
+    var marker = io.i32();
+    if (marker == mission) {
+      _missionProgress(io);
+      if (io.remaining == 0) return;
+      marker = io.i32();
+    }
+    if (marker != gameplay || io.remaining > 4096) {
+      throw const FormatException('Unknown campaign extension.');
+    }
+    final values = jsonDecode(io.readString('rules'));
+    if (io.remaining != 0 || values is! Map<String, dynamic>) {
+      throw const FormatException('Invalid campaign rules.');
+    }
+    final valid = {
+      for (final r in CampaignRule.values)
+        if (r.persistent) r.id: r,
+    };
+    for (final entry in values.entries) {
+      if (valid[entry.key]?.accepts(entry.value) != true) {
+        throw const FormatException('Unknown or invalid campaign rule.');
+      }
+    }
+    rules = CampaignRules(values.cast<String, int>());
+  }
+
   // The legacy 40705 header ends halfway through the ninth counter. Older
   // readers stop after the armies. Append only the missing part, and only
   // when necessary, so ordinary saves still match the original byte for byte.
   void _missionProgress(_Archive io) {
-    const marker = 0x3143454e; // NEC1 in little-endian order
     const split = SKILLNUM ~/ 4;
     if (io.reading) {
-      if (io.remaining == 0) return;
-      if (io.i32() != marker || io.remaining != (SKILLNUM - split) * 4) {
+      if (io.remaining < (SKILLNUM - split) * 4) {
         throw const FormatException('Invalid secret mission progress.');
       }
       final high = io.i32();
@@ -174,10 +218,7 @@ extension _CampaignStorage on TerraSimulation {
       }
       necDefeats[split] |= high << 16;
     } else {
-      final high = necDefeats[split] >> 16;
-      if (high == 0 && necDefeats.skip(split + 1).every((n) => n == 0)) return;
-      io.i32(marker);
-      io.i32(high);
+      io.i32(necDefeats[split] >> 16);
     }
     for (var i = split + 1; i < SKILLNUM; i++) {
       necDefeats[i] = io.i32(necDefeats[i]);

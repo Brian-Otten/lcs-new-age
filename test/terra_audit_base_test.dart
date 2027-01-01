@@ -46,7 +46,7 @@ void main() {
   });
 
   Future<void> campaign() async {
-    host.keys.addAll('       a aaaaaaaa a TestFounderz\b\nx'.codeUnits);
+    host.keys.addAll('n  a aaaaaaaa a TestFounderz\b\nx'.codeUnits);
     await game.run();
     expect(host.keys, isEmpty);
   }

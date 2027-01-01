@@ -329,6 +329,8 @@ class Creature {
         specialAttack = parseInt(xml.getData());
       } else if (tag == "clinic") {
         clinic = parseInt(xml.getData());
+      } else if (tag == "medicalbills") {
+        medicalBills = parseInt(xml.getData());
       } else if (tag == "dating") {
         dating = parseInt(xml.getData());
       } else if (tag == "hiding") {
@@ -446,6 +448,7 @@ class Creature {
   int animalGloss = 0;
   int specialAttack = 0;
   int clinic = 0;
+  int medicalBills = 0;
   int dating = 0;
   int hiding = 0;
   int secretMission = 0;
@@ -612,6 +615,7 @@ class Creature {
     animalGloss = org.animalGloss;
     specialAttack = org.specialAttack;
     clinic = org.clinic;
+    medicalBills = org.medicalBills;
     dating = org.dating;
     hiding = org.hiding;
     secretMission = org.secretMission;
@@ -788,6 +792,7 @@ class Creature {
     heat = 0;
     confessions = 0;
     clinic = 0;
+    medicalBills = 0;
     dating = 0;
     hiding = 0;
     secretMission = 0;
@@ -892,6 +897,7 @@ class Creature {
     xml.addElem("animalgloss", animalGloss, 0);
     xml.addElem("specialattack", specialAttack, 0);
     xml.addElem("clinic", clinic, 0);
+    if (medicalBills > 0) xml.addElem("medicalbills", medicalBills, 0);
     xml.addElem("dating", dating, 0);
     xml.addElem("hiding", hiding, 0);
     xml.addElem("secretmission", secretMission, 0);
@@ -955,7 +961,7 @@ class Creature {
     return xml.getDoc();
   }
 
-  int getAttribute(int attribute, bool usejuice) {
+  int getAttribute(int attribute, bool usejuice, {CampaignRule? juiceContext}) {
     int ret = attributes[attribute].value;
     // Special modifications to attributes based on age
     switch (attribute) {
@@ -1097,6 +1103,7 @@ class Creature {
     }
     // Effects of juice on the character's attributes
     if (usejuice) {
+      final beforeJuice = ret;
       if (juice <= -50) {
         ret = 1;
       } else if (juice <= -10) {
@@ -1118,6 +1125,17 @@ class Creature {
           ret = (ret.toDouble() * 1.5 + 6.0).truncate();
         }
       }
+      final effect = juiceContext == null
+          ? ret - beforeJuice
+          : game.rules.scale(juiceContext, ret - beforeJuice);
+      ret =
+          beforeJuice +
+          game.rules.scale(
+            juice < 0
+                ? CampaignRule.juiceAttributePenaltyPercent
+                : CampaignRule.juiceAttributeBonusPercent,
+            effect,
+          );
       // Debilitations for temporary injuries in attributes based
       // on physical appearance or performance, because people who
       // are bleeding all over are less strong, agile, and charismatic
@@ -1259,10 +1277,10 @@ class Creature {
       return;
     }
     // Skill gain scaled by ability in the area
+    final award = math.max(1, experience * skillCap(trainedskill, false) ~/ 6);
     skillExperience[trainedskill] += math.max(
       1,
-      ((experience * skillCap(trainedskill, false)).toDouble() / 6.0)
-          .truncate(),
+      game.rules.scale(CampaignRule.skillXpPercent, award),
     );
     int abovenextlevel = 0;
     // only allow gaining experience on the new level if it doesn't put us over a level limit

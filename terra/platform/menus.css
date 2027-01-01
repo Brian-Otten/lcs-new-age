@@ -1,0 +1,27 @@
+@font-face { font-family: Console; src: url("../assets/fonts/SourceCodePro-Regular.ttf"); }
+    * { box-sizing: border-box }
+    :root { color-scheme: dark; font: 16px/1.5 system-ui,sans-serif; background: #101310; color:#f2f4ee }
+    body { margin: 0 }
+    main { max-width: 760px; padding: 48px 24px; margin: auto }
+    header, .row, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem }
+    header, .row { justify-content: space-between }
+    header { border-bottom: 1px solid #384639; padding-bottom: 18px }
+    header strong, .label { font: 600 14px/1.5 Console,monospace; text-transform: uppercase; letter-spacing: .07em; color: #82e885 }
+    a { color: #e1efdf; text-underline-offset: .22em }
+    h1 { margin: 36px 0 8px; font-size: clamp(30px,5vw,41px); line-height: 1.15; letter-spacing: -.035em }
+    h2 { font-size: 19px; margin: 0 }
+    p { margin: 10px 0; color: #b7c4b8 }
+    section { padding: 23px 0; border-top: 1px solid #384639 }
+    .note { margin-bottom: 28px }
+    .label { background: #223025; padding: 5px 10px; border-radius: 4px; overflow-wrap: anywhere }
+    .actions { margin-top: 18px }
+    button, .upload { display:inline-block; font: 600 15px/1.5 system-ui,sans-serif; background:#263029; color:#f0f3ed; border: 1px solid #526054; padding: 9px 16px; border-radius:6px; cursor:pointer }
+    .primary { color: #09220d; background: #90e791; border-color:#90e791 }
+    button:hover, .upload:hover { filter: brightness(1.12) }
+    :focus-visible { outline: 3px solid white; outline-offset: 3px }
+    button:disabled { opacity:.5; cursor:default }
+    [hidden] { display: none }
+    .danger { color: #ffba99 }
+    #status { min-height: 24px; color:#90e791 }
+    #status.problem { color:#ffba99 }
+    #review { margin-top:18px; padding:15px; border-left:3px solid #ffba99; background:#1c211c }

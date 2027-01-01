@@ -57,15 +57,180 @@ void main() {
   });
 
   Future<void> campaign() async {
-    host.keys.addAll('       a aaaaaaaa a TestFounderz\b\nx'.codeUnits);
+    host.keys.addAll('n  a aaaaaaaa a TestFounderz\b\nx'.codeUnits);
     await game.run();
     expect(host.keys, isEmpty);
   }
 
+  List<String> rows(Uint8List cells) => List.generate(
+    25,
+    (y) => String.fromCharCodes(
+      List.generate(80, (x) => cells[(80 * y + x) * 3]),
+    ).trimRight(),
+  );
+
+  test(
+    'the childhood spy thriller wraps inside margins and keeps its colors',
+    () async {
+      host.keys.add(32);
+      await game.checkMovieInspiration(
+        100,
+        GENRE_SPY,
+        VIEW_CIVILRIGHTS,
+        VIEW_ELECTIONS,
+        ALIGN_STALINIST,
+        INSPIRATION_BEGINNING,
+        0,
+        1,
+      );
+      final lines = rows(host.cells);
+      expect(lines[4].trim(), 'A spy thriller has been inspired. (index 0)');
+      expect(
+        lines[6].trim(),
+        'The producer will surely make a movie worthy of Joseph Stalin!',
+      );
+      expect(host.cells[(6 * 80 + 3) * 3 + 1], COLOR_RED + 8);
+      expect(
+        lines[8].trim(),
+        'It will be about a family suffering from racial discrimination, with',
+      );
+      expect(
+        lines[9].trim(),
+        'constant political and electoral corruption in the background.',
+      );
+      expect(lines[11].trim(), 'Note: this is movie 0 to have been inspired.');
+      expect(
+        lines[12].trim(),
+        "The principal inspiration is the LCS founder's tragic childhood.",
+      );
+      expect(lines[21].trim(), 'Press any key to continue.');
+      for (final line in lines.where((line) => line.isNotEmpty)) {
+        expect(line, startsWith('   '));
+        expect(line, isNot(startsWith('    ')));
+        expect(line.length, lessThanOrEqualTo(77));
+      }
+      expect(game.films.single.identifier, 0);
+      expect(host.keys, isEmpty);
+    },
+  );
+
+  test(
+    'long movie notices leave the preceding report visible and finish on screen',
+    () async {
+      game.textAt(11, 0, 'Previous report');
+      host.keys.add(32);
+      await game.checkMovieInspiration(
+        100,
+        GENRE_SCIFI,
+        VIEW_POLLUTION,
+        VIEW_CABLENEWS,
+        ALIGN_MODERATE,
+        INSPIRATION_COPYCAT,
+        -1,
+        1,
+      );
+      final lines = rows(host.cells);
+      expect(lines[11], 'Previous report');
+      expect(lines[12], 'A science fiction movie has been inspired. (index 0)');
+      final text = lines.skip(12).join(' ').trim();
+      expect(
+        text,
+        contains(
+          "destroy the hero's hometown with pollution, with major events",
+        ),
+      );
+      expect(text, contains("television talkshows and newspaper articles."));
+      expect(text, contains("a blatant attempt to copy its success."));
+      expect(
+        text,
+        endsWith(
+          game.films.single.budget < 16000
+              ? 'a seasonal blockbuster.'
+              : 'A lot of money is going into it.',
+        ),
+      );
+    },
+  );
+
+  test('the complete Guardian report fits above the bottom edge', () async {
+    await campaign();
+    game.preventnewmovies = 1;
+    host.keys.add(32);
+    final loot = game.lootTypes.indexWhere(
+      (item) => item.getIdname() == 'LOOT_NEC_REPORTS',
+    );
+    await game.printNews(loot, 1);
+    final lines = rows(host.cells).where((line) => line.isNotEmpty);
+    final article = lines.map((line) => line.trim()).join(' ');
+    expect(article, contains('mass extinction borne out of pure malice.'));
+    expect(article, contains('from the immediate public outcry'));
+    expect(
+      article,
+      contains('Conservative and Stalinist parties denounce the NEC.'),
+    );
+    expect(
+      lines.last.trim(),
+      'No longer do good, honest Liberals stand alone.',
+    );
+  });
+
+  test(
+    'wrapping preserves colored text across fragments without changing the log',
+    () {
+      final lead = '${'a' * 74} ';
+      game.move(2, 0);
+      game.addText(lead, game.gameLog);
+      game.setColor(COLOR_CYAN, COLOR_BLUE, true);
+      game.addText('Vitae', game.gameLog);
+      game.setColor(COLOR_YELLOW, COLOR_BLACK, true);
+      game.addText("'s mission continues.", game.gameLog);
+      game.gameLog.nextMessage();
+      final cells = game.screen.cells;
+      final lines = rows(cells);
+      expect(lines[2], 'a' * 74);
+      expect(lines[3], "Vitae's mission continues.");
+      expect(cells[(3 * 80) * 3 + 1], COLOR_CYAN + 8);
+      expect(cells[(3 * 80) * 3 + 2], COLOR_BLUE);
+      expect(cells[(3 * 80 + 5) * 3 + 1], COLOR_YELLOW + 8);
+      expect(game.gameLog.text.trim(), "${lead}Vitae's mission continues.");
+    },
+  );
+
+  test(
+    'exact fits, long unbroken words and positioned cells keep their boundaries',
+    () {
+      game.move(0, 0);
+      game.addText('x' * 80);
+      game.addText('  Next message.');
+      game.move(3, 0);
+      game.addText('y' * 165);
+      game.textAt(6, 76, 'ABCD');
+      game.addText('EF');
+      game.move(8, 0);
+      game.addText('p' * 76);
+      game.addText(' correct spacing');
+      game.move(10, 0);
+      game.addText('n' * 80);
+      game.move(11, 0);
+      game.addText('  Indented.');
+      final lines = rows(game.screen.cells);
+      expect(lines[0], 'x' * 80);
+      expect(lines[1], 'Next message.');
+      expect(lines[3], 'y' * 80);
+      expect(lines[4], 'y' * 80);
+      expect(lines[5], 'yyyyy');
+      expect(lines[6], endsWith('ABCD'));
+      expect(lines[7], 'EF');
+      expect(lines[8], 'p' * 76);
+      expect(lines[9], 'correct spacing');
+      expect(lines[11], '  Indented.');
+    },
+  );
+
   test(
     'lawyer origin gives the promised Heart floor and sleeper job',
     () async {
-      host.keys.addAll('     f  aaaaaaaada \nx'.codeUnits);
+      host.keys.addAll('nmmmmm  aaaaaaaada \nx'.codeUnits);
       await game.run();
       final lawyer = game.pool.firstWhere(
         (person) => person.type == CREATURE_LAWYER,

@@ -17,6 +17,11 @@ external JSArray<JSString> _keys(JSObject obj);
 
 extension type _Bridge(JSObject _) implements JSObject {
   external JSNumber? get seed;
+  external JSString? get preferences;
+  external JSBoolean? get hasArchives;
+  external JSNumber? get modCount;
+  external JSFunction? get titleAction;
+  external JSPromise<JSBoolean> savePreferences(String json);
   external void frame(JSUint8Array bytes, int position, JSInt16Array? choices);
   external JSPromise<JSNumber> read();
   external int poll();
@@ -39,6 +44,23 @@ final class _WorkerHost extends SimulationHost {
 
   @override
   bool get keepGameLog => bridge.inspect != null;
+
+  @override
+  String get preferences => bridge.preferences?.toDart ?? '{}';
+
+  @override
+  bool get hasArchives => bridge.hasArchives?.toDart ?? false;
+
+  @override
+  int get modCount => bridge.modCount?.toDartInt ?? 0;
+
+  @override
+  void titleAction(String action, [String value = '']) =>
+      bridge.titleAction?.callAsFunction(bridge, action.toJS, value.toJS);
+
+  @override
+  Future<bool> savePreferences(String json) async =>
+      (await bridge.savePreferences(json).toDart).toDart;
 
   @override
   void frame(Uint8List cells, int cursor) => menuFrame(cells, cursor, null);

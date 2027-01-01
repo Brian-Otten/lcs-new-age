@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const {run, keys, DATA} = require('../terra_console.cjs');
 const saveName = 'saveTV3.0.dat';
-const title = 'Liberal Crime Squad - Terra Vitae mod';
+const title = /Liberal Crime Squad - Terra Vitae mod|LIBERAL CRIME SQUAD: TERRA VITAE/;
 const hq = 'Live to fight EVIL another day';
 const transcript = [];
 
@@ -22,6 +22,8 @@ async function play(options) {
   const tracks = new Set();
   const modes = keys(advanced);
   const fire = keys(war);
+  // Retain the command-line letters used by the C++ reference harness.
+  const setup = keys(advanced + 'w'.repeat(({a:1,b:0,c:2,d:3,e:4})[war] ?? 0));
   await run({
     save, data, simulation, seed, onFrame, volume,
     music(filename) {
@@ -61,10 +63,15 @@ async function play(options) {
     if (repeats > 7) throw new Error('Unresponsive prompt:\n' + text);
     if (startup) {
       startup = false;
-      assert.ok(text.includes(title), text);
+      assert.match(text, title);
       const xml = memfs.readFile(DATA + 'xmllog', {encoding:'utf8'});
       assert.doesNotMatch(xml, /Failed to load/i);
-      return 32;
+      return text.includes('Start a New Game') ? (first ? 110 : 99) : 32;
+    }
+    if (text.includes('NEW GAME   /   CAMPAIGN MODES') || text.includes('NEW GAME   /   GAMEPLAY OPTIONS')) {
+      assert.ok(first, 'Expected existing campaign on reload');
+      configured = true;
+      return setup.shift() ?? 10;
     }
     if (text.includes('Advanced Gameplay Options')) {
       assert.ok(first, 'Expected existing campaign on reload');

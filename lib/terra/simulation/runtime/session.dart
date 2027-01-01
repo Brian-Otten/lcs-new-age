@@ -7,6 +7,11 @@ abstract class SimulationHost {
   /// A headless host can inspect gamelog.txt. A browser without a log viewer
   /// only needs the message currently being assembled for the next prompt.
   bool get keepGameLog => true;
+  String get preferences => '{}';
+  bool get hasArchives => false;
+  int get modCount => 0;
+  Future<bool> savePreferences(String json) async => true;
+  void titleAction(String action, [String value = '']) {}
   void frame(Uint8List cells, int cursor);
   void menuFrame(Uint8List cells, int cursor, Int16List? choices) =>
       frame(cells, cursor);
@@ -114,6 +119,8 @@ abstract class _Session {
 
   Never endGame([int code = 0]) => throw _Exit(code);
 
+  final _preferences = <String, int>{};
+  bool get _lighterTone => _preferences['lighter'] == 1;
   int pageUp = 91;
   int pageDown = 93;
   int move(int y, int x) => screen.move(y, x);
@@ -132,16 +139,15 @@ abstract class _Session {
   int addText(Object value, [GameLog? log]) {
     final text = value.toString();
     log?.record(text);
-    int status = ERR;
-    for (final byte in text.codeUnits) {
-      status = screen.add(byte);
-    }
-    return status;
+    return screen.write(text);
   }
 
   int textAt(int y, int x, Object value, [GameLog? log]) {
     if (move(y, x) == ERR) return ERR;
-    return addText(value, log);
+    // Positioned labels, table columns and map graphics use exact cells.
+    final text = value.toString();
+    log?.record(text);
+    return screen.write(text, fixed: true);
   }
 
   void setColor(
@@ -172,7 +178,7 @@ abstract class _Session {
       host.menuFrame(
         Uint8List.fromList(screen.cells),
         screen.cursor ? screen.y * _Screen.width + screen.x : -1,
-        screen.cursor ? null : screen.choices,
+        screen.cursor || _preferences['mouse'] == 0 ? null : screen.choices,
       );
       screen.dirty = false;
     }
@@ -351,6 +357,11 @@ final class _Screen {
   int x = 0, y = 0;
   int foreground = 7, background = 0;
   bool dirty = true, cursor = false;
+  int _inset = 0;
+  int _wordLength = 0;
+  bool _wrapped = false;
+
+  int get nextRow => _wrapped ? y : y + 1;
 
   int erase() {
     choices = null;
@@ -359,31 +370,90 @@ final class _Screen {
       cells[i + 1] = COLOR_WHITE;
       cells[i + 2] = COLOR_BLACK;
     }
-    x = y = 0;
     dirty = true;
-    return OK;
+    return move(0, 0);
   }
 
   int move(int row, int column) {
     if (row < 0 || column < 0 || row >= height || column >= width) return ERR;
     x = column;
     y = row;
+    _inset = _wordLength = 0;
+    _wrapped = false;
     return OK;
   }
 
+  void paragraph(int row, {int inset = 0}) {
+    assert(inset >= 0 && inset * 2 < width);
+    if (move(row, inset) == OK) {
+      _inset = inset;
+      // Discard any separator left at the start of the paragraph.
+      _wrapped = true;
+    }
+  }
+
+  // A sentence may be assembled across calls, colors, names and numbers.
+  // Wait for the next character to tell whether the last word actually fit.
+  int write(String text, {bool fixed = false}) {
+    int status = ERR;
+    for (final byte in text.codeUnits) {
+      if (fixed) {
+        status = add(byte);
+        continue;
+      }
+      if (_wrapped) {
+        if (byte == Key.space) {
+          _wordLength = 0;
+          status = OK;
+          continue;
+        }
+        if (_wordLength > 0 && _wordLength < width - 2 * _inset) {
+          _carryWord();
+        }
+        _wrapped = false;
+      }
+      status = _put(byte);
+      if (status == ERR) break;
+      _wordLength = byte == Key.space ? 0 : _wordLength + 1;
+      _wrapped = x == _inset;
+    }
+    return status;
+  }
+
+  void _carryWord() {
+    final from = y * width - _inset - _wordLength;
+    final to = y * width + _inset;
+    // Copy complete cells, including foreground and background colors.
+    cells.setRange(to * 3, (to + _wordLength) * 3, cells, from * 3);
+    choices?.fillRange(to, to + _wordLength, 0);
+    for (int i = from; i < from + _wordLength; i++) {
+      cells[3 * i] = Key.space;
+      cells[3 * i + 1] = COLOR_WHITE;
+      cells[3 * i + 2] = COLOR_BLACK;
+    }
+    x += _wordLength;
+  }
+
   int add(int byte) {
+    // A single, explicitly drawn cell ends the previous text run.
+    _inset = _wordLength = 0;
+    _wrapped = false;
+    return _put(byte);
+  }
+
+  int _put(int byte) {
     choices?[y * width + x] = 0;
     final i = (y * width + x) * 3;
     cells[i] = byte;
     cells[i + 1] = foreground;
     cells[i + 2] = background;
     dirty = true;
-    if (++x == width) {
+    if (++x == width - _inset) {
       if (y == height - 1) {
-        x = width - 1;
+        x--;
         return ERR;
       }
-      x = 0;
+      x = _inset;
       y++;
     }
     return OK;

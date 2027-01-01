@@ -1,114 +1,125 @@
 // Terra Vitae 3.0.2 for New Age. See terra/AUTHORS and terra/COPYING.
 part of '../../simulation.dart';
 
+const _modeFlags = [
+  ('classic', 'Classic Mode', 'No Conservative Crime Squad'),
+  ('strong', 'Strong CCS', 'Start with an active and powerful rival'),
+  ('nightmare', 'Nightmare Mode', 'Start under arch-conservative laws'),
+  ('national', 'National LCS', 'Play across multiple cities'),
+  ('marathon', 'Marathon Mode', 'Block Liberal constitutional amendments'),
+  ('stalin', 'Stalinist Mode', 'Enable the Comrade Squad (experimental)'),
+];
+const _modeChoices = {
+  'Y': ('agenda', 'Your Agenda', ['No Compromise', 'Democrat']),
+  'W': (
+    'war',
+    'Civil War',
+    ['Normal', 'Likely', 'Unlikely', 'Already started', 'Never'],
+  ),
+  'K': ('field', 'Field Learning', ['Fast', 'Classic', 'Hard']),
+  'M': (
+    'movies',
+    'Movies',
+    ['Frequent', 'Common', 'Uncommon', 'Rare', 'Exotic', 'Never'],
+  ),
+};
+
 extension StartNewGameRules on TerraSimulation {
-  Future<void> setupNewGame() async {
-    music.play(MUSIC_NEWGAME);
-    bool classicmode = false;
-    bool strongccs = false;
-    bool nightmarelaws = false;
-    multipleCityMode = false;
-    stalinMode = false;
-    erase();
+  // Always start these choices fresh. Only merge them with the gameplay
+  // draft once the player confirms, before opening a new campaign.
+  Future<Map<String, int>?> _newGameModes() async {
+    final modes = <String, int>{};
+    var draft = _gameplayDefaults();
     while (true) {
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(4, 6);
-      addText("New Game of Liberal Crime Squad: Advanced Gameplay Options");
-      move(7, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (classicmode) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" A - Classic Mode: No Conservative Crime Squad.");
-      markChoice(screen.y, 0, screen.x, Key.a);
-      move(9, 0);
-      if (!classicmode) {
-        setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      } else {
-        setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-      }
-      if (strongccs) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(
-        " B - We Didn't Start The Fire: The CCS starts active and extremely strong.",
+      _heading('NEW GAME   /   CAMPAIGN MODES');
+      _center(
+        4,
+        'Choose modes for this campaign. Press a letter or click a row.',
       );
-      if (!classicmode) markChoice(screen.y, 0, screen.x, Key.b);
-      move(11, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (nightmarelaws) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
+      for (final (i, flag) in _modeFlags.indexed) {
+        final (id, label, help) = flag;
+        final check = modes.containsKey(id) ? 'X' : ' ';
+        _option(
+          6 + i,
+          3,
+          String.fromCharCode(65 + i),
+          '[$check] $label - $help',
+        );
       }
-      addText(
-        " C - Nightmare Mode: Liberalism is forgotten. Is it too late to fight back?",
+      for (final (i, entry) in _modeChoices.entries.indexed) {
+        final (id, label, values) = entry.value;
+        final selected = values[modes[id] ?? 0];
+        _option(13 + i ~/ 2, i.isEven ? 3 : 42, entry.key, '$label: $selected');
+      }
+      _option(17, 3, 'O', 'Gameplay options');
+      setColor(COLOR_BLACK, COLOR_BLACK, true);
+      textAt(
+        20,
+        3,
+        loaded != 0
+            ? 'Your existing campaign will remain available under Load & Manage Saves.'
+            : 'Press Enter to continue with the selected modes.',
       );
-      markChoice(screen.y, 0, screen.x, Key.c);
-      move(13, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (multipleCityMode) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" D - National LCS: Advanced play across multiple cities.");
-      markChoice(screen.y, 0, screen.x, Key.d);
-      move(15, 0);
-      if (noCourtPurge) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(
-        " E - Marathon Mode: Prevent Liberals from amending the Constitution.",
-      );
-      markChoice(screen.y, 0, screen.x, Key.e);
-      move(17, 0);
-      if (stalinMode) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(
-        " F - Stalinist Mode: Enable Stalinist Comrade Squad (not fully implemented).",
-      );
-      markChoice(screen.y, 0, screen.x, Key.f);
-      move(21, 4);
-      addText("Press any other key to continue...");
-      markChoice(screen.y, 4, screen.x - 4, Key.space);
-      final c = await getKey();
-      if (c == Key.a) {
-        classicmode = !classicmode;
+      _option(22, 3, 'Enter', 'Create founder');
+      _option(22, 49, 'Esc', 'Back to title');
+      final key = await getKey();
+      if (key == ESC) return null;
+      if (_confirm(key)) return {...draft, ...modes};
+      if (key >= Key.a && key < Key.a + _modeFlags.length) {
+        final id = _modeFlags[key - Key.a].$1;
+        if (modes.remove(id) == null) {
+          modes[id] = 1;
+          if (id == 'classic') modes.remove('strong');
+          if (id == 'strong') modes.remove('classic');
+        }
         continue;
       }
-      if (c == Key.b) {
-        strongccs = !strongccs;
-        continue;
+      final choice = key >= Key.a && key <= Key.z
+          ? _modeChoices[String.fromCharCode(key).toUpperCase()]
+          : null;
+      if (choice != null) {
+        final (id, _, values) = choice;
+        final next = ((modes[id] ?? 0) + 1) % values.length;
+        if (next == 0) {
+          modes.remove(id);
+        } else {
+          modes[id] = next;
+        }
+      } else if (key == Key.o) {
+        draft = await _campaignOptions(current: draft) ?? draft;
+      } else if (key != Key.num5) {
+        // Keep the other legacy shortcuts. Juice is under Gameplay Options.
+        await _editCampaignChoice(key, draft);
       }
-      if (c == Key.c) {
-        nightmarelaws = !nightmarelaws;
-        continue;
-      }
-      if (c == Key.d) {
-        multipleCityMode = !multipleCityMode;
-        continue;
-      }
-      if (c == Key.e) {
-        noCourtPurge = !noCourtPurge;
-        noTermLimit = !noTermLimit;
-        continue;
-      }
-      if (c == Key.f) {
-        stalinMode = !stalinMode;
-        continue;
-      }
-      break;
     }
+  }
+
+  Future<void> setupNewGame(Map<String, int> settings) async {
+    rules = CampaignRules(settings);
+    ledger.forceFunds(rules[CampaignRule.startingCash]);
+    attitude[VIEW_LIBERALCRIMESQUAD] = rules[CampaignRule.startingFame];
+    attitude[VIEW_LIBERALCRIMESQUADPOS] = rules[CampaignRule.startingApproval];
+    music.play(MUSIC_NEWGAME);
+    final classicmode = settings['classic'] == 1;
+    final strongccs = settings['strong'] == 1;
+    final nightmarelaws = settings['nightmare'] == 1;
+    multipleCityMode = settings['national'] == 1;
+    noCourtPurge = noTermLimit = settings['marathon'] == 1;
+    stalinMode = settings['stalin'] == 1;
+    winCondition = settings['agenda'] ?? WINCONDITION_ELITE;
+    fieldSkillRate = settings['field'] ?? FIELDSKILLRATE_FAST;
+    movieFrequency = settings['movies'] ?? MOVIENUMBER_FREQUENT;
+    final war = settings['war'] ?? 0;
+    globalViolenceThreshold = switch (war) {
+      1 => VIOLENCE_CIVILWAR_LIKELY,
+      2 => VIOLENCE_CIVILWAR_UNLIKELY,
+      _ => VIOLENCE_CIVILWAR_NORMAL,
+    };
+    civilwarcherry = switch (war) {
+      3 => 1,
+      4 => -1,
+      _ => 0,
+    };
     // Set up Terra Vitae to have medium health, but increase if initial difficulty is high
     terraVitaeHealth = 8;
     if (nightmarelaws) {
@@ -173,285 +184,14 @@ extension StartNewGameRules on TerraSimulation {
       endGameState = ENDGAME_CCS_ATTACKS;
       terraVitaeHealth += 4;
     }
-    erase();
-    while (true) {
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(2, 6);
-      addText("New Game of Liberal Crime Squad: Your Agenda");
-      move(6, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (winCondition == WINCONDITION_ELITE) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(
-        " A - No Compromise Classic - I will make all our laws Elite Liberal!",
-      );
-      markChoice(screen.y, 0, screen.x, Key.a);
-      move(8, 0);
-      if (!classicmode) {
-        setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      } else {
-        setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-      }
-      if (winCondition == WINCONDITION_EASY) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(
-        " B - Democrat Mode - Most laws must be Elite Liberal, some can be Liberal.",
-      );
-      if (!classicmode) markChoice(screen.y, 0, screen.x, Key.b);
-      move(10, 0);
-      if (!classicmode) {
-        setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      } else {
-        setColor(COLOR_BLACK, COLOR_BLACK, true, false);
-      }
-      move(13, 4);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      addText("Press any other key to continue...");
-      markChoice(screen.y, 4, screen.x - 4, Key.space);
-      final c = await getKey();
-      if (c == Key.a) {
-        winCondition = WINCONDITION_ELITE;
-        continue;
-      }
-      if (c == Key.b) {
-        winCondition = WINCONDITION_EASY;
-        terraVitaeHealth -= 2;
-        continue;
-      }
-      break;
+    if (winCondition == WINCONDITION_EASY) terraVitaeHealth -= 2;
+    if (settings['field'] == FIELDSKILLRATE_FAST) terraVitaeHealth -= 2;
+    if (fieldSkillRate == FIELDSKILLRATE_HARD) terraVitaeHealth += 4;
+    for (int i = 0; i < LAWNUM; i++) {
+      laws[i] = settings['law$i'] ?? laws[i];
     }
-    erase();
-    while (true) {
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(2, 6);
-      addText("New Game of Liberal Crime Squad: the Fires of Civil War");
-      move(6, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (globalViolenceThreshold == VIOLENCE_CIVILWAR_LIKELY &&
-          civilwarcherry == 0) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(
-        "A - Civil war hasn't started yet, but the country is a powder keg!",
-      );
-      markChoice(screen.y, 0, screen.x, Key.a);
-      move(8, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (globalViolenceThreshold == VIOLENCE_CIVILWAR_NORMAL &&
-          civilwarcherry == 0) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText("B - Most Americans aren't considering civil war... yet.");
-      markChoice(screen.y, 0, screen.x, Key.b);
-      move(10, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (globalViolenceThreshold == VIOLENCE_CIVILWAR_UNLIKELY &&
-          civilwarcherry == 0) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText("C - The LCS (and CCS) will have to work to start a civil war!");
-      markChoice(screen.y, 0, screen.x, Key.c);
-      move(12, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (civilwarcherry > 0) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText("D - The civil war has already begun! Watch the country burn!");
-      markChoice(screen.y, 0, screen.x, Key.d);
-      move(14, 0);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      if (civilwarcherry < 0) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText("E - Classic mode; civil war can never happen!");
-      markChoice(screen.y, 0, screen.x, Key.e);
-      move(18, 4);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      addText("Press any other key to continue...");
-      markChoice(screen.y, 4, screen.x - 4, Key.space);
-      final c = await getKey();
-      if (c == Key.a) {
-        globalViolenceThreshold = VIOLENCE_CIVILWAR_LIKELY;
-        civilwarcherry = 0;
-        continue;
-      }
-      if (c == Key.b) {
-        globalViolenceThreshold = VIOLENCE_CIVILWAR_NORMAL;
-        civilwarcherry = 0;
-        continue;
-      }
-      if (c == Key.c) {
-        globalViolenceThreshold = VIOLENCE_CIVILWAR_UNLIKELY;
-        civilwarcherry = 0;
-        continue;
-      }
-      if (c == Key.d) {
-        globalViolenceThreshold = VIOLENCE_CIVILWAR_NORMAL;
-        civilwarcherry = 1;
-        continue;
-      }
-      if (c == Key.e) {
-        globalViolenceThreshold = VIOLENCE_CIVILWAR_NORMAL;
-        civilwarcherry = -1;
-        continue;
-      }
-      break;
-    }
-    erase();
-    while (true) {
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(4, 6);
-      addText("New Game of Liberal Crime Squad: Field Learning");
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      move(5, 6);
-      addText("(affects Security, Stealth, Disguise, & Driving)");
-      move(8, 0);
-      if (fieldSkillRate == FIELDSKILLRATE_FAST) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" A - Fast skills - Grinding is Conservative!");
-      markChoice(screen.y, 0, screen.x, Key.a);
-      move(10, 0);
-      if (fieldSkillRate == FIELDSKILLRATE_CLASSIC) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" B - Classic - Excellence requires practice.");
-      markChoice(screen.y, 0, screen.x, Key.b);
-      move(12, 0);
-      if (fieldSkillRate == FIELDSKILLRATE_HARD) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" C - Hard Mode - Learn from the best, or face arrest!");
-      markChoice(screen.y, 0, screen.x, Key.c);
-      move(16, 4);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      addText("Press any other key to continue...");
-      markChoice(screen.y, 4, screen.x - 4, Key.space);
-      final c = await getKey();
-      if (c == Key.a) {
-        fieldSkillRate = FIELDSKILLRATE_FAST;
-        terraVitaeHealth -= 2;
-        continue;
-      }
-      if (c == Key.b) {
-        fieldSkillRate = FIELDSKILLRATE_CLASSIC;
-        continue;
-      }
-      if (c == Key.c) {
-        fieldSkillRate = FIELDSKILLRATE_HARD;
-        terraVitaeHealth += 4;
-        continue;
-      }
-      break;
-    }
-    erase();
-    while (true) {
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(4, 6);
-      addText("New Game of Liberal Crime Squad: Movie frequency");
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      move(5, 6);
-      addText("(how often movies happen)");
-      move(8, 0);
-      if (movieFrequency == MOVIENUMBER_FREQUENT) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" A - Frequent movies - the more the merrier!");
-      markChoice(screen.y, 0, screen.x, Key.a);
-      move(10, 0);
-      if (movieFrequency == MOVIENUMBER_COMMON) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" B - Common movies - half as many as frequent");
-      markChoice(screen.y, 0, screen.x, Key.b);
-      move(12, 0);
-      if (movieFrequency == MOVIENUMBER_UNCOMMON) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" C - Uncommon movies - half as many as common");
-      markChoice(screen.y, 0, screen.x, Key.c);
-      move(14, 0);
-      if (movieFrequency == MOVIENUMBER_RARE) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" D - Rare movies - half as many as uncommon");
-      markChoice(screen.y, 0, screen.x, Key.d);
-      move(16, 0);
-      if (movieFrequency == MOVIENUMBER_EXOTIC) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" E - Exotic movies - half as many as rare");
-      markChoice(screen.y, 0, screen.x, Key.e);
-      move(18, 0);
-      if (movieFrequency == MOVIENUMBER_NEVER) {
-        addText("[X]");
-      } else {
-        addText("[ ]");
-      }
-      addText(" F - no movies - movies will not trigger ever");
-      markChoice(screen.y, 0, screen.x, Key.f);
-      move(20, 4);
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      addText("Press any other key to continue...");
-      markChoice(screen.y, 4, screen.x - 4, Key.space);
-      final c = await getKey();
-      if (c == Key.a) {
-        movieFrequency = MOVIENUMBER_FREQUENT;
-        continue;
-      }
-      if (c == Key.b) {
-        movieFrequency = MOVIENUMBER_COMMON;
-        continue;
-      }
-      if (c == Key.c) {
-        movieFrequency = MOVIENUMBER_UNCOMMON;
-        continue;
-      }
-      if (c == Key.d) {
-        movieFrequency = MOVIENUMBER_RARE;
-        continue;
-      }
-      if (c == Key.e) {
-        movieFrequency = MOVIENUMBER_EXOTIC;
-        continue;
-      }
-      if (c == Key.f) {
-        movieFrequency = MOVIENUMBER_NEVER;
-        continue;
-      }
-      break;
+    for (int i = 0; i < VIEWNUM; i++) {
+      attitude[i] = settings['opinion$i'] ?? attitude[i];
     }
     if (!nightmarelaws) {
       wildernessHealth = WILDERNESS_HEALTH_MAXIMUM * 3 ~/ 4;
@@ -465,19 +205,17 @@ extension StartNewGameRules on TerraSimulation {
     await initializeLobbies("Lobbies.txt");
   }
 
-  Future<void> makeCharacter() async {
+  Future<void> makeCharacter(Map<String, int> settings) async {
     final newcr = Creature(this);
     final movieodds = 10 * (endGameState + 4 - laws[LAW_FREESPEECH]);
     newcr.align = 1;
-    newcr.setAttribute(ATTRIBUTE_HEART, 8);
-    newcr.setAttribute(ATTRIBUTE_WISDOM, 1);
-    newcr.setAttribute(ATTRIBUTE_INTELLIGENCE, 3);
-    newcr.setAttribute(ATTRIBUTE_AGILITY, 5);
-    newcr.setAttribute(ATTRIBUTE_STRENGTH, 4);
-    newcr.setAttribute(ATTRIBUTE_HEALTH, 6);
-    newcr.setAttribute(ATTRIBUTE_CHARISMA, 4);
+    newcr.medicalBills = rules[CampaignRule.startingDebt];
+    newcr.juice = rules[CampaignRule.juiceFounderBonus];
+    for (int id = 0; id < _baseStats.length; id++) {
+      newcr.setAttribute(id, settings['stat$id'] ?? _baseStats[id]);
+    }
     for (int sk = 0; sk < SKILLNUM; sk++) {
-      newcr.setSkill(sk, 0);
+      newcr.setSkill(sk, settings['skill$sk'] ?? 0);
     }
     final first = List<FixedText>.generate(
       3,
@@ -559,7 +297,11 @@ extension StartNewGameRules on TerraSimulation {
       }
       move(19 - (multipleCityMode ? 1 : 0) * 2, 4);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-      addText("Press any other key when ready to begin...");
+      addText("Enter - Begin your childhood");
+      markChoice(screen.y, 4, screen.x - 4, 10);
+      for (int i = 0; i < (multipleCityMode ? 4 : 5); i++) {
+        markChoice(7 + 2 * i, 2, 74, Key.a + i);
+      }
       final c = await getKey();
       if (c == Key.a) {
         do {
@@ -596,7 +338,7 @@ extension StartNewGameRules on TerraSimulation {
         localCityName.setText(cityName());
         continue;
       }
-      break;
+      if (_confirm(c)) break;
     }
     newcr.properName.setText(first[gender].toString());
     newcr.properName.append(" ");
@@ -608,1139 +350,29 @@ extension StartNewGameRules on TerraSimulation {
     Vehicle? startcar;
     int recruits = RECRUITS_NONE;
     int base = SITE_RESIDENTIAL_SHELTER;
-    for (int q = 0; q < 10; q++) {
-      erase();
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(0, 0);
-      addText("Insight into a Revolution:  My Traumatic Childhood");
-      setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+    for (int q = 0; q < _childhood.length; q++) {
+      // Keep exactly one fate draw per question, even for manual choices.
       final selection = rng.draw(5);
-      switch (q) {
-        case 0:
-          move(2, 0);
-          addText("The day I was born in 1984...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - the Polish priest Popieluszko was kidnapped by government agents.",
-            );
-          }
-          // ATTRIBUTE_AGILITY 2
-          // Oct. 19, 1984
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText(
-              "B - was the 3rd anniversary of the assassination attempt on Ronald Reagan.",
-            );
-          }
-          // ATTRIBUTE_STRENGTH 2
-          // Mar. 3, 1984
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText("C - the Macintosh was introduced.");
-          }
-          // ATTRIBUTE_INTELLIGENCE 2
-          // Jan. 24, 1984
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - the Nobel Peace Prize went to Desmond Tutu for opposition to apartheid.",
-            );
-          }
-          // ATTRIBUTE_HEART 2
-          // Oct. 16, 1984
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText("E - the Sandanista Front won the elections in Nicaragua.");
-          }
-          move(17, 0);
-          addText("The doctor said I was ");
-          setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-          if (newcr.genderConservative == GENDER_MALE) {
-            addText("a boy");
-          } else if (newcr.genderConservative == GENDER_FEMALE) {
-            addText("a girl");
-          } else {
-            addText("an intersex baby");
-          }
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-          addText(".");
-          move(19, 0);
-          addText("My parents ");
-          if (newcr.genderConservative == GENDER_NEUTRAL) {
-            addText("insisted otherwise.");
-            move(20, 0);
-            addText("They ");
-          }
-          addText("named me ");
-          setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-          addText(newcr.properName);
-          setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-          addText(".");
-        case 1:
-          move(2, 0);
-          addText("When I was bad...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - my parents grounded me and hid my toys, but I knew where they put them.",
-            );
-          }
-          // SKILL_SECURITY 1
-          // ATTRIBUTE_AGILITY 1
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText(
-              "B - my father beat me.  I learned to take a punch earlier than most.",
-            );
-          }
-          // SKILL_HANDTOHAND 1
-          // ATTRIBUTE_HEALTH 1
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText(
-              "C - I was sent to my room, where I studied quietly by myself, alone.",
-            );
-          }
-          // SKILL_WRITING 1
-          // ATTRIBUTE_INTELLIGENCE 1
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - my parents argued with each other about me, but I was never punished.",
-            );
-          }
-          // SKILL_PERSUASION 1
-          // ATTRIBUTE_HEART 1
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText(
-              "E - my father lectured me endlessly, trying to make me think like him.",
-            );
-          }
-        case 2:
-          move(2, 0);
-          addText("In elementary school...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText("A - I was mischievous, and always up to something.");
-          }
-          // SKILL_DISGUISE 1
-          // ATTRIBUTE_AGILITY 1
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText("B - I had a lot of repressed anger.  I hurt animals.");
-          }
-          // SKILL_PSYCHOLOGY 1
-          // ATTRIBUTE_STRENGTH 1
-          // ATTRIBUTE_AGILITY 1
-          // ATTRIBUTE_HEART -1 <--- !
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText(
-              "C - I was at the head of the class, and I worked very hard.",
-            );
-          }
-          // ATTRIBUTE_INTELLIGENCE 1
-          // SKILL_WRITING 1
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - I was unruly and often fought with the other children.",
-            );
-          }
-          // SKILL_HANDTOHAND 1
-          // ATTRIBUTE_STRENGTH 1
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText("E - I was the class clown.  I even had some friends.");
-          }
-        case 3:
-          move(2, 0);
-          addText("When I turned 10...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - my parents divorced.  Whenever I talked, they argued, so I stayed quiet.",
-            );
-          }
-          // SKILL_STEALTH 1
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText("B - my parents divorced.  Violently.");
-          }
-          // SKILL_HANDTOHAND 1
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText(
-              "C - my parents divorced.  Acrimoniously.  I once tripped over the paperwork!",
-            );
-          }
-          // SKILL_LAW 1
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - my parents divorced.  Mom slept with the divorce lawyer.",
-            );
-          }
-          // SKILL_SEDUCTION 1
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText(
-              "E - my parents divorced.  It still hurts to read my old diary.",
-            );
-          }
-        case 4:
-          move(2, 0);
-          addText("In junior high school...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - I was into chemistry.  I wanted to know what made the world tick.",
-            );
-          }
-          // SKILL_SCIENCE 2
-          // ATTRIBUTE_INTELLIGENCE 2
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText(
-              "B - I played guitar in a grunge band.  We sucked, but so did life.",
-            );
-          }
-          // SKILL_MUSIC 2
-          // ATTRIBUTE_CHARISMA 2
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText(
-              "C - I drew things, a lot.  I was drawing a world better than this.",
-            );
-          }
-          // SKILL_ART 2
-          // ATTRIBUTE_HEART 2
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - I played violent video games at home.  I was a total outcast.",
-            );
-          }
-          // SKILL_COMPUTERS 2
-          // ATTRIBUTE_AGILITY 2
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText(
-              "E - I was obsessed with swords, and started lifting weights.",
-            );
-          }
-        case 5:
-          move(2, 0);
-          addText("Things were getting really bad...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - when I stole my first car.  I got a few blocks before I totaled it.",
-            );
-          }
-          // SKILL_DRIVING 1
-          // SKILL_SECURITY 1
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText(
-              "B - and I went to live with my dad.  He had been in Nam and he still drank.",
-            );
-          }
-          // SKILL_SHOTGUN 1
-          // SKILL_RIFLE 1
-          // SKILL_PSYCHOLOGY 1
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText(
-              "C - and I went completely goth.  I had no friends and made costumes by myself.",
-            );
-          }
-          // SKILL_TAILORING 2
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - when I was sent to religious counseling, just stressing me out more.",
-            );
-          }
-          // SKILL_RELIGION 1
-          // SKILL_PSYCHOLOGY 1
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText(
-              "E - and I tried being a teacher's assistant.  It just made me a target.",
-            );
-          }
-        case 6:
-          move(2, 0);
-          addText("Well, I knew it had reached a crescendo when...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - I stole a cop car when I was only 14.  I went to juvie for 6 months.",
-            );
-          }
-          // SKILL_DRIVING 1
-          // SKILL_SECURITY 1
-          // ATTRIBUTE_INTELLIGENCE 1
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText(
-              "B - my step mom shot her ex-husband, my dad, with a shotgun.  She got off.",
-            );
-          }
-          // SKILL_SHOTGUN 2
-          // ATTRIBUTE_AGILITY 1
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText(
-              "C - I tried wrestling for a quarter, desperate to fit in.",
-            );
-          }
-          // ATTRIBUTE_STRENGTH 1
-          // SKILL_HANDTOHAND 2
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - I got caught making out, and now I needed to be 'cured' of homosexuality.",
-            );
-          }
-          // SKILL_SEDUCTION 1
-          // SKILL_RELIGION 1
-          // ATTRIBUTE_HEART 1
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText(
-              "E - I resorted to controlling people.  Had my own clique of outcasts.",
-            );
-          }
-        case 7:
-          move(2, 0);
-          addText("I was only 15 when I ran away, and...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - I started robbing houses:  rich people only.  I was fed up with their crap.",
-            );
-          }
-          // SKILL_SECURITY 1
-          // SKILL_STEALTH 1
-          // ATTRIBUTE_AGILITY 1
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText(
-              "B - I hung out with thugs and beat the shit out of people.",
-            );
-          }
-          // ATTRIBUTE_STRENGTH 1
-          // SKILL_HANDTOHAND 2
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText(
-              "C - I got a horrible job working fast food, smiling as people fed the man.",
-            );
-          }
-          // ATTRIBUTE_CHARISMA 1
-          // SKILL_BUSINESS 2
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - I let people pay me for sex.  I needed the money to survive.",
-            );
-          }
-          // ATTRIBUTE_HEART -1
-          // ATTRIBUTE_CHARISMA 2
-          // SKILL_SEDUCTION 2
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText(
-              "E - I volunteered for a left-wing candidate. It wasn't *real*, though, you know?",
-            );
-          }
-        case 8:
-          move(2, 0);
-          addText("Life went on.  On my 18th birthday...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - I got my hands on a sports car. The owner must have been pissed.",
-            );
-          }
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText("B - I bought myself an assault rifle.");
-          }
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText("C - I celebrated.  I'd saved a thousand bucks!");
-          }
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - I went to a party and met a cool law student.  We've been dating since.",
-            );
-          }
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText(
-              "E - I managed to acquire secret maps of several major buildings downtown.",
-            );
-          }
-        case 9:
-          move(2, 0);
-          addText("For the past few years, I've been...");
-          move(5, 0);
-          if (choices || selection == 0) {
-            addText(
-              "A - stealing from Corporations.  I know they're still keeping more secrets.",
-            );
-          }
-          // ATTRIBUTE_AGILITY 2
-          // SKILL_SECURITY 2
-          // SKILL_STEALTH 2
-          // +Downtown apartment
-          // +$500 (one month rent)
-          move(7, 0);
-          if (choices || selection == 1) {
-            addText(
-              "B - a violent criminal.  Nothing can change me, or stand in my way.",
-            );
-          }
-          // ATTRIBUTE_AGILITY 2
-          // ATTRIBUTE_HEALTH 2
-          // ATTRIBUTE_STRENGTH 2
-          // +Crack house (with stockpiled rations)
-          // +A crew (four gang members with knives and pistols)
-          move(9, 0);
-          if (choices || selection == 2) {
-            addText(
-              "C - taking college courses.  I can see how much the country needs help.",
-            );
-          }
-          // SKILL_BUSINESS 1
-          // SKILL_LAW 1
-          // ATTRIBUTE_INTELLIGENCE 4
-          // +University apartment
-          // +$200 (one month rent)
-          move(11, 0);
-          if (choices || selection == 3) {
-            addText(
-              "D - surviving alone, just like anyone.  But we can't go on like this.",
-            );
-          }
-          // ATTRIBUTE_INTELLIGENCE 1
-          // ATTRIBUTE_AGILITY 1
-          // ATTRIBUTE_HEALTH 2
-          // +Homeless shelter
-          // +1 all stats (except Wisdom)
-          move(13, 0);
-          if (choices || selection == 4) {
-            addText(
-              "E - writing my manifesto and refining my image.  I'm ready to lead.",
-            );
-          }
-          // SKILL_PERSUASION 2
-          // SKILL_WRITING 1
-          // +Industrial apartment
-          // +$100 (one month rent)
-          // +50 juice
-          move(17, 0);
-          addText("I live in ");
-          if (!multipleCityMode) {
-            addText(localCityName);
-          } else {
-            addText("Seattle, WA");
-          }
-          addText(", and it's about to experience real change.");
+      final preset = settings['answer$q'];
+      if (preset == null) {
+        do {
+          _drawQuestion(q, newcr, choices ? null : selection);
+          c = await getKey();
+          if (!choices) c = Key.a + selection;
+        } while (c < Key.a || c > Key.e);
+      } else {
+        c = Key.a + preset;
       }
-      do {
-        c = await getKey();
-        if (!choices) {
-          c = Key.a + selection;
-        }
-      } while (c < Key.a || c > Key.e);
+      final answer = _childhood[q].$2[c - Key.a];
+      answer.apply(newcr);
       switch (q) {
         case 0:
-          // Oct. 19, 1984
-          if (c == Key.a) {
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 2);
-            newcr.birthdayMonth = 10;
-            newcr.birthdayDay = 19;
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_SPY,
-              VIEW_RELIGION,
-              VIEW_INTELLIGENCE,
-              ALIGN_STALINIST,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          // Mar. 3, 1984
-          if (c == Key.b) {
-            newcr.adjustAttribute(ATTRIBUTE_STRENGTH, 2);
-            newcr.birthdayMonth = 3;
-            newcr.birthdayDay = 3;
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_SPY,
-              VIEW_INTELLIGENCE,
-              VIEW_TAXES,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          // Jan. 24, 1984
-          if (c == Key.c) {
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 2);
-            newcr.birthdayMonth = 1;
-            newcr.birthdayDay = 24;
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_SCIFI,
-              VIEW_CEOSALARY,
-              VIEW_CORPORATECULTURE,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          // Oct. 16, 1984
-          if (c == Key.d) {
-            newcr.adjustAttribute(ATTRIBUTE_HEART, 2);
-            newcr.birthdayMonth = 10;
-            newcr.birthdayDay = 16;
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_DRAMA,
-              VIEW_CIVILRIGHTS,
-              VIEW_MILITARY,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          // Sep. 4, 1984
-          if (c == Key.e) {
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 2);
-            newcr.birthdayMonth = 9;
-            newcr.birthdayDay = 4;
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_SPY,
-              VIEW_CIVILRIGHTS,
-              VIEW_ELECTIONS,
-              ALIGN_STALINIST,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          newcr.age = year - 1984;
-          // Don't count this year in founder's age if starting before birthday
-          if (month < newcr.birthdayMonth ||
-              month == newcr.birthdayMonth && day < newcr.birthdayDay) {
-            newcr.age--;
-          }
-        case 1:
-          if (c == Key.a) {
-            newcr.setSkill(SKILL_SECURITY, newcr.getSkill(SKILL_SECURITY) + 1);
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_SPY,
-              VIEW_LIBERALCRIMESQUAD,
-              VIEW_INTELLIGENCE,
-              ALIGN_STALINIST,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.b) {
-            newcr.setSkill(
-              SKILL_HANDTOHAND,
-              newcr.getSkill(SKILL_HANDTOHAND) + 1,
-            );
-            newcr.adjustAttribute(ATTRIBUTE_HEALTH, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_WESTERN,
-              VIEW_GUNCONTROL,
-              VIEW_WOMEN,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.c) {
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 1);
-            newcr.setSkill(SKILL_WRITING, newcr.getSkill(SKILL_WRITING) + 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_SCIFI,
-              VIEW_NUCLEARPOWER,
-              VIEW_FREESPEECH,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.d) {
-            newcr.setSkill(
-              SKILL_PERSUASION,
-              newcr.getSkill(SKILL_PERSUASION) + 1,
-            );
-            newcr.adjustAttribute(ATTRIBUTE_HEART, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_WOMEN,
-              VIEW_SEXUALFREEDOM,
-              ALIGN_STALINIST,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.e) {
-            newcr.setSkill(
-              SKILL_PSYCHOLOGY,
-              newcr.getSkill(SKILL_PSYCHOLOGY) + 1,
-            );
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_PATRIOTISM,
-              VIEW_FREESPEECH,
-              ALIGN_STALINIST,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-        case 2:
-          if (c == Key.a) {
-            newcr.setSkill(SKILL_DISGUISE, newcr.getSkill(SKILL_DISGUISE) + 1);
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_SPY,
-              VIEW_RELIGION,
-              VIEW_FREESPEECH,
-              ALIGN_STALINIST,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.b) {
-            newcr.setSkill(
-              SKILL_PSYCHOLOGY,
-              newcr.getSkill(SKILL_PSYCHOLOGY) + 1,
-            );
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 1);
-            newcr.adjustAttribute(ATTRIBUTE_HEART, -1);
-            newcr.adjustAttribute(ATTRIBUTE_STRENGTH, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_HORROR,
-              VIEW_ANIMALRESEARCH,
-              VIEW_GUNCONTROL,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.c) {
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 1);
-            newcr.setSkill(SKILL_WRITING, newcr.getSkill(SKILL_WRITING) + 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_SPY,
-              VIEW_FREESPEECH,
-              VIEW_INTELLIGENCE,
-              ALIGN_STALINIST,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.d) {
-            newcr.adjustAttribute(ATTRIBUTE_STRENGTH, 1);
-            newcr.setSkill(
-              SKILL_HANDTOHAND,
-              newcr.getSkill(SKILL_HANDTOHAND) + 1,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_NOIR,
-              VIEW_PRISONS,
-              VIEW_GUNCONTROL,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.e) {
-            newcr.setSkill(
-              SKILL_PERSUASION,
-              newcr.getSkill(SKILL_PERSUASION) + 1,
-            );
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_SCIFI,
-              VIEW_POLLUTION,
-              VIEW_NUCLEARPOWER,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-        case 3:
-          if (c == Key.a) {
-            newcr.setSkill(SKILL_STEALTH, newcr.getSkill(SKILL_STEALTH) + 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_FREESPEECH,
-              VIEW_WOMEN,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.b) {
-            newcr.setSkill(
-              SKILL_HANDTOHAND,
-              newcr.getSkill(SKILL_HANDTOHAND) + 1,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_WOMEN,
-              VIEW_SEXUALFREEDOM,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.c) {
-            newcr.setSkill(SKILL_LAW, newcr.getSkill(SKILL_LAW) + 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_WOMEN,
-              VIEW_JUSTICES,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.d) {
-            newcr.setSkill(
-              SKILL_SEDUCTION,
-              newcr.getSkill(SKILL_SEDUCTION) + 1,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_ROMANCE,
-              VIEW_WOMEN,
-              VIEW_SEXUALFREEDOM,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.e) {
-            newcr.setSkill(SKILL_WRITING, newcr.getSkill(SKILL_WRITING) + 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_FREESPEECH,
-              VIEW_WOMEN,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-        case 4:
-          if (c == Key.a) {
-            newcr.setSkill(SKILL_SCIENCE, newcr.getSkill(SKILL_SCIENCE) + 2);
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 2);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_SCIFI,
-              VIEW_GENETICS,
-              VIEW_SUPERHUMANS,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.b) {
-            newcr.setSkill(SKILL_MUSIC, newcr.getSkill(SKILL_MUSIC) + 2);
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 2);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_FREESPEECH,
-              -1,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.c) {
-            newcr.setSkill(SKILL_ART, newcr.getSkill(SKILL_ART) + 2);
-            newcr.adjustAttribute(ATTRIBUTE_HEART, 2);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_FREESPEECH,
-              VIEW_PATRIOTISM,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.d) {
-            newcr.setSkill(
-              SKILL_COMPUTERS,
-              newcr.getSkill(SKILL_COMPUTERS) + 2,
-            );
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 2);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_ACTION,
-              VIEW_GUNCONTROL,
-              -1,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.e) {
-            newcr.adjustAttribute(ATTRIBUTE_STRENGTH, 2);
-            newcr.setSkill(SKILL_SWORD, newcr.getSkill(SKILL_SWORD) + 2);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_FANTASY,
-              -1,
-              -1,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-        case 5:
-          if (c == Key.a) {
-            newcr.setSkill(SKILL_DRIVING, newcr.getSkill(SKILL_DRIVING) + 1);
-            newcr.setSkill(SKILL_SECURITY, newcr.getSkill(SKILL_SECURITY) + 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_NOIR,
-              -1,
-              -1,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.b) {
-            newcr.setSkill(SKILL_SHOTGUN, newcr.getSkill(SKILL_SHOTGUN) + 1);
-            newcr.setSkill(SKILL_RIFLE, newcr.getSkill(SKILL_RIFLE) + 1);
-            erase();
-            newcr.setSkill(
-              SKILL_PSYCHOLOGY,
-              newcr.getSkill(SKILL_PSYCHOLOGY) + 1,
-            );
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_WAR,
-              VIEW_MILITARY,
-              VIEW_DRUGS,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.c) {
-            newcr.setSkill(
-              SKILL_TAILORING,
-              newcr.getSkill(SKILL_TAILORING) + 2,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_FREESPEECH,
-              VIEW_RELIGION,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.d) {
-            newcr.setSkill(SKILL_RELIGION, newcr.getSkill(SKILL_RELIGION) + 1);
-            newcr.setSkill(
-              SKILL_PSYCHOLOGY,
-              newcr.getSkill(SKILL_PSYCHOLOGY) + 1,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_RELIGION,
-              VIEW_FREESPEECH,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.e) {
-            newcr.setSkill(SKILL_TEACHING, newcr.getSkill(SKILL_TEACHING) + 2);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_FREESPEECH,
-              -1,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
+          const dates = [(10, 19), (3, 3), (1, 24), (10, 16), (9, 4)];
+          final date = dates[c - Key.a];
+          newcr.birthdayMonth = date.$1;
+          newcr.birthdayDay = date.$2;
         case 6:
-          if (c == Key.a) {
-            newcr.setSkill(SKILL_DRIVING, newcr.getSkill(SKILL_DRIVING) + 1);
-            newcr.setSkill(SKILL_SECURITY, newcr.getSkill(SKILL_SECURITY) + 1);
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_NOIR,
-              VIEW_PRISONS,
-              VIEW_POLICEBEHAVIOR,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.b) {
-            newcr.setSkill(SKILL_SHOTGUN, newcr.getSkill(SKILL_SHOTGUN) + 2);
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_NOIR,
-              VIEW_GUNCONTROL,
-              VIEW_WOMEN,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.c) {
-            newcr.adjustAttribute(ATTRIBUTE_STRENGTH, 1);
-            newcr.setSkill(
-              SKILL_HANDTOHAND,
-              newcr.getSkill(SKILL_HANDTOHAND) + 2,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_NOIR,
-              -1,
-              VIEW_DRUGS,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.d) {
-            newcr.setSkill(
-              SKILL_SEDUCTION,
-              newcr.getSkill(SKILL_SEDUCTION) + 1,
-            );
-            newcr.setSkill(SKILL_RELIGION, newcr.getSkill(SKILL_RELIGION) + 1);
-            newcr.adjustAttribute(ATTRIBUTE_HEART, 1);
-            gaylawyer = true;
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_ROMANCE,
-              VIEW_GAY,
-              -1,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.e) {
-            newcr.setSkill(
-              SKILL_PERSUASION,
-              newcr.getSkill(SKILL_PERSUASION) + 2,
-            );
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              -1,
-              VIEW_PATRIOTISM,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-        case 7:
-          if (c == Key.a) {
-            newcr.setSkill(SKILL_SECURITY, newcr.getSkill(SKILL_SECURITY) + 1);
-            newcr.setSkill(SKILL_STEALTH, newcr.getSkill(SKILL_STEALTH) + 1);
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_NOIR,
-              VIEW_TAXES,
-              VIEW_CEOSALARY,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.b) {
-            newcr.adjustAttribute(ATTRIBUTE_STRENGTH, 1);
-            newcr.setSkill(
-              SKILL_HANDTOHAND,
-              newcr.getSkill(SKILL_HANDTOHAND) + 2,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_NOIR,
-              -1,
-              VIEW_DRUGS,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.c) {
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 1);
-            newcr.setSkill(SKILL_BUSINESS, newcr.getSkill(SKILL_BUSINESS) + 2);
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_FOOD,
-              VIEW_CORPORATECULTURE,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.d) {
-            newcr.adjustAttribute(ATTRIBUTE_HEART, -1);
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 2);
-            newcr.setSkill(
-              SKILL_SEDUCTION,
-              newcr.getSkill(SKILL_SEDUCTION) + 2,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_NOIR,
-              VIEW_SEXUALFREEDOM,
-              VIEW_CORPORATECULTURE,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
-          if (c == Key.e) {
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 1);
-            newcr.setSkill(SKILL_LAW, newcr.getSkill(SKILL_LAW) + 1);
-            newcr.setSkill(
-              SKILL_PERSUASION,
-              newcr.getSkill(SKILL_PERSUASION) + 1,
-            );
-            erase();
-            await checkMovieInspiration(
-              movieodds ~/ 2,
-              GENRE_DRAMA,
-              VIEW_ELECTIONS,
-              -1,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
-          }
+          if (c == Key.d) gaylawyer = true;
         case 8:
           if (c == Key.a) {
             startcar = Vehicle(
@@ -1752,17 +384,6 @@ extension StartNewGameRules on TerraSimulation {
             startcar.addHeat(10);
             vehicles.add(startcar);
             newcr.prefCarid = startcar.id();
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_NOIR,
-              VIEW_POLICEBEHAVIOR,
-              VIEW_CEOSALARY,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
           if (c == Key.b) {
             final neww = Weapon(
@@ -1777,66 +398,18 @@ extension StartNewGameRules on TerraSimulation {
             );
             newcr.giveWeapon(neww, null);
             newcr.takeClips(newc, 9);
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_ACTION,
-              VIEW_GUNCONTROL,
-              -1,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
           if (c == Key.c) {
-            ledger.forceFunds(1000);
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_NOIR,
-              VIEW_TAXES,
-              VIEW_CEOSALARY,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
+            ledger.forceFunds(math.max(ledger.getFunds(), 1000));
           }
           if (c == Key.d) {
             makelawyer = true;
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_ROMANCE,
-              VIEW_SEXUALFREEDOM,
-              VIEW_JUSTICES,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
           if (c == Key.e) {
             hasmaps = true;
-            erase();
-            await checkMovieInspiration(
-              movieodds,
-              GENRE_SPY,
-              VIEW_LIBERALCRIMESQUAD,
-              VIEW_JUSTICES,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
         case 9:
           if (c == Key.a) {
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 2);
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 2);
-            newcr.setSkill(SKILL_SECURITY, newcr.getSkill(SKILL_SECURITY) + 2);
-            newcr.setSkill(SKILL_STEALTH, newcr.getSkill(SKILL_STEALTH) + 2);
             newcr.type = CREATURE_THIEF;
             newcr.typeIdname = "CREATURE_THIEF";
             base = SITE_RESIDENTIAL_APARTMENT_UPSCALE;
@@ -1848,127 +421,53 @@ extension StartNewGameRules on TerraSimulation {
               1,
             );
             newcr.giveArmor(newa, null);
-            erase();
-            await checkMovieInspiration(
-              movieodds * 4 ~/ 2,
-              GENRE_SPY,
-              VIEW_CEOSALARY,
-              VIEW_CORPORATECULTURE,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
           if (c == Key.b) {
-            newcr.setSkill(SKILL_RIFLE, newcr.getSkill(SKILL_RIFLE) + 2);
-            newcr.setSkill(SKILL_PISTOL, newcr.getSkill(SKILL_PISTOL) + 2);
-            newcr.setSkill(
-              SKILL_STREETSENSE,
-              newcr.getSkill(SKILL_STREETSENSE) + 2,
-            );
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 2);
-            newcr.adjustAttribute(ATTRIBUTE_HEALTH, 2);
-            newcr.adjustAttribute(ATTRIBUTE_STRENGTH, 2);
             newcr.type = CREATURE_GANGMEMBER;
             newcr.typeIdname = "CREATURE_GANGMEMBER";
             base = SITE_BUSINESS_CRACKHOUSE;
             recruits = RECRUITS_GANG;
-            erase();
-            await checkMovieInspiration(
-              movieodds * 4 ~/ 2,
-              GENRE_NOIR,
-              VIEW_GUNCONTROL,
-              VIEW_PRISONS,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
           if (c == Key.c) {
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 4);
-            newcr.setSkill(SKILL_SCIENCE, newcr.getSkill(SKILL_SCIENCE) + 2);
-            newcr.setSkill(
-              SKILL_COMPUTERS,
-              newcr.getSkill(SKILL_COMPUTERS) + 2,
-            );
-            newcr.setSkill(SKILL_WRITING, newcr.getSkill(SKILL_WRITING) + 2);
-            newcr.setSkill(SKILL_TEACHING, newcr.getSkill(SKILL_TEACHING) + 2);
-            newcr.setSkill(SKILL_BUSINESS, newcr.getSkill(SKILL_BUSINESS) + 1);
-            newcr.setSkill(SKILL_LAW, newcr.getSkill(SKILL_LAW) + 1);
             newcr.type = CREATURE_COLLEGESTUDENT;
             newcr.typeIdname = "CREATURE_COLLEGESTUDENT";
             base = SITE_RESIDENTIAL_APARTMENT;
             ledger.forceFunds(ledger.getFunds() + 200);
-            erase();
-            await checkMovieInspiration(
-              movieodds * 4 ~/ 2,
-              GENRE_SPACEOPERA,
-              VIEW_GENETICS,
-              VIEW_PATRIOTISM,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
           if (c == Key.d) {
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 1);
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 1);
-            newcr.adjustAttribute(ATTRIBUTE_HEALTH, 2);
-            newcr.setSkill(SKILL_FIRSTAID, newcr.getSkill(SKILL_FIRSTAID) + 2);
-            newcr.setSkill(
-              SKILL_STREETSENSE,
-              newcr.getSkill(SKILL_STREETSENSE) + 2,
-            );
             newcr.type = CREATURE_HSDROPOUT;
             newcr.typeIdname = "CREATURE_HSDROPOUT";
             base = SITE_RESIDENTIAL_SHELTER;
-            newcr.adjustAttribute(ATTRIBUTE_HEART, 1);
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 1);
-            newcr.adjustAttribute(ATTRIBUTE_AGILITY, 1);
-            newcr.adjustAttribute(ATTRIBUTE_STRENGTH, 1);
-            newcr.adjustAttribute(ATTRIBUTE_HEALTH, 1);
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 1);
-            erase();
-            await checkMovieInspiration(
-              movieodds * 4 ~/ 2,
-              GENRE_NOIR,
-              VIEW_SEXUALFREEDOM,
-              VIEW_PATRIOTISM,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
           if (c == Key.e) {
-            newcr.adjustAttribute(ATTRIBUTE_CHARISMA, 2);
-            newcr.adjustAttribute(ATTRIBUTE_INTELLIGENCE, 2);
-            newcr.setSkill(SKILL_LAW, newcr.getSkill(SKILL_LAW) + 1);
-            newcr.setSkill(SKILL_WRITING, newcr.getSkill(SKILL_WRITING) + 1);
-            newcr.setSkill(
-              SKILL_PERSUASION,
-              newcr.getSkill(SKILL_PERSUASION) + 2,
-            );
             newcr.type = CREATURE_POLITICALACTIVIST;
             newcr.typeIdname = "CREATURE_POLITICALACTIVIST";
             base = SITE_RESIDENTIAL_TENEMENT;
             ledger.forceFunds(ledger.getFunds() + 50);
-            newcr.juice += 50;
-            erase();
-            await checkMovieInspiration(
-              movieodds * 4 ~/ 2,
-              GENRE_WAR,
-              VIEW_FREESPEECH,
-              VIEW_ELECTIONS,
-              ALIGN_ARCHCONSERVATIVE,
-              INSPIRATION_BEGINNING,
-              q,
-              1,
-            );
           }
+      }
+      erase();
+      final (genre, firstView, secondView, alignment) = answer.movie;
+      await checkMovieInspiration(
+        switch (q) {
+          0 || 8 => movieodds,
+          9 => movieodds * 2,
+          _ => movieodds ~/ 2,
+        },
+        genre,
+        firstView,
+        secondView,
+        alignment,
+        INSPIRATION_BEGINNING,
+        q,
+        1,
+      );
+      if (q == 0) {
+        newcr.age = year - 1984;
+        if (month < newcr.birthdayMonth ||
+            month == newcr.birthdayMonth && day < newcr.birthdayDay) {
+          newcr.age--;
+        }
       }
     }
     erase();
@@ -2082,15 +581,16 @@ extension StartNewGameRules on TerraSimulation {
         }
         switch (base) {
           case SITE_RESIDENTIAL_APARTMENT_UPSCALE:
-            locations[l].renting = 500;
+            locations[l].renting = rules.scale(CampaignRule.rentPercent, 500);
           case SITE_RESIDENTIAL_APARTMENT:
-            locations[l].renting = 200;
+            locations[l].renting = rules.scale(CampaignRule.rentPercent, 200);
           case SITE_RESIDENTIAL_TENEMENT:
-            locations[l].renting = 100;
+            locations[l].renting = rules.scale(CampaignRule.rentPercent, 100);
           case SITE_BUSINESS_CRACKHOUSE:
             locations[l].renting = RENTING_PERMANENT;
             locations[l].compoundStores += 100;
         }
+        locations[l].compoundStores += rules[CampaignRule.startingRations];
         locations[l].newrental = 1;
         switch (recruits) {
           case RECRUITS_GANG:

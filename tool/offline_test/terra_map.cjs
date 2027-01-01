@@ -28,7 +28,7 @@ async function checkMap(layout) {
     }
     rows[1][17] = rows[21][17] = 2;
   }
-  const actions = keys(' f m');
+  const actions = keys('cf m');
   const done = new Error('Inspected full map');
   const diagnostics = [];
   await assert.rejects(run({

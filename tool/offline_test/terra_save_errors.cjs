@@ -20,6 +20,16 @@ async function main() {
   badCount.writeInt32LE(-1, badCount.length - 22*4);
   const tests = [whole.subarray(0,2),whole.subarray(0,1000),whole.subarray(0,whole.length-1),
     whole.subarray(0,Math.floor(whole.length/2)),future,old,badCount];
+  if (globalThis.runTerra) {
+    for (const invalid of [{juiceRewardCap:1001}, {juiceGainPercent:-1}, {juiceRankPercent:100},
+      {juiceLossPercent:'10'}, {startingCash:500}, {juiceServiceGain:1.5}]) {
+      const body = Buffer.from(JSON.stringify(invalid));
+      const trailer = Buffer.alloc(8);
+      trailer.write('RUL1');
+      trailer.writeInt32LE(body.length,4);
+      tests.push(Buffer.concat([whole,trailer,body]));
+    }
+  }
   // The backup manager must catch impossible dates before replacing a
   // working save. The standalone Dart loader checks the same fields.
   function dated(day, month, year) {
@@ -49,7 +59,7 @@ async function main() {
   let attempts = 0, exited = false;
   await assert.rejects(run({
     save:files,
-    input({text}) { return text.includes('Live to fight EVIL') ? 119 : 32; },
+    input({text}) { return text.includes('Continue as') ? 99 : text.includes('Live to fight EVIL') ? 119 : 32; },
     async persist() { attempts++; throw unavailable; },
     exit() { exited = true; },
   }), error => error === unavailable);

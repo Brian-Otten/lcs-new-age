@@ -639,7 +639,14 @@ extension DailySiegeRules on TerraSimulation {
                 if (pool[i].alive && pool[i].location == l) {
                   if (rng.draw(2) != 0) {
                     final namelength = pool[i].name.length;
-                    pool[i].blood -= rng.draw(101 - pool[i].juice ~/ 10) + 10;
+                    final protection =
+                        rules.scale(
+                          CampaignRule.juiceSiegePercent,
+                          pool[i].juice,
+                        ) ~/
+                        10;
+                    pool[i].blood -=
+                        rng.draw(math.max(1, 101 - protection)) + 10;
                     if (pool[i].blood < 0) {
                       if (killedX + namelength > 78) {
                         killedY++;
@@ -2674,7 +2681,11 @@ extension DailySiegeRules on TerraSimulation {
                 setColor(COLOR_WHITE, COLOR_BLACK, true, false);
                 move(8, 1);
                 final targ = rng.pick(pol);
-                if (rng.draw(100) > pool[targ].juice) {
+                if (rng.draw(100) >
+                    rules.scale(
+                      CampaignRule.juiceSiegePercent,
+                      pool[targ].juice,
+                    )) {
                   addText("A sniper takes out ", gameLog);
                   addText(pool[targ].name, gameLog);
                   addText("!", gameLog);
@@ -2757,7 +2768,7 @@ extension DailySiegeRules on TerraSimulation {
                     }
                     move(8, 1);
                     addText(
-                      "It's all over the TV. Everyone in the Liberal Crime Squad gains 20 juice!",
+                      "It's all over the TV. Squad Juice award is +${rules.juiceChange(20)}!",
                       gameLog,
                     );
                     for (int p = 0; p < pool.length; p++) {
@@ -2854,7 +2865,11 @@ extension DailySiegeRules on TerraSimulation {
                     setColor(COLOR_WHITE, COLOR_BLACK, true, false);
                     move(8, 1);
                     final targ = rng.pick(pol);
-                    if (rng.draw(100) > pool[targ].juice) {
+                    if (rng.draw(100) >
+                        rules.scale(
+                          CampaignRule.juiceSiegePercent,
+                          pool[targ].juice,
+                        )) {
                       addText(pool[targ].name, gameLog);
                       addText(" was killed in the bombing!", gameLog);
                       gameLog.newline();
@@ -3018,7 +3033,7 @@ extension DailySiegeRules on TerraSimulation {
                     pool[p].getAttribute(ATTRIBUTE_INTELLIGENCE, true) +
                     pool[p].getAttribute(ATTRIBUTE_HEART, true) +
                     pool[p].getSkill(SKILL_PERSUASION) +
-                    pool[p].juice;
+                    rules.scale(CampaignRule.juiceSiegePercent, pool[p].juice);
                 if (sum > bestvalue) {
                   best = p;
                   bestvalue = sum;
@@ -4236,12 +4251,13 @@ extension DailySiegeRules on TerraSimulation {
       addText("revolution to attend to?", gameLog);
       gameLog.newline();
       move(12, 5);
+      final reward = rules[CampaignRule.juiceCcsVictory];
       addText(
-        "+200 JUICE TO EVERYONE FOR ERADICATING THE CONSERVATIVE CRIME SQUAD",
+        "+${rules.juiceChange(reward)} JUICE TO EVERYONE FOR ERADICATING THE CONSERVATIVE CRIME SQUAD",
         gameLog,
       );
-      for (int p = 0; p < pool.length; p++) {
-        addJuice(pool[p], 200, 1000);
+      for (final member in pool) {
+        addJuice(member, reward, 1000);
       }
       baseconquer = 2;
     }

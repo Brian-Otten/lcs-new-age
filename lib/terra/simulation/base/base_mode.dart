@@ -14,7 +14,8 @@ extension HeadquartersRules on TerraSimulation {
         if (targetjuice > 1000) {
           targetjuice = 1000;
         }
-        if (pool[p].juice < targetjuice &&
+        if (rules.scale(CampaignRule.juiceLoyaltyPercent, pool[p].juice) <
+                targetjuice &&
             pool[p].hireId != -1 &&
             pool[p].flag & CREATUREFLAG_SLEEPER == 0) {
           pool[p].alive = false;

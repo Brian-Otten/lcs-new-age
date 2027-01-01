@@ -7,7 +7,7 @@ const {play} = require('./terra_campaign.cjs');
 async function check(save, binding, shortcuts) {
   const pages = keys('<PageDown><PageUp>');
   const actions = [
-    ...keys(' l'), ...pages, ...keys(shortcuts), ...keys(' sGo'),
+    ...keys('cl'), ...pages, ...keys(shortcuts), ...keys(' sGo'),
     ...pages, ...keys('Now<Enter>x'),
   ];
   const agenda = [];

@@ -2,6 +2,41 @@
 part of '../../simulation.dart';
 
 extension CombatFightRules on TerraSimulation {
+  void awardKillJuice(Creature attacker, Creature target) {
+    if (target.align != -attacker.align) {
+      final penalty = rules[CampaignRule.juiceKillPenalty];
+      addJuice(
+        attacker,
+        -(penalty == -1 ? 5 + target.juice ~/ 20 : penalty),
+        -50,
+      );
+      return;
+    }
+    const major = {
+      CREATURE_CORPORATE_CEO,
+      CREATURE_POLITICIAN,
+      CREATURE_RADIOPERSONALITY,
+      CREATURE_NEWSANCHOR,
+      CREATURE_SCIENTIST_EMINENT,
+      CREATURE_JUDGE_CONSERVATIVE,
+      CREATURE_MILITARYOFFICER,
+      CREATURE_CCS_ARCHCONSERVATIVE,
+      CREATURE_MAFIA_DON,
+      CREATURE_TERRAVITAE_LEADER,
+      CREATURE_SUPERVILLAIN,
+      CREATURE_TANK,
+    };
+    final bonus =
+        major.contains(target.type) || target.animalGloss == ANIMALGLOSS_TANK;
+    addJuice(
+      attacker,
+      rules[CampaignRule.juiceKillBase] +
+          rules.scale(CampaignRule.juiceKillTargetPercent, target.juice ~/ 20) +
+          (bonus ? rules[CampaignRule.juiceMajorKillBonus] : 0),
+      1000,
+    );
+  }
+
   bool igniteAttackTile() {
     final tile = levelMap[locx][locy][locz];
     const blocked =
@@ -322,13 +357,17 @@ extension CombatFightRules on TerraSimulation {
             fire = 2;
           }
         }
+        final courage = rules.scale(
+          CampaignRule.juiceCouragePercent,
+          encounters[e].juice,
+        );
         if ((!encounters[e].enemy() ||
-                    encounters[e].juice == 0 &&
+                    courage == 0 &&
                         !encounters[e].isArmed() &&
                         armed &&
                         encounters[e].blood < 70 + rng.draw(61)) &&
                 encounters[e].flag & CREATUREFLAG_CONVERTED == 0 ||
-            encounters[e].blood < 45 && encounters[e].juice < 200 ||
+            encounters[e].blood < 45 && courage < 200 ||
             fire * rng.draw(5) >= 3 &&
                 encounters[e].type != CREATURE_FIREFIGHTER) {
           if (encounters[e].animalGloss == ANIMALGLOSS_NONE) {
@@ -1260,11 +1299,7 @@ extension CombatFightRules on TerraSimulation {
               }
               factionArmyWeakening(SIEGE_MAFIA, 1);
             }
-            if (t.align == -a.align) {
-              addJuice(a, 5 + t.juice ~/ 20, 1000);
-            } else {
-              addJuice(a, -(5 + t.juice ~/ 20), -50);
-            }
+            awardKillJuice(a, target);
             if (target.squadId != -1) {
               if (target.align == 1) {
                 statDead++;

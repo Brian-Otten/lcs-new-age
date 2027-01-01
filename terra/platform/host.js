@@ -48,7 +48,7 @@
       audio.load();
     }
   }
-  function start(draw, status) {
+  function start(draw, status, action) {
     if (worker) return;
     function finish(message) {
       recovery = null;
@@ -59,7 +59,7 @@
       status(message + '\nPress Enter to reload.');
     }
     function error(message) {
-      finish('Terra Vitae stopped.\n' + message);
+      finish('Terra Vitae stopped.\n' + message + '\nM - XML Mods     L - Manage Saves');
     }
     window.addEventListener('keydown', playIfAllowed, true);
     window.addEventListener('pointerdown', playIfAllowed, true);
@@ -78,6 +78,14 @@
           break;
         case 'music': music(data.data); break;
         case 'volume': audio.volume = Math.max(0, Math.min(1, data.data)); break;
+        case 'title': {
+          const {name, value} = data.data;
+          if (name === 'saves') location.assign('saves.html');
+          else if (name === 'import') location.assign('saves.html?import');
+          else if (name === 'mods') location.assign('mods.html');
+          else action(name, value);
+          break;
+        }
         case 'saveFailure':
           recovery = data.data;
           status('Save failed. The game is paused.\n' + recovery.message +
@@ -107,7 +115,9 @@
       }
       return;
     }
-    if (ended && key === 10 && !repeat) location.reload();
+    if (ended && !repeat && (key === 109 || key === 77)) location.assign('mods.html');
+    else if (ended && !repeat && (key === 108 || key === 76)) location.assign('saves.html');
+    else if (ended && key === 10 && !repeat) location.reload();
     else if (worker) worker.postMessage({type:'key', key, repeat});
   }
 

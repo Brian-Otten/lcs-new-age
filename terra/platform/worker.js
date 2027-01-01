@@ -59,9 +59,29 @@ async function main() {
   if (manifest.simulation !== 'dart' || typeof runTerra !== 'function') {
     throw Error('Game files from different versions were loaded. Reload after the update finishes.');
   }
-  storage = await TerraStorage.open(manifest.profile);
+  const pack = await TerraStorage.activePack(manifest);
+  storage = await TerraStorage.open(pack.profile);
   const [files, restored] = await Promise.all([loadFiles(manifest), storage.load()]);
-  const problem = await runTerra(files, restored, {
+  for (const patch of pack.active) files[patch.path] = patch.bytes;
+  let newCampaign, founder;
+  const bridge = {
+    hasArchives: await storage.hasArchives(),
+    preferences: await storage.preferences() ?? '{}',
+    modCount: pack.entries?.filter(item => item.enabled).length ?? 0,
+    titleAction(name, value) {
+      if (name === 'new') newCampaign = {archive:true, label:value};
+      else if (name === 'founder') founder = value;
+      else post('title', {name, value});
+    },
+    async savePreferences(json) {
+      try {
+        await storage.setPreferences(json);
+        bridge.preferences = json;
+        return true;
+      } catch {
+        return false;
+      }
+    },
     frame(bytes, position, choices) {
       self.postMessage({type:'frame', bytes, position, choices, frameId:++frameId}, [bytes.buffer]);
     },
@@ -70,11 +90,15 @@ async function main() {
     poll: () => pending.shift() ?? -1,
     sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
     async persist(files) {
+      // Creating a fresh record on the name screen is not a playable save.
+      // Leave the active slot alone until the new campaign can be loaded.
+      if (newCampaign && !files[TerraStorage.save]) return;
       // Keep this exact checkpoint suspended. Never reload the slot here:
       // a stale writer must not acquire another window's newer revision.
       for (;;) {
         try {
-          const revision = await storage.write(files);
+          const revision = await storage.write(files, {...newCampaign, founder});
+          newCampaign = null;
           if (retry) {
             retry = null;
             post('saved');
@@ -83,8 +107,8 @@ async function main() {
         } catch (reason) {
           pending.length = 0;
           const snapshot = await TerraStorage.snapshot(files);
-          const backup = files[TerraStorage.save] ? TerraStorage.backup(manifest.profile,snapshot) : null;
-          post('saveFailure', {message:reason.message, profile:manifest.profile, backup});
+          const backup = files[TerraStorage.save] ? TerraStorage.backup(pack.profile,snapshot) : null;
+          post('saveFailure', {message:reason.message, profile:pack.profile, backup});
           await new Promise(resolve => { retry = resolve; });
         }
       }
@@ -94,7 +118,8 @@ async function main() {
       return new Promise(resolve => { reader = resolve; });
     },
     log: message => console.warn(message),
-  });
+  };
+  const problem = await runTerra(files, restored, bridge);
   if (problem) throw Error(problem);
   stopped = true;
   storage.close();

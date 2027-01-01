@@ -334,12 +334,10 @@ extension CommonHelpRules on TerraSimulation {
         addText("===Selling Brownies===");
         move(4, 0);
         addText(
-          " Selling brownies on the street is an illegal way to make money. Money earned is ",
+          " Selling brownies on the street is illegal. Earnings depend on the",
         );
         move(5, 0);
-        addText(
-          " based upon the activists persuasion, street sense and business skill.",
-        );
+        addText(" activist's persuasion, street sense and business skills.");
         move(7, 0);
         addText(
           " It raises persuasion, street sense, and business. Street sense is used ",
@@ -352,10 +350,10 @@ extension CommonHelpRules on TerraSimulation {
         addText(" greatly based upon circumstances. ");
         move(11, 0);
         addText(
-          " The more Conservative that the drug laws are, the more money you will make. However, ",
+          " More Conservative drug laws increase your earnings, but they also",
         );
         move(12, 0);
-        addText(" the consequences of being convicted will increase as well. ");
+        addText(" increase the penalties if you are convicted.");
       case ACTIVITY_PROSTITUTION:
         move(2, 0);
         addText("===Prostitution===");
@@ -425,11 +423,9 @@ extension CommonHelpRules on TerraSimulation {
         move(9, 0);
         addText(" the car. ");
         move(11, 0);
-        addText(
-          " Strength determines the chances of effectively breaking a car window, intelligence ",
-        );
+        addText(" Strength determines how easily you can break a car window.");
         move(12, 0);
-        addText(" determines the ease of which the car keys are found. ");
+        addText(" Intelligence determines how easily you can find the keys.");
       default:
         move(2, 0);
         addText("===THE GREAT UNKNOWN===");

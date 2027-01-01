@@ -997,7 +997,7 @@ class ShopItem extends ShopOption {
         p *= 2;
       }
     }
-    return p;
+    return game.rules.scale(CampaignRule.shopPricePercent, p);
   }
 
   String getDescription() {

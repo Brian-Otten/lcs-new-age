@@ -1034,7 +1034,11 @@ extension DailyActivitiesRules on TerraSimulation {
         case ACTIVITY_TROUBLE:
           trouble.add(pool[p]);
         case ACTIVITY_COMMUNITYSERVICE:
-          addJuice(pool[p], 1, 0);
+          addJuice(
+            pool[p],
+            rules[CampaignRule.juiceServiceGain],
+            rules[CampaignRule.juiceServiceCap],
+          );
           changePublicOpinion(VIEW_LIBERALCRIMESQUADPOS, 1, 0, 80);
         case ACTIVITY_SELL_TSHIRTS:
           tshirts.add(pool[p]);

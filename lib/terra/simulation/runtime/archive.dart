@@ -106,18 +106,22 @@ final class _Archive {
     }
   }
 
-  String readXml() {
+  String readXml() => readString('XML');
+
+  String readString(String field) {
     final length = i32();
     if (length < 0 || length > remaining) {
-      throw const FormatException(
-        'Incomplete campaign XML. Restore a verified backup.',
+      throw FormatException(
+        'Incomplete campaign $field. Restore a verified backup.',
       );
     }
     final offset = _reserve(length);
     return latin1.decode(Uint8List.sublistView(_data, offset, offset + length));
   }
 
-  void writeXml(String text) {
+  void writeXml(String text) => writeString(text);
+
+  void writeString(String text) {
     final length = i32(text.length);
     final offset = _reserve(length);
     Uint8List.sublistView(

@@ -4,7 +4,9 @@ part of '../../simulation.dart';
 extension RunCampaign on TerraSimulation {
   /// One session ends when the player leaves or the host rejects a write.
   /// A new session gets a new set of initial conditions, even in one isolate.
-  Future<void> run() async {
+  Future<void> run() => _run(null);
+
+  Future<void> _run(Map<String, int>? newGame) async {
     if (_started) throw StateError('Campaign is already running.');
     _started = true;
     try {
@@ -24,8 +26,13 @@ extension RunCampaign on TerraSimulation {
       _startCountry();
       _loadTypes();
       loaded = loadGame();
-      erase();
-      await titleScreen();
+      _loadPreferences();
+      if (newGame == null) {
+        await titleScreen();
+      } else {
+        rng.draw(32);
+        await _playCampaign(newGame);
+      }
     } on _Exit catch (exit) {
       if (exit.code != 0) {
         throw StateError('Terra Vitae stopped (code ${exit.code}).');

@@ -31,7 +31,7 @@ const checks = editor ? [['offline', '/'], ['editor']] : preview ? [
     ['migration'], ['save_menu'], ['focus'], ['focus', '--host-platform'],
   ]),
 ] : [
-  ['terra', 'chromium', '/', '--site', '--backups'],
+  ['terra', 'chromium', '/', '--site', '--backups', '--menus'],
   ...(extended ? [
     ['terra', 'chromium', '/game/', '--site', '--codec'],
     ['terra', 'webkit', '/terra/', '--site'],

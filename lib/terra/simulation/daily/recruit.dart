@@ -407,6 +407,7 @@ extension DailyRecruitRules on TerraSimulation {
           await getKey();
         }
         // Liberals with juice increase difficulty as if their Wisdom were increased by said juice
+        final beforeJuice = difficulty;
         if (r.recruit!.juice >= 10) {
           if (r.recruit!.juice < 50) {
             difficulty += 1;
@@ -457,6 +458,12 @@ extension DailyRecruitRules on TerraSimulation {
                     .truncate();
           }
         }
+        difficulty =
+            beforeJuice +
+            rules.scale(
+              CampaignRule.juiceSocialPercent,
+              difficulty - beforeJuice,
+            );
         if (difficulty > 18) {
           difficulty = 18;
         }

@@ -1219,12 +1219,11 @@ extension MonthlySquadRules on TerraSimulation {
         offendedChurch--;
       }
     } else if (lootTypes[li].getIdname() == "LOOT_MAFIAFILES") {
-      move(6, 1);
+      screen.paragraph(6, inset: 1);
       addText(
-        "The Liberal Guardian runs a story featuring record books of revealing a mob boss ",
+        "The Liberal Guardian runs a story featuring record books revealing a mob boss ",
         gameLog,
       );
-      move(7, 1);
       changePublicOpinion(VIEW_LIBERALCRIMESQUAD, 10, 1, 100);
       changePublicOpinion(VIEW_LIBERALCRIMESQUADPOS, 10, 1, 100);
       genrelist[GENRE_MARTIALARTS]++;
@@ -1376,78 +1375,30 @@ extension MonthlySquadRules on TerraSimulation {
         offendedMafia--;
       }
     } else if (lootTypes[li].getIdname() == "LOOT_NEC_REPORTS") {
-      move(5, 1);
+      screen.paragraph(5, inset: 1);
       addText(
-        "The Liberal Guardian runs more than one thousand pages of documents revealing ",
+        "The Liberal Guardian runs more than one thousand pages of documents revealing "
+        "a vast conspiracy designed at transforming the Earth itself into a nightmare "
+        "whereby every scrap of individuality among humans and nature alike is replaced "
+        "with a single, oppressive civilization run by super-powered beings who harvest "
+        "the ignorance of ordinary humans to create their eternal super-state. Until now, "
+        "the conservationist organization Terra Vitae has been the only force trying to "
+        "stop this deliberate effort to cause the next great mass extinction borne out of "
+        "pure malice.",
         gameLog,
       );
       gameLog.newline();
-      move(6, 1);
+      screen.paragraph(screen.nextRow + 1, inset: 1);
       addText(
-        "a vast conspiracy designed at transforming the Earth itself into a nightmare ",
+        "The conspiracy reaches into the very heart of nearly all aspects of "
+        "Conservative society, using religion, business, politics, and even "
+        "genetics to manipulate the future of both humans and the Earth. "
+        "One thing is clear, however, from the immediate public outcry and the "
+        "speed with which even the Conservative and Stalinist parties denounce the NEC.",
         gameLog,
       );
       gameLog.newline();
-      move(7, 1);
-      addText(
-        "whereby every scrap of individuality among humans and nature alike is replaced",
-        gameLog,
-      );
-      gameLog.newline();
-      move(8, 1);
-      addText(
-        "with a single, oppressive civilization run by super-powered beings who harvest",
-        gameLog,
-      );
-      gameLog.newline();
-      move(9, 1);
-      addText(
-        "the ignorance of ordinary humans to create their eternal super-state. Until now,",
-        gameLog,
-      );
-      gameLog.newline();
-      move(10, 1);
-      addText(
-        "the conservationist organization Terra Vitae has been the only force trying to",
-        gameLog,
-      );
-      gameLog.newline();
-      move(11, 1);
-      addText(
-        "stop this deliberate effort to cause the next great mass extinction borne out of",
-        gameLog,
-      );
-      gameLog.newline();
-      move(12, 1);
-      addText("pure malice.", gameLog);
-      move(14, 1);
-      addText(
-        "The conspiracy reaches into the very heart of nearly all aspects of Conservative",
-        gameLog,
-      );
-      gameLog.newline();
-      move(15, 1);
-      addText(
-        "society, using religion, business, politics, and even genetics to manipulate the",
-        gameLog,
-      );
-      gameLog.newline();
-      move(16, 1);
-      addText(
-        "future of both humans and the Earth. One thing is clear, however, from the immediate",
-        gameLog,
-      );
-      gameLog.newline();
-      move(17, 1);
-      addText(
-        "public outcry and the speed with which even the Conservative and Stalinist parties",
-        gameLog,
-      );
-      gameLog.newline();
-      move(18, 1);
-      addText("denounce the NEC.", gameLog);
-      gameLog.newline();
-      move(20, 1);
+      screen.paragraph(screen.nextRow + 1, inset: 1);
       addText("No longer do good, honest Liberals stand alone.", gameLog);
       gameLog.nextMessage();
       changePublicOpinion(VIEW_TERRAVITAE, 100, 1, 100);
@@ -1465,12 +1416,11 @@ extension MonthlySquadRules on TerraSimulation {
       settinglist[VIEW_SUPERHUMANS] += 1;
       settinglist[VIEW_BIODIVERSITY] += 2;
     } else if (lootTypes[li].getIdname() == "LOOT_TERRAVITAESECRETS") {
-      move(6, 1);
+      screen.paragraph(6, inset: 1);
       addText(
         "The Liberal Guardian runs a story featuring files leaked by Terra Vitae agents ",
         gameLog,
       );
-      move(7, 1);
       int enemyupset = -1;
       changePublicOpinion(VIEW_TERRAVITAE, 40, 1, 100);
       protagonistlist[VIEW_TERRAVITAE] += 2;

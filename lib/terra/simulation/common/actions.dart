@@ -243,32 +243,29 @@ extension CommonActionsRules on TerraSimulation {
   }
 
   void addJuice(Creature cr, int juice, int cap) {
-    // Ignore zero changes
-    if (juice == 0) {
+    _applyJuice(
+      cr,
+      rules.juiceChange(juice),
+      juice > 0 ? rules.juiceCap(cap) : cap,
+    );
+  }
+
+  // Shares already include the modifier on the original award. Preserve
+  // Terra Vitae's integer division, including for negative shares.
+  void _applyJuice(Creature cr, int amount, int limit) {
+    if (amount == 0 || (amount > 0 ? cr.juice >= limit : cr.juice <= limit)) {
       return;
     }
-    // Check against cap
-    if (juice > 0 && cr.juice >= cap || juice < 0 && cr.juice <= cap) {
-      return;
-    }
-    // Apply juice gain
-    cr.juice += juice;
-    // Pyramid scheme of juice trickling up the chain
-    final share = juice ~/ 5;
-    if (share != 0 && cr.hireId != -1) {
-      for (int i = 0; i < pool.length; i++) {
-        if (pool[i].id == cr.hireId) {
-          addJuice(pool[i], share, cr.juice);
-          break;
-        }
+    final next = cr.juice + amount;
+    cr.juice = (amount > 0 ? math.min(next, limit) : math.max(next, limit))
+        .clamp(-50, 1000);
+    final share = amount ~/ 5;
+    if (share == 0 || cr.hireId == -1) return;
+    for (final recruiter in pool) {
+      if (recruiter.id == cr.hireId) {
+        _applyJuice(recruiter, share, limit);
+        break;
       }
-    }
-    // Bounds check
-    if (cr.juice > 1000) {
-      cr.juice = 1000;
-    }
-    if (cr.juice < -50) {
-      cr.juice = -50;
     }
   }
 
@@ -460,7 +457,10 @@ extension CommonActionsRules on TerraSimulation {
     }
   }
 
-  int lawFlagHeat(int lawflag) {
+  int lawFlagHeat(int lawflag) =>
+      rules.scale(CampaignRule.chargeHeat, _baseChargeHeat(lawflag));
+
+  int _baseChargeHeat(int lawflag) {
     // - Jonathan S. Fox
     switch (lawflag) {
       case LAWFLAG_TREASON:
@@ -546,11 +546,10 @@ extension CommonActionsRules on TerraSimulation {
     if (cr.flag & CREATUREFLAG_BRAINWASHED != 0) {
       return 0;
     }
-    int recruitcap = 0;
-    // Cap based on juice and persuasion, modified from Terra Vitae mod
-    recruitcap = cr.juice ~/ 25 > cr.getSkill(SKILL_PERSUASION) ~/ 2
-        ? cr.getSkill(SKILL_PERSUASION) ~/ 2
-        : cr.juice ~/ 25;
+    final earned = math.min(cr.juice ~/ 25, cr.getSkill(SKILL_PERSUASION) ~/ 2);
+    int recruitcap =
+        rules.scale(CampaignRule.juiceRecruitPercent, earned) +
+        rules[CampaignRule.recruitBonus];
     // Cap for founder
     if (cr.hireId == -1 && cr.align == 1) {
       recruitcap += 6;

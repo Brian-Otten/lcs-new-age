@@ -1,6 +1,12 @@
 // Terra Vitae 3.0.2 for New Age. See terra/AUTHORS and terra/COPYING.
 part of '../../simulation.dart';
 
+extension _HostageChecks on Creature {
+  int hostageAttribute(int id) =>
+      getAttribute(id, true, juiceContext: CampaignRule.juiceHostagePercent);
+  int hostageRoll(int id) => game.rollCheck(hostageAttribute(id));
+}
+
 extension DailyInterrogationRules on TerraSimulation {
   // Clear sidebar
   void clearInterrogationSidebar() {
@@ -26,10 +32,10 @@ extension DailyInterrogationRules on TerraSimulation {
     setColor(COLOR_WHITE, COLOR_BLACK, false, false);
     move(++y, 40);
     addText("Heart: ");
-    addText(cr.getAttribute(ATTRIBUTE_HEART, true));
+    addText(cr.hostageAttribute(ATTRIBUTE_HEART));
     move(++y, 40);
     addText("Wisdom: ");
-    addText(cr.getAttribute(ATTRIBUTE_WISDOM, true));
+    addText(cr.hostageAttribute(ATTRIBUTE_WISDOM));
     move(++y, 40);
     addText("Health: ");
     addText(cr.getAttribute(ATTRIBUTE_HEALTH, true));
@@ -220,8 +226,8 @@ extension DailyInterrogationRules on TerraSimulation {
       attack += religion - cr.getSkill(SKILL_RELIGION);
       attack += science - cr.getSkill(SKILL_SCIENCE);
       attack += a.skillRoll(SKILL_PSYCHOLOGY) - cr.skillRoll(SKILL_PSYCHOLOGY);
-      attack += cr.attributeRoll(ATTRIBUTE_HEART);
-      attack -= cr.attributeRoll(ATTRIBUTE_WISDOM) * 2;
+      attack += cr.hostageRoll(ATTRIBUTE_HEART);
+      attack -= cr.hostageRoll(ATTRIBUTE_WISDOM) * 2;
       while (true) {
         y = 2;
         if (techniques[TECHNIQUE_KILL]) {
@@ -337,7 +343,11 @@ extension DailyInterrogationRules on TerraSimulation {
         gameLog.newline();
         a = null;
         for (int i = 0; i < temppool.length; i++) {
-          if (rng.draw(50) < temppool[i].juice ||
+          if (rng.draw(50) <
+                  rules.scale(
+                    CampaignRule.juiceExecutionPercent,
+                    temppool[i].juice,
+                  ) ||
               rng.draw(9) + 1 >=
                   temppool[i].getAttribute(ATTRIBUTE_HEART, false)) {
             a = temppool[i];
@@ -650,10 +660,10 @@ extension DailyInterrogationRules on TerraSimulation {
           }
           addText("!\" in its face.", gameLog);
           gameLog.newline();
-          if (cr.getAttribute(ATTRIBUTE_HEART, true) > 1) {
+          if (cr.hostageAttribute(ATTRIBUTE_HEART) > 1) {
             cr.adjustAttribute(ATTRIBUTE_HEART, -1);
           }
-          if (cr.getAttribute(ATTRIBUTE_WISDOM, true) > 1) {
+          if (cr.hostageAttribute(ATTRIBUTE_WISDOM) > 1) {
             cr.adjustAttribute(ATTRIBUTE_WISDOM, -1);
           }
         } else {
@@ -781,8 +791,8 @@ extension DailyInterrogationRules on TerraSimulation {
               gameLog.newline();
             }
           } else if (forceroll >
-              cr.getAttribute(ATTRIBUTE_WISDOM, true) * 3 +
-                  cr.getAttribute(ATTRIBUTE_HEART, true) * 3 +
+              cr.hostageAttribute(ATTRIBUTE_WISDOM) * 3 +
+                  cr.hostageAttribute(ATTRIBUTE_HEART) * 3 +
                   cr.getAttribute(ATTRIBUTE_HEALTH, true) * 3) {
             move(y++, 0);
             addText(cr.name, gameLog);
@@ -820,7 +830,7 @@ extension DailyInterrogationRules on TerraSimulation {
               cr.adjustAttribute(ATTRIBUTE_HEART, -1);
             }
             if (rng.draw(2) != 0 && cr.juice > 0) {
-              if ((cr.juice -= forceroll) < 0) {
+              if ((cr.juice += rules.juiceChange(-forceroll)) < 0) {
                 cr.juice = 0;
               }
             } else if (cr.getAttribute(ATTRIBUTE_WISDOM, false) > 1) {
@@ -860,7 +870,7 @@ extension DailyInterrogationRules on TerraSimulation {
             addText(" seems to be getting the message.", gameLog);
             gameLog.newline();
             if (cr.juice > 0) {
-              if ((cr.juice -= forceroll) < 0) {
+              if ((cr.juice += rules.juiceChange(-forceroll)) < 0) {
                 cr.juice = 0;
               }
             }
@@ -1311,9 +1321,9 @@ extension DailyInterrogationRules on TerraSimulation {
           }
           gameLog.newline();
           a.train(SKILL_SCIENCE, cr.getSkill(SKILL_SCIENCE) * 4, 99);
-        } else if (!cr.attributeCheck(ATTRIBUTE_WISDOM, attack ~/ 6)) {
+        } else if (cr.hostageRoll(ATTRIBUTE_WISDOM) < attack ~/ 6) {
           if (cr.juice > 0) {
-            cr.juice -= attack;
+            cr.juice += rules.juiceChange(-attack);
             if (cr.juice < 0) {
               cr.juice = 0;
             }
@@ -1325,8 +1335,8 @@ extension DailyInterrogationRules on TerraSimulation {
           rapport[a.id] += 1.5;
           // Join LCS??
           // 1) They were liberalized
-          if (cr.getAttribute(ATTRIBUTE_HEART, true) >
-              cr.getAttribute(ATTRIBUTE_WISDOM, true) + 4) {
+          if (cr.hostageAttribute(ATTRIBUTE_HEART) >
+              cr.hostageAttribute(ATTRIBUTE_WISDOM) + 4) {
             turned = 1;
           }
           // 2) They were befriended
@@ -1516,8 +1526,8 @@ extension DailyInterrogationRules on TerraSimulation {
         "The Automaton has been Enlightened!   Your Liberal ranks are swelling!",
         gameLog,
       );
-      if (cr.getAttribute(ATTRIBUTE_HEART, true) > 7 &&
-          cr.getAttribute(ATTRIBUTE_WISDOM, true) > 2 &&
+      if (cr.hostageAttribute(ATTRIBUTE_HEART) > 7 &&
+          cr.hostageAttribute(ATTRIBUTE_WISDOM) > 2 &&
           rng.draw(4) == 0 &&
           cr.flag & CREATUREFLAG_KIDNAPPED != 0) {
         move(++y, 0);

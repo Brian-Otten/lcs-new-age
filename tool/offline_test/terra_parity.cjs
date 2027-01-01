@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {gunzipSync} = require('node:zlib');
-const {keys, run} = require('../terra_console.cjs');
+const {keys, run, frameText} = require('../terra_console.cjs');
 const {play} = require('./terra_campaign.cjs');
 const reference = require(path.resolve(process.env.TV_COMPARE || 'build/terra', 'simulation.js'));
 const long = process.argv.includes('--long');
@@ -23,15 +23,23 @@ function fingerprint(files) {
 
 function trace() {
   const events = [], saves = [];
-  let prompts = 0, frames = 0;
+  let prompts = 0, frames = 0, menu = false, inSetup = true;
   const callbacks = {
     onMusic(name) { events.push(['music', name]); },
     volume(level) { events.push(['volume', level]); },
     onFrame(data, cursor) {
+      // The new menu takes different input. Keep comparing the actual story
+      // outcomes, including movie interruptions and every saved byte.
+      if (inSetup) {
+        const text = frameText(data);
+        menu = /Liberal Crime Squad - Terra Vitae mod|LIBERAL CRIME SQUAD: TERRA VITAE|New Game of Liberal Crime Squad:|NEW GAME   \/   (?:CAMPAIGN MODES|GAMEPLAY OPTIONS)|The Founder of the Liberal Crime Squad|Insight into a Revolution:/.test(text);
+        if (menu) return;
+        if (text.includes('A NEW CONSERVATIVE ERA') || hq.test(text)) inSetup = false;
+      }
       frames++;
       events.push(['frame', cursor, digest(data)]);
     },
-    onCommand(key) { events.push(['input', ++prompts, key]); },
+    onCommand(key) { if (!menu) events.push(['input', ++prompts, key]); },
     onPersist(files) { saves.push([prompts, fingerprint(files)]); },
   };
   return {
@@ -100,7 +108,7 @@ async function journey(simulation, source, route, interrupt = false) {
 
 async function travel(label, source, route, interrupt = false) {
   const before = fingerprint(source);
-  const steps = [[/Liberal Crime Squad - Terra Vitae mod/, ' '], ...route];
+  const steps = [[/Liberal Crime Squad - Terra Vitae mod|LIBERAL CRIME SQUAD: TERRA VITAE/, 'c'], ...route];
   const cpp = await journey(reference, source, steps, interrupt);
   const dart = await journey(undefined, source, steps, interrupt);
   compare(label, cpp, dart);

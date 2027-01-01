@@ -1,7 +1,14 @@
 # Terra Vitae on New Age changelog
 
-## Unreleased
+## 3.0.2 on New Age, Update 2 · January 1, 2027
 
+- Campaign messages wrap at word boundaries, including across color changes. Opening movie announcements separate the producer, plot, inspiration and budget into paragraphs.
+- Choose **A–F**, **Y**, **W**, **K** and **M** at the **N** prompt for each new campaign. Earlier defaults for these ten choices are ignored. Continuing a saved game skips the prompt.
+- Open the five gameplay sections from **N → O** or **O → G**. Use **5** for Juice and combat rewards, **5 → X** for advanced Juice settings, **T** to find a rule and **V** to review changes. Each save keeps its campaign rules.
+- Apply Juice gains and losses once before recruiter shares. Respect activity limits and loss floors, including when a single award would cross them. Rank thresholds remain fixed.
+- Open at a New Age-style title menu. Choose **N** for a new campaign, **C** to continue or **L** to switch between saves. Set future campaign defaults under **O → G**.
+- Show attribute and skill changes, penalties and starting rewards under every childhood choice. Click either the story or the reward lines.
+- Open the map editor and Terra Vitae XML patch library from Options. Browser patches keep separate campaigns for each active set.
 - Keep progress across all secret mission skills when saving. After exploring all three secret bases and completing four distinct mission types, eligible teams can discover the finale. The Terra Vitae leader joins the team even when another scientist leads it.
 - Track successive Terra Vitae leaders correctly. Charge the displayed $10,000 for restoring headquarters and keep review lists open when returning from a detail page.
 - Correct film casting, credits, training and political effects. Withdrawing a sleeper leaves released films intact.
@@ -37,4 +44,4 @@ The [audit of 312 New Age PRs](docs/NEW_AGE_AUDIT.tsv) lists 135 adapted changes
 
 ## 3.0.2 on New Age · Initial Dart release
 
-[Build e60be9d2](https://github.com/Brian-Otten/lcs-new-age/releases/tag/terra-vitae-3.0.2-new-age-e60be9d2) introduced the Dart campaign, offline browser client, backup manager and standalone map editor in this release series.
+[Build e60be9d2](https://github.com/Brian-Otten/lcs-new-age/commit/e60be9d2f53393b7ff01d22960048c1d9862297f) introduced the Dart campaign, offline browser client, backup manager and standalone map editor in this release series.

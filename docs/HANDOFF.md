@@ -5,7 +5,7 @@ The default game runs the Terra Vitae campaign in Dart. The same campaign runs o
 ## Play or resume
 
 1. Extract the entire ZIP into its own folder. With Node.js installed, open **Play.cmd**. The game uses [127.0.0.1 on port 18480](http://127.0.0.1:18480/). A browser that still shows a previously cached edition may need all game tabs closed and the launcher reopened after the local update installs.
-2. Press **Space** to start or resume. At headquarters, **W** advances a day and **F** selects a destination. Press **X** at headquarters to save and quit. Wait for the closed message.
+2. Press **N** for campaign setup or **C** to resume. **O → G** edits new game defaults. **L** opens the save manager. At headquarters, **W** advances a day and **F** selects a destination. Press **X** at headquarters to save and quit. Wait for the closed message.
 3. Use **ManageSaves.cmd** to export a backup before moving an existing campaign. The previous browser release and this release use the same stock profile, port and 40705 format. Stay in the same browser profile to continue directly. To change computers, download a `.tvsave` file and restore it from [Campaign backups](http://127.0.0.1:18480/saves.html).
 4. Open **MapEditor.cmd** for the [map editor](http://127.0.0.1:18477/). The editor exports files separately. The [pack guide](MODDING.md) explains how to play edited maps and keep stock saves separate.
 

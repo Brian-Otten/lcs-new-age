@@ -9,8 +9,8 @@ import 'package:lcs_new_age/terra/simulation/random.dart';
 // Recorded from the 32-bit Terra Vitae 3.0.2 reference with TV_REPLAY_SEED.
 // Inputs include editing the alias. Check the last HQ frame including colors,
 // the entire binary file (all actors, maps and politics) and monthly record.
-const _first = '       a aaaaaaaa a TestFounderz\b\nx';
-const _war = ' d  d    aaaaaaaaaa  TestFounderz\b\nx';
+const _first = 'n  a aaaaaaaa a TestFounderz\b\nx';
+const _war = 'ndwww  aaaaaaaaaa  TestFounderz\b\nx';
 const _slot = 'saveTV3.0.dat';
 
 final class _Player extends SimulationHost {
@@ -89,7 +89,7 @@ void main() {
     await game.run();
     var saved = player.saved;
     for (var i = 0; i < 2; i++) {
-      final next = _Player(' x');
+      final next = _Player('cx');
       final loaded = TerraSimulation(next, files, restored: saved);
       await loaded.run();
       expect(loaded.necDefeats, counts);
@@ -120,17 +120,17 @@ void main() {
     // Same starting world, same day. Several routes give the same visible
     // HQ screen but leave different map, experience and random state.
     for (final (label, keys, frame, save) in [
-      ('church lock', ' fajw xxxy xwwwx', 0x1010e318, 0x3df02a0a),
-      ('office conversation', ' fcjw xxtaa  wwwx', 0x1010e318, 0x4c432ba4),
+      ('church lock', 'cfajw xxxy xwwwx', 0x1010e318, 0x3df02a0a),
+      ('office conversation', 'cfcjw xxtaa  wwwx', 0x1010e318, 0x4c432ba4),
       (
         'fight, retreat and newspaper',
-        ' fcjw xxf      vw    ww x',
+        'cfcjw xxf      vw    ww x',
         0x1010e318,
         0xcd6fa32d,
       ),
       (
         'bank teller and newspaper',
-        ' faew xxxxxxxxx tda    wwwwwwwww  x',
+        'cfaew xxxxxxxxx tda    wwwwwwwww  x',
         0x9b85fd8e,
         0x240e6081,
       ),
@@ -201,7 +201,7 @@ void main() {
       );
       expect(invalid.commits, 0);
       fields.setInt32(38, 2012, Endian.little);
-      final valid = _Player(' x');
+      final valid = _Player('cx');
       final next = TerraSimulation(
         valid,
         files,
@@ -255,7 +255,7 @@ void main() {
       national.check(0x6a09673a, 0xb54a62b1, 0x3d4bbbeb);
       await expectLater(first.run(), throwsStateError);
 
-      final resume = _Player(' wwwx');
+      final resume = _Player('cwwwx');
       final next = TerraSimulation(
         resume,
         files,

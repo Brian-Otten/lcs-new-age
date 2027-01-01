@@ -114,6 +114,7 @@ async function cachePut(cache, key, response) {
 function cacheKey(request) {
   const url = new URL(request.url);
   url.search = '';
+  url.hash = '';
   const path = url.toString().substring(self.registration.scope.length);
   if (Object.hasOwn(RESOURCES, path)) {
     return url.toString();
@@ -124,8 +125,9 @@ function cacheKey(request) {
 async function respond(request) {
   const cache = await caches.open(CACHE_NAME);
   if (request.mode === 'navigate') {
-    const key = cacheKey(request) === resourceUrl('saves.html')
-      ? resourceUrl('saves.html') : resourceUrl('index.html');
+    const target = cacheKey(request);
+    const key = [resourceUrl('saves.html'), resourceUrl('mods.html')].includes(target)
+      ? target : resourceUrl('index.html');
     try {
       const response = await fetch(request);
       if (response.status === 200) {

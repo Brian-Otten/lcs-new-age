@@ -460,7 +460,7 @@ extension MonthlyMoviesRules on TerraSimulation {
         addText(", inspired by ", gameLog);
         addText(film.originDescription, gameLog);
         gameLog.newline();
-        move(3, 0);
+        move(math.max(3, screen.nextRow), 0);
         switch (film.protagonistview) {
           case VIEW_GAY:
             addText(
@@ -888,7 +888,7 @@ extension MonthlyMoviesRules on TerraSimulation {
             );
         }
         gameLog.newline();
-        move(6, 0);
+        move(math.max(6, screen.nextRow), 0);
         // Determine the movie's political alignment
         if (film.inspirationalignment == ALIGN_STALINIST &&
             film.initialpublicopinion + film.liberalscriptediting < 75) {
@@ -1046,6 +1046,9 @@ extension MonthlyMoviesRules on TerraSimulation {
           canseethings,
         );
         gameLog.newline();
+        // The last cast report can occupy more than one line.
+        if (screen.nextRow > 22) erase();
+        screen.paragraph(screen.nextRow + 1);
         if (film.impactquality == 0) {
           addText(
             "The movie was utterly forgettable, and might as well not have been released.",
@@ -2072,7 +2075,15 @@ extension MonthlyMoviesRules on TerraSimulation {
     } else if (inspirationtype == INSPIRATION_COPYCAT) {
       newMovie.budget ~/= 2;
     }
-    move(12, 0);
+    // Childhood announcements have their own screen. Later events can
+    // still have a report above the movie notice, so leave those rows alone.
+    final childhood = inspirationtype == INSPIRATION_BEGINNING;
+    final inset = childhood ? 3 : 0;
+    void nextParagraph() {
+      screen.paragraph(screen.nextRow + (childhood ? 1 : 0), inset: inset);
+    }
+
+    screen.paragraph(childhood ? 4 : 12, inset: inset);
     gameLog.newline();
     switch (newMovie.genre) {
       case GENRE_ACTION:
@@ -2123,6 +2134,7 @@ extension MonthlyMoviesRules on TerraSimulation {
     addText("(index ");
     addText(films.length);
     addText(") ");
+    nextParagraph();
     switch (newMovie.inspirationalignment) {
       case ALIGN_ELITELIBERAL:
         setColor(COLOR_GREEN, COLOR_BLACK, true, false);
@@ -2163,6 +2175,7 @@ extension MonthlyMoviesRules on TerraSimulation {
         addText(" not found!");
     }
     setColor(COLOR_WHITE, COLOR_BLACK, true, false);
+    nextParagraph();
     switch (newMovie.protagonistview) {
       case VIEW_GAY:
         addText(
@@ -2635,6 +2648,7 @@ extension MonthlyMoviesRules on TerraSimulation {
       default:
         break;
     }
+    nextParagraph();
     addText(" Note: this is movie ", gameLog);
     addText(moviesCreated, gameLog);
     addText(" to have been inspired. ", gameLog);
@@ -2754,8 +2768,10 @@ extension MonthlyMoviesRules on TerraSimulation {
           " This movie's inspiration type is buggy!",
         );
     }
+    if (childhood) screen.paragraph(screen.nextRow, inset: inset);
     addText("The principal inspiration is ");
     addText(newMovie.originDescription, gameLog);
+    if (childhood) nextParagraph();
     if (newMovie.budget < 8000) {
       addText(
         " The studio backing this movie is a B-movie studio and will probably make a lousy movie.",
@@ -2783,6 +2799,11 @@ extension MonthlyMoviesRules on TerraSimulation {
       );
     }
     if (canseethings != 0) {
+      if (childhood) {
+        setColor(COLOR_BLACK, COLOR_BLACK, true);
+        textAt(21, inset, "Press any key to continue.");
+        setColor(COLOR_WHITE, COLOR_BLACK, true);
+      }
       await readKey();
     }
     // So that movies don't interfere with each-other on screen.
@@ -5235,10 +5256,10 @@ extension MonthlyMoviesRules on TerraSimulation {
         } else {
           await killMovieCharacter(i, 1, alignment);
         }
-        y += 2;
+        y = math.max(y + 2, screen.nextRow);
       }
-      if (y == 22) {
-        y = 0;
+      if (y >= 22) {
+        y = 2;
         if (canseethings != 0) await readKey();
         erase();
       }
@@ -5247,6 +5268,7 @@ extension MonthlyMoviesRules on TerraSimulation {
       await readKey();
     }
     if (alignment == ALIGN_STALINIST && survival[protagonist] != 0) {
+      if (y > 20) erase();
       move(20, 0);
       addText(" By the end of the film, ", gameLog);
       addText(movieActors[protagonist].name, gameLog);

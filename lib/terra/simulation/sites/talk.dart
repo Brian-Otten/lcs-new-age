@@ -467,6 +467,7 @@ extension SitesTalkRules on TerraSimulation {
       default:
         rent = 200;
     }
+    rent = rules.scale(CampaignRule.rentPercent, rent);
     setColor(COLOR_WHITE, COLOR_BLACK, true, false);
     move(12, 1);
     addText(tk.name, gameLog);
@@ -2470,7 +2471,9 @@ extension SitesTalkRules on TerraSimulation {
         if (encounters[e].exists &&
             encounters[e].alive &&
             encounters[e].enemy()) {
-          final attack = a.juice ~/ 50 + attitude[VIEW_LIBERALCRIMESQUAD] ~/ 10;
+          final attack =
+              rules.scale(CampaignRule.juiceSpeechPercent, a.juice) ~/ 50 +
+              attitude[VIEW_LIBERALCRIMESQUAD] ~/ 10;
           final defense = encounters[e].attributeRoll(ATTRIBUTE_WISDOM);
           if (attack > defense) {
             if (encounters[e].type == CREATURE_COP ||

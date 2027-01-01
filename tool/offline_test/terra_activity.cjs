@@ -6,14 +6,14 @@
 const assert = require('node:assert/strict');
 const {play} = require('./terra_campaign.cjs');
 const {run, keys} = require('../terra_console.cjs');
-const title = /Liberal Crime Squad - Terra Vitae mod/;
+const title = /Liberal Crime Squad - Terra Vitae mod|LIBERAL CRIME SQUAD: TERRA VITAE/;
 const hq = /Live to fight EVIL another day/;
 const nextDay = /Jan\. 2, 2009[\s\S]*Live to fight EVIL another day/;
 const go = /Where will the Squad go/;
 
 async function trip(save, steps) {
   let index = 0, dialogs = 0, exited = false, output = save, final;
-  const route = [[title,' '],...steps,[nextDay,'x',true]];
+  const route = [[title,'c'],...steps,[nextDay,'x',true]];
   await run({
     save,
     input({text, cursor}) {

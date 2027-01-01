@@ -620,7 +620,7 @@ extension MonthRules on TerraSimulation {
             copstrength = 200;
           }
           libstrength =
-              pool[p].juice +
+              rules.scale(CampaignRule.juiceLoyaltyPercent, pool[p].juice) +
               pool[p].getAttribute(ATTRIBUTE_HEART, true) * 5 -
               pool[p].getAttribute(ATTRIBUTE_WISDOM, true) * 5 +
               pool[p].getSkill(SKILL_PSYCHOLOGY) * 5;
@@ -735,6 +735,13 @@ extension MonthRules on TerraSimulation {
       if (!pool[p].alive) {
         continue;
       }
+      if (pool[p].clinic > 0) {
+        pool[p].medicalBills += rules.scale(
+          CampaignRule.hospitalBillPercent,
+          100,
+        );
+      }
+      if (pool[p].medicalBills > 0) await settleMedicalBill(pool[p]);
       if (pool[p].clinic > 0) {
         pool[p].clinic--;
         for (int w = 0; w < BODYPARTNUM; w++) {
@@ -1044,6 +1051,30 @@ extension MonthRules on TerraSimulation {
             !locations[l].lcsRenting()) {
           refreshLabel(locations[l]);
         }
+      }
+    }
+  }
+
+  Future<void> settleMedicalBill(Creature patient) async {
+    final payment = math.min(patient.medicalBills, ledger.getFunds());
+    if (payment <= 0) return;
+    while (true) {
+      erase();
+      setColor(COLOR_WHITE, COLOR_BLACK, true);
+      textAt(
+        6,
+        4,
+        "${patient.name} owes \$${patient.medicalBills} in medical bills.",
+      );
+      textAt(8, 4, "Available funds   \$${ledger.getFunds()}");
+      _option(12, 4, 'A', 'Pay \$$payment');
+      _option(13, 4, 'B', 'Defer until next month');
+      final key = await getKey();
+      if (key == Key.b || key == ESC) return;
+      if (key == Key.a) {
+        ledger.subtractFunds(payment, EXPENSE_SHOPPING);
+        patient.medicalBills -= payment;
+        return;
       }
     }
   }
