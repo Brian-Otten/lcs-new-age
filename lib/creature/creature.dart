@@ -76,21 +76,26 @@ class Creature {
   Creature._restore(this.id, this.birthDate, this.gender);
   factory Creature.fromJson(Map<String, dynamic> json) {
     final creature = _$CreatureFromJson(json);
-    // Older builds assigned human occupations on a monster's 13th or
+    // Older builds assigned human occupations on an animal's 13th or
     // 18th birthday. Its original body survives in the save.
-    if ((creature.typeId == CreatureTypeIds.teenager ||
-            creature.typeId == CreatureTypeIds.politicalActivist) &&
-        const {
-          BodyType.monster,
-          BodyType.sixLeggedPig,
-          BodyType.flamingRabbit,
-          BodyType.giantMosquito,
-          BodyType.purpleGorilla,
-          BodyType.madCow,
-          BodyType.warpedBear,
-          BodyType.pinkElephant,
-        }.contains(creature.body.type)) {
-      creature.typeId = CreatureTypeIds.genetic;
+    if (creature.typeId == CreatureTypeIds.teenager ||
+        creature.typeId == CreatureTypeIds.politicalActivist) {
+      switch (creature.body.type) {
+        case BodyType.canine:
+          creature.typeId = CreatureTypeIds.guardDog;
+        case BodyType.monster:
+        case BodyType.sixLeggedPig:
+        case BodyType.flamingRabbit:
+        case BodyType.giantMosquito:
+        case BodyType.purpleGorilla:
+        case BodyType.madCow:
+        case BodyType.warpedBear:
+        case BodyType.pinkElephant:
+          creature.typeId = CreatureTypeIds.genetic;
+        case BodyType.human:
+        case BodyType.tank:
+          break;
+      }
     }
     final oldArmor = json['equippedArmor'];
     if (!json.containsKey('equippedClothing') &&
@@ -540,8 +545,8 @@ class Creature {
 
   int permanentAttribute(Attribute a) {
     int value = rawAttributes[a]!;
-    // Genetic monsters are fully grown at spawn. Keep later aging and injuries.
-    final statAge = typeId == CreatureTypeIds.genetic ? max(teenAge, age) : age;
+    // Animals are fully grown at spawn. Keep later aging and injuries.
+    final statAge = type.animal ? max(teenAge, age) : age;
     value = max(1, body.permanentAttributeMods(a, value, statAge));
     if (a == Attribute.heart) value -= heartDamage;
     return value;
