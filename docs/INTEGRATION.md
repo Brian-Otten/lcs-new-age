@@ -1,12 +1,12 @@
 # Integration record
 
-This local development branch started at [New Age 1.5.6](https://github.com/Brian-Otten/lcs-new-age/commit/a1a2112). The comparison point for the other work session is [Brian-Otten’s merge of PR 209](https://github.com/Brian-Otten/lcs-new-age/commit/c6af182cefa7ced8aa4137eb82c483e6ebc8eede). PR numbers below refer to that fork. Later upstream PR numbers differ.
+The `terra-vitae` branch started at [New Age 1.5.6](https://github.com/Brian-Otten/lcs-new-age/commit/a1a2112). The comparison point for the other work session is [Brian-Otten’s merge of PR 209](https://github.com/Brian-Otten/lcs-new-age/commit/c6af182cefa7ced8aa4137eb82c483e6ebc8eede). PR numbers below refer to that fork. Later upstream PR numbers differ.
 
 The branch uses selected changes from the first 209 PRs, including storage recovery, rendering, editor tooling, performance, data integrity and fault handling. The default edition runs the [Dart port of the supplied Terra Vitae simulation](SIMULATION.md). New Age’s original campaign remains available separately with `-Preview`.
 
 ## What is separate
 
-- The workspace checkout is an independent Git repository. The development branch is `terra-vitae`. No publication or upstream merge is part of this local build.
+- The `terra-vitae` branch runs Terra Vitae by default. The `main` branch runs New Age.
 - The stock preview uses `lcs_terra_vitae_preview` for campaigns and a matching prefix for preferences. Named packs add a separate suffix. Offline caches include the service worker scope.
 - Terra Vitae uses `lcs_terra_vitae_302` with a separate record per pack. Optional overlays go through the Terra Vitae validator. Stock XML, maps and music retain the hashes recorded by the import.
 - Windows release builds, the standalone editor and browser tests have local launchers. See [the README](../README.md) for reproduction commands and [modding](MODDING.md) for content packs.

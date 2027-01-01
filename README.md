@@ -1,6 +1,8 @@
 # Liberal Crime Squad · Terra Vitae
 
-This is a local fork of New Age 1.5.6 with SlatersQuest’s Terra Vitae 3.0.2 as the default game. The [Dart simulation](lib/terra/simulation.dart) runs Terra Vitae’s campaign, site encounters, politics and civil war. New Age’s Flutter console displays the 80 × 25 screen and passes input back to the game. The browser build works offline after its first successful installation.
+**This is an independent, AI-made branch of Liberal Crime Squad: New Age.** We used OpenAI Codex to port SlatersQuest’s Terra Vitae 3.0.2 campaign to Dart and make it the default game on this branch.
+
+This fork builds on New Age 1.5.6. The [Dart simulation](lib/terra/simulation.dart) runs Terra Vitae’s campaign, site encounters, politics and civil war. New Age’s Flutter console displays the 80 × 25 screen and passes input back to the game. The browser build works offline after its first successful installation.
 
 [What changed in Update 1](CHANGELOG.md)
 
@@ -49,10 +51,10 @@ Open **MapEditor.cmd** for the [standalone map editor](http://127.0.0.1:18477/).
 - [Simulation guide](docs/SIMULATION.md) maps the Dart rules to their original source, describes save compatibility and explains how to replay an identical campaign in both implementations.
 - [Integration record](docs/INTEGRATION.md) lists the 105 technical PRs selected from the New Age fork and explains which systems run in the default game.
 - [Runtime and verification](docs/RUNTIME.md) documents the worker protocol, save boundaries, checks and known limits.
-- [Original New Age notes](docs/NEW_AGE.md) and [comparison packs](docs/NEW_AGE_PACKS.md) cover the optional New Age comparison build.
+- [New Age comparison guide](docs/NEW_AGE.md) and [comparison packs](docs/NEW_AGE_PACKS.md) cover the optional New Age comparison build.
 
 ## Credits and source
 
-The original game is by Tarn Adams and the Liberal Crime Squad community. Terra Vitae is by SlatersQuest. The supplied [3.0.2 distribution](https://dffd.bay12games.com/file.php?id=8634) is recorded in [the import manifest](terra/SOURCE.json). New Age is by Ashley S. Fox and its contributors. This local build is independent of those upstream projects.
+The original game is by Tarn Adams and the Liberal Crime Squad community. Terra Vitae is by SlatersQuest. The supplied [3.0.2 distribution](https://dffd.bay12games.com/file.php?id=8634) is recorded in [the import manifest](terra/SOURCE.json). New Age is by Ashley S. Fox and its contributors. This fork is independent of those upstream projects.
 
 Retain the original notices and credits. Read [Terra Vitae’s authors](terra/AUTHORS), [its copying terms](terra/COPYING), [art and music credits](terra/art/licenses.txt), [New Age authors](AUTHORS.md), [its license](LICENSE), [Roboto](fonts/Roboto-LICENSE.txt) and [optional codec notices](terra/platform/vendor/README.md). The distribution page also records the author’s conditions for sharing the mod.

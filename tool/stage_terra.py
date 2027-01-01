@@ -87,9 +87,15 @@ def prepare_page(web: Path, editor: bool = False) -> None:
     short = "TV Map Editor" if editor else "Terra Vitae"
     page = (web / "index.html").read_text(encoding="utf-8")
     page = page.replace('<base href="/">', '<base href="./">')
-    page = page.replace(
-        "Terra Vitae development fork running the New Age engine preview",
-        name if editor else name + " 3.0.2",
+    description = (
+        "Edit and export maps for Liberal Crime Squad – Terra Vitae."
+        if editor
+        else "Play Terra Vitae 3.0.2 in an independent AI-made fork of Liberal Crime Squad: New Age."
+    )
+    page = re.sub(
+        r'<meta name="description" content="[^"]*">',
+        f'<meta name="description" content="{description}">',
+        page,
     )
     page = page.replace("LCS TV preview", short)
     page = re.sub(r"<title>.*?</title>", f"<title>{name if editor else short}</title>", page)
@@ -98,9 +104,7 @@ def prepare_page(web: Path, editor: bool = False) -> None:
         page = page.replace("<body>", "<body>\n  " + script)
     (web / "index.html").write_text(page, encoding="utf-8")
     manifest = json.loads((web / "manifest.json").read_text(encoding="utf-8"))
-    manifest.update(name=name, short_name=short)
-    if editor:
-        manifest["description"] = "Edit and export maps for Liberal Crime Squad – Terra Vitae."
+    manifest.update(name=name, short_name=short, description=description)
     write_json(web / "manifest.json", manifest)
 
 
