@@ -6,6 +6,9 @@ import 'package:lcs_new_age/items/weapon.dart';
 
 part 'body.g.dart';
 
+// Installed with the active XML catalog. Keep body damage intact on load.
+Map<BodyType, String> naturalWeaponIds = const {};
+
 Body dogBody() {
   return HumanoidBody()
     ..type = BodyType.canine
@@ -468,6 +471,11 @@ abstract class Body {
     } else {
       return (this as HumanoidBody).toJson();
     }
+  }
+
+  void applyNaturalWeapon() {
+    final id = naturalWeaponIds[type];
+    if (id != null && id != naturalWeapon.typeName) naturalWeapon = Weapon(id);
   }
 
   Weapon naturalWeapon;

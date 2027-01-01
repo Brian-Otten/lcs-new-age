@@ -164,22 +164,22 @@
       <case><name text=""/></case>
     </select>
     <roll>
-      <case><name text="Genetic Monster" append="true"/><body type="monster"/></case>
-      <case><name text="Flaming Rabbit" append="true"/><body type="flamingRabbit"/></case>
-      <case><name text="Genetic Nightmare" append="true"/><body type="monster"/></case>
-      <case><name text="Mad Cow" append="true"/><body type="madCow"/></case>
-      <case><name text="Giant Mosquito" append="true"/><body type="giantMosquito"/></case>
-      <case><name text="Six-legged Pig" append="true"/><body type="sixLeggedPig"/></case>
-      <case><name text="Purple Gorilla" append="true"/><body type="purpleGorilla"/></case>
-      <case><name text="Warped Bear" append="true"/><body type="warpedBear"/></case>
-      <case><name text="Writhing Mass" append="true"/><body type="monster"/></case>
-      <case><name text="Something Bad" append="true"/><body type="monster"/></case>
-      <case><name text="Pink Elephant" append="true"/><body type="pinkElephant"/></case>
+      <case><name text="Genetic Monster" append="true"/><body type="monster" naturalWeapon="WEAPON_MUTATED_FANGS"/></case>
+      <case><name text="Flaming Rabbit" append="true"/><body type="flamingRabbit" naturalWeapon="WEAPON_FIRE_BREATH"/></case>
+      <case><name text="Genetic Nightmare" append="true"/><body type="monster" naturalWeapon="WEAPON_MUTATED_FANGS"/></case>
+      <case><name text="Mad Cow" append="true"/><body type="madCow" naturalWeapon="WEAPON_HORN_GORE"/></case>
+      <case><name text="Giant Mosquito" append="true"/><body type="giantMosquito" naturalWeapon="WEAPON_PROBOSCIS"/></case>
+      <case><name text="Six-legged Pig" append="true"/><body type="sixLeggedPig" naturalWeapon="WEAPON_FRENZIED_MAULING"/></case>
+      <case><name text="Purple Gorilla" append="true"/><body type="purpleGorilla" naturalWeapon="WEAPON_CRUSHING_FISTS"/></case>
+      <case><name text="Warped Bear" append="true"/><body type="warpedBear" naturalWeapon="WEAPON_RENDING_CLAWS"/></case>
+      <case><name text="Writhing Mass" append="true"/><body type="monster" naturalWeapon="WEAPON_MUTATED_FANGS"/></case>
+      <case><name text="Something Bad" append="true"/><body type="monster" naturalWeapon="WEAPON_MUTATED_FANGS"/></case>
+      <case><name text="Pink Elephant" append="true"/><body type="pinkElephant" naturalWeapon="WEAPON_TRAMPLE"/></case>
     </roll>
     <use variant="animalEquipment"/>
   </variant>
   <variant idname="guardDog">
-    <body type="dog"/>
+    <body type="dog" naturalWeapon="WEAPON_BITE"/>
     <use variant="animalEquipment"/>
   </variant>
 

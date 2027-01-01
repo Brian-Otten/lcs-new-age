@@ -409,6 +409,24 @@ Open **N → 3** for Growth and economy, or **O → G → 3** to edit defaults f
 
 For XML or JSON presets, use `attributeSkillXp` and `raidSkillUps`. Set either to `1` for on or `0` for off.
 
+### Natural attacks
+
+In [variants.xml](../assets/xml/variants.xml), set `naturalWeapon` on a body to a weapon ID from [weapons.xml](../assets/xml/weapons.xml). Use one ID per body type. Animal recruits and opponents use this mapping on creation and load. Natural weapons must work without ammunition and cannot be thrown. An animal can wear armor and counter with an available melee attack.
+
+| Body | Weapon | Damage | Attacks | Successive penalty | Accuracy |
+| --- | --- | ---: | ---: | ---: | ---: |
+| dog | Savage Bite | 35 | 2 | 4 | +2 |
+| monster | Mutated Fangs | 50 | 3 | 4 | +0 |
+| warpedBear | Rending Claws | 65 | 3 | 5 | +0 |
+| purpleGorilla | Crushing Fists | 55 | 3 | 3 | +0 |
+| pinkElephant | Trample | 100 | 2 | 6 | -2 |
+| madCow | Horn Gore | 80 | 2 | 4 | +0 |
+| sixLeggedPig | Frenzied Mauling | 35 | 5 | 3 | +0 |
+| giantMosquito | Proboscis | 60 | 2 | 3 | +2 |
+| flamingRabbit | Fire Breath | 150 | 2 | 4 | +0 |
+
+Fire Breath is ranged with a 10% ignition chance per action. A forced melee attack uses a single 30-damage bite instead.
+
 ### Animal starting skills
 
 Creatures marked as animals roll only the skills listed in their `<skills>` block in [creatures.xml](../assets/xml/creatures.xml). Each roll is limited by its governing attribute. Unlisted skills start at zero. Animals skip the age-based random skill pool. This applies to every faction and only runs at creation.

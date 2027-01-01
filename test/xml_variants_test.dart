@@ -48,6 +48,15 @@ void main() {
     reseedRNG(seed: 531);
   });
 
+  test('invalid or conflicting natural weapons cannot replace the catalog', () {
+    for (final id in ['MISSING', 'WEAPON_MP5', 'WEAPON_AXE']) {
+      expect(
+        () => prepare('<body type="dog" naturalWeapon="$id"/>'),
+        throwsFormatException,
+      );
+    }
+  });
+
   test('sample NPC responds to alarms on the current visit', () {
     PreparedGameData.fromMods([
       XmlMod.parse(

@@ -514,7 +514,7 @@ Future<bool> attack(
 
   mvaddstr(9, 1, "${a.name} ");
   if (mistake) addstr("MISTAKENLY ");
-  if (a.weapon.type.idName == "WEAPON_NONE") {
+  if (a.weapon.type.idName == "WEAPON_NONE" && !a.type.animal) {
     int result = a.skillRoll(Skill.martialArts);
     if (a.body is HumanoidBody) {
       if (result < Difficulty.easy) {
@@ -610,7 +610,9 @@ Future<bool> attack(
     }
 
     if (!sneakAttack) {
-      addstr(attackUsed.attackDescription.random);
+      addstr(attackUsed.attackDescription.isEmpty
+          ? "attacks"
+          : attackUsed.attackDescription.random);
       siteAlarm = true;
     }
   }
@@ -694,7 +696,7 @@ Future<bool> attack(
   int thrownweapons =
       0; // Used by thrown weapons to remove the weapons at the end of the turn if needed
 
-  if (a.weapon.typeName == "WEAPON_NONE") //Move into WEAPON_NONE -XML
+  if (a.weapon.typeName == "WEAPON_NONE" && !a.type.animal)
   {
     // Martial arts multi-strikes
     if (maxNumberOfAttacks == 1) {
