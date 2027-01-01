@@ -1,0 +1,57 @@
+name: Publish playable releases
+on:
+  workflow_run:
+    workflows: ["Game release published"]
+    types: [completed]
+  workflow_dispatch:
+  schedule:
+    # Recover missed events, including tags created before these workflows.
+    - cron: '23 * * * *'
+
+concurrency:
+  group: playable-pages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'Brian-Otten/lcs-new-age' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.site.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/pages
+          persist-credentials: false
+      - name: Assemble both games from published ZIPs
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/pages/build.py
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.site.outputs.publish == 'true'
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
