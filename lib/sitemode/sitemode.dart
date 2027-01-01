@@ -975,7 +975,7 @@ Future<void> _siteModeAux() async {
         if (currentTile.exit ||
             (cbase == activeSite && !activeSiteUnderSiege && bailOnBase)) {
           //CHASE SEQUENCE OR FOOT CHASE
-          chaseSequence = ChaseSequence(activeSite!);
+          chaseSequence = ChaseSequence(activeSite!, fromRaid: true);
           int level = siteCrime;
           if (!siteAlarm) level = 0;
           if (!oneIn(3) && level < 4) level = 0;

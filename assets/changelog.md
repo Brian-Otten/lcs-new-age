@@ -1,3 +1,8 @@
+## New Age — Skill growth
+* Open **N → 3** for **Growth and economy**. Select **G** or **H** to read the description, press **Space** to toggle and **Enter** to apply. Both start off. Use **O → G → 3** to edit defaults for future campaigns.
+* **G — Attribute-based skill XP** uses the current attribute after Juice, age, injuries and blood loss. A score of 3 gives half XP, 6 gives normal XP and 12 gives double XP.
+* **H — Instant raid level-ups** lets the squad gain multiple levels during a raid and its escape. New levels count on the next roll. The governing attribute still caps each skill.
+
 ## New Age — Custom campaigns and XML mods
 * Press **N** to choose a scenario, customize your founder, adjust the economy or change difficulty. Use **O** then **G** to set defaults for future games.
 * Press **M** at the title to install XML mods or try the included examples. Export your mod library before moving to another browser.

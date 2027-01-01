@@ -23,6 +23,8 @@
   <rule idname="founderCharisma" value="5"/>
   <!-- Skills and training -->
   <rule idname="skillXpPercent" value="100"/>
+  <rule idname="attributeSkillXp" value="0"/>
+  <rule idname="raidSkillUps" value="0"/>
   <rule idname="skillXpBase" value="100"/>
   <rule idname="skillXpStep" value="10"/>
   <rule idname="classFee" value="30"/>

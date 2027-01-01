@@ -305,6 +305,101 @@ void main() {
   );
 
   test(
+    'Growth opens separate editors and saves keyboard and mouse changes',
+    () async {
+      final input = _Input([
+        '3',
+        'g',
+        ' ',
+        'Enter',
+        (12, 57),
+        (10, 24),
+        (21, 7),
+        'Enter',
+        'Enter',
+      ]);
+      console = input;
+      await campaignOptions(editDefaults: true);
+      const description = 'XP gain is affected by attributes.';
+      const example =
+          'A score of 3 gives half XP, 6 gives normal XP and 12 doubles it.';
+      const raid = 'New levels count on the next roll, even in the same raid.';
+      const cap =
+          'There is no per-raid limit. The attribute cap still applies.';
+      expect(
+        input.screens[1],
+        matches(RegExp(r'Attribute-based skill XP +Off')),
+      );
+      expect(input.screens[1], matches(RegExp(r'Instant raid level-ups +Off')));
+      for (final line in [description, example, raid, cap]) {
+        expect(input.screens[1], isNot(contains(line)));
+      }
+      final attributePage = input.screens[2].split('\n');
+      expect(attributePage[5].trim(), description);
+      expect(attributePage[6].trim(), example);
+      expect(input.screens[2], isNot(contains(raid)));
+      expect(input.screens[2], contains('[ Off ]'));
+      expect(input.screens[3], contains('[ On ]'));
+      expect(
+        input.screens[4],
+        matches(RegExp(r'Attribute-based skill XP +On')),
+      );
+      expect(input.screens[4], matches(RegExp(r'Instant raid level-ups +Off')));
+      expect(input.screens[5], contains(raid));
+      expect(input.screens[5], contains(cap));
+      expect(input.screens[5], isNot(contains(description)));
+      expect(input.screens[5], contains('[ Off ]'));
+      expect(input.screens[6], contains('[ On ]'));
+      expect(input.screens[7], matches(RegExp(r'Instant raid level-ups +On')));
+      expect(input.screens.last, contains('Growth and economy (2)'));
+      expect(input.keys, isEmpty);
+
+      final saved = await CampaignPreset.loadDefaults();
+      expect(saved.rules[Rule.attributeSkillXp], 1);
+      expect(saved.rules[Rule.raidSkillUps], 1);
+      console = _Input([
+        't',
+        ...'raidSkillUps'.split(''),
+        'Enter',
+        'a',
+        'r',
+        'Enter',
+        'Escape',
+        'Enter',
+      ]);
+      final campaign = (await campaignOptions())!;
+      expect(campaign.rules[Rule.attributeSkillXp], 1);
+      expect(campaign.rules[Rule.raidSkillUps], 0);
+      expect((await CampaignPreset.loadDefaults()).rules[Rule.raidSkillUps], 1);
+    },
+  );
+
+  test(
+    'opening or cancelling a Growth editor leaves its value alone',
+    () async {
+      final input = _Input([
+        '3',
+        'g',
+        'Enter',
+        'h',
+        ' ',
+        'Escape',
+        'g',
+        (10, 8),
+        (21, 50),
+        'Enter',
+        'Enter',
+      ]);
+      console = input;
+      final preset = (await campaignOptions())!;
+      expect(preset.rules[Rule.attributeSkillXp], 0);
+      expect(preset.rules[Rule.raidSkillUps], 0);
+      expect(input.screens.last, contains('Changed rules (0)'));
+      expect(input.keys, isEmpty);
+    },
+  );
+
+  test(
     'category five edits all Juice rules by mouse and persists defaults',
     () async {
       const group = CampaignSection.juice;

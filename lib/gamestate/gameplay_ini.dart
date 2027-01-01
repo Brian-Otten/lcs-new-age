@@ -27,6 +27,8 @@ enum CampaignSection {
     Rule.shopPricePercent,
     Rule.rentPercent,
     Rule.hospitalBillPercent,
+    Rule.attributeSkillXp,
+    Rule.raidSkillUps,
   ]),
   difficulty('Difficulty and justice', [
     Rule.enemyStealth,

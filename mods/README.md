@@ -285,7 +285,7 @@ Each scenario starts from `gameplay` and adds its own fields. In this example bo
 </courses>
 ```
 
-The **3** menu sets teaching costs, workload, practice and class XP, and the level limit. Students with a saved assignment to a discontinued class stop taking it without paying. The **4** menu sets requirements for meetings, training gains and the effect of recruitment materials. **F** also offers search bonuses, the daily contact limit and mutant search difficulties.
+Use **N → 3** for [skill growth](#skill-growth). The `[training]` section of `gameplay.ini` sets teaching costs, workload, practice and class XP, and the class level limit. Students with a saved assignment to a discontinued class stop taking it without paying. The `[people]` and `[outreach]` sections cover recruitment requirements and searches.
 
 On a creature type, `<recruit_activity_difficulty>3</recruit_activity_difficulty>` makes that profession a recruitment target. Use 1 for the easiest search, 9 for the hardest or 0 to remove it from the list. [Street Music](street_music.xml) demonstrates this with a recruitable busker and new Street Smarts classes.
 
@@ -400,6 +400,15 @@ Use whole numbers. Keep the section headers, write each key once and use `;` or 
 
 Active settings apply to **all new campaigns** on this installation, including imported presets, scenarios and XML defaults. Resetting the menu keeps file overrides. **O → G** saves the underlying choices separately so you can switch overrides off later. **E** exports the effective values, including active overrides. Continuing a saved game keeps the rules saved with that campaign.
 
+### Skill growth
+
+Open **N → 3** for Growth and economy, or **O → G → 3** to edit defaults for future campaigns. Select **G** or **H** to open its settings page. Press **Space** or click the switch, then press **Enter** to apply or **Esc** to cancel. Both switches start **Off** and work independently. Existing saves keep their campaign rules.
+
+- **G — Attribute-based skill XP** uses the skill's current governing attribute, including the effects of Juice, age, injuries and blood loss. Multiply each XP award by that score and divide by 6. Drop fractions, then apply **A — Skill experience**. Each step gives at least 1 XP for a positive award. For example, at the standard rate, 10 base Firearms XP gives 20 XP at Agility 12. If blood loss lowers Agility to 6, the next identical award gives 10 XP. Recovery raises the rate again.
+- **H — Instant raid level-ups** lets the active squad spend XP immediately on site and during the escape. Each level counts on the next roll. A single award can buy several levels, and the remainder carries over until the skill reaches its governing attribute cap. With standard costs, 225 XP from level zero gives two levels and 15 XP toward the third. With this switch off, the same award banks 150 XP for later. Training at base and enemy progression keep their usual timing.
+
+For XML or JSON presets, use `attributeSkillXp` and `raidSkillUps`. Set either to `1` for on or `0` for off.
+
 ### Juice and ranks
 
 Open **N → 5** to edit Juice and combat rewards for a new campaign. Use **O → G → 5** to save defaults for future games. The eleven controls cover gains, losses, reward caps, attribute bonuses and penalties, recruitment slots, and five combat rewards.
@@ -419,7 +428,7 @@ Press **N** at the title screen. **A**, **B** and **C** cycle the original clima
 | Key | What you can change | Key | What you can change |
 | --- | --- | --- | --- |
 | 1 | Cash, debt, rations, recognition and approval | 2 | All six founder attributes |
-| 3 | XP gain, recruitment, healing, prices, rent and medical bills | 4 | Stealth, disguises, heat, prison time and capital sentencing |
+| 3 | [Skill growth](#skill-growth), recruitment, healing, prices, rent and medical bills | 4 | Stealth, disguises, heat, prison time and capital sentencing |
 | 5 | Juice gains, losses, cap, attributes, recruitment and combat rewards | | |
 | D | Choose an editable scenario | R | Reset the draft |
 | I | Import a preset | E | Export a preset |

@@ -1,13 +1,13 @@
 # Campaign rule reference
 
-For manual tuning, see [Advanced settings](README.md#advanced-settings). The following 36 keys are available in the game menu. The other 304 keys are in `gameplay.ini`.
+For manual tuning, see [Advanced settings](README.md#advanced-settings). The following 38 keys are available in the game menu. The other 304 keys are in `gameplay.ini`.
 
 | Shortcut | Menu | Rules |
 | --- | --- | --- |
 | A, B, C | Main options | `politicalClimate`, `opposition`, `initiative` |
 | 1 | Starting conditions | `startingCash`, `startingDebt`, `startingRations`, `startingFame`, `startingApproval` |
 | 2 | Founder attributes | `founderHeart`, `founderWisdom`, `founderIntelligence`, `founderAgility`, `founderStrength`, `founderCharisma` |
-| 3 | Growth and economy | `skillXpPercent`, `recruitBonus`, `baseHealing`, `shopPricePercent`, `rentPercent`, `hospitalBillPercent` |
+| 3 | Growth and economy | `skillXpPercent`, `recruitBonus`, `baseHealing`, `shopPricePercent`, `rentPercent`, `hospitalBillPercent`, `attributeSkillXp`, `raidSkillUps` |
 | 4 | Difficulty and justice | `enemyStealth`, `enemyDisguise`, `chargeHeat`, `sentencePercent`, `capitalAllowed` |
 | 5 | Juice and combat rewards | `juiceGainPercent`, `juiceLossPercent`, `juiceRewardCap`, `juiceAttributeBonusPercent`, `juiceAttributePenaltyPercent`, `juiceRecruitPercent`, `juiceKillBase`, `juiceKillTargetPercent`, `juiceMajorKillBonus`, `juiceKillPenalty`, `juiceCcsVictory` |
 
@@ -55,6 +55,8 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | Key | Standard | Range | Effect |
 | --- | --- | --- | --- |
 | `skillXpPercent` | 100% | 10–500 | Scales skill XP earned. Positive awards still give at least one point. |
+| `attributeSkillXp` | 0 | 0–1 | Scale XP by the current governing attribute divided by 6. This includes Juice, age, injuries and blood loss. Apply the campaign XP multiplier afterward. |
+| `raidSkillUps` | 0 | 0–1 | The squad can gain any number of levels during a raid, up to each skill's attribute cap. New levels apply immediately. |
 | `skillXpBase` | 100 | 10–1000 | XP required to reach level one in a skill. |
 | `skillXpStep` | 10 | 0–100 | Extra XP required for each level already attained. |
 | `classFee` | $30 | 0–500 | Cost per student for a day of paid classes. |

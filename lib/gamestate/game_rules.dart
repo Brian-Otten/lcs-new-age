@@ -202,6 +202,22 @@ enum Rule {
     "Scales skill XP earned. Positive awards still give at least one point.",
     unit: RuleUnit.percent,
   ),
+  attributeSkillXp(
+    RuleGroup.training,
+    "Attribute-based skill XP",
+    0,
+    0,
+    1,
+    "Scale XP by the current governing attribute divided by 6. This includes Juice, age, injuries and blood loss. Apply the campaign XP multiplier afterward.",
+  ),
+  raidSkillUps(
+    RuleGroup.training,
+    "Instant raid level-ups",
+    0,
+    0,
+    1,
+    "The squad can gain any number of levels during a raid, up to each skill's attribute cap. New levels apply immediately.",
+  ),
   skillXpBase(
     RuleGroup.training,
     "First skill level",

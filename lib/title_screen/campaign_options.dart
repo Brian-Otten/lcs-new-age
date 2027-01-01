@@ -349,9 +349,13 @@ Future<CampaignPreset?> campaignOptions({bool editDefaults = false}) async {
   }
 }
 
+bool _isToggle(Rule rule) =>
+    rule.group != RuleGroup.quick && rule.min == 0 && rule.max == 1;
+
 String _displayRule(Rule rule, int value) {
   if (rule == Rule.juiceRewardCap && value == -1) return 'Per activity';
   if (rule == Rule.capitalAllowed) return value == 1 ? 'Allowed' : 'Disabled';
+  if (_isToggle(rule)) return value == 1 ? 'On' : 'Off';
   return rule.display(value);
 }
 
@@ -366,7 +370,12 @@ Future<void> _editRules(CampaignPreset preset, CampaignSection group) =>
     );
 
 Future<void> _editRule(CampaignPreset preset, Rule r) async {
-  if (r == Rule.capitalAllowed) {
+  if (r == Rule.attributeSkillXp || r == Rule.raidSkillUps) {
+    final result = await _growthToggle(r, preset.rules[r]);
+    if (result != null) preset.rules[r] = result;
+    return;
+  }
+  if (_isToggle(r)) {
     preset.rules[r] = 1 - preset.rules[r];
     return;
   }
@@ -381,6 +390,52 @@ Future<void> _editRule(CampaignPreset preset, Rule r) async {
     (value) => _displayRule(r, value),
   );
   if (result != null) preset.rules[r] = result;
+}
+
+Future<int?> _growthToggle(Rule rule, int value) async {
+  final (description, detail) = rule == Rule.attributeSkillXp
+      ? (
+          'XP gain is affected by attributes.',
+          'A score of 3 gives half XP, 6 gives normal XP and 12 doubles it.',
+        )
+      : (
+          'New levels count on the next roll, even in the same raid.',
+          'There is no per-raid limit. The attribute cap still applies.',
+        );
+  while (true) {
+    erase();
+    mvaddstrc(2, 5, lightGreen, rule.label);
+    mvaddstrc(3, 5, midGray, rule.name);
+    mvaddstrc(5, 5, lightGray, description);
+    mvaddstrc(6, 5, lightGray, detail);
+    addOptionText(10, 5, 'Space', 'Space - Toggle');
+    mvaddstrc(
+      10,
+      22,
+      value == 1 ? lightGreen : white,
+      '[ ${_displayRule(rule, value)} ]',
+    );
+    registerMouseRegion(10, 5, 24, 1, ' ');
+    mvaddstrc(
+      10,
+      33,
+      midGray,
+      'Standard   ${_displayRule(rule, rule.standard)}',
+    );
+    addOptionText(10, 55, 'R', 'R - Reset value');
+    addOptionText(21, 5, 'Enter', 'Enter - Apply');
+    addOptionText(21, 49, 'Esc', 'Esc - Cancel');
+    switch (await getKey()) {
+      case Key.space:
+        value = 1 - value;
+      case Key.r:
+        value = rule.standard;
+      case Key.enter:
+        return value;
+      case Key.escape:
+        return null;
+    }
+  }
 }
 
 /// Search only the in-game controls. Mouse targets use distinct
