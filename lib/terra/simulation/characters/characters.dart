@@ -1377,6 +1377,9 @@ class Creature {
       if (id == game.uniqueCreatures.tvLeader().id) {
         // Will be used daily to check for death of TV leader.
         game.uniqueCreatures.tvLeaderState = UNIQUECREATURE_DEAD;
+        // The guard suppresses duplicate handling of one death, not the
+        // death of the next leader in the same game session.
+        game.tvLeaderAlreadyDied = false;
       }
     }
     game.adjustLobbyInfluence(type, -4 * align);
@@ -1978,6 +1981,17 @@ class UniqueCreatures {
     return storedTvLeader;
   }
 
+  void _promoteLeader(Creature successor) {
+    successor.type = CREATURE_TERRAVITAE_LEADER;
+    successor.typeIdname = 'CREATURE_TERRAVITAE_LEADER';
+    tvLeaderID = successor.id;
+    tvLeaderState = successor.flag & CREATUREFLAG_SLEEPER == 0
+        ? UNIQUECREATURE_LIBERAL
+        : UNIQUECREATURE_ALIVE;
+    // Encounters and the unique-character save record use this copy.
+    storedTvLeader.copyFrom(successor);
+  }
+
   Future<void> tvLeaderDeath() async {
     int killTerraVitae = 0;
     if (game.vivianPinesSpawned != 0) {
@@ -2017,12 +2031,7 @@ class UniqueCreatures {
         game.addText(" has succeeded ", game.gameLog);
         game.addText(storedTvLeader.name, game.gameLog);
         game.addText(" as leader of Terra Vitae!", game.gameLog);
-        if (game.pool[besttv].flag & CREATUREFLAG_SLEEPER == 0) {
-          tvLeaderState = UNIQUECREATURE_LIBERAL;
-        } else {
-          tvLeaderState = UNIQUECREATURE_ALIVE;
-        }
-        game.pool[besttv].type = CREATURE_TERRAVITAE_LEADER;
+        _promoteLeader(game.pool[besttv]);
         await game.readKey();
         return;
       }
@@ -2062,12 +2071,7 @@ class UniqueCreatures {
           game.addText(" has succeeded ", game.gameLog);
           game.addText(storedTvLeader.name, game.gameLog);
           game.addText(" as leader of Terra Vitae!", game.gameLog);
-          if (game.pool[besttv].flag & CREATUREFLAG_SLEEPER == 0) {
-            tvLeaderState = UNIQUECREATURE_LIBERAL;
-          } else {
-            tvLeaderState = UNIQUECREATURE_ALIVE;
-          }
-          game.pool[besttv].type = CREATURE_TERRAVITAE_LEADER;
+          _promoteLeader(game.pool[besttv]);
           await game.readKey();
           return;
         }
