@@ -411,7 +411,7 @@ For XML or JSON presets, use `attributeSkillXp` and `raidSkillUps`. Set either t
 
 ### Animal starting skills
 
-Creatures marked as animals roll their listed XML skills, then gain two points each in Martial Arts and Dodge up to their respective skill caps. Unused points expire. Animals skip the age-based random skill pool. This applies to every faction and only runs at creation.
+Creatures marked as animals roll only the skills listed in their `<skills>` block in [creatures.xml](../assets/xml/creatures.xml). Each roll is limited by its governing attribute. Unlisted skills start at zero. Animals skip the age-based random skill pool. This applies to every faction and only runs at creation.
 
 ### Juice and ranks
 

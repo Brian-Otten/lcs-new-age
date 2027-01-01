@@ -188,14 +188,8 @@ void _giveSkills(Creature creature, CreatureType type) {
     creature.rawSkill[entry.key] = min(creature.skillCap(entry.key),
         entry.value.$1 + lcsRandom(entry.value.$2 - entry.value.$1 + 1));
   }
-  // Animals mature on a different schedule and do not roll human careers.
-  if (type.animal) {
-    for (final skill in const [Skill.martialArts, Skill.dodge]) {
-      creature.rawSkill[skill] =
-          min(creature.skillCap(skill), creature.skill(skill) + 2);
-    }
-    return;
-  }
+  // Animals use only the skills defined for their species.
+  if (type.animal) return;
 
   int randomskills = lcsRandom(4) + 4;
   if (creature.age > 20) {

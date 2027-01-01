@@ -30,6 +30,16 @@ void main() {
     reseedRNG(seed: 42);
   });
 
+  test('custom animal skills get no automatic combat bonus', () {
+    final type = creatureTypes[CreatureTypeIds.guardDog]!;
+    final original = type.skillPoints;
+    addTearDown(() => type.skillPoints = original);
+    type.skillPoints = {Skill.dodge: (1, 1)};
+    final dog = Creature.fromId(CreatureTypeIds.guardDog);
+    expect(dog.skill(Skill.dodge), 1);
+    expect(dog.skill(Skill.martialArts), 0);
+  });
+
   for (final id in [CreatureTypeIds.guardDog, CreatureTypeIds.genetic]) {
     test('$id rolls only its combat skills and respects caps', () {
       final dog = id == CreatureTypeIds.guardDog;
@@ -49,7 +59,7 @@ void main() {
       }
     });
 
-    test('$id keeps trained skills on reload without another bonus', () {
+    test('$id keeps trained skills on reload', () {
       final c = Creature.fromId(id);
       c.rawSkill[Skill.dodge] = 3;
       final restored = Creature.fromJson(jsonDecode(jsonEncode(c)));

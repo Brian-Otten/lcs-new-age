@@ -981,8 +981,8 @@ Elements marked as hardcoded may have their values overridden by the game.
             <wisdom>1-6</wisdom>
         </attributes>
         <skills>
-            <martialArts>4-6</martialArts>
-            <dodge>4-6</dodge>
+            <martialArts>6-8</martialArts>
+            <dodge>6-8</dodge>
         </skills>
         <animal>true</animal>
         <!--<money> Hardcoded to 0 if animal research law is not L+.-->
@@ -1005,7 +1005,8 @@ Elements marked as hardcoded may have their values overridden by the game.
             <wisdom>1-6</wisdom>
         </attributes>
         <skills>
-            <martialArts>2-3</martialArts>
+            <martialArts>4-5</martialArts>
+            <dodge>2</dodge>
         </skills>
         <animal>true</animal>
         <dog>true</dog>
