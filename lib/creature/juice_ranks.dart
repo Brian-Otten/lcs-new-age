@@ -146,19 +146,13 @@ class JuiceRanks {
   final List<int> _levels = List.filled(maxJuice - minJuice + 1, 0);
 
   JuiceRank operator [](int level) => _rows[level - minLevel];
-  int levelFor(int juice, {int percent = 100}) {
-    final effective = juice > 0 ? juice * percent ~/ 100 : juice;
-    return _levels[effective.clamp(minJuice, maxJuice) - minJuice];
-  }
-
-  int? nextTarget(int juice, {int percent = 100}) {
+  int levelFor(int juice) =>
+      _levels[juice.clamp(minJuice, maxJuice) - minJuice];
+  int? nextTarget(int juice) {
     // For members in crisis, the stats page shows the recovery target.
     if (juice < 0) return 0;
-    if (percent == 0) return null;
-    final level = levelFor(juice, percent: percent);
-    if (level == maxLevel) return null;
-    final target = (this[level + 1].minJuice * 100 + percent - 1) ~/ percent;
-    return target > maxJuice ? null : target;
+    final level = levelFor(juice);
+    return level == maxLevel ? null : this[level + 1].minJuice;
   }
 }
 

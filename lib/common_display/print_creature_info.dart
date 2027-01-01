@@ -378,8 +378,7 @@ void printFullCreatureStats(Creature cr,
   // Add juice
   move(9, 16);
   addstr("Juice: ${cr.juice}");
-  final next = juiceRanks.nextTarget(cr.juice,
-      percent: gameState.rules[Rule.juiceRankPercent]);
+  final next = juiceRanks.nextTarget(cr.juice);
   if (next != null) mvaddstr(10, 16, "Next:  $next");
   // Add attributes
   move(5, 0);

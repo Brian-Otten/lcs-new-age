@@ -34,6 +34,19 @@ enum CampaignSection {
     Rule.chargeHeat,
     Rule.sentencePercent,
     Rule.capitalAllowed,
+  ]),
+  juice('Juice and combat rewards', [
+    Rule.juiceGainPercent,
+    Rule.juiceLossPercent,
+    Rule.juiceRewardCap,
+    Rule.juiceAttributeBonusPercent,
+    Rule.juiceAttributePenaltyPercent,
+    Rule.juiceRecruitPercent,
+    Rule.juiceKillBase,
+    Rule.juiceKillTargetPercent,
+    Rule.juiceMajorKillBonus,
+    Rule.juiceKillPenalty,
+    Rule.juiceCcsVictory,
   ]);
 
   const CampaignSection(this.label, this.rules);
@@ -49,7 +62,10 @@ final menuRules = Map<Rule, String>.unmodifiable({
 
 /// Parse the entire file before changing a campaign. A typo must never
 /// leave the user playing with just the first few entries of their file.
-Map<Rule, int> parseGameplayIni(String source) {
+Map<Rule, int> parseGameplayIni(
+  String source, {
+  void Function()? onLegacyJuice,
+}) {
   final rules = {for (final r in Rule.values) r.name.toLowerCase(): r};
   final sections = {for (final g in RuleGroup.values) g.name.toLowerCase(): g};
   final overrides = <Rule, int>{};
@@ -74,6 +90,14 @@ Map<Rule, int> parseGameplayIni(String source) {
     if (equals < 1) fail('Expected key = number.');
     final key = line.substring(0, equals).trim();
     final rule = rules[key.toLowerCase()];
+    // A previous release put Juice controls in the INI. Do not let old
+    // assignments override menu edits or invalidate unrelated settings.
+    if (retiredJuiceRules.any((id) => id.toLowerCase() == key.toLowerCase()) ||
+        (rule != Rule.juiceRewardCap &&
+            CampaignSection.juice.rules.contains(rule))) {
+      onLegacyJuice?.call();
+      continue;
+    }
     if (rule == null) fail('Unknown key $key.');
     if (menuRules.containsKey(rule)) fail('Set $key in the game menu.');
     if (section != null && section != rule.group) {

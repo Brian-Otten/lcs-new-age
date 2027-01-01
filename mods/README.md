@@ -402,20 +402,15 @@ Active settings apply to **all new campaigns** on this installation, including i
 
 ### Juice and ranks
 
-The [juice settings](RULES.md#juice-and-ranks) work with the active [rank table](../assets/xml/juice_ranks.xml). This example doubles awards, halves losses and increases attribute bonuses by half.
+Open **N → 5** to edit Juice and combat rewards for a new campaign. Use **O → G → 5** to save defaults for future games. The eleven controls cover gains, losses, reward caps, attribute bonuses and penalties, recruitment slots, and five combat rewards.
 
-```ini
-[juice]
-juiceGainPercent = 200
-juiceLossPercent = 50
-juiceAttributeBonusPercent = 150
-```
+**Juice reward cap** defaults to **Per activity**. Enter a ceiling from 0 to 1,000 to replace individual reward limits. For example, 75 lets community service raise Juice to 75 and stops combat rewards there too. Characters already above 75 keep their Juice. A cap of 0 still lets characters recover from negative Juice. Press **R** in the cap editor to restore activity limits. The XML and preset key is `juiceRewardCap`, with -1 for per-activity limits.
 
-A 10-point award becomes 20, subject to the activity ceiling. The standard 20% recruiter share passes 4 points up the chain, then 1. Each step rounds to the nearest whole point, with halves rounded away from zero. The gain multiplier applies once. Use `juiceCapPercent` to change positive reward ceilings separately. Initial Juice, explicit origin assignments and alignment resets bypass award scaling.
+Set **Juice gain** to 200% to turn a 10-point award into 20 before caps. The standard 20% recruiter share passes 4 points up the chain, then 1. Each step rounds to the nearest whole point, with halves rounded away from zero. The gain multiplier applies once. Initial Juice, explicit origin assignments and alignment resets bypass award scaling.
 
-At a rank with a 20% attribute bonus, the example gives a 30% bonus. Setting `juiceAttributeBonusPercent` to 0 removes the bonus. Use `juiceAttributePenaltyPercent` for penalties. These settings affect allies and opponents alike. Liberal Wisdom and conservative Heart keep their usual exemptions.
+At a rank with a 20% attribute bonus, setting **Juice attribute bonuses** to 150% gives a 30% bonus. Setting it to 0 removes the bonus. Penalties have a separate control. These settings affect allies and opponents alike. Liberal Wisdom and conservative Heart keep their usual exemptions.
 
-Use `juiceRankPercent` to change how quickly characters rise through positive ranks. At 200%, the standard 50-point rank requires 25 Juice. The character screen shows the adjusted target. Stored Juice and direct checks such as succession keep their original units. Values below 100% can make the highest ranks unreachable within the 1000-point limit. Negative ranks still use the original thresholds.
+Rank thresholds come directly from the [rank table](../assets/xml/juice_ranks.xml). Older saves, presets and XML still load, but the retired rank and cap percentages no longer apply. If you adjusted settings that moved from `gameplay.ini` to category 5, enter them in **O → G → 5**. The remaining advanced [Juice settings](RULES.md#juice-and-ranks) still use the `[juice]` section.
 
 ## Make a campaign
 
@@ -425,6 +420,7 @@ Press **N** at the title screen. **A**, **B** and **C** cycle the original clima
 | --- | --- | --- | --- |
 | 1 | Cash, debt, rations, recognition and approval | 2 | All six founder attributes |
 | 3 | XP gain, recruitment, healing, prices, rent and medical bills | 4 | Stealth, disguises, heat, prison time and capital sentencing |
+| 5 | Juice gains, losses, cap, attributes, recruitment and combat rewards | | |
 | D | Choose an editable scenario | R | Reset the draft |
 | I | Import a preset | E | Export a preset |
 | L | Starting laws | P | Initial support for each issue |

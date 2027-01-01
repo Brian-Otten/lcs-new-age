@@ -89,6 +89,7 @@ class CampaignPreset {
         throw FormatException('Expected an object for $field.');
       }
       for (final entry in entries.entries) {
+        if (field == 'rules' && retiredJuiceRules.contains(entry.key)) continue;
         final key = keys[entry.key];
         if (key == null) {
           throw FormatException('Unknown $field key ${entry.key}.');
