@@ -909,8 +909,9 @@ extension MonthRules on TerraSimulation {
       if (fought[a] || army.mapcoverage <= 0 || army.strength <= 0) continue;
       if (!revolutionaryArmies.any(
         (other) => other != army && other.mapcoverage > 0,
-      ))
+      )) {
         break;
+      }
       int target;
       do {
         target = rng.draw(revolutionaryArmies.length);
