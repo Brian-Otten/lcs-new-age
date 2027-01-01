@@ -258,10 +258,12 @@ Future<void> advanceRosterDay() async {
       if (!disbanding && canSeeThings) {
         await showMessage("${c.name} is now ${c.age} years old.");
       }
-      if (c.age == 13) {
-        c.type = creatureTypes[CreatureTypeIds.teenager]!;
-      } else if (c.age == 18) {
-        c.type = creatureTypes[CreatureTypeIds.politicalActivist]!;
+      if (c.typeId != CreatureTypeIds.genetic) {
+        if (c.age == 13) {
+          c.type = creatureTypes[CreatureTypeIds.teenager]!;
+        } else if (c.age == 18) {
+          c.type = creatureTypes[CreatureTypeIds.politicalActivist]!;
+        }
       }
     }
     final blood = c.blood;
