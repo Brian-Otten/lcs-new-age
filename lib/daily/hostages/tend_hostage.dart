@@ -64,12 +64,18 @@ enum Technique {
   recruit,
 }
 
+// Use the same base score to select the lead and roll for conversion.
+int conversionPower(Creature member) => max(
+  0,
+  member.skill(Skill.psychology) * 2 +
+      member.clothing.type.interrogationBasePower,
+);
+
 Creature _chooseLead(List<Creature> members) {
   var lead = members.first;
   int best = -1;
   for (final member in members) {
-    final power = max(0, member.skill(Skill.psychology) * 2 +
-        member.clothing.type.interrogationBasePower);
+    final power = conversionPower(member);
     if (power > best) {
       best = power;
       lead = member;

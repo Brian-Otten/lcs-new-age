@@ -11,7 +11,7 @@ import 'package:lcs_new_age/utils/lcsrandom.dart';
 Future<void> handleLoveBombing(
     InterrogationSession intr, Creature lead, Creature cr, int y) async {
   double rapportTemp = intr.rapport[lead.id] ?? 0;
-  int attack = lead.skill(Skill.psychology) * 2;
+  int attack = conversionPower(lead);
   attack += Dice.r2d6.roll();
   attack += cr.daysSinceJoined;
 
