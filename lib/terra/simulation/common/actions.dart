@@ -1956,7 +1956,9 @@ extension CommonActionsRules on TerraSimulation {
         reaganified = false;
         stalinized = false;
         // Politics set to match army
+        final oldLaws = List<int>.of(laws);
         laws.setAll(0, revolutionaryArmies[0].laws);
+        updateworldLaws(laws, oldLaws);
         // Now politicians
         // President must come first in order to set the party variables as appropriate.
         executive[EXEC_PRESIDENT] = armyGetPoliticianAlignment(0, true);
@@ -1982,6 +1984,10 @@ extension CommonActionsRules on TerraSimulation {
         } else {
           generateName(execName[EXEC_PRESIDENT], GENDER_NEUTRAL);
         }
+        invalidateFormerPresident();
+        for (int e = EXEC_PRESIDENT + 1; e < EXECNUM; e++) {
+          fillCabinetPost(e);
+        }
         // Other politicians
         for (int h = 0; h < HOUSENUM; h++) {
           house[h] = armyGetPoliticianAlignment(0, false);
@@ -1997,6 +2003,19 @@ extension CommonActionsRules on TerraSimulation {
             generateName(courtName[c], GENDER_NEUTRAL);
           }
         }
+        // The new government is permanent. Do not reroll it next month.
+        revolutionaryArmies.clear();
+        for (final site in locations) {
+          site.armyController = -1;
+          site.siege.timeuntilrevolutionaries = -1;
+          if (site.siege.siegetype == SIEGE_REVOLUTIONARYARMY) {
+            site.siege.siege = 0;
+            site.siege.underattack = 0;
+            site.siege.siegetype = -1;
+          }
+        }
+        civilwarcherry = -1;
+        await readKey();
       }
     } else {
       if (playercanwin != 0) {
@@ -2012,7 +2031,7 @@ extension CommonActionsRules on TerraSimulation {
           addText(
             "Press E to end game and win now. Press any other key to continue and see which liberal agenda triumphs!",
           );
-          endkey = (await readKey()).toSigned(8);
+          endkey = await getKey();
           if (endkey == Key.e) {
             saveHighScore(END_WON);
             await resetGame();
@@ -2036,6 +2055,7 @@ extension CommonActionsRules on TerraSimulation {
           } else {
             addText("liberal sanity and justice along with it.");
           }
+          await readKey();
           saveHighScore(END_WON);
           await resetGame();
           await viewHighScores(MUSIC_OFF);
@@ -2054,7 +2074,7 @@ extension CommonActionsRules on TerraSimulation {
           addText(
             "Press E to end game and lose now. Press any other key to continue and see which non-liberal agenda triumphs!",
           );
-          endkey = (await readKey()).toSigned(8);
+          endkey = await getKey();
           if (endkey == Key.e) {
             saveHighScore(END_DEAD);
             await resetGame();
@@ -2071,13 +2091,9 @@ extension CommonActionsRules on TerraSimulation {
           );
           move(12, 0);
           addText(
-            "After a period of chaos, the victorious revolutionaries install politicians of their alignment, and the laws are set to match their agenda. Democracy is destroyed forever, and ",
+            "After a period of chaos, the victorious revolutionaries install politicians of their alignment, and the laws are set to match their agenda. Democracy is destroyed forever.",
           );
-          if (revolutionaryArmies[0].tvAlignment <= 0) {
-            addText(".");
-          } else {
-            addText(".");
-          }
+          await readKey();
           if (revolutionaryArmies[0].ccsAlignment == 1) {
             saveHighScore(END_REAGAN);
           } else {
@@ -2206,13 +2222,16 @@ extension CommonActionsRules on TerraSimulation {
   }
 
   int getArmyForLocation(int siteid) {
-    if (locations[siteid].type <= SITE_CITY_NOCITY) {
-      return locations[siteid].armyController;
-    } else if (locations[siteid].city < 0) {
-      return locations[siteid].armyController;
-    } else {
-      return getArmyForLocation(locations[siteid].parent);
+    for (int depth = 0; depth < locations.length; depth++) {
+      if (siteid < 0 || siteid >= locations.length) return -1;
+      final site = locations[siteid];
+      if (site.type <= SITE_CITY_NOCITY || site.city < 0) {
+        final owner = site.armyController;
+        return owner >= 0 && owner < revolutionaryArmies.length ? owner : -1;
+      }
+      siteid = site.parent;
     }
+    return -1;
   }
 
   int minInt(int num1, int num2) {

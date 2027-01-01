@@ -882,103 +882,82 @@ extension MonthRules on TerraSimulation {
         removeEntry(films, f);
       }
     }
-    // If we are not at civil war, check to see if we start one!
-    if (civilwarcherry == 0) {
-      if (globalViolenceCounter >= globalViolenceThreshold) {
-        final civilWarStory = NewsStory();
-        civilWarStory.type = NEWSSTORY_CIVILWAR_STARTED;
-        newsStories.add(civilWarStory);
-        await initializeRevolutionaryArmies("Revolutionary_Armies.txt");
-      } else {
-        // Global violence counter decays exponentially with a half-life of one year. This equates to a monthly percentage of 94.4% retained into the next month.
-        globalViolenceCounter = globalViolenceCounter * 944 ~/ 1000;
-      }
-    } else if (civilwarcherry == 1) {
-      final hasfought = <int>[];
-      resizeList(hasfought, revolutionaryArmies.length, 0);
-      for (int a = 0; a.toUnsigned(32) < revolutionaryArmies.length; a++) {
-        hasfought[a] = 0;
-      }
-      // Every revolutionary army will be involved in at least one battle per month, unless it is defeated (having zero coverage) or randomly selects an enemy that is defeated.
-      for (int a = 0; a.toUnsigned(32) < revolutionaryArmies.length; a++) {
-        // With one army left there is no opponent to draw. Continue to the
-        // original end-of-war announcement below.
-        if (revolutionaryArmies.length > 1 &&
-            hasfought[a] == 0 &&
-            revolutionaryArmies[a].mapcoverage > 0 &&
-            revolutionaryArmies[a].strength > 0) {
-          int targetarmy = a;
-          while (targetarmy == a) {
-            targetarmy = rng.draw(revolutionaryArmies.length);
-          }
-          while (revolutionaryArmies[targetarmy].mapcoverage <= 0 &&
-              revolutionaryArmies[targetarmy].strength <= 0) {
-            targetarmy = rng.draw(revolutionaryArmies.length);
-          }
-          await armyCombat(a, targetarmy);
-          hasfought[a] = 1;
-          hasfought[targetarmy] = 1;
-        }
-      }
-      if (revolutionaryArmies.length == 1) {
-        final armycolor = await getArmyAlignmentColor(0);
-        if (armycolor == COLOR_GREEN || armycolor == COLOR_CYAN) {
-          addText(
-            "The game is over - the player has won, but for now the victory isn't coded, so exiting!",
-          );
-          await readKey();
-          endGame(1);
-        } else if (armycolor == COLOR_RED || armycolor == COLOR_MAGENTA) {
-          addText(
-            "The game is over - the player has lost, but for now the defeat isn't coded, so exiting!",
-          );
-          await readKey();
-          endGame(1);
-        } else {
-          addText(
-            "The civil war has ended and the player has neither won nor lost, but for now the defeat isn't coded, so exiting!",
-          );
-          await readKey();
-          endGame(1);
-        }
-      } else {
-        int armycolor = -1;
-        int playerwins = 0;
-        int playerlosses = 0;
-        for (int a = 0; a.toUnsigned(32) < revolutionaryArmies.length; a++) {
-          armycolor = await getArmyAlignmentColor(a);
-          if (armycolor == COLOR_GREEN || armycolor == COLOR_CYAN) {
-            playerwins++;
-          } else if (armycolor == COLOR_RED || armycolor == COLOR_MAGENTA) {
-            playerlosses++;
-          }
-        }
-        if (playerwins == revolutionaryArmies.length) {
-          addText(
-            "The game is determined - the player has won, but for now the victory isn't coded, so exiting!",
-          );
-          await readKey();
-          endGame(1);
-        } else if (playerlosses == revolutionaryArmies.length) {
-          addText(
-            "The game is determined - the player has lost, but for now the victory isn't coded, so exiting!",
-          );
-          await readKey();
-          endGame(1);
-        } else {
-          // Revolutionary armies lose strength modifiers toward zero with time, forcing the player to keep acting on their behalf.
-          for (int a = 0; a.toUnsigned(32) < revolutionaryArmies.length; a++) {
-            revolutionaryArmies[a].strength =
-                revolutionaryArmies[a].strength * 944 ~/ 1000;
-          }
-        }
-      }
-    }
+    await advanceCivilWar();
     await recordMonth();
   }
 
+  Future<void> advanceCivilWar() async {
+    // Older campaigns could initialize armies without marking the war active.
+    if (civilwarcherry == 0 && revolutionaryArmies.isNotEmpty) {
+      civilwarcherry = 1;
+    }
+    if (civilwarcherry == 0) {
+      if (globalViolenceCounter >= globalViolenceThreshold) {
+        newsStories.add(NewsStory()..type = NEWSSTORY_CIVILWAR_STARTED);
+        civilwarcherry = 1;
+        await initializeRevolutionaryArmies("Revolutionary_Armies.txt");
+      } else {
+        globalViolenceCounter = globalViolenceCounter * 944 ~/ 1000;
+      }
+      return;
+    }
+    if (civilwarcherry != 1) return;
+
+    final fought = List<bool>.filled(revolutionaryArmies.length, false);
+    for (int a = 0; a < revolutionaryArmies.length; a++) {
+      final army = revolutionaryArmies[a];
+      if (fought[a] || army.mapcoverage <= 0 || army.strength <= 0) continue;
+      if (!revolutionaryArmies.any(
+        (other) => other != army && other.mapcoverage > 0,
+      )) {
+        break;
+      }
+      int target;
+      do {
+        target = rng.draw(revolutionaryArmies.length);
+      } while (target == a || revolutionaryArmies[target].mapcoverage <= 0);
+      await armyCombat(a, target);
+      fought[a] = fought[target] = true;
+    }
+
+    // Battle reports retain names. Retire defeated armies even if the player
+    // skips the newspaper, keeping every city's index tied to its owner.
+    final previousCount = revolutionaryArmies.length;
+    final newIndex = List<int>.filled(previousCount, -1);
+    int survivors = 0;
+    for (int i = 0; i < previousCount; i++) {
+      if (revolutionaryArmies[i].mapcoverage > 0) newIndex[i] = survivors++;
+    }
+    for (final site in locations) {
+      final owner = site.armyController;
+      site.armyController = owner >= 0 && owner < previousCount
+          ? newIndex[owner]
+          : -1;
+    }
+    revolutionaryArmies.removeWhere((army) => army.mapcoverage <= 0);
+    if (survivors == 0) {
+      civilwarcherry = -1;
+      return;
+    }
+    if (survivors == 1 || survivors < previousCount) await armyEndCheck(false);
+
+    for (final army in revolutionaryArmies) {
+      army.strength = army.strength * 944 ~/ 1000;
+    }
+  }
+
   void updateworldLaws(List<int> law, List<int> oldlaw) {
-    // NOTE: make sure to keep code here matching the location initialization in world/world.dart for when names are changed
+    // Use the ordinary naming rules and random draws, but never regenerate a
+    // visited map or erase heat, security, upgrades and damage on a rename.
+    void refreshLabel(Location site) {
+      final label = Location(this)
+        ..type = site.type
+        ..hidden = site.hidden;
+      initLocation(label);
+      site.rename(label.name.toString(), label.shortname.toString());
+      site.hidden = label.hidden;
+    }
+
     if ((law[LAW_POLICEBEHAVIOR] == -2 && law[LAW_DEATHPENALTY] == -2 ||
             oldlaw[LAW_POLICEBEHAVIOR] == -2 &&
                 oldlaw[LAW_DEATHPENALTY] == -2) &&
@@ -986,7 +965,7 @@ extension MonthRules on TerraSimulation {
             law[LAW_DEATHPENALTY] != oldlaw[LAW_DEATHPENALTY])) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_GOVERNMENT_POLICESTATION) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -994,7 +973,7 @@ extension MonthRules on TerraSimulation {
         law[LAW_DEATHPENALTY] != oldlaw[LAW_DEATHPENALTY]) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_GOVERNMENT_COURTHOUSE) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1002,7 +981,7 @@ extension MonthRules on TerraSimulation {
         law[LAW_FREESPEECH] != oldlaw[LAW_FREESPEECH]) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_GOVERNMENT_FIRESTATION) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1010,7 +989,7 @@ extension MonthRules on TerraSimulation {
         law[LAW_PRISONS] != oldlaw[LAW_PRISONS]) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_GOVERNMENT_PRISON) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1018,7 +997,7 @@ extension MonthRules on TerraSimulation {
         law[LAW_NUCLEARPOWER] != oldlaw[LAW_NUCLEARPOWER]) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_INDUSTRY_NUCLEAR) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1028,7 +1007,7 @@ extension MonthRules on TerraSimulation {
             law[LAW_POLICEBEHAVIOR] != oldlaw[LAW_POLICEBEHAVIOR])) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_GOVERNMENT_INTELLIGENCEHQ) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1036,7 +1015,7 @@ extension MonthRules on TerraSimulation {
         law[LAW_MILITARY] != oldlaw[LAW_MILITARY]) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_GOVERNMENT_ARMYBASE) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1044,7 +1023,7 @@ extension MonthRules on TerraSimulation {
         law[LAW_GUNCONTROL] != oldlaw[LAW_GUNCONTROL]) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_BUSINESS_PAWNSHOP) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1054,7 +1033,7 @@ extension MonthRules on TerraSimulation {
             law[LAW_TAX] != oldlaw[LAW_TAX])) {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_CORPORATE_HOUSE) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1063,7 +1042,7 @@ extension MonthRules on TerraSimulation {
       for (int l = 0; l < locations.length; l++) {
         if (locations[l].type == SITE_BUSINESS_CRACKHOUSE &&
             !locations[l].lcsRenting()) {
-          initLocation(locations[l]);
+          refreshLabel(locations[l]);
         }
       }
     }
@@ -1265,8 +1244,7 @@ extension MonthRules on TerraSimulation {
       // Territory changes hands now, now that cities have been marked.
       revolutionaryArmies[defender].mapcoverage += territorychange;
       revolutionaryArmies[attacker].mapcoverage -= territorychange;
-      if (revolutionaryArmies[attacker].mapcoverage == 0 &&
-          revolutionaryArmies[attacker].strength <= 0) {
+      if (revolutionaryArmies[attacker].mapcoverage == 0) {
         final armyDefeatedStory = NewsStory();
         armyDefeatedStory.type = NEWSSTORY_CIVILWAR_ARMYVANQUISHED;
         armyDefeatedStory.attackerArmyName.setText(
