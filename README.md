@@ -1,54 +1,27 @@
 # Liberal Crime Squad: New Age
 
-Play link:
+**This is an AI-made branch of Liberal Crime Squad: New Age.** We use OpenAI Codex to write fixes and regression tests for this independent fork. Ashley S. Fox and the New Age contributors created the game this branch builds on.
 
-> <https://www.jonathansfox.com/lcs-new-age/>
+## What's changed on main
 
-Welcome to Liberal Crime Squad! The Conservatives have taken the Executive, Legislative, and Judicial branches of government. Over time, the Liberal laws of this nation will erode and turn the country into a BACKWOODS YET CORPORATE NIGHTMARE. To prevent this from happening, the Liberal Crime Squad was established. The mood of the country is shifting, and we need to turn things around. Go out on the streets and indoctrinate Conservative automatons.  That is, let them see their True Liberal Nature. Then arm them and send them forth to Stop Evil.
+Our focus is on keeping long campaigns playable.
 
-Liberal Crime Squad: New Age is a complete rewrite and port of Liberal Crime Squad from C++ to Dart, with the aim of making it run natively in modern web browsers. (It should also be possible to compile native builds.)
+- **Saves** — If a campaign fails to load, you can still export it from the save manager. Importing a backup asks for confirmation before replacing existing progress.
+- **Combat and chases** — A fighter who takes out an earlier target in the turn order no longer gets a second turn. If a driver goes down, a capable passenger can take over before the next maneuver.
+- **Controls** — You can click more of the choices in shops, squad menus and the save manager. The console also recognizes Page Up, Page Down and the number pad's Enter key.
 
-New Age is additionally intended to be a Radical Design Departure, a Liberal Playground where Ashley S. Fox can unleash new and inadvisable design ideas on the game.
+## Run locally
 
-## Contributing
+With Flutter and Chrome installed, run these commands from the repository root on the `main` branch.
 
-Liberal Crime Squad: New Age welcomes the efforts of Liberal Freedom Fighters who wish to contribute to its development. 
+```sh
+flutter pub get
+dart run build_runner build
+flutter run -d chrome
+```
 
-1) [Manually install Flutter](https://docs.flutter.dev/get-started/install) or let the [Flutter extension for VS Code](https://marketplace.visualstudio.com/items?itemName=Dart-Code.flutter) or [IntelliJ](https://plugins.jetbrains.com/plugin/9212-flutter) install it for you.
-2) Run `git clone https://github.com/jonathansfox/lcs-new-age.git` in a convenient location to fetch the source code, and `cd lcs-new-age` into it.
-3) Run `flutter pub get` to download and install required library dependencies.
-4) Run `dart run build_runner build` to auto-generate some of the required code files. The generated code is used for JSON (de-)serialization of save game files.
+## Reporting a bug
 
-> Note: You'll have to regenerate these files by running this command again whenever the save game format changes!
+Please include the branch and commit you played, your browser or operating system, and the steps that triggered the problem. For a campaign bug, the in-game date and what your squad was doing can help us reproduce it.
 
-5) Start a dev build with `flutter run -d chrome` or `flutter run -d windows` (you'll need Visual Studio to be installed for the windows build toolchain). 
-
-> Note: LCS:NA does not fully support hot reload. All the gameplay is handled by a thread that is designed to be written the same way LCS code has always been written, with curses-style calls to print text to the console and flush the console and blocking calls to get input and so on. Meanwhile, the actual UI state is only an emulated console widget that has no knowledge of what is happening in the game.
-
-6) Create a release build.
-
-    For a website at `/lcs-new-age/`, run both commands from the project root.
-    The second command adds the offline cache manifest to the generated service worker.
-    Run it once after each web build, before publishing `build/web`.
-
-    ```sh
-    flutter build web --source-maps --base-href /lcs-new-age/
-    dart tool/inject_service_worker.dart
-    ```
-
-    When hosting at the root of a domain, omit `--base-href /lcs-new-age/`.
-    Other base paths must start and end with a slash.
-
-    To check offline play locally with Node.js, run these commands from the project root.
-    The test launches Chromium, waits for installation and reloads with the server stopped.
-
-    ```sh
-    cd tool/offline_test
-    npm install
-    npx playwright install chromium
-    node test_offline.mjs ../../build/web /lcs-new-age/
-    ```
-
-    For a root build, use `/` as the last argument to the test.
-
-    For a Windows build, run `flutter build windows` from the project root.
+See `AUTHORS.md` for credits and `LICENSE` for the license terms.
