@@ -33,20 +33,46 @@ void main() {
     expect(c.permanentAttribute(Attribute.strength), 14);
   });
 
-  for (final id in [CreatureTypeIds.guardDog, CreatureTypeIds.childLaborer]) {
-    test('$id keeps existing youth modifiers', () {
-      final c = Creature()
-        ..typeId = id
-        ..birthDate = DateTime(2023)
-        ..rawAttributes[Attribute.strength] = 20;
-      expect(c.permanentAttribute(Attribute.strength), 10);
-    });
-  }
+  test('guard dogs keep full Strength while young and still age later', () {
+    final c = Creature()
+      ..typeId = CreatureTypeIds.guardDog
+      ..body = dogBody()
+      ..birthDate = DateTime(2023)
+      ..rawAttributes[Attribute.strength] = 12;
+    expect(c.age, 3);
+    expect(c.skillCap(Skill.martialArts), 12);
+    c.birthDate = DateTime(1956);
+    expect(c.permanentAttribute(Attribute.strength), 6);
+  });
+
+  test('human children keep existing youth modifiers', () {
+    final c = Creature()
+      ..typeId = CreatureTypeIds.childLaborer
+      ..birthDate = DateTime(2023)
+      ..rawAttributes[Attribute.strength] = 20;
+    expect(c.permanentAttribute(Attribute.strength), 10);
+  });
 
   for (final (age, oldType) in [
     (13, CreatureTypeIds.teenager),
     (18, CreatureTypeIds.politicalActivist),
   ]) {
+    test('birthday $age preserves dogs and repairs canine saves', () async {
+      final dog = Creature()
+        ..typeId = CreatureTypeIds.guardDog
+        ..body = dogBody()
+        ..birthDate = DateTime(2026 - age, 1, 2);
+      pool.add(dog);
+      await advanceRosterDay();
+      expect(dog.age, age);
+      expect(dog.typeId, CreatureTypeIds.guardDog);
+      dog.typeId = oldType;
+      final restored = reload(dog);
+      expect(restored.typeId, CreatureTypeIds.guardDog);
+      expect(restored.weapon.typeName, 'WEAPON_BITE');
+      expect(restored.birthDate, dog.birthDate);
+    });
+
     test('birthday $age preserves monster type and repairs old saves', () async {
       final c = Creature()
         ..typeId = CreatureTypeIds.genetic

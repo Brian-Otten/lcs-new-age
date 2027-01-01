@@ -258,7 +258,7 @@ Future<void> advanceRosterDay() async {
       if (!disbanding && canSeeThings) {
         await showMessage("${c.name} is now ${c.age} years old.");
       }
-      if (c.typeId != CreatureTypeIds.genetic) {
+      if (!c.type.animal) {
         if (c.age == 13) {
           c.type = creatureTypes[CreatureTypeIds.teenager]!;
         } else if (c.age == 18) {

@@ -1,3 +1,6 @@
+## New Age — Guard dogs
+* Guard dogs use their full Strength from the start. They stay dogs on birthdays, and older saves recover dogs that were mistakenly classified as humans.
+
 ## New Age — Genetic monsters
 * Genetic monsters start fully grown and keep their species on birthdays. Loading an older save restores monsters that became teenagers or political activists.
 
