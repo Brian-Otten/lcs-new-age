@@ -450,12 +450,12 @@ extension CreatureGenerationRules on TerraSimulation {
           case 10:
             cr.name.append("Pink Elephant");
         }
-        cr.animalGloss = ANIMALGLOSS_ANIMAL;
+        cr._identifyAnimal();
         if (laws[LAW_ANIMALRESEARCH] != 2) {
           cr.money = 0;
         }
       case CREATURE_GUARDDOG:
-        cr.animalGloss = ANIMALGLOSS_ANIMAL;
+        cr._identifyAnimal();
         if (laws[LAW_ANIMALRESEARCH] != 2) {
           cr.money = 0;
         }
@@ -1128,6 +1128,22 @@ extension CreatureGenerationRules on TerraSimulation {
     if (cr.infiltration > 1.0) {
       cr.infiltration = 1.0;
     }
+    if (cr.isAnimal) {
+      for (int s = 0; s < SKILLNUM; s++) {
+        cr.setSkill(s, math.min(cr.getSkill(s), cr.skillCap(s, true)));
+      }
+    } else {
+      _randomStartingSkills(cr, possible);
+    }
+    // ALIENATION (or supervillain lairs)
+    if (siteAlienate >= 1 && cr.align == ALIGN_MODERATE ||
+        siteAlienate == 2 && cr.align == ALIGN_LIBERAL ||
+        locations[curSite].type == SITE_EVIL_SUPERVILLAIN) {
+      conservatise(cr);
+    }
+  }
+
+  void _randomStartingSkills(Creature cr, List<int> possible) {
     int randomskills = rng.draw(4) + 4;
     if (cr.age > 20) {
       randomskills +=
@@ -1202,12 +1218,6 @@ extension CreatureGenerationRules on TerraSimulation {
       } else {
         possible.removeAt(i);
       }
-    }
-    // ALIENATION (or supervillain lairs)
-    if (siteAlienate >= 1 && cr.align == ALIGN_MODERATE ||
-        siteAlienate == 2 && cr.align == ALIGN_LIBERAL ||
-        locations[curSite].type == SITE_EVIL_SUPERVILLAIN) {
-      conservatise(cr);
     }
   }
 

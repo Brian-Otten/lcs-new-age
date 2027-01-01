@@ -133,6 +133,12 @@ class Attack {
         } else if (b == 0) {
           damagesArmor = false;
         }
+      } else if (element == "stun_chance") {
+        stunChance = parseInt(xml.getData()).clamp(0, 100);
+      } else if (element == "armor_penetration") {
+        armorPenetration = parseInt(xml.getData()).clamp(0, 100);
+      } else if (element == "blood_drain_percent") {
+        bloodDrainPercent = parseInt(xml.getData()).clamp(0, 100);
       } else if (element == "armorpiercing") {
         armorpiercing = parseInt(xml.getData());
       } else if (element == "no_damage_reduction_for_limbs_chance") {
@@ -206,6 +212,30 @@ class Attack {
   int severtype = 0;
   bool damagesArmor = false;
   int armorpiercing = 0;
+  int stunChance = 0;
+  int armorPenetration = 0;
+  int bloodDrainPercent = 0;
+
+  void applyHitEffects(Creature attacker, Creature target, int bloodBefore) {
+    if (!target.alive ||
+        bloodBefore <= 0 ||
+        target.blood >= bloodBefore ||
+        target.animalGloss == ANIMALGLOSS_TANK ||
+        target.type == CREATURE_TANK) {
+      return;
+    }
+    if (stunChance > 0 && target.blood > 0 && game.rng.draw(100) < stunChance) {
+      target.stunned = math.max(target.stunned, 1);
+    }
+    if (bloodDrainPercent > 0 && attacker.alive && attacker != target) {
+      final lost = bloodBefore - math.max(0, target.blood);
+      attacker.blood = math.min(
+        100,
+        attacker.blood + lost * bloodDrainPercent ~/ 100,
+      );
+    }
+  }
+
   int noDamageReductionForLimbsChance = 0;
   CriticalHit critical = CriticalHit();
   FireEffect fire = FireEffect();

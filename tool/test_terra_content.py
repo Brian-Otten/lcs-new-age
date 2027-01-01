@@ -35,7 +35,7 @@ class TerraContentTest(unittest.TestCase):
         stock = load()
         self.assertEqual(stock.files, original_files())
         self.assertEqual(load("example").files, stock.files)
-        self.assertEqual(len(stock.files), 56)
+        self.assertEqual(len(stock.files), 57)
         self.assertEqual(len(stock.music), 36)
         self.assertEqual(len([k for k in stock.files if k.endswith(".csv")]), 32)
         self.assertIn("TerraVitaeHouse", MAP_NAMES)

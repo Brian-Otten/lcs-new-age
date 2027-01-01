@@ -111,7 +111,7 @@ extension _GameplayMenu on TerraSimulation {
         textAt(
           19,
           3,
-          'Juice rank thresholds stay fixed. A cap of -1 uses each activity\'s limit.',
+          'Juice ranks stay fixed. Each activity has its own reward limit.',
         );
       }
       _option(22, 65, 'Esc', 'Back');
@@ -149,6 +149,24 @@ extension _GameplayMenu on TerraSimulation {
     }
   }
 
+  void _ruleHelp(CampaignRule rule) {
+    erase();
+    setColor(COLOR_GREEN, COLOR_BLACK, true);
+    textAt(2, 5, rule.label);
+    setColor(COLOR_BLACK, COLOR_BLACK, true);
+    textAt(3, 5, rule.name);
+    setColor(COLOR_WHITE, COLOR_BLACK);
+    var line = '', row = 5;
+    for (final word in rule.help.split(' ')) {
+      if (line.length + word.length > 68) {
+        textAt(row++, 5, line);
+        line = '';
+      }
+      line = line.isEmpty ? word : '$line $word';
+    }
+    textAt(row, 5, line);
+  }
+
   Future<void> _editRule(Map<String, int> draft, CampaignRule rule) async {
     var value = rule.value(draft);
     void apply(int n) {
@@ -159,6 +177,22 @@ extension _GameplayMenu on TerraSimulation {
       }
     }
 
+    if (rule == CampaignRule.attributeSkillXp ||
+        rule == CampaignRule.raidSkillUps) {
+      _ruleHelp(rule);
+      _option(12, 5, 'A', 'Off (standard)');
+      _option(14, 5, 'B', 'On');
+      textAt(value == 1 ? 14 : 12, 30, '< Current');
+      _option(21, 5, 'Esc', 'Cancel');
+      while (true) {
+        final key = await getKey();
+        if (key == ESC) return;
+        if (key == Key.a || key == Key.b) {
+          apply(key == Key.a ? 0 : 1);
+          return;
+        }
+      }
+    }
     if (rule == CampaignRule.capitalAllowed) {
       apply(1 - value);
       return;
@@ -167,21 +201,7 @@ extension _GameplayMenu on TerraSimulation {
     while (true) {
       final current = typed == null ? value : int.tryParse(typed);
       final valid = current != null && rule.accepts(current);
-      erase();
-      setColor(COLOR_GREEN, COLOR_BLACK, true);
-      textAt(2, 5, rule.label);
-      setColor(COLOR_BLACK, COLOR_BLACK, true);
-      textAt(3, 5, rule.name);
-      setColor(COLOR_WHITE, COLOR_BLACK);
-      var line = '', row = 5;
-      for (final word in rule.help.split(' ')) {
-        if (line.length + word.length > 68) {
-          textAt(row++, 5, line);
-          line = '';
-        }
-        line = line.isEmpty ? word : '$line $word';
-      }
-      textAt(row, 5, line);
+      _ruleHelp(rule);
       textAt(10, 5, 'Value    ');
       setColor(valid ? COLOR_GREEN : COLOR_RED, COLOR_BLACK, true);
       addText(typed == null ? rule.display(value) : '${typed}_');

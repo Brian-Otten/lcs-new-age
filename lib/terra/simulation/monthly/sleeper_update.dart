@@ -477,7 +477,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
       return;
     }
     // Improves juice, as confidence improves
-    final ceiling = rules.juiceCap(100);
+    const ceiling = 100;
     if (cr.juice < ceiling) {
       cr.juice = math.min(ceiling, cr.juice + rules.juiceChange(10));
     }
@@ -769,7 +769,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
       return;
     }
     // Improves juice, as confidence improves
-    final ceiling = rules.juiceCap(100);
+    const ceiling = 100;
     if (cr.juice < ceiling) {
       cr.juice = math.min(ceiling, cr.juice + rules.juiceChange(10));
     }
@@ -822,7 +822,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
       return;
     }
     // Improves juice, as confidence improves
-    final ceiling = rules.juiceCap(100);
+    const ceiling = 100;
     if (cr.juice < ceiling) {
       cr.juice = math.min(ceiling, cr.juice + rules.juiceChange(10));
     }

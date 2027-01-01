@@ -55,6 +55,7 @@ void main() {
   });
   test('White House stair pairs connect open landings on every floor', () {
     final files = {
+      'art/animals.xml': File('terra/animals.xml').readAsBytesSync(),
       for (final file in Directory('terra/art').listSync().whereType<File>())
         if (file.path.contains('mapCSV_WhiteHouse'))
           'art/${file.uri.pathSegments.last}': file.readAsBytesSync(),

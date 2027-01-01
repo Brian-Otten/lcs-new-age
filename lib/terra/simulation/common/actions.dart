@@ -243,11 +243,7 @@ extension CommonActionsRules on TerraSimulation {
   }
 
   void addJuice(Creature cr, int juice, int cap) {
-    _applyJuice(
-      cr,
-      rules.juiceChange(juice),
-      juice > 0 ? rules.juiceCap(cap) : cap,
-    );
+    _applyJuice(cr, rules.juiceChange(juice), cap);
   }
 
   // Shares already include the modifier on the original award. Preserve

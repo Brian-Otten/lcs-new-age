@@ -6,6 +6,7 @@ const _interfaceKeys = {
   'mouse',
   'pages',
   'font',
+  'panelSize',
   'music',
   'lighter',
 };
@@ -13,6 +14,7 @@ final _limits = <String, (int, int)>{
   for (final name in _interfaceKeys) name: (0, 1),
   'pages': (0, 2),
   'font': (14, 32),
+  'panelSize': (0, PanelSize.values.length - 1),
   for (final rule in CampaignRule.values) rule.id: (rule.min, rule.max),
   for (int i = 0; i < SKILLNUM; i++) 'skill$i': (0, 50),
   for (int i = 0; i < LAWNUM; i++) 'law$i': (-2, 2),
@@ -45,7 +47,10 @@ extension _TitleOptions on TerraSimulation {
       if (_preferences['music'] == 0) music.enableIf(false);
     }
     host.titleAction('font', '${_preferences['font'] ?? 16}');
+    host.titleAction('panel', _panelSize.name);
   }
+
+  PanelSize get _panelSize => PanelSize.values[_preferences['panelSize'] ?? 0];
 
   void _setPages(int choice) {
     pageUp = [91, 46, -61][choice];
@@ -139,6 +144,7 @@ extension _TitleOptions on TerraSimulation {
         'Range 14 to 32. The console scales down to fit your window.',
       );
       _option(17, 4, 'S', 'Music: ${_onOff(music.isEnabled())}');
+      _option(19, 4, 'F', 'Game panel size: ${_panelSize.label}');
       _option(21, 4, 'B', 'Back to Options');
       switch (await getKey()) {
         case Key.b || ESC:
@@ -150,6 +156,10 @@ extension _TitleOptions on TerraSimulation {
           _preferences['mouse'] = mouse ? 0 : 1;
         case Key.p:
           _setPages(_preferences['pages'] = (pages + 1) % 3);
+        case Key.f:
+          final next = _panelSize.next;
+          _preferences['panelSize'] = next.index;
+          host.titleAction('panel', next.name);
         case Key.s:
           music.enableIf(!music.isEnabled());
           _preferences['music'] = music.isEnabled() ? 1 : 0;

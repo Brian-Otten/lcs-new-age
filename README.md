@@ -4,16 +4,16 @@
 
 This fork builds on New Age 1.5.6. The [Dart simulation](lib/terra/simulation.dart) runs Terra Vitae’s campaign, site encounters, politics and civil war. New Age’s Flutter console displays the 80 × 25 screen and passes input back to the game. The browser build works offline after its first successful installation.
 
-[What changed in Update 2](CHANGELOG.md) · [Play Terra Vitae in your browser](https://brian-otten.github.io/lcs-new-age/terra-vitae/) · [Download the playable releases](https://github.com/Brian-Otten/lcs-new-age/releases)
+[What changed in Update 3](CHANGELOG.md) · [Play Terra Vitae in your browser](https://brian-otten.github.io/lcs-new-age/terra-vitae/) · [Download the playable releases](https://github.com/Brian-Otten/lcs-new-age/releases)
 
 ## New Age fixes for Terra Vitae
 
-The [campaign audit](docs/NEW_AGE_AUDIT.tsv) covers all 312 pull requests through [New Age b65cfed](https://github.com/Brian-Otten/lcs-new-age/commit/b65cfed195334a63e0a261834eca050c15ed8143). It compares the default Terra Vitae campaign at e60be9d2 with each New Age change. For the earlier selection of changes to the shared client and preview, see the [integration history](docs/INTEGRATION.md).
+The [campaign audit](docs/NEW_AGE_AUDIT.tsv) covers all 326 New Age pull requests through [#332](https://github.com/Brian-Otten/lcs-new-age/commit/99edc21b877845fd808749f76ab1007985aecd50). The first 312 were checked for Update 1. PRs #313–318 targeted Terra Vitae itself and shipped in Update 2. Update 3 covers #319–332, including two changes already present in the campaign. For the earlier selection of changes to the shared client and preview, see the [integration history](docs/INTEGRATION.md).
 
 | Decision | PRs | Meaning |
 | --- | ---: | --- |
-| fixed | 135 | Adapted a relevant fix or usability improvement to the active campaign. Several PRs can share one implementation. |
-| present | 99 | The existing campaign or shared client already covers the relevant behavior. |
+| fixed | 147 | Adapted a fix or improvement to the active campaign, interface or release tools. Several PRs can share one implementation. |
+| present | 101 | The existing campaign or shared client already covers the relevant behavior. |
 | distinct | 66 | Terra Vitae uses different rules, data or controls. The audit explains what was retained. |
 | unneeded | 12 | No corresponding feature or additional work in this edition. |
 
@@ -43,7 +43,7 @@ You can click highlighted choices in supported menus, including setup, headquart
 
 Press **N** to choose campaign modes each time you start a game. **A–F** toggle Classic, Strong CCS, Nightmare, National LCS, Marathon and Stalinist modes. **Y** cycles your agenda, **W** civil war, **K** field learning and **M** movies. Press **Enter** to create your founder. **C** at the title resumes a saved game with its existing choices.
 
-Use **O → I → S** at the title for music and **O → G** to save gameplay defaults. From Campaign Modes, press **O** to open Gameplay Options for this campaign only. There, **5** opens Juice and combat rewards and **Q** lets you preselect childhood answers. Other questions appear during character creation, with stats, skills and other rewards below each answer. Click the answer or its rewards to choose it.
+Use **O → I → F** to cycle between 100%, 150%, 200%, 250% and Fit to Window. The game remembers the panel size separately from the font size. Use **O → I → S** at the title for music and **O → G** to save gameplay defaults. From Campaign Modes, press **O** to open Gameplay Options for this campaign only. There, **5** opens Juice and combat rewards and **Q** lets you preselect childhood answers. Other questions appear during character creation, with stats, skills and other rewards below each answer. Click the answer or its rewards to choose it.
 
 ### Gameplay options
 
@@ -51,17 +51,19 @@ Use **O → I → S** at the title for music and **O → G** to save gameplay de
 | --- | --- |
 | **1** | Starting cash, medical debt, rations, LCS recognition and approval |
 | **2** | All seven founder attributes before childhood bonuses |
-| **3** | Skill XP, extra recruits, healing, shop prices, rent and medical bills |
+| **3** | Skill XP, extra recruits, healing, shop prices, rent, medical bills, current attributes for XP and instant raid level-ups |
 | **4** | Stealth, disguises, heat, prison time and capital sentencing |
-| **5** | Juice gain, loss, reward cap, attribute effects, recruitment, kill rewards and CCS victory |
+| **5** | Juice gain, loss, attribute effects, recruitment, kill rewards and CCS victory |
 | **5 → X** | Advanced Juice settings for courage, sieges, loyalty, hostages, sleepers, speeches, social checks, executions, founder Juice, separation and community service |
 | **T** / **V** | Find a rule by name or ID / review changed rules |
 
 Select a row, type a value and press **Enter**. In the value editor, **R** restores the standard value and **Esc** cancels the edit. In Gameplay Options, **R** resets the draft and keeps your campaign modes. Green values show changes. Press **Enter** to accept the draft.
 
-**5 → C** sets one ceiling from 0 to 1,000 for positive Juice awards. Use **-1** to keep each activity's limit. A lower cap leaves existing Juice intact. Gains and losses scale once before recruiter shares. Rank thresholds stay fixed. The manifesto choice shows the actual Juice it grants.
+Under **3**, choose **G** for attribute-based skill XP or **H** for instant raid level-ups. Both start off. Choose **A** for Off or **B** for On. Terra Vitae already scales XP by aptitude. **G** includes current Juice and blood loss in that calculation. **H** applies new levels to the active squad during a site visit and the escape, up to each training and attribute limit.
 
-Terra Vitae keeps its own defaults. Other kills use a target-based penalty, major enemies give no flat bonus and community service restores Juice up to zero. Set **5 → I** to **50**, **5 → J** to **25** and **5 → X → L** to **10** for New Age's values. Medical care starts free. At **100%**, care costs $100 per month in treatment. Pay all or part of the balance with **A**, or defer with **B**. Payments appear under purchases.
+Under **5**, gains and losses scale once before recruiter shares. Rank thresholds stay fixed. Each activity uses its own reward limit. Update 2's global override is ignored when you load older preferences or saves.
+
+Terra Vitae keeps its own defaults. Other kills use a target-based penalty, major enemies give no flat bonus and community service restores Juice up to zero. Set **5 → H** to **50**, **5 → I** to **25** and **5 → X → L** to **10** for New Age's values. Medical care starts free. At **100%**, care costs $100 per month in treatment. Pay all or part of the balance with **A**, or defer with **B**. Payments appear under purchases.
 
 On other systems, run `node tool/play.mjs --open` from this folder. The launcher binds to the loopback address only. Use the same browser profile and port for each session. Opening the HTML file directly does not provide the storage and service worker environment the game needs.
 
@@ -77,7 +79,7 @@ Use **ManageSaves.cmd** or [Campaign backups](http://127.0.0.1:18480/saves.html)
 
 Open **MapEditor.cmd** for the [standalone map editor](http://127.0.0.1:18477/). The editor works with all 14 supplied sites, the three White House floors and the original special IDs. Exporting a ZIP leaves the original maps untouched.
 
-[Modding](docs/MODDING.md) explains how to add optional XML patches, shop tables, maps, music, lobbies, armies and startup settings without compiling game code. The stock edition loads the supplied files unchanged.
+[Modding](docs/MODDING.md) explains how to add optional XML patches, shop tables, maps, music, lobbies, armies and startup settings without compiling game code. The stock edition loads the original files unchanged and adds a separate [animal table](terra/animals.xml).
 
 ## Development
 

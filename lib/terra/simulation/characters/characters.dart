@@ -288,7 +288,9 @@ class Creature {
       } else if (tag == "weapon") {
         final w = Weapon.fromXml(game, xml.getSubDoc());
         if (game.weaponTypeIndex(w.getItemtypename()) != -1) {
-          giveWeapon(w, null);
+          // Old animal records can contain gear, including extra throwables.
+          // Keep it until the saved squads and storage locations are available.
+          _equipWeapon(w, null);
         }
       } else if (tag == "armor") {
         armor = Armor.fromXml(game, xml.getSubDoc());
@@ -423,6 +425,50 @@ class Creature {
         dontname = parseInt(xml.getData()) != 0;
       }
     }
+    if (isAnimal) _identifyAnimal();
+  }
+
+  bool get isAnimal => type == CREATURE_GUARDDOG || type == CREATURE_GENETIC;
+
+  void _identifyAnimal() {
+    animalGloss = ANIMALGLOSS_ANIMAL;
+    if (type != CREATURE_GENETIC || specialAttack != -1) return;
+    // Update 2 only recorded fire breath and blood sucking. Recover other
+    // variants by their original label when available. Never guess from age.
+    for (final label in [name, properName]) {
+      final kind = switch (label.toString().replaceFirst(
+        RegExp(r'^Pet '),
+        '',
+      )) {
+        'Mad Cow' => ATTACK_GORE,
+        'Six-legged Pig' => ATTACK_MAUL,
+        'Purple Gorilla' => ATTACK_CRUSH,
+        'Warped Bear' => ATTACK_REND,
+        'Pink Elephant' => ATTACK_TRAMPLE,
+        'Flaming Rabbit' => ATTACK_FLAME,
+        'Giant Mosquito' => ATTACK_SUCK,
+        _ => null,
+      };
+      if (kind != null) {
+        specialAttack = kind;
+        return;
+      }
+    }
+    specialAttack = ATTACK_FANGS;
+  }
+
+  String get naturalAttackId {
+    if (type == CREATURE_GUARDDOG) return 'WEAPON_BITE';
+    return switch (specialAttack) {
+      ATTACK_FLAME => 'WEAPON_FIRE_BREATH',
+      ATTACK_SUCK => 'WEAPON_PROBOSCIS',
+      ATTACK_GORE => 'WEAPON_HORN_GORE',
+      ATTACK_MAUL => 'WEAPON_FRENZIED_MAULING',
+      ATTACK_CRUSH => 'WEAPON_CRUSHING_FISTS',
+      ATTACK_REND => 'WEAPON_RENDING_CLAWS',
+      ATTACK_TRAMPLE => 'WEAPON_TRAMPLE',
+      _ => 'WEAPON_MUTATED_FANGS',
+    };
   }
 
   final TerraSimulation game;
@@ -963,7 +1009,9 @@ class Creature {
 
   int getAttribute(int attribute, bool usejuice, {CampaignRule? juiceContext}) {
     int ret = attributes[attribute].value;
-    // Special modifications to attributes based on age
+    // DOGYEARS is 2-6. Use adult stats without changing the saved age
+    // or bypassing the injury and Juice modifiers below.
+    final age = isAnimal ? math.max(18, this.age) : this.age;
     switch (attribute) {
       case ATTRIBUTE_STRENGTH:
         if (age < 11) {
@@ -1270,18 +1318,27 @@ class Creature {
   }
 
   void train(int trainedskill, int experience, int upto) {
-    // Don't give experience if already maxed out or requested to give none
-    if (skillCap(trainedskill, true) <= skills[trainedskill].value ||
-        upto <= skills[trainedskill].value ||
-        experience == 0) {
-      return;
-    }
-    // Skill gain scaled by ability in the area
-    final award = math.max(1, experience * skillCap(trainedskill, false) ~/ 6);
+    if (experience <= 0) return;
+    final rules = game.rules;
+    final limit = math.min(upto, skillCap(trainedskill, true));
+    if (skills[trainedskill].value >= limit) return;
+    // Terra Vitae already scales by aptitude. Substitute the current
+    // attribute when requested, without applying the multiplier twice.
+    final aptitude = skillCap(
+      trainedskill,
+      rules[CampaignRule.attributeSkillXp] == 1,
+    );
+    final award = math.max(1, experience * aptitude ~/ 6);
     skillExperience[trainedskill] += math.max(
       1,
-      game.rules.scale(CampaignRule.skillXpPercent, award),
+      rules.scale(CampaignRule.skillXpPercent, award),
     );
+    if (rules[CampaignRule.raidSkillUps] == 1 &&
+        (game.mode == GAMEMODE_SITE || game.escapingSite) &&
+        (game.activeSquad?.squad.contains(this) ?? false)) {
+      _levelSkill(trainedskill, limit);
+      return;
+    }
     int abovenextlevel = 0;
     // only allow gaining experience on the new level if it doesn't put us over a level limit
     if (skills[trainedskill].value >= upto - 1 ||
@@ -1298,15 +1355,18 @@ class Creature {
 
   void skillUp() {
     for (int s = 0; s < SKILLNUM; s++) {
-      while (skillExperience[s] >= 100 + 10 * skills[s].value &&
-          skills[s].value < skillCap(s, true)) {
-        skillExperience[s] -= 100 + 10 * skills[s].value;
-        skills[s].value++;
-      }
-      if (skills[s].value == skillCap(s, true)) {
-        skillExperience[s] = 0;
-      }
+      _levelSkill(s, skillCap(s, true));
     }
+  }
+
+  void _levelSkill(int s, int limit) {
+    while (skills[s].value < limit) {
+      final cost = 100 + 10 * skills[s].value;
+      if (skillExperience[s] < cost) return;
+      skillExperience[s] -= cost;
+      skills[s].value++;
+    }
+    if (skills[s].value == limit) skillExperience[s] = 0;
   }
 
   bool enemy() {
@@ -1438,6 +1498,7 @@ class Creature {
   }
 
   Weapon getWeapon() {
+    if (isAnimal) return game._builtin(naturalAttackId);
     // Terra Vitae: modified to account for magic
     if (!isUnarmed()) {
       return weapon!;
@@ -1455,6 +1516,10 @@ class Creature {
   }
 
   bool willDoRangedAttack(bool forceRanged, bool forceMelee) {
+    if (isAnimal) {
+      return getWeapon().getAttack(forceRanged, forceMelee, true)?.ranged ??
+          false;
+    }
     if (weapon != null) {
       final reloadAllowed = canReload();
       return weapon!.getAttack(forceRanged, forceMelee, reloadAllowed) !=
@@ -1530,6 +1595,7 @@ class Creature {
   }
 
   bool takeClips(Clip clip, int number) {
+    if (isAnimal) return false;
     if (number + countClips() >= 9) {
       number = 9 - countClips();
     }
@@ -1551,6 +1617,10 @@ class Creature {
   }
 
   void giveWeapon(Weapon w, List<Item>? lootpile) {
+    if (!isAnimal) _equipWeapon(w, lootpile);
+  }
+
+  void _equipWeapon(Weapon w, List<Item>? lootpile) {
     if (weapon != null && !w.empty()) {
       if (weapon!.isThrowable() && weapon!.isSameType(w)) {
         final takeNumber = 10 - countWeapons();

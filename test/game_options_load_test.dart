@@ -5,6 +5,39 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'panel size preserves old preferences and cycles independently',
+    () async {
+      for (final old in [null, false, true]) {
+        SharedPreferences.setMockInitialValues({
+          if (old != null) 'fitWindow': old,
+          'fontSize': 19.0,
+        });
+        final options = GameOptions();
+        await options.load();
+        expect(
+          options.panelSize,
+          old == true ? PanelSize.fit : PanelSize.normal,
+        );
+        for (final size in PanelSize.values) {
+          options.panelSize = size;
+          await options.save();
+          final restored = GameOptions();
+          await restored.load();
+          expect(restored.panelSize, size);
+          expect(restored.fontSize, 19);
+        }
+      }
+      expect(PanelSize.values.map((s) => s.next.percent), [
+        150,
+        200,
+        250,
+        null,
+        100,
+      ]);
+    },
+  );
+
   test('a wrong preference type does not block the rest of startup', () async {
     SharedPreferences.setMockInitialValues({
       'encounterWarnings': 'false',

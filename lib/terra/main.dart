@@ -62,6 +62,9 @@ class _GameState extends State<_Game> {
   void _action(String action, String value) {
     if (!mounted) return;
     if (action == 'editor') unawaited(_openEditor());
+    if (action == 'panel') {
+      gameOptions.panelSize = PanelSize.values.byName(value);
+    }
     if (action == 'font') gameOptions.fontSize = double.parse(value);
   }
 

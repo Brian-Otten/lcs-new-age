@@ -49,10 +49,11 @@ def check(web: Path | None = None) -> None:
             errors.append("The game build does not use the Dart simulation")
         if manifest["profile"] != "stock" or set(manifest["files"]) != set(content.files):
             errors.append("The game build does not use the complete stock profile.")
+        expected_files = {**originals, "art/animals.xml": digest(TERRA / "animals.xml")}
         for name in content.files:
             if (
-                manifest["files"].get(name) != originals[name]
-                or digest(folder / name) != originals[name]
+                manifest["files"].get(name) != expected_files[name]
+                or digest(folder / name) != expected_files[name]
             ):
                 errors.append(f"Stale content in web build: {name}")
         for track in content.music:

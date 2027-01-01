@@ -2112,11 +2112,12 @@ extension SiteModeRules on TerraSimulation {
                 }
               }
             }
-            bool gotout = false;
-            if (havecar) {
-              gotout = await chaseSequence();
-            } else {
-              gotout = await footChase();
+            final bool gotout;
+            escapingSite = true;
+            try {
+              gotout = havecar ? await chaseSequence() : await footChase();
+            } finally {
+              escapingSite = false;
             }
             // If you survived
             if (gotout) {

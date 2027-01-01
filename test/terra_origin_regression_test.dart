@@ -47,6 +47,7 @@ void main() {
   late TerraSimulation game;
   final files = {
     'init.txt': File('terra/init.txt').readAsBytesSync(),
+    'art/animals.xml': File('terra/animals.xml').readAsBytesSync(),
     for (final file in Directory('terra/art').listSync().whereType<File>())
       'art/${file.uri.pathSegments.last}': file.readAsBytesSync(),
   };

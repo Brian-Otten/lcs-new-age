@@ -44,6 +44,7 @@ final class TerraSimulation extends _Session {
     growable: false,
   );
   Chase chase = Chase();
+  bool escapingSite = false;
   FixedText slogan = FixedText(80);
   List<Creature> pool = <Creature>[];
   List<Child> children = <Child>[];

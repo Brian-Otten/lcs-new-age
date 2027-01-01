@@ -32,7 +32,7 @@ Edit the Dart source directly. The campaign needs no translation step. Run `./pl
 
 The optional C++ build is useful when comparing rule changes. It includes the documented repairs for invalid memory reads, save padding and clipped text. See [runtime behavior](RUNTIME.md) for what changed and [comparison instructions](SIMULATION.md) for reproducing a decision from the same seed. No external publication is part of this handoff. Retain the [credits and notices](../README.md#credits-and-source).
 
-## Release checks
+## Historical checks for the original port
 
 | Area | Result |
 | --- | --- |

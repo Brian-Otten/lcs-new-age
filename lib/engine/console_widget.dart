@@ -232,28 +232,37 @@ class _ConsoleWidgetState extends State<ConsoleWidget> {
       didChangeDependencies();
     }
     focusAttachment.reparent();
+    final percent = gameOptions.panelSize.percent;
     TextSpan fg = consoleTextSpan(console);
     return Material(
       color: Color.lerp(darkGray, black, 0.8),
       child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Material(
-            color: black,
-            child: SizedBox(
-              width: textSpanWidth,
-              height: textSpanHeight,
-              child: mouseInputLayer(
-                child: Stack(
-                  children: [
-                    background(),
-                    Positioned.fill(
-                      child: CustomPaint(painter: BlockPainter(console)),
-                    ),
-                    richText(fg),
-                    ...graphics(),
-                    mobileKeyboardLayer(),
-                  ],
+        child: SizedBox(
+          width: percent == null
+              ? double.infinity
+              : textSpanWidth * percent / 100,
+          height: percent == null
+              ? double.infinity
+              : textSpanHeight * percent / 100,
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: Material(
+              color: black,
+              child: SizedBox(
+                width: textSpanWidth,
+                height: textSpanHeight,
+                child: mouseInputLayer(
+                  child: Stack(
+                    children: [
+                      background(),
+                      Positioned.fill(
+                        child: CustomPaint(painter: BlockPainter(console)),
+                      ),
+                      richText(fg),
+                      ...graphics(),
+                      mobileKeyboardLayer(),
+                    ],
+                  ),
                 ),
               ),
             ),

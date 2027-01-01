@@ -58,9 +58,15 @@ The patch root and record tags use the same names as the table. This sample for 
 </clips>
 ```
 
-Patchable tables are `armors`, `clips`, `creatures`, `loot`, `masks`, `vehicles` and `weapons`. Each mentioned child tag replaces the complete group of that tag. To edit a creature’s possible weapons, include all its desired `weapon` entries. Unmentioned fields and record order are preserved. Shop layouts use complete replacement files.
+Patchable tables are `animals`, `armors`, `clips`, `creatures`, `loot`, `masks`, `vehicles` and `weapons`. Each mentioned child tag replaces the complete group of that tag. To edit a creature’s possible weapons, include all its desired `weapon` entries. Unmentioned fields and record order are preserved. Shop layouts use complete replacement files.
 
 The validator checks names, duplicate IDs, references, map shapes and army links. It preserves inherited unresolved references and rejects newly introduced ones. It does not evaluate the balance or behavior of arbitrary changes. The creature roster is indexed by fixed numeric IDs in the simulation, so keep its count and order. The existing IDs in other tables must remain available. Adding entirely new game systems, types of special event or site categories requires source changes.
+
+### Guard dogs and genetic monsters
+
+[Animal attacks and skills](../terra/animals.xml) are staged at `art/animals.xml`. To adjust an attack, copy its whole `<animal>` entry under `<animals>` into `patches/animals.xml`. Retain both attacks for `WEAPON_FIRE_BREATH` so the rabbit can counter in melee. Natural attacks use `HANDTOHAND` and require no ammunition. Damage uses the normal `fixed_damage` and `random_damage` fields. `stun_chance`, `armor_penetration` and `blood_drain_percent` are percentages from 0 to 100.
+
+The `<skills>` blocks on `WEAPON_BITE` and `WEAPON_MUTATED_FANGS` supply defaults for dogs and all genetic variants. An explicit `<skills>` group in a `creatures.xml` patch takes precedence. These ranges affect new creatures only.
 
 ## Maps
 

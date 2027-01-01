@@ -124,6 +124,23 @@ enum CampaignRule {
     percent: true,
   ),
 
+  attributeSkillXp(
+    RuleSection.growth,
+    'Attribute-based skill XP',
+    0,
+    0,
+    1,
+    'Use the current attribute including Juice and blood loss for XP. Off uses Terra Vitae aptitude. Both divide by six before the XP multiplier.',
+  ),
+  raidSkillUps(
+    RuleSection.growth,
+    'Instant raid level-ups',
+    0,
+    0,
+    1,
+    'Apply new levels immediately to the active squad at a site and during its escape. Training limits still apply.',
+  ),
+
   enemyStealth(
     RuleSection.difficulty,
     'Stealth difficulty',
@@ -184,14 +201,6 @@ enum CampaignRule {
     500,
     'Scale penalties and direct losses, including separation. Alignment resets still apply.',
     percent: true,
-  ),
-  juiceRewardCap(
-    RuleSection.juice,
-    'Juice reward cap',
-    -1,
-    -1,
-    1000,
-    'Use one ceiling for all rewards (0 to 1000). Reset to -1 for each activity\'s own cap. Existing Juice and loss floors are unchanged.',
   ),
   juiceAttributeBonusPercent(
     RuleSection.juice,
@@ -339,7 +348,7 @@ enum CampaignRule {
     0,
     -50,
     1000,
-    'Starting Juice before origin rewards. Reward caps never reduce this amount.',
+    'Starting Juice before origin rewards.',
   ),
   juiceSeparationLoss(
     RuleSection.advanced,
@@ -363,7 +372,7 @@ enum CampaignRule {
     0,
     0,
     1000,
-    'Terra Vitae normally lets service restore Juice to zero. A global reward cap overrides this limit.',
+    'Terra Vitae normally lets service restore Juice to zero.',
   );
 
   const CampaignRule(
@@ -405,7 +414,9 @@ enum CampaignRule {
   int value(Map<String, int> draft) => draft[id] ?? standard;
   bool changed(Map<String, int> draft) => value(draft) != standard;
   String display(int n) {
-    if (this == juiceRewardCap && n == -1) return 'Per activity';
+    if (this == attributeSkillXp || this == raidSkillUps) {
+      return n == 1 ? 'On' : 'Off';
+    }
     if (this == juiceKillPenalty && n == -1) return 'Per target';
     if (this == capitalAllowed) return n == 1 ? 'Allowed' : 'Disabled';
     if (money) return '\$$n';
@@ -430,13 +441,9 @@ final class CampaignRules {
     n < 0 ? CampaignRule.juiceLossPercent : CampaignRule.juiceGainPercent,
     n,
   );
-  int juiceCap(int activityCap) {
-    final cap = this[CampaignRule.juiceRewardCap];
-    return cap == -1 ? activityCap : cap;
-  }
 
   int originJuice(int reward) => math.min(
-    math.max(0, juiceCap(1000) - this[CampaignRule.juiceFounderBonus]),
+    math.max(0, 1000 - this[CampaignRule.juiceFounderBonus]),
     juiceChange(reward),
   );
 

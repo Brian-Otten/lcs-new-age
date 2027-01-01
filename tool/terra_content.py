@@ -28,6 +28,7 @@ MAP_NAMES = frozenset(
     )
 ) | {"Plaza"}
 TABLES = {
+    "animals": "animal",
     "armors": "armortype",
     "clips": "cliptype",
     "creatures": "creaturetype",
@@ -64,6 +65,8 @@ def original_files() -> dict[str, bytes]:
     for path in sorted((TERRA / "art").iterdir()):
         if path.is_file():
             files["art/" + path.name] = path.read_bytes()
+    # Keep the new animal table separate from the archived 3.0.2 artwork.
+    files["art/animals.xml"] = (TERRA / "animals.xml").read_bytes()
     return files
 
 

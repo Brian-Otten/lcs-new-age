@@ -42,6 +42,13 @@ const int HACKNUM = 2;
 const int ATTACK_CANNON = 0;
 const int ATTACK_FLAME = 1;
 const int ATTACK_SUCK = 2;
+// Persist the variant in the existing specialattack field, even after renaming.
+const int ATTACK_GORE = 3;
+const int ATTACK_MAUL = 4;
+const int ATTACK_CRUSH = 5;
+const int ATTACK_REND = 6;
+const int ATTACK_TRAMPLE = 7;
+const int ATTACK_FANGS = 8;
 const int ATTACKNUM = 3;
 
 // endgame

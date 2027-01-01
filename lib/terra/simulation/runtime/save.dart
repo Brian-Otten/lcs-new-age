@@ -151,6 +151,19 @@ extension _CampaignStorage on TerraSimulation {
     _civilWar(io);
     _extensions(io);
     if (io.reading) {
+      // A load can run more than once. Empty the animal's equipment slots
+      // into one real inventory so a later save cannot duplicate the items.
+      for (final animal in pool.where((p) => p.isAnimal)) {
+        final team = squads.where((s) => s.squad.contains(animal)).firstOrNull;
+        final base = [
+          animal.base,
+          animal.location,
+        ].where((id) => id >= 0 && id < locations.length).firstOrNull;
+        final loot =
+            team?.loot ??
+            (base == null ? locations.firstOrNull?.loot : locations[base].loot);
+        if (loot != null) animal.dropWeaponsAndClips(loot);
+      }
       vehicles.removeWhere(
         (vehicle) => vehicleTypeIndex(vehicle.vtypeidname()) < 0,
       );
@@ -190,6 +203,15 @@ extension _CampaignStorage on TerraSimulation {
     final values = jsonDecode(io.readString('rules'));
     if (io.remaining != 0 || values is! Map<String, dynamic>) {
       throw const FormatException('Invalid campaign rules.');
+    }
+    // Update 2 could store this override alongside still-active rules.
+    if (values.containsKey('juiceRewardCap')) {
+      final old = values.remove('juiceRewardCap');
+      if (old is! int || old < -1 || old > 1000) {
+        throw const FormatException(
+          'Invalid campaign rule for the legacy Juice limit.',
+        );
+      }
     }
     final valid = {
       for (final r in CampaignRule.values)

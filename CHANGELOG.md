@@ -1,5 +1,23 @@
 # Terra Vitae on New Age changelog
 
+## 3.0.2 on New Age, Update 3 · January 2, 2027
+
+### Guard dogs and genetic monsters
+
+- Dogs and genetic monsters use adult attributes at their original ages. New animals start with Hand-to-Hand and Dodge, capped by their abilities. Existing recruits keep their trained skills.
+- Animals can wear armor and use nine natural attacks. They can counter a badly missed melee attack while above 70 blood. A flaming rabbit can bite in melee or set a site on fire with its breath.
+- Purple gorillas have a 20% chance to stun on a damaging hit. Mad cows bypass 30% of armor. Giant mosquitoes recover 25% of the blood a living target actually loses.
+- Loading an older campaign returns weapons and ammo carried by animals to the squad or storage. The game recognizes old rabbit and mosquito attacks and uses original names to identify other variants when possible. An unidentifiable renamed monster gets Mutated Fangs.
+
+### Gameplay options and display
+
+- **N → O → 3** opens Growth and economy for a new campaign. **G** includes current Juice and blood loss when scaling XP. **H** lets the active squad use new levels immediately during a raid and its escape. Both settings start off.
+- **N → O → 5** keeps Juice and combat rewards. The global Juice cap is gone. Older saves keep current Juice and other rules. Each activity uses its own limit.
+- **O → I → F** cycles between 100%, 150%, 200%, 250% and Fit to Window. Your choice is saved separately from font size.
+- **V** at the title shows these changes. **P** opens the previous notes.
+
+Export a backup before updating. An older build cannot read saves that use the new growth switches. Keep the same browser profile and address to continue an existing campaign.
+
 ## 3.0.2 on New Age, Update 2 · January 1, 2027
 
 - Campaign messages wrap at word boundaries, including across color changes. Opening movie announcements separate the producer, plot, inspiration and budget into paragraphs.

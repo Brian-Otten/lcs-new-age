@@ -1,6 +1,6 @@
 'use strict';
 const ui = id => document.getElementById(id);
-const tables = ['armors', 'clips', 'creatures', 'loot', 'masks', 'vehicles', 'weapons'];
+const tables = ['armors', 'clips', 'creatures', 'loot', 'masks', 'vehicles', 'weapons', 'animals'];
 let manifest, storage, entries;
 const report = error => {
   ui('status').classList.add('problem');

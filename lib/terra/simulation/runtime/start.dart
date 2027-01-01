@@ -187,7 +187,27 @@ extension RunCampaign on TerraSimulation {
     for (final row in table('loot')) {
       lootTypes.add(LootType(this, row.toXmlString()));
     }
+    // Append natural attacks without changing any existing item IDs.
+    final animalSkills = <String, xml.XmlElement>{};
+    for (final row in table('animals')) {
+      final weapon = WeaponType(this, row.toXmlString());
+      if (weaponTypeIndex(weapon.idname()) >= 0 ||
+          weapon.getAttacks().isEmpty ||
+          weapon.getAttacks().any((a) => a.usesAmmo || a.thrown)) {
+        throw FormatException('Invalid natural weapon: ${weapon.idname()}');
+      }
+      weaponTypes.add(weapon);
+      final skills = row.getElement('skills');
+      if (skills != null) {
+        animalSkills[skills.getAttribute('creature')!] = skills;
+      }
+    }
     for (final row in table('creatures')) {
+      // An explicit creature patch takes precedence over species defaults.
+      final skills = animalSkills[row.getAttribute('idname')];
+      if (skills != null && row.getElement('skills') == null) {
+        row.children.add(skills.copy());
+      }
       creatureTypes.add(CreatureType(this, row.toXmlString()));
     }
   }

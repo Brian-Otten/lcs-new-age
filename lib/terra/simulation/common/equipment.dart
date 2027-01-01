@@ -165,6 +165,11 @@ extension CommonEquipmentRules on TerraSimulation {
         if (c >= Key.num1 && c <= Key.num6) {
           final Creature? squaddie = activeSquad!.squad[c - Key.num1];
           if (squaddie != null) {
+            if (squaddie.isAnimal &&
+                (increaseammo || decreaseammo || !loot[slot].isArmor())) {
+              errmsg = "Animals can only equip armor.";
+              continue;
+            }
             if (decreaseammo) {
               if (squaddie.clips.isNotEmpty) {
                 loot.add(squaddie.clips.last.split(1)!);

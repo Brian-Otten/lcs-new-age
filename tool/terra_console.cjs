@@ -87,6 +87,10 @@ async function run({input, simulation = defaultSimulation, save = {}, data = pat
       files[key] = fs.readFileSync(path.join(data, key));
     }
   }
+  if (!inputs && useDart) {
+    // The source table lives outside the original game's archived art.
+    files['art/animals.xml'] = fs.readFileSync(path.join(data, 'animals.xml'));
+  }
   let frame = new Uint8Array(6000), cursor = -1;
   const host = {
     persist, poll, music, volume, fail, exit, sleep, log, seed,

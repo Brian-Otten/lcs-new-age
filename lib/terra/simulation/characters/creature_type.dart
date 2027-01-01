@@ -322,6 +322,7 @@ class CreatureType {
   }
 
   void giveWeapon(Creature cr) {
+    if (cr.isAnimal) return;
     final wc = game.rng.pick(storedWeaponsAndClips);
     if (wc.weapontype == "CIVILIAN") {
       giveWeaponCivilian(cr);

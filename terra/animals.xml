@@ -1,0 +1,203 @@
+<animals>
+  <!-- Natural weapons use Terra Vitae damage rolls with New Age’s 80% random share. -->
+  <animal idname="WEAPON_BITE">
+    <name>Savage Bite</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <skills creature="CREATURE_GUARDDOG">
+      <handtohand>4-5</handtohand>
+      <dodge>3-4</dodge>
+    </skills>
+    <attack>
+      <priority>1</priority>
+      <attack_description>snaps at</attack_description>
+      <hit_description>biting</hit_description>
+      <random_damage>28</random_damage>
+      <number_attacks>2</number_attacks>
+      <successive_attacks_difficulty>4</successive_attacks_difficulty>
+      <accuracy_bonus>2</accuracy_bonus>
+      <tears>true</tears>
+      <bleeding>true</bleeding>
+      <fixed_damage>7</fixed_damage>
+      <skill>HANDTOHAND</skill>
+    </attack>
+  </animal>
+  <animal idname="WEAPON_MUTATED_FANGS">
+    <name>Mutated Fangs</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <skills creature="CREATURE_GENETIC">
+      <handtohand>6-8</handtohand>
+      <dodge>6-8</dodge>
+    </skills>
+    <attack>
+      <priority>1</priority>
+      <attack_description>lunges at</attack_description>
+      <hit_description>mauling</hit_description>
+      <random_damage>40</random_damage>
+      <number_attacks>3</number_attacks>
+      <successive_attacks_difficulty>4</successive_attacks_difficulty>
+      <tears>true</tears>
+      <bleeding>true</bleeding>
+      <severtype>NASTY</severtype>
+      <fixed_damage>10</fixed_damage>
+      <skill>HANDTOHAND</skill>
+    </attack>
+  </animal>
+  <animal idname="WEAPON_RENDING_CLAWS">
+    <name>Rending Claws</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <attack>
+      <priority>1</priority>
+      <attack_description>swipes at</attack_description>
+      <hit_description>raking</hit_description>
+      <random_damage>52</random_damage>
+      <number_attacks>3</number_attacks>
+      <successive_attacks_difficulty>5</successive_attacks_difficulty>
+      <tears>true</tears>
+      <bleeding>true</bleeding>
+      <severtype>NASTY</severtype>
+      <fixed_damage>13</fixed_damage>
+      <skill>HANDTOHAND</skill>
+    </attack>
+  </animal>
+  <animal idname="WEAPON_CRUSHING_FISTS">
+    <name>Crushing Fists</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <attack>
+      <priority>1</priority>
+      <attack_description>pounds on</attack_description>
+      <hit_description>pummeling</hit_description>
+      <stun_chance>20</stun_chance>
+      <random_damage>44</random_damage>
+      <number_attacks>3</number_attacks>
+      <successive_attacks_difficulty>3</successive_attacks_difficulty>
+      <bruises>true</bruises>
+      <fixed_damage>11</fixed_damage>
+      <skill>HANDTOHAND</skill>
+    </attack>
+  </animal>
+  <animal idname="WEAPON_TRAMPLE">
+    <name>Trample</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <attack>
+      <priority>1</priority>
+      <attack_description>charges at</attack_description>
+      <hit_description>trampling</hit_description>
+      <random_damage>80</random_damage>
+      <number_attacks>2</number_attacks>
+      <successive_attacks_difficulty>6</successive_attacks_difficulty>
+      <accuracy_bonus>-2</accuracy_bonus>
+      <bruises>true</bruises>
+      <fixed_damage>20</fixed_damage>
+      <skill>HANDTOHAND</skill>
+    </attack>
+  </animal>
+  <animal idname="WEAPON_HORN_GORE">
+    <name>Horn Gore</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <attack>
+      <priority>1</priority>
+      <attack_description>lowers its horns at</attack_description>
+      <hit_description>goring</hit_description>
+      <armor_penetration>30</armor_penetration>
+      <random_damage>64</random_damage>
+      <number_attacks>2</number_attacks>
+      <successive_attacks_difficulty>4</successive_attacks_difficulty>
+      <cuts>true</cuts>
+      <bleeding>true</bleeding>
+      <fixed_damage>16</fixed_damage>
+      <skill>HANDTOHAND</skill>
+    </attack>
+  </animal>
+  <animal idname="WEAPON_FRENZIED_MAULING">
+    <name>Frenzied Mauling</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <attack>
+      <priority>1</priority>
+      <attack_description>leaps at</attack_description>
+      <hit_description>mauling</hit_description>
+      <random_damage>28</random_damage>
+      <number_attacks>5</number_attacks>
+      <successive_attacks_difficulty>3</successive_attacks_difficulty>
+      <tears>true</tears>
+      <bleeding>true</bleeding>
+      <fixed_damage>7</fixed_damage>
+      <skill>HANDTOHAND</skill>
+    </attack>
+  </animal>
+  <animal idname="WEAPON_PROBOSCIS">
+    <name>Proboscis</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <attack>
+      <priority>1</priority>
+      <attack_description>lunges toward</attack_description>
+      <hit_description>draining</hit_description>
+      <blood_drain_percent>25</blood_drain_percent>
+      <random_damage>48</random_damage>
+      <number_attacks>2</number_attacks>
+      <successive_attacks_difficulty>3</successive_attacks_difficulty>
+      <accuracy_bonus>2</accuracy_bonus>
+      <bleeding>true</bleeding>
+      <fixed_damage>12</fixed_damage>
+      <skill>HANDTOHAND</skill>
+      <cuts>true</cuts>
+    </attack>
+  </animal>
+  <animal idname="WEAPON_FIRE_BREATH">
+    <name>Fire Breath</name>
+    <can_take_hostages>true</can_take_hostages>
+    <threatening>true</threatening>
+    <size>0</size>
+    <suspicious>false</suspicious>
+    <attack>
+      <priority>1</priority>
+      <attack_description>breathes fire at</attack_description>
+      <hit_description>burning</hit_description>
+      <random_damage>120</random_damage>
+      <number_attacks>2</number_attacks>
+      <successive_attacks_difficulty>4</successive_attacks_difficulty>
+      <ranged>true</ranged>
+      <burns>true</burns>
+      <fire>
+        <chance>10</chance>
+      </fire>
+      <fixed_damage>30</fixed_damage>
+      <skill>HANDTOHAND</skill>
+      <strength_min>0</strength_min>
+      <strength_max>0</strength_max>
+    </attack>
+    <attack>
+      <priority>2</priority>
+      <attack_description>snaps at</attack_description>
+      <hit_description>biting</hit_description>
+      <random_damage>24</random_damage>
+      <tears>true</tears>
+      <bleeding>true</bleeding>
+      <fixed_damage>6</fixed_damage>
+      <skill>HANDTOHAND</skill>
+    </attack>
+  </animal>
+</animals>

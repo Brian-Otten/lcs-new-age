@@ -136,6 +136,15 @@ try {
     assert.match((await press('o')).text, /GAME OPTIONS/);
   }
   assert.match((await press('i')).text, /INTERFACE OPTIONS/);
+  for (const size of ['150%', '200%', '250%', 'Fit to Window']) {
+    assert.ok((await press('f')).text.includes('Game panel size: ' + size));
+  }
+  await capture('fit');
+  await page.reload();
+  await waitForTitle();
+  await press('o');
+  assert.match((await press('i')).text, /Game panel size: Fit to Window/);
+  assert.match((await press('f')).text, /Game panel size: 100%/);
   assert.match((await press('s')).text, /Music: Off/);
   assert.match((await press('s')).text, /Music: On/);
   await press('b');
@@ -144,9 +153,9 @@ try {
   assert.doesNotMatch((await result()).text, modes);
   await capture('defaults');
   assert.match((await press('5')).text, /JUICE AND COMBAT REWARDS/);
-  assert.match((await press('c')).text, /juiceRewardCap/);
+  assert.match((await press('c')).text, /juiceAttributeBonusPercent/);
   for (const key of ['1','5','0','Enter']) await press(key);
-  assert.match((await result()).text, /Juice reward cap +150/);
+  assert.match((await result()).text, /Juice attribute bonuses +150/);
   await press('Escape');
   assert.doesNotMatch((await press('d')).text, modes);
   await press('Enter');
@@ -166,7 +175,7 @@ try {
   assert.doesNotMatch(campaignModes, /Juice and combat rewards/i);
   assert.equal((await press('5')).text, campaignModes);
   assert.match((await press('o')).text, /5 - Juice and combat rewards/);
-  assert.match((await press('v')).text, /Juice reward cap +Juice and combat rewards +150/);
+  assert.match((await press('v')).text, /Juice attribute bonuses +Juice and combat rewards +150/);
   await press('Escape');
   if (process.argv.includes('--clicks')) {
     await page.mouse.click(408, 294);
@@ -179,13 +188,17 @@ try {
   await capture('advanced-juice');
   await press('Escape');
   await press('c');
-  await capture('juice-cap');
+  await capture('juice-bonuses');
   await press('r');
-  assert.match((await press('Enter')).text, /Juice reward cap +Per activity/);
+  assert.match((await press('Enter')).text, /Juice attribute bonuses +100%/);
   await press('Escape');
   assert.match((await press('Escape')).text, /CAMPAIGN MODES/);
   await press('Escape');
-  assert.match((await press('v')).text, /CHANGELOG/);
+  const log = (await press('v')).text;
+  assert.match(log, /CHANGELOG.*UPDATE 3/);
+  assert.match(log, /Fit to Window/);
+  assert.match(log, /Guard dogs/);
+  await capture('update-3');
   await press('b');
   const fresh = (await press('n')).text;
   assert.match(fresh, /CAMPAIGN MODES/);
@@ -193,19 +206,19 @@ try {
   assert.match(fresh, /Movies: Frequent/);
   assert.doesNotMatch((await press('o')).text, modes);
   assert.match((await press('t')).text, /FIND A MENU RULE/);
-  for (const key of 'juice cap') await press(key === ' ' ? 'Space' : key);
+  for (const key of 'juice attribute bonuses') await press(key === ' ' ? 'Space' : key);
   if (process.argv.includes('--clicks')) {
     await page.mouse.click(408, 206);
-    await page.waitForFunction(() => observed.text.includes('juiceRewardCap'));
+    await page.waitForFunction(() => observed.text.includes('juiceAttributeBonusPercent'));
   } else {
     await press('Enter');
-    assert.match((await press('a')).text, /juiceRewardCap/);
+    assert.match((await press('a')).text, /juiceAttributeBonusPercent/);
   }
   await press('Escape');
   await press('Escape');
   await press('r');
   await capture('options');
-  // Keep the new campaign's rules distinct from the cap of 150 in defaults.
+  // Keep the new campaign's rules distinct from the attribute bonus of 150% in defaults.
   for (const key of ['5','c','8','0','Enter','x','j','4','Enter','Escape','Escape']) await press(key);
   assert.match((await press('Enter')).text, /CAMPAIGN MODES/);
   assert.match((await press('Enter')).text, /The Founder/);
@@ -312,7 +325,7 @@ try {
       const slot = await TerraStorage.open(profile);
       const files = await slot.load();
       const save = new TextDecoder().decode(files['saveTV3.0.dat']);
-      if (!save.includes('"juiceRewardCap":80') || !save.includes('"juiceSeparationLoss":4')) {
+      if (!save.includes('"juiceAttributeBonusPercent":80') || !save.includes('"juiceSeparationLoss":4')) {
         throw new Error('Custom Juice rules did not survive offline reload and backup restore');
       }
       await slot.write(files);

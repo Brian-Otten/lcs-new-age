@@ -311,3 +311,17 @@ PR	New Age change	Decision	Terra Vitae finding
 310	Count the same number of stolen items for both arrest paths	fixed	sites/site_mode.fightSubdued and sites/talk.talkInCombat count individual stolen loot pieces instead of stacks.
 311	Apply the first-round surrender rule consistently during chases	present	combat/chase.makeChasers already disables pulling over when a death squad is created.
 312	Count Bleeding Heart conversions toward site objectives	distinct	combat/fight.specialAttack conversion is a TV ideological change. Siege and CCS kill counters are death-based and remain unchanged.
+319	Expose Juice and combat rewards in campaign menu 5	present	Update 2 supplied Gameplay Options 5, advanced settings, fixed ranks and per-save rules. The later #324 supersedes the global cap.
+320	Add optional attribute-based skill XP and immediate raid level-ups	fixed	Growth G uses current attributes instead of applying aptitude twice. H levels the active squad at sites and during escapes. Both default off.
+321	Apply clothing power to prisoner conversion rolls	present	daily/interrogation.tendHostage uses the same clothing-adjusted score for choosing the lead and resolving conversion, including Heart and Wisdom. No second bonus.
+322	Keep genetic monsters fully grown and preserve their species	fixed	Use adult attribute modifiers. daily/daily already excludes animals from human birthday and occupation changes. Keep original animal ages and Terra Vitae attribute ranges.
+323	Apply animal aging and save recovery to guard dogs	fixed	Apply adult stats to guard dogs on creation and load. Terra Vitae already preserves canine IDs, so no human recruit reclassification is needed.
+324	Remove the global Juice reward cap	fixed	Keep activity ceilings, including community service. Ignore only valid legacy cap settings on load and retain other rules.
+325	Define animal starting skills in creatures.xml	fixed	terra/animals.xml fills missing species skills. Preserve explicit creature patches, respect aptitude caps, skip human rolls and retain trained skills in saves.
+326	Restrict animal equipment to armor and recover old gear	fixed	Block weapon and clip transfers. Return old equipment to the squad or storage on load, keeping armor equipped.
+327	Allow melee counterattacks by guard dogs and genetic monsters	fixed	Use the current >10 miss and >70 blood requirements, require a melee attack and exclude tanks.
+328	Define distinct XML attacks for all nine animal body types	fixed	Append natural weapons after existing item IDs. Store variants in specialattack, retaining existing burn and cut effects. Rabbits can also bite in melee.
+329	Add stun, armor penetration and blood drain to natural attacks	fixed	Adapt effects to Terra Vitae armor, blood and stun. Retain the original damage pipeline. Enemy fire breath does not charge the squad with arson.
+330	Add saved game panel sizes and Fit to Window in Interface Options	fixed	Share the panel renderer and use Terra Vitae preferences and title actions for O, I, F.
+331	Bring the in-game changelog up to date with panel sizes and Juice settings	fixed	V opens Update 3 in Terra Vitae. P shows the earlier campaign notes.
+332	Keep New Age release descriptions consistent and require fresh in-game changelogs	fixed	Use independent Terra Vitae release checks for the description, playable ZIP and separate changelog. Keep the shared Pages workflow on main.

@@ -115,3 +115,9 @@ The standard game test uses Chromium. `--extended` adds a nested URL, the fallba
 Build and check the game and editor in the same clean Git revision. Run `python tool/package_game.py`. It verifies source hashes, both offline manifests, every bundled resource checksum and ZIP integrity, then writes the archive and SHA-256 file under `build/exports`. The ZIP contains the tracked source and both runnable builds. Generated New Age serialization files, development caches, browser state and user save data stay out of the package. `BUILD.json` records the source commit and both cache versions.
 
 To test a package, extract it to a new directory and run `node tool/play.mjs --stock 18490` there. A separate port keeps the test profile apart from normal play. The comparison build is available from source.
+
+## Publishing Terra Vitae
+
+Compare the Terra Vitae branch with its previous stable tag. Prepend the release changes in `CHANGELOG.md` and update the title screen’s **V** page. After packaging, save `gh release view <previous-terra-tag> --json tagName,body` as UTF-8 JSON outside the checkout. Run `python tool/prepare_release.py <playable.zip> <previous.json>`. This checks the package, the previous changelog history and the update number compiled into the worker. Check **V** in the extracted build as well.
+
+Use the generated `.description.md` as the release body. Attach the playable ZIP, SHA-256 file and `-CHANGELOG.md` separately. Publish the release from the Terra Vitae tag, then confirm the live Pages manifest and **V** screen. New Age has its own publishing checks on main.

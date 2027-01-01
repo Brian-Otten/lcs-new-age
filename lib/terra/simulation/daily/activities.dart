@@ -2182,6 +2182,10 @@ extension DailyActivitiesRules on TerraSimulation {
     int s = 0;
     if (graffiti.isNotEmpty) {
       for (s = 0; s < graffiti.length; s++) {
+        if (graffiti[s].isAnimal) {
+          graffiti[s].activity.type = ACTIVITY_NONE;
+          continue;
+        }
         if (!graffiti[s].getWeapon().canGraffiti()) {
           if (clearformess.value != 0) {
             erase();

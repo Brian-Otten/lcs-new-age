@@ -57,6 +57,7 @@ class _MenuHost extends SimulationHost {
 void main() {
   final files = {
     'init.txt': File('terra/init.txt').readAsBytesSync(),
+    'art/animals.xml': File('terra/animals.xml').readAsBytesSync(),
     for (final file in Directory('terra/art').listSync().whereType<File>())
       'art/${file.uri.pathSegments.last}': file.readAsBytesSync(),
   };
@@ -289,8 +290,8 @@ void main() {
     () async {
       final host = _MenuHost()
         ..keys.addAll(
-          'og5a200\nb50\nc1001\nr150\nxj3\n\x1b\x1b'
-                  'v\x1btjuicerewardcap\na-1\n\x1b5b0\x1b\x1b\nb'
+          'og5a200\nb50\nc501\nr150\nxj3\n\x1b\x1b'
+                  'v\x1btjuiceattributebonuspercent\na100\n\x1b5b0\x1b\x1b\nb'
                   'no5c80\n\x1br\x1b\x1b\x1b'
               .codeUnits,
         );
@@ -309,7 +310,7 @@ void main() {
         expect(list.split('\n')[5 + i], contains(rule.label));
         expect(host.clicks[index + 1]![(5 + i) * 80 + 70], Key.a + i);
       }
-      expect(list, contains('Per activity'));
+      expect(list, isNot(contains('Juice reward cap')));
       expect(
         host.prompts.firstWhere((s) => s.contains('CHANGED MENU RULES')),
         contains('4 of '),
@@ -332,18 +333,21 @@ void main() {
             '{"juiceGainPercent":200,"juiceRewardCap":80,"juiceKillBase":1100}'
         ..keys.addAll(
           'no1a2500\nb400\nc32\nd22\ne45\n\x1b2a13\n\x1b'
-                  '3a175\nb3\ne200\n\x1b4a-4\ne\x1b'
+                  '3a175\nb3\ne200\ngbhb\x1b4a-4\ne\x1b'
                   '5c70\nxi10\n\x1b\x1b\nmmmmm  aaaaaaaaae Tester\nx'
               .codeUnits,
         );
       final game = TerraSimulation(host, files, initialSeed: 12345678);
       await game.run();
       expect(
-        host.prompts.any((s) => s.contains(r'Tenement, $50, +60 Juice')),
+        host.prompts.any((s) => s.contains(r'Tenement, $50, +100 Juice')),
         isTrue,
       );
       expect(game.rules[CampaignRule.juiceKillBase], 5);
-      expect(game.pool.first.juice, 70);
+      expect(game.rules[CampaignRule.attributeSkillXp], 1);
+      expect(game.rules[CampaignRule.raidSkillUps], 1);
+      expect(game.rules[CampaignRule.juiceAttributeBonusPercent], 70);
+      expect(game.pool.first.juice, 110);
       expect(game.ledger.getFunds(), 2550);
       expect(game.locations[game.pool.first.base].compoundStores, 32);
       expect(game.locations[game.pool.first.base].renting, 200);
@@ -369,7 +373,7 @@ void main() {
         expect(loaded.pool.first.medicalBills, 400);
         loaded.pool.first.juice = 0;
         loaded.addJuice(loaded.pool.first, 40, 10);
-        expect(loaded.pool.first.juice, 70);
+        expect(loaded.pool.first.juice, 10);
       }
       final save = saved['saveTV3.0.dat']!;
       final bad = Uint8List.sublistView(save, 0, save.length - 1);
@@ -396,7 +400,7 @@ void main() {
           expected[rule.id] = rule.max;
         }
       }
-      expect(expected, hasLength(23));
+      expect(expected, hasLength(22));
       script.write('\x1b\x1b\nb\x1b');
       host.keys.addAll(script.toString().codeUnits);
       await TerraSimulation(host, files).run();
@@ -413,6 +417,147 @@ void main() {
     },
   );
 
+  test(
+    'Update 2 cap is retired without losing the other saved rules',
+    () async {
+      final host = _MenuHost()
+        ..keys.addAll('nmmmmm  aaaaaaaaaa Tester\nx'.codeUnits);
+      await TerraSimulation(host, files, initialSeed: 12345678).run();
+      const slot = 'saveTV3.0.dat';
+      final data = ascii.encode('{"juiceRewardCap":80,"juiceGainPercent":150}');
+      final length = ByteData(4)..setInt32(0, data.length, Endian.little);
+      final old = Uint8List.fromList([
+        ...host.saved[slot]!,
+        ...ascii.encode('RUL1'),
+        ...length.buffer.asUint8List(),
+        ...data,
+      ]);
+      final next = _MenuHost()..keys.addAll('cx'.codeUnits);
+      final game = TerraSimulation(
+        next,
+        files,
+        restored: {...host.saved, slot: old},
+      );
+      await game.run();
+      expect(game.rules.saved, {'juiceGainPercent': 150});
+      expect(
+        latin1.decode(next.saved[slot]!),
+        isNot(contains('juiceRewardCap')),
+      );
+      final member = game.pool.first..juice = 0;
+      game.addJuice(member, 500, 300);
+      expect(member.juice, 300);
+    },
+  );
+
+  test(
+    'XP uses aptitude once and instant levels only apply in a raid or its escape',
+    () {
+      final game = TerraSimulation(_MenuHost(), {});
+      final member = Creature(game)
+        ..age = 25
+        ..blood = 50
+        ..setAttribute(ATTRIBUTE_AGILITY, 12);
+      final squad = Squad()..squad[0] = member;
+      game.activeSquad = squad;
+      const skill = SKILL_DODGE;
+      member.train(skill, 12, 99);
+      expect(member.skillExperience[skill], 24);
+      game.rules = CampaignRules({
+        'attributeSkillXp': 1,
+        'raidSkillUps': 1,
+        'skillXpPercent': 200,
+      });
+      member.train(skill, 12, 99);
+      expect(member.skillExperience[skill], 48);
+      member.train(skill, 900, 99);
+      expect(member.getSkill(skill), 0);
+      game.mode = GAMEMODE_CHASEFOOT;
+      member.train(skill, 900, 99);
+      expect(member.getSkill(skill), 0);
+      game.mode = GAMEMODE_SITE;
+      final enemy = Creature.copy(game, member);
+      enemy.train(skill, 900, 99);
+      expect(enemy.getSkill(skill), 0);
+      member.train(skill, 900, 3);
+      expect(member.getSkill(skill), 3);
+      expect(member.getSkillIp(skill), 0);
+      game.mode = GAMEMODE_CHASECAR;
+      game.escapingSite = true;
+      member.train(skill, 900, 99);
+      expect(member.getSkill(skill), 6);
+      expect(member.getSkillIp(skill), 0);
+    },
+  );
+
+  test('old animal equipment goes to the squad or base exactly once', () async {
+    final host = _MenuHost()
+      ..keys.addAll('nmmmmm  aaaaaaaaaa Tester\nx'.codeUnits);
+    final game = TerraSimulation(host, files, initialSeed: 12345678);
+    const gun = 'WEAPON_REVOLVER_38';
+    const ammo = 'CLIP_38';
+    late int home;
+    late int teamId;
+    host.beforeExit = () {
+      final squad = game.activeSquad!;
+      teamId = squad.id;
+      home = game.pool.first.base;
+      for (final inSquad in [true, false]) {
+        final a = Creature(game)
+          ..base = home
+          ..location = home
+          ..align = ALIGN_LIBERAL
+          ..hireId = game.pool.first.id
+          ..giveWeaponType(game.weaponTypes[game.weaponTypeIndex(gun)], null)
+          ..takeClipsByType(game.clipTypes[game.clipTypeIndex(ammo)], 3)
+          ..giveArmorType(
+            game.armorTypes[game.armorTypeIndex('ARMOR_CLOTHES')],
+            null,
+          )
+          ..type = inSquad ? CREATURE_GUARDDOG : CREATURE_GENETIC
+          ..typeIdname = inSquad ? 'CREATURE_GUARDDOG' : 'CREATURE_GENETIC'
+          ..animalGloss = ANIMALGLOSS_ANIMAL
+          ..specialAttack = -1
+          ..setSkill(SKILL_DODGE, 9);
+        a.name.setText(inSquad ? 'Guard Dog' : 'Pet Purple Gorilla');
+        if (inSquad) {
+          squad.squad[1] = a;
+          a.squadId = teamId;
+        }
+        game.pool.add(a);
+      }
+    };
+    await game.run();
+    int count(List<Item> items, String id) => items
+        .where((i) => i.getItemtypename() == id)
+        .fold(0, (n, i) => n + i.getNumber());
+    var saved = host.saved;
+    for (var i = 0; i < 2; i++) {
+      final next = _MenuHost()..keys.addAll('cx'.codeUnits);
+      final resumed = TerraSimulation(next, files, restored: saved);
+      await resumed.run();
+      final animals = resumed.pool.where((p) => p.isAnimal);
+      expect(
+        animals.map((a) => a.naturalAttackId),
+        unorderedEquals(['WEAPON_BITE', 'WEAPON_CRUSHING_FISTS']),
+      );
+      for (final a in animals) {
+        expect(a.weapon, isNull);
+        expect(a.countClips(), 0);
+        expect(a.getSkill(SKILL_DODGE), 9);
+        expect(a.getArmor().getItemtypename(), 'ARMOR_CLOTHES');
+      }
+      for (final (before, after) in [
+        (game.squadById(teamId)!.loot, resumed.squadById(teamId)!.loot),
+        (game.locations[home].loot, resumed.locations[home].loot),
+      ]) {
+        expect(count(after, gun), count(before, gun) + 1);
+        expect(count(after, ammo), count(before, ammo) + 3);
+      }
+      saved = next.saved;
+    }
+  });
+
   test('unmodified campaigns ignore later Juice preferences', () async {
     final host = _MenuHost()
       ..keys.addAll('nmmmmm  aaaaaaaaaa Tester\nx'.codeUnits);
@@ -427,7 +572,7 @@ void main() {
   });
 
   test(
-    'Juice applies once per chain and respects the activity or custom limit',
+    'Juice applies once per chain and respects the activity limit even with legacy settings',
     () {
       final game = TerraSimulation(_MenuHost(), {});
       final founder = Creature(game)
@@ -455,23 +600,23 @@ void main() {
       game.addJuice(member, -50, -50);
       expect(game.pool.map((p) => p.juice), [75, 15, 3]);
       game.addJuice(member, 50, 100);
-      expect(member.juice, 150);
+      expect(member.juice, 100);
       game.addJuice(member, -200, 100);
       expect(member.juice, 100);
       game.rules = CampaignRules({'juiceRewardCap': 0});
       game.addJuice(member, 300, 1000);
-      expect(member.juice, 100);
-      game.addJuice(member, -200, -50);
+      expect(member.juice, 400);
+      game.addJuice(member, -500, -50);
       expect(member.juice, -50);
       game.addJuice(member, 200, 1000);
-      expect(member.juice, 0);
+      expect(member.juice, 150);
       game.rules = CampaignRules({
         'juiceGainPercent': 0,
         'juiceLossPercent': 0,
       });
       game.addJuice(member, 100, 1000);
       game.addJuice(member, -50, -50);
-      expect(member.juice, 0);
+      expect(member.juice, 150);
     },
   );
 

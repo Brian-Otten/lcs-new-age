@@ -166,6 +166,62 @@ extension StartTitleScreenRules on TerraSimulation {
   }
 
   Future<void> _changelog() async {
+    _heading('TERRA VITAE   /   CHANGELOG   /   UPDATE 3');
+    setColor(COLOR_WHITE, COLOR_BLACK, true);
+    textAt(4, 4, 'Guard dogs and genetic monsters');
+    setColor(COLOR_WHITE, COLOR_BLACK);
+    textAt(
+      5,
+      4,
+      'Animals use adult stats. New animals start with Hand-to-Hand and Dodge.',
+    );
+    textAt(
+      6,
+      4,
+      'They wear armor and use nine natural attacks, including melee counters.',
+    );
+    textAt(
+      7,
+      4,
+      'Rabbits breathe fire, gorillas stun, cows pierce armor and mosquitoes',
+    );
+    textAt(
+      8,
+      4,
+      'regain blood. Old weapons and ammo return to the squad or base.',
+    );
+    setColor(COLOR_WHITE, COLOR_BLACK, true);
+    textAt(10, 4, 'Campaign settings');
+    setColor(COLOR_WHITE, COLOR_BLACK);
+    textAt(
+      11,
+      4,
+      'N then O then 3: use current attributes for XP or gain skill levels',
+    );
+    textAt(12, 4, 'during raids and escapes. Both options start off.');
+    textAt(
+      13,
+      4,
+      'Menu 5 keeps Juice and combat rewards. Each activity has its own limit.',
+    );
+    textAt(
+      14,
+      4,
+      'Older saves ignore the global cap and keep your other rules.',
+    );
+    setColor(COLOR_WHITE, COLOR_BLACK, true);
+    textAt(16, 4, 'Game panel size');
+    setColor(COLOR_WHITE, COLOR_BLACK);
+    textAt(17, 4, 'O then I then F: 100%, 150%, 200%, 250% or Fit to Window.');
+    textAt(
+      18,
+      4,
+      'The game remembers your choice. See CHANGELOG.md for the full history.',
+    );
+    _option(21, 4, 'P', 'Previous update');
+    _option(22, 4, 'B', 'Back to Title Screen');
+    if (await getKey() != Key.p) return;
+
     erase();
     setColor(COLOR_GREEN, COLOR_BLACK, true);
     _center(2, 'TERRA VITAE   /   CHANGELOG');

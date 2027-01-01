@@ -762,7 +762,7 @@ extension CombatFightRules on TerraSimulation {
     move(16, 1);
     addText(str, gameLog);
     str.setText("");
-    if (a.isArmed() && !attackUsed.thrown) {
+    if (a.isArmed() && !a.isAnimal && !attackUsed.thrown) {
       str.append(" with a ");
       str.append(a.getWeapon().getNameVariant(1));
     }
@@ -850,7 +850,8 @@ extension CombatFightRules on TerraSimulation {
           rng.draw(100) < attackUsed.fire.chance &&
           nofire == 0) {
         // Fire!
-        if (igniteAttackTile()) {
+        // Enemy fire breath can ignite a site without framing the squad.
+        if (igniteAttackTile() && playerAttack) {
           siteCrime += 3;
           addJuice(a, 5, 500);
           criminalizeParty(LAWFLAG_ARSON);
@@ -1164,7 +1165,15 @@ extension CombatFightRules on TerraSimulation {
       if (mod.value < 0) {
         mod.value = 0;
       }
-      damageMod(t, damtype, damamount, w, armorpiercing, mod);
+      damageMod(
+        t,
+        damtype,
+        damamount,
+        w,
+        armorpiercing,
+        mod,
+        bypassPercent: attackUsed.armorPenetration,
+      );
       // Anatomy happens after armor reduces damage
       switch (w) {
         case BODYPART_HEAD:
@@ -1266,7 +1275,9 @@ extension CombatFightRules on TerraSimulation {
         if (damagearmor != 0) {
           armorDamage(target.getArmor(), w, damamount.value);
         }
+        final bloodBefore = target.blood;
         target.blood -= damamount.value;
+        attackUsed.applyHitEffects(a, target, bloodBefore);
         levelMap[locx][locy][locz].flag |= SITEBLOCK_BLOODY;
         if (target.wound[BODYPART_HEAD] & WOUND_CLEANOFF != 0 ||
             target.wound[BODYPART_BODY] & WOUND_CLEANOFF != 0 ||
@@ -1868,12 +1879,7 @@ extension CombatFightRules on TerraSimulation {
       }
     } else {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      if (melee &&
-          aroll.value < droll.value - 10 &&
-          t.blood > 70 &&
-          t.animalGloss == ANIMALGLOSS_NONE &&
-          t.isArmed() &&
-          t.getWeapon().getAttack(false, true, true) != null) {
+      if (melee && canCounterMelee(t, droll.value - aroll.value)) {
         str.setText(t.name.toString());
         str.append(" knocks the blow aside and counters!");
         move(17, 1);
@@ -1990,14 +1996,22 @@ extension CombatFightRules on TerraSimulation {
     }
   }
 
+  bool canCounterMelee(Creature defender, int missMargin) =>
+      missMargin > 10 &&
+      defender.blood > 70 &&
+      (defender.animalGloss == ANIMALGLOSS_NONE || defender.isAnimal) &&
+      defender.isArmed() &&
+      defender.getWeapon().getAttack(false, true, true) != null;
+
   void damageMod(
     Creature t,
     Value<int> damtype,
     Value<int> damamount,
     int hitlocation,
     int armorpenetration,
-    Value<int> mod,
-  ) {
+    Value<int> mod, {
+    int bypassPercent = 0,
+  }) {
     int armor = t.getArmor().getArmor(hitlocation);
     if (t.animalGloss == ANIMALGLOSS_TANK) {
       if (damtype.value != WOUND_BURNED) {
@@ -2013,6 +2027,7 @@ extension CombatFightRules on TerraSimulation {
     if (armor < 0) {
       armor = 0;
     }
+    armor -= armor * bypassPercent ~/ 100;
     final mod2 = armor + rng.draw(armor + 1) - armorpenetration;
     if (mod2 > 0) {
       mod.value -= mod2 * 2;
@@ -2599,6 +2614,10 @@ extension CombatFightRules on TerraSimulation {
       return 0;
     }
     if (a.animalGloss == ANIMALGLOSS_ANIMAL) {
+      if (a.stunned > 0) {
+        if (noncombat != 0) a.stunned--;
+        return 1;
+      }
       if (a.blood <= 20 ||
           a.blood <= 50 && (rng.draw(2) != 0 || a.forceinc != 0)) {
         a.forceinc = 0;
