@@ -1,3 +1,6 @@
+## New Age - Special attacks
+* Purple gorillas have a 20% stun chance per damaging hit. Mad cows bypass 30% of armor. Giant mosquitoes recover 25% of direct blood damage against living targets.
+
 ## New Age - Natural weapons
 * Nine animal body types have distinct XML attacks. Guard dogs start with 3-4 Dodge. Flaming rabbits use a bite to counter and have a 10% chance to ignite a site with fire breath.
 

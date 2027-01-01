@@ -427,6 +427,12 @@ In [variants.xml](../assets/xml/variants.xml), set `naturalWeapon` on a body to 
 
 Fire Breath is ranged with a 10% ignition chance per action. A forced melee attack uses a single 30-damage bite instead.
 
+Optional integer percentages on each physical `<attack>` range from 0 to 100 and default to 0.
+
+* `stun_chance` gives each damaging hit a chance to stun for one round. Repeated hits do not stack or shorten an existing stun.
+* `armor_penetration` bypasses a percentage of combined natural and worn armor for this hit. Armor wear is calculated independently.
+* `blood_drain_percent` restores a percentage of immediate blood loss, rounded down, up to maximum blood. Overkill, tanks, corpses and subsequent bleeding give no credit. Wounds remain.
+
 ### Animal starting skills
 
 Creatures marked as animals roll only the skills listed in their `<skills>` block in [creatures.xml](../assets/xml/creatures.xml). Each roll is limited by its governing attribute. Unlisted skills start at zero. Animals skip the age-based random skill pool. This applies to every faction and only runs at creation.

@@ -1090,8 +1090,10 @@ Future<void> hit(
     // Armor
     int externalArmor = t.clothing.getArmorForLocation(hitPart);
     int internalArmor = hitPart.naturalArmor;
-    int totalArmor = internalArmor + externalArmor;
-    if (totalArmor > 0) {
+    final armor = internalArmor + externalArmor;
+    // Penetration bypasses protection for this strike, not future strikes.
+    final totalArmor = armor - armor * attackUsed.armorPenetration ~/ 100;
+    if (armor > 0) {
       final wear = rules[Rule.armorWear];
       final armorDamage = wear == 0
           ? 0
@@ -1173,7 +1175,20 @@ Future<void> hit(
     }
 
     //debugPrint("Target blood before hit: ${target.blood}/${target.maxBlood}");
+    final beforeHit = target.blood;
     target.blood -= damamount;
+    if (target.alive && beforeHit > 0 && damamount > 0) {
+      if (attackUsed.stunChance > 0 && target.blood > 0 &&
+          lcsRandom(100) < attackUsed.stunChance) {
+        target.stunned = max(target.stunned, 1);
+      }
+      if (attackUsed.bloodDrainPercent > 0 && !target.type.tank &&
+          target.body.type != BodyType.tank && a.alive && a != target) {
+        final lost = min(beforeHit, damamount);
+        final drained = lost * attackUsed.bloodDrainPercent ~/ 100;
+        a.blood = min(a.maxBlood, a.blood + drained);
+      }
+    }
     //debugPrint("Target blood after hit: ${target.blood}/${target.maxBlood}");
 
     levelMap[locx][locy][locz].bloody = true;

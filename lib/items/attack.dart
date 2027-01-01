@@ -27,6 +27,12 @@ class Attack {
   int strengthMin = 0;
   int strengthMax = 0;
   int damage = 0;
+  @JsonKey(defaultValue: 0)
+  int stunChance = 0;
+  @JsonKey(defaultValue: 0)
+  int armorPenetration = 0;
+  @JsonKey(defaultValue: 0)
+  int bloodDrainPercent = 0;
   bool socialDamage = false;
   bool bruises = false;
   bool cuts = false;
