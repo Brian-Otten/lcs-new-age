@@ -1,0 +1,15 @@
+# Release events run at the tag. Keep this notification on both game branches.
+# The workflow_run listener on main owns all Pages permissions and build logic.
+name: Game release published
+on:
+  release:
+    types: [published, released]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.repository == 'Brian-Otten/lcs-new-age' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Checking the latest game releases on main."
