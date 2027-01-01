@@ -409,6 +409,10 @@ Open **N → 3** for Growth and economy, or **O → G → 3** to edit defaults f
 
 For XML or JSON presets, use `attributeSkillXp` and `raidSkillUps`. Set either to `1` for on or `0` for off.
 
+### Animal starting skills
+
+Creatures marked as animals roll their listed XML skills, then gain two points each in Martial Arts and Dodge up to their respective skill caps. Unused points expire. Animals skip the age-based random skill pool. This applies to every faction and only runs at creation.
+
 ### Juice and ranks
 
 Open **N → 5** to edit Juice and combat rewards for a new campaign. Use **O → G → 5** to save defaults for future games. The ten controls cover gains, losses, attribute bonuses and penalties, recruitment slots, and five combat rewards.
