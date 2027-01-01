@@ -560,6 +560,11 @@ extension StartTitleScreenRules on TerraSimulation {
     str.setText("http://bay12games.com/lcs/");
     move(13, 39 - (str.length - 1 >> 1));
     addText(str);
+    str.setText(
+      "Terra Vitae by SlatersQuest | New Age by Ashley S. Fox | AI-made fork",
+    );
+    move(14, 39 - (str.length - 1 >> 1));
+    addText(str);
     str.setText("v3.0 Maintained by the Open Source Community");
     move(15, 39 - (str.length - 1 >> 1));
     addText(str);
