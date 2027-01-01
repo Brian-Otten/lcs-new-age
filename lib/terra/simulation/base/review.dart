@@ -517,7 +517,8 @@ extension BaseReviewRules on TerraSimulation {
             move(23, 0);
             if (temppool[p].align != 1) {
               addText("Press N to change this Automaton's Code Name");
-            } else if (temppool[p].type == CREATURE_TERRAVITAE_LEADER &&
+            } else if (temppool[p].alive &&
+                temppool[p].type == CREATURE_TERRAVITAE_LEADER &&
                 terraVitaeHealth == 0 &&
                 ledger.getFunds() >= 10000) {
               addText(
@@ -584,6 +585,7 @@ extension BaseReviewRules on TerraSimulation {
               }
             } else if (c == Key.t &&
                 temppool[p].align == 1 &&
+                temppool[p].alive &&
                 temppool[p].type == CREATURE_TERRAVITAE_LEADER &&
                 terraVitaeHealth == 0 &&
                 ledger.getFunds() >= 10000) {
@@ -614,6 +616,7 @@ extension BaseReviewRules on TerraSimulation {
                 addText(
                   "                                                                                ",
                 );
+                ledger.subtractFunds(10000, EXPENSE_COMPOUND);
                 terraVitaeHealth = 4;
                 await getKey();
               }
@@ -1733,6 +1736,20 @@ extension BaseReviewRules on TerraSimulation {
     }
   }
 
+  Future<int> _nextReviewDetail(int index, int count) async {
+    move(23, 0);
+    setColor(COLOR_WHITE, COLOR_BLACK, false, false);
+    addText("Arrows - Previous/Next    Any other key - Back");
+    final c = await getKey();
+    if (c == pageUp || c == KEY_UP || c == KEY_LEFT) {
+      return (index - 1) % count;
+    }
+    if (c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) {
+      return (index + 1) % count;
+    }
+    return -1;
+  }
+
   Future<void> viewLobbies() async {
     int page = 0;
     if (lobbies.isEmpty) {
@@ -1777,7 +1794,7 @@ extension BaseReviewRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(22, 0);
       addText("Press a Letter to View Status.");
-      int c = await getKey();
+      final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
         page--;
@@ -1789,7 +1806,7 @@ extension BaseReviewRules on TerraSimulation {
       }
       if (c >= Key.a && c <= Key.s) {
         int l = page * 19 + (c - Key.a);
-        if (l < lobbies.length) {
+        while (l >= 0 && l < lobbies.length) {
           int y = 1;
           int i = 0;
           erase();
@@ -1855,21 +1872,8 @@ extension BaseReviewRules on TerraSimulation {
               y++;
             }
           }
-        }
-        c = await readKey();
-        if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
-          break;
-        } else if (c == pageUp || c == KEY_UP || c == KEY_LEFT) {
-          if (l > 0) {
-            l--;
-          } else {
-            l = lobbies.length - 1;
-          }
-        } else if (c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) {
-          l++;
-          if (l >= lobbies.length) {
-            l = 0;
-          }
+          page = l ~/ 19;
+          l = await _nextReviewDetail(l, lobbies.length);
         }
       }
       if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
@@ -2093,7 +2097,7 @@ extension BaseReviewRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(22, 0);
       addText("Press a Letter to View Status.");
-      int c = await getKey();
+      final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
         page--;
@@ -2105,7 +2109,7 @@ extension BaseReviewRules on TerraSimulation {
       }
       if (c >= Key.a && c <= Key.s) {
         int a = page * 19 + (c - Key.a);
-        if (a < movieActors.length) {
+        while (a >= 0 && a < movieActors.length) {
           erase();
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
           move(0, 0);
@@ -2318,21 +2322,8 @@ extension BaseReviewRules on TerraSimulation {
           } else {
             addText("Dead");
           }
-          c = await readKey();
-          if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
-            break;
-          } else if (c == pageUp || c == KEY_UP || c == KEY_LEFT) {
-            if (a > 0) {
-              a--;
-            } else {
-              a = movieActors.length - 1;
-            }
-          } else if (c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) {
-            a++;
-            if (a >= movieActors.length) {
-              a = 0;
-            }
-          }
+          page = a ~/ 19;
+          a = await _nextReviewDetail(a, movieActors.length);
         }
       }
       if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
@@ -2390,7 +2381,7 @@ extension BaseReviewRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(22, 0);
       addText("Press a Letter to View Status.");
-      int c = await getKey();
+      final c = await getKey();
       // PAGE UP
       if ((c == pageUp || c == KEY_UP || c == KEY_LEFT) && page > 0) {
         page--;
@@ -2402,7 +2393,7 @@ extension BaseReviewRules on TerraSimulation {
       }
       if (c >= Key.a && c <= Key.s) {
         int a = page * 19 + (c - Key.a);
-        if (a < revolutionaryArmies.length) {
+        while (a >= 0 && a < revolutionaryArmies.length) {
           int i = 0;
           final factionList = FixedText(2000);
           final aligncolor = await getArmyAlignmentColor(a);
@@ -2593,21 +2584,8 @@ extension BaseReviewRules on TerraSimulation {
             factionList[factionList.length - 1] = 0;
           }
           addText(factionList);
-          c = await readKey();
-          if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {
-            break;
-          } else if (c == pageUp || c == KEY_UP || c == KEY_LEFT) {
-            if (a > 0) {
-              a--;
-            } else {
-              a = revolutionaryArmies.length - 1;
-            }
-          } else if (c == pageDown || c == KEY_DOWN || c == KEY_RIGHT) {
-            a++;
-            if (a >= revolutionaryArmies.length) {
-              a = 0;
-            }
-          }
+          page = a ~/ 19;
+          a = await _nextReviewDetail(a, revolutionaryArmies.length);
         }
       }
       if (c == Key.x || c == ENTER || c == ESC || c == SPACEBAR) {

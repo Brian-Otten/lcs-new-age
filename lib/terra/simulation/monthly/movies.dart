@@ -1011,10 +1011,8 @@ extension MonthlyMoviesRules on TerraSimulation {
           }
           pool[lcSstar].train(SKILL_DISGUISE, 25, 99);
         }
-        if (lcSdirector >= 0 &&
-            film.impactalignment >= ALIGN_MODERATE &&
-            lcSstar >= 0) {
-          skillroll = pool[lcSstar].skillRoll(SKILL_PSYCHOLOGY);
+        if (lcSdirector >= 0 && film.impactalignment >= ALIGN_MODERATE) {
+          skillroll = pool[lcSdirector].skillRoll(SKILL_PSYCHOLOGY);
           if (skillroll >= DIFFICULTY_HEROIC) {
             film.impactquality += 2;
           } else if (skillroll >= DIFFICULTY_HARD) {
@@ -1022,7 +1020,7 @@ extension MonthlyMoviesRules on TerraSimulation {
           } else if (skillroll < DIFFICULTY_AVERAGE) {
             film.impactquality -= 1;
           }
-          pool[lcSstar].train(SKILL_PSYCHOLOGY, 50, 99);
+          pool[lcSdirector].train(SKILL_PSYCHOLOGY, 50, 99);
         } else if (lcSdirector >= 0) {
           if (film.impactalignment <= ALIGN_MODERATE) {
             pool[lcSdirector].infiltration = float32(
@@ -1212,7 +1210,7 @@ extension MonthlyMoviesRules on TerraSimulation {
         }
         // Determine the direction of public opinion shift and shift it directly if the movie is still in the theaters
         if (attitude[momentaryview] > targetopinion) {
-          viewdirection = 1;
+          viewdirection = -1;
           if (film.releasestage == MOVIERELEASE_THEATERS) {
             if (attitude[momentaryview] - film.impactquality > targetopinion) {
               attitude[momentaryview] -= film.impactquality;
@@ -1221,7 +1219,7 @@ extension MonthlyMoviesRules on TerraSimulation {
             }
           }
         } else if (attitude[momentaryview] < targetopinion) {
-          viewdirection = -1;
+          viewdirection = 1;
           if (film.releasestage == MOVIERELEASE_THEATERS) {
             if (attitude[momentaryview] + film.impactquality < targetopinion) {
               attitude[momentaryview] += film.impactquality;
@@ -1311,6 +1309,7 @@ extension MonthlyMoviesRules on TerraSimulation {
     loverCharacter.issue = localCharacter.issue;
     loverCharacter.alive = 1;
     loverCharacter.preferredrole = CHARACTERROLE_LOVEINTEREST;
+    localCharacter.lover = movieActors.length;
     loverCharacter.lover = characterindex;
     movieActors.add(loverCharacter);
     return movieActors.length - 1;
@@ -1437,7 +1436,7 @@ extension MonthlyMoviesRules on TerraSimulation {
               addText("'s ");
               addText(loverTypeName(lovercharacter));
               addText(" ");
-              addText(movieActors[focalcharacter].name);
+              addText(movieActors[lovercharacter].name);
             }
             addText(".");
           } else {
@@ -1518,7 +1517,7 @@ extension MonthlyMoviesRules on TerraSimulation {
               addText("'s ");
               addText(loverTypeName(lovercharacter));
               addText(" ");
-              addText(movieActors[focalcharacter].name);
+              addText(movieActors[lovercharacter].name);
             }
             addText(".");
           } else {
@@ -1566,7 +1565,7 @@ extension MonthlyMoviesRules on TerraSimulation {
         focalcharacter = findMovieCharacter(
           film.genre,
           film.antagonistview,
-          CHARACTERROLE_MAJORANTAGONIST,
+          CHARACTERROLE_SIDEKICK,
           maxgood,
           maxevil,
         );
@@ -1590,7 +1589,7 @@ extension MonthlyMoviesRules on TerraSimulation {
           maxevil = (maxevil + float32(pool[directorp].infiltration * 5.0))
               .truncate();
         } else {
-          maxgood--;
+          maxevil--;
         }
         if (maxgood > 2) {
           maxgood = CHARACTERALIGN_HERO;
@@ -1600,11 +1599,11 @@ extension MonthlyMoviesRules on TerraSimulation {
           maxgood = CHARACTERALIGN_ANTIHERO;
         }
         if (maxevil < -2) {
-          maxgood = CHARACTERALIGN_VILLAIN;
-        } else if (maxgood > 0) {
-          maxgood = CHARACTERALIGN_ANTIHERO;
+          maxevil = CHARACTERALIGN_VILLAIN;
+        } else if (maxevil > 0) {
+          maxevil = CHARACTERALIGN_ANTIHERO;
         } else {
-          maxgood = CHARACTERALIGN_ANTIVILLAIN;
+          maxevil = CHARACTERALIGN_ANTIVILLAIN;
         }
         if (maxgood > maxevil) {
           maxgood = maxevil;
@@ -1731,7 +1730,8 @@ extension MonthlyMoviesRules on TerraSimulation {
       settinglist[j] = 0;
       protagonistlist[j] = 0;
     }
-    protagonistlist[await getMovieViewForCreature(defendant)]++;
+    final defendantView = await getMovieViewForCreature(defendant);
+    if (defendantView >= 0) protagonistlist[defendantView]++;
     genrelist[GENRE_DRAMA]++;
     settinglist[VIEW_JUSTICES]++;
     if (defendant.deathPenalty != 0) {
@@ -2551,6 +2551,7 @@ extension MonthlyMoviesRules on TerraSimulation {
       case INSPIRATION_TSHIRTSALES:
       case INSPIRATION_ARTSALES:
       case INSPIRATION_MUSICSALES:
+      case INSPIRATION_BOOKSALES:
       case INSPIRATION_TROUBLEFIGHT:
       case INSPIRATION_SLEEPERADVOCACY:
         for (p = 0; p.toUnsigned(32) < pool.length; p++) {
@@ -2638,22 +2639,25 @@ extension MonthlyMoviesRules on TerraSimulation {
     addText(moviesCreated, gameLog);
     addText(" to have been inspired. ", gameLog);
     gameLog.newline();
+    final inspirerName = p < pool.length && pool[p].id == inspirer
+        ? pool[p].name.toString()
+        : "a Liberal";
     switch (inspirationtype) {
       case INSPIRATION_TSHIRTSALES:
         newMovie.originDescription.setText(
-          formatText("%s's t-shirt sales.", [pool[p].name]),
+          formatText("%s's t-shirt sales.", [inspirerName]),
         );
       case INSPIRATION_ARTSALES:
         newMovie.originDescription.setText(
-          formatText("%s's art sales.", [pool[p].name]),
+          formatText("%s's art sales.", [inspirerName]),
         );
       case INSPIRATION_MUSICSALES:
         newMovie.originDescription.setText(
-          formatText("%s's music sales.", [pool[p].name]),
+          formatText("%s's music sales.", [inspirerName]),
         );
       case INSPIRATION_BOOKSALES:
         newMovie.originDescription.setText(
-          formatText("%s's book sales.", [pool[p].name]),
+          formatText("%s's book sales.", [inspirerName]),
         );
       case INSPIRATION_HACKING:
         newMovie.originDescription.setText("your Liberal hacking.");
@@ -2664,7 +2668,7 @@ extension MonthlyMoviesRules on TerraSimulation {
       case INSPIRATION_TROUBLEFIGHT:
         newMovie.originDescription.setText(
           formatText("a fight in turn caused by %s causing trouble.", [
-            pool[p].name,
+            inspirerName,
           ]),
         );
       case INSPIRATION_ATHLETICS:
@@ -2709,15 +2713,14 @@ extension MonthlyMoviesRules on TerraSimulation {
             "Terra Vitae's seduction-infiltration of the movie industry.",
           );
         } else if (inspirer == VIEW_CONSERVATIVECRIMESQUAD) {
-          addText(
-            " This movie was inspired by the New Earth Conspiracy's clandestine activities.",
-            gameLog,
+          newMovie.originDescription.setText(
+            "the New Earth Conspiracy's clandestine activities.",
           );
         } else {
           newMovie.originDescription.setText("Software Bugs Unanimous.");
         }
       case INSPIRATION_SLEEPERADVOCACY:
-        newMovie.originDescription.setText("%s's sleeper advocacy.");
+        newMovie.originDescription.setText("$inspirerName's sleeper advocacy.");
       case INSPIRATION_EVILPLAN:
         newMovie.originDescription.setText(
           "a supervillain pulling off an Evil Plan!",
@@ -2738,7 +2741,7 @@ extension MonthlyMoviesRules on TerraSimulation {
         );
       case INSPIRATION_REGULARLOVE:
         newMovie.originDescription.setText(
-          formatText("%s' active sex life.", [pool[p].name]),
+          formatText("%s' active sex life.", [inspirerName]),
         );
       case INSPIRATION_CONCEPTION:
         newMovie.originDescription.setText(
@@ -5117,7 +5120,7 @@ extension MonthlyMoviesRules on TerraSimulation {
       addText(". ", gameLog);
     }
     // Display what we have here
-    await readKey();
+    if (canseethings != 0) await readKey();
     // Phase III - who lives and who dies
     randomint = movieActors.length;
     survival = List<int>.filled(randomint, 0);
@@ -5236,11 +5239,11 @@ extension MonthlyMoviesRules on TerraSimulation {
       }
       if (y == 22) {
         y = 0;
-        await readKey();
+        if (canseethings != 0) await readKey();
         erase();
       }
     }
-    if (y > 2) {
+    if (y > 2 && canseethings != 0) {
       await readKey();
     }
     if (alignment == ALIGN_STALINIST && survival[protagonist] != 0) {
@@ -5696,10 +5699,10 @@ extension MonthlyMoviesRules on TerraSimulation {
     int setlaw = -1;
     int protmultiplier = 0;
     int setmultiplier = 0;
-    int factionimpact = 0;
     protlaw = await getLawFromView(film!.protagonistview);
     setlaw = await getLawFromView(film.antagonistview);
     for (int a = 0; a.toUnsigned(32) < revolutionaryArmies.length; a++) {
+      int factionimpact = 0;
       if (revolutionaryArmies[a].movieViews[film.protagonistview] != 0) {
         protmultiplier = 4;
       } else {

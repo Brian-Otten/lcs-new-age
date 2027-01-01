@@ -2155,7 +2155,10 @@ extension StartNewGameRules on TerraSimulation {
       // Ensure the lawyer has good heart/wisdom stats
       if (lawyer.getAttribute(ATTRIBUTE_HEART, false) <
           newcr.getAttribute(ATTRIBUTE_HEART, false) - 2) {
-        lawyer.adjustAttribute(ATTRIBUTE_HEART, -2);
+        lawyer.setAttribute(
+          ATTRIBUTE_HEART,
+          newcr.getAttribute(ATTRIBUTE_HEART, false) - 2,
+        );
       }
       lawyer.setAttribute(ATTRIBUTE_WISDOM, 1);
       lawyer.nameCreature();
