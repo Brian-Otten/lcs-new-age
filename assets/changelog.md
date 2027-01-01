@@ -1,3 +1,11 @@
+## New Age — Game panel size
+* From the title screen, press **O → I → F** to cycle through **100%, 150%, 200%, 250%** and **Fit to Window**. The game remembers your choice separately from the font size.
+* The panel keeps its proportions and shrinks to fit smaller windows. Press **F** again after Fit to Window to return to 100%.
+
+## New Age — Juice and combat rewards
+* Press **N → 5** to adjust Juice gains and losses, attribute effects, recruitment slots and five combat rewards. Use **O → G → 5** to save defaults for future campaigns.
+* The global Juice reward cap has been removed. Rank thresholds now come directly from the rank table in **juice_ranks.xml**.
+
 ## New Age - Special attacks
 * Purple gorillas have a 20% stun chance per damaging hit. Mad cows bypass 30% of armor. Giant mosquitoes recover 25% of direct blood damage against living targets.
 
