@@ -42,7 +42,6 @@
   <!-- Juice and ranks -->
   <rule idname="juiceGainPercent" value="100"/>
   <rule idname="juiceLossPercent" value="100"/>
-  <rule idname="juiceRewardCap" value="-1"/>
   <rule idname="juiceAttributeBonusPercent" value="100"/>
   <rule idname="juiceAttributePenaltyPercent" value="100"/>
   <rule idname="juiceRecruitPercent" value="100"/>

@@ -24,7 +24,6 @@ void juiceparty(int juice, int cap) {
 /* common - gives juice to a given creature */
 void addjuice(Creature cr, int juice, int cap) {
   final rules = gameState.rules;
-  if (juice > 0) cap = rules.juiceCap(cap);
   _applyJuice(cr, rules.juiceChange(juice), cap);
 }
 

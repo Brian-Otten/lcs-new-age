@@ -1,6 +1,6 @@
 # Campaign rule reference
 
-For manual tuning, see [Advanced settings](README.md#advanced-settings). The following 38 keys are available in the game menu. The other 304 keys are in `gameplay.ini`.
+For manual tuning, see [Advanced settings](README.md#advanced-settings). The following 37 keys are available in the game menu. The other 304 keys are in `gameplay.ini`.
 
 | Shortcut | Menu | Rules |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ For manual tuning, see [Advanced settings](README.md#advanced-settings). The fol
 | 2 | Founder attributes | `founderHeart`, `founderWisdom`, `founderIntelligence`, `founderAgility`, `founderStrength`, `founderCharisma` |
 | 3 | Growth and economy | `skillXpPercent`, `recruitBonus`, `baseHealing`, `shopPricePercent`, `rentPercent`, `hospitalBillPercent`, `attributeSkillXp`, `raidSkillUps` |
 | 4 | Difficulty and justice | `enemyStealth`, `enemyDisguise`, `chargeHeat`, `sentencePercent`, `capitalAllowed` |
-| 5 | Juice and combat rewards | `juiceGainPercent`, `juiceLossPercent`, `juiceRewardCap`, `juiceAttributeBonusPercent`, `juiceAttributePenaltyPercent`, `juiceRecruitPercent`, `juiceKillBase`, `juiceKillTargetPercent`, `juiceMajorKillBonus`, `juiceKillPenalty`, `juiceCcsVictory` |
+| 5 | Juice and combat rewards | `juiceGainPercent`, `juiceLossPercent`, `juiceAttributeBonusPercent`, `juiceAttributePenaltyPercent`, `juiceRecruitPercent`, `juiceKillBase`, `juiceKillTargetPercent`, `juiceMajorKillBonus`, `juiceKillPenalty`, `juiceCcsVictory` |
 
 All keys work in [gameplay.xml](../assets/xml/gameplay.xml) or inside the `rules` object of a [gameplay preset](README.md#share-a-preset). Use whole numbers without currency or percent signs. Both ends of each range are allowed. Omitted keys use the standard value.
 
@@ -78,7 +78,6 @@ For example, `<rule idname="skillXpPercent" value="150"/>` in XML or `"skillXpPe
 | --- | --- | --- | --- |
 | `juiceGainPercent` | 100% | 0–500 | Scale positive awards once before caps and recruiter shares. Zero disables gains. |
 | `juiceLossPercent` | 100% | 0–500 | Scale penalties and direct losses. Zero disables losses, including separation decay. Alignment resets still apply. |
-| `juiceRewardCap` | -1 | -1–1000 | Set one Juice ceiling for all rewards (0 to 1000). Reset to -1 for each activity's own cap. Existing Juice and loss floors are unchanged. |
 | `juiceAttributeBonusPercent` | 100% | 0–500 | Scale only the portion of a rank multiplier above 100%. Applies to all characters. |
 | `juiceAttributePenaltyPercent` | 100% | 0–500 | Scale only the portion below 100%. Adjusted attributes have a minimum of one. |
 | `juiceRecruitPercent` | 100% | 0–500 | Scale rank-based recruit slots before flat recruitment bonuses. |

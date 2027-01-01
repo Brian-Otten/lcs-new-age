@@ -353,7 +353,6 @@ bool _isToggle(Rule rule) =>
     rule.group != RuleGroup.quick && rule.min == 0 && rule.max == 1;
 
 String _displayRule(Rule rule, int value) {
-  if (rule == Rule.juiceRewardCap && value == -1) return 'Per activity';
   if (rule == Rule.capitalAllowed) return value == 1 ? 'Allowed' : 'Disabled';
   if (_isToggle(rule)) return value == 1 ? 'On' : 'Off';
   return rule.display(value);

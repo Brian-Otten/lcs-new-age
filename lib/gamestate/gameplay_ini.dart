@@ -40,7 +40,6 @@ enum CampaignSection {
   juice('Juice and combat rewards', [
     Rule.juiceGainPercent,
     Rule.juiceLossPercent,
-    Rule.juiceRewardCap,
     Rule.juiceAttributeBonusPercent,
     Rule.juiceAttributePenaltyPercent,
     Rule.juiceRecruitPercent,
@@ -95,8 +94,7 @@ Map<Rule, int> parseGameplayIni(
     // A previous release put Juice controls in the INI. Do not let old
     // assignments override menu edits or invalidate unrelated settings.
     if (retiredJuiceRules.any((id) => id.toLowerCase() == key.toLowerCase()) ||
-        (rule != Rule.juiceRewardCap &&
-            CampaignSection.juice.rules.contains(rule))) {
+        CampaignSection.juice.rules.contains(rule)) {
       onLegacyJuice?.call();
       continue;
     }

@@ -74,12 +74,11 @@ void main() {
     gameState.lcs.pool = [founder, recruiter, member];
     gameState.rules[Rule.juiceGainPercent] = 200;
     gameState.rules[Rule.juiceLossPercent] = 50;
-    gameState.rules[Rule.juiceRewardCap] = 150;
     addjuice(member, 50, 100);
     expect([member.juice, recruiter.juice, founder.juice], [100, 20, 4]);
     addjuice(member, -50, -50);
     expect([member.juice, recruiter.juice, founder.juice], [75, 15, 3]);
-    addjuice(member, 50, 100);
+    addjuice(member, 50, 150);
     expect(member.juice, 150);
     addjuice(member, -200, 100);
     expect(member.juice, 100);
@@ -87,23 +86,14 @@ void main() {
     expect(GameRules.fromSave(<String, dynamic>{}).juiceChange(10), 10);
   });
 
-  test('one direct ceiling can raise and lower different activity caps', () {
+  test('each reward uses its own activity ceiling', () {
     final member = Creature();
     addjuice(member, 200, 10);
     expect(member.juice, 10);
-    gameState.rules[Rule.juiceRewardCap] = 80;
+    addjuice(member, 200, 80);
+    expect(member.juice, 80);
     addjuice(member, 200, 10);
     expect(member.juice, 80);
-    member.juice = 0;
-    addjuice(member, 200, 1000);
-    expect(member.juice, 80);
-    gameState.rules[Rule.juiceRewardCap] = 0;
-    addjuice(member, 50, 1000);
-    expect(member.juice, 80);
-    addjuice(member, -200, -50);
-    expect(member.juice, -50);
-    addjuice(member, 200, 1000);
-    expect(member.juice, 0);
   });
 
   test('legacy Juice entries do not invalidate other INI settings', () {
@@ -112,7 +102,6 @@ void main() {
 [juice]
 juiceRankPercent = 200
 juiceGainPercent = 150
-juiceCapPercent = 50
 juiceCouragePercent = 125
 ''', onLegacyJuice: () => warned = true);
     expect(warned, isTrue);

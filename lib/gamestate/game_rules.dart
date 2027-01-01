@@ -1,7 +1,7 @@
 import 'package:lcs_new_age/utils/lcsrandom.dart';
 
 // Older presets and exported XML include these keys even at stock settings.
-const retiredJuiceRules = {'juiceCapPercent', 'juiceRankPercent'};
+const retiredJuiceRules = {'juiceRankPercent'};
 
 /// Categories used in the rule reference and gameplay.ini.
 enum RuleGroup {
@@ -303,14 +303,6 @@ enum Rule {
     500,
     "Scale penalties and direct losses. Zero disables losses, including separation decay. Alignment resets still apply.",
     unit: RuleUnit.percent,
-  ),
-  juiceRewardCap(
-    RuleGroup.juice,
-    "Juice reward cap",
-    -1,
-    -1,
-    1000,
-    "Set one Juice ceiling for all rewards (0 to 1000). Reset to -1 for each activity's own cap. Existing Juice and loss floors are unchanged.",
   ),
   juiceAttributeBonusPercent(
     RuleGroup.juice,
@@ -2919,11 +2911,6 @@ class GameRules {
   int scale(Rule rule, num amount) {
     final percent = this[rule];
     return percent == 100 ? amount.round() : (amount * percent / 100).round();
-  }
-
-  int juiceCap(int activityCap) {
-    final cap = this[Rule.juiceRewardCap];
-    return cap == -1 ? activityCap : cap;
   }
 
   int juiceChange(int amount) =>
