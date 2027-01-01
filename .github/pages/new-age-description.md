@@ -1,0 +1,3 @@
+This fork of **Liberal Crime Squad: New Age 1.5.6** improves save recovery, combat, and chases. You can customize campaign rules, adjust Juice and combat rewards, and load XML mods. [Play in your browser](https://brian-otten.github.io/lcs-new-age/new-age/) or, on Windows, install Python 3.9 or later, extract the [playable ZIP](https://github.com/Brian-Otten/lcs-new-age/releases/download/@@TAG@@/@@ZIP@@), and run `Play New Age.cmd`.
+
+This independent AI-made fork builds on New Age by Ashley S. Fox and the New Age contributors, based on the original Liberal Crime Squad by Tarn Adams and the LCS community.

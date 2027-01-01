@@ -156,9 +156,13 @@ def launcher(selected):
 
 
 def main():
+    from new_age import check_bundle, check_release
+
     pages = json.loads(subprocess.check_output(
         ["gh", "api", "--paginate", "--slurp", f"repos/{REPO}/releases?per_page=100"]))
-    selected = latest(r for page in pages for r in page)
+    releases = [r for page in pages for r in page]
+    selected = latest(releases)
+    source = check_release(releases, selected["new-age"])
     print(json.dumps(selected, indent=2))
     if os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch" and unchanged(selected):
         print("Both published releases are already live.")
@@ -169,6 +173,8 @@ def main():
             archive = Path(temp) / (game + ".zip")
             download(asset, archive)
             extract(archive, game, OUTPUT / game)
+            if game == "new-age":
+                check_bundle(OUTPUT / game, source)
             prepare_web(game, OUTPUT / game)
     launcher(selected)
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
