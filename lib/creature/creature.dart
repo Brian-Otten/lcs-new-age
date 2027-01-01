@@ -238,7 +238,8 @@ class Creature {
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool get human => body is HumanoidBody && !type.animal && !type.tank;
   @JsonKey(includeFromJson: false, includeToJson: false)
-  Weapon get weapon => equippedWeapon ?? body.naturalWeapon;
+  Weapon get weapon =>
+      type.animal ? body.naturalWeapon : equippedWeapon ?? body.naturalWeapon;
   @JsonKey(includeFromJson: false, includeToJson: false)
   Clothing get clothing => equippedClothing ?? body.naturalArmor;
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -421,6 +422,7 @@ class Creature {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool get hasThrownWeapon =>
+      !type.animal &&
       equippedWeapon == null &&
       spareAmmo?.isWeapon == true &&
       (spareAmmo!.type as WeaponType).thrown &&
@@ -860,6 +862,7 @@ class Creature {
     int magsOfAmmo, {
     List<Item>? lootPile,
   }) {
+    if (type.animal) return;
     dropWeaponAndAmmo(lootPile: lootPile);
     if (weaponTypeString == "WEAPON_NONE" || weaponTypeString.isEmpty) return;
     WeaponType? weaponType = weaponTypes[weaponTypeString];
@@ -887,6 +890,7 @@ class Creature {
   }
 
   void giveWeapon(Weapon weapon, [List<Item>? lootPile]) {
+    if (type.animal) return;
     debugPrint(
       "Give weapon: ${weapon.getName()}, stackSize: ${weapon.stackSize}",
     );
@@ -936,6 +940,7 @@ class Creature {
   }
 
   void takeAmmo(Ammo ammo, List<Item>? lootPile, int count) {
+    if (type.animal) return;
     if (weapon.type.acceptsAmmo(ammo.type)) {
       Item? spare = spareAmmo;
       final capacity = 9 * weapon.type.ammoCapacity;

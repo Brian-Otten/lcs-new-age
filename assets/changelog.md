@@ -1,3 +1,6 @@
+## New Age - Animal equipment
+* Animals can wear armor. Weapons and ammunition from older saves return to squad inventory or storage on load.
+
 ## New Age — Animal starting skills
 * Guard dogs start with 4-5 Martial Arts and 2 Dodge. Genetic monsters start with 6-8 in each, subject to their skill limits. Existing animals keep their skills.
 

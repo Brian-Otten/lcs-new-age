@@ -143,7 +143,7 @@ class ShopItem extends ShopOption {
           Ammo i = Ammo(itemId);
           i.stackSize = i.type.boxSize;
           buyer.takeAmmo(i, buyer.base?.loot, i.stackSize);
-          if (i.stackSize > 0) buyer.base?.loot.add(i);
+          if (i.stackSize > 0) (buyer.base?.loot ?? customers.loot).add(i);
         case "ARMOR":
           Clothing i = Clothing(itemId);
           buyer.giveArmor(i, buyer.base?.loot);

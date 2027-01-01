@@ -606,9 +606,24 @@ int compareVersionStrings(String a, String b) {
   return 0;
 }
 
+// Move the original stacks (including loaded rounds) only on actual load.
+void returnAnimalEquipment() {
+  for (final animal in poolAndProspects.followedBy(encounter)) {
+    if (!animal.type.animal ||
+        (animal.equippedWeapon == null && animal.spareAmmo == null)) continue;
+    final storage = animal.squad?.loot ??
+        animal.base?.loot ??
+        activeSafehouse?.loot ??
+        sites.firstWhereOrNull((s) => s.isSafehouse)?.loot ??
+        animal.site?.loot;
+    if (storage != null) animal.dropWeaponAndAmmo(lootPile: storage);
+  }
+}
+
 void applyBugFixes(String version) {
   gameState.uniqueCreatures.syncWithPool();
   resolveRecruiters();
+  returnAnimalEquipment();
   if (compareVersionStrings(version, "1.0.5") < 0) {
     // Fix for the bug where CCS safehouses don't get marked as such if you
     // play in "We Didn't Start The Fire" mode
