@@ -14,7 +14,7 @@ Our focus is on keeping long campaigns playable.
 
 ## Custom campaigns
 
-Choose **N** to set the starting world, founder, economy and difficulty. **T** searches the major rules and **D** selects a scenario. Use **O → G** to save future defaults. You can also import [a sample campaign](mods/head_start.json).
+Choose **N** to set the starting world, founder, economy and difficulty. **T** searches the major rules. **D** lists the default scenario and any scenarios added by XML mods. Use **O → G** to save future defaults. You can also import [a sample campaign](mods/head_start.json).
 
 For [advanced settings](mods/README.md#advanced-settings), edit `gameplay.ini` beside **Play New Age.cmd** or in the deployed web root. Remove the leading `;` from a setting, change the number and reopen **N**. Active entries override presets and XML for new campaigns. Existing campaigns keep their own rules. See the [template](web/gameplay.ini) and [full rule reference](mods/RULES.md).
 

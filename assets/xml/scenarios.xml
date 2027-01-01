@@ -3,38 +3,4 @@
        The default row is offered on N before you choose a different scenario. -->
   <scenario idname="default" name="Current XML defaults"
             description="Use the starting rules supplied by the active XML files."/>
-  <scenario idname="community" name="Community organizers"
-            description="Your first volunteers know the city. Start with a van and supplies."
-            vehicle="VAN" maps="city">
-    <rule idname="startingCash" value="1200"/>
-    <rule idname="startingRations" value="60"/>
-    <rule idname="founderRecruitBonus" value="9"/>
-    <rule idname="startingApproval" value="20"/>
-    <skill idname="persuasion" value="4"/>
-    <skill idname="driving" value="3"/>
-  </scenario>
-  <scenario idname="school" name="Night school"
-            description="Classes are free and skills grow faster. The CCS stays out of play.">
-    <rule idname="classFee" value="0"/>
-    <rule idname="skillXpPercent" value="175"/>
-    <rule idname="opposition" value="0"/>
-    <rule idname="startingCash" value="350"/>
-    <skill idname="teaching" value="5"/>
-  </scenario>
-  <scenario idname="siege" name="Under siege"
-            description="The CCS is already active. Start with defenses and emergency fuel."
-            upgrades="fortify cameras generator">
-    <rule idname="opposition" value="2"/>
-    <rule idname="initiative" value="1"/>
-    <rule idname="startingDiesel" value="20"/>
-    <rule idname="startingRations" value="45"/>
-    <rule idname="startingFame" value="30"/>
-  </scenario>
-  <scenario idname="debt" name="Deep in debt"
-            description="Medical debt, costly treatment and no birthday windfall.">
-    <rule idname="startingDebt" value="8000"/>
-    <rule idname="birthdaySavings" value="0"/>
-    <rule idname="hospitalBillPercent" value="150"/>
-    <law idname="healthcare" value="archConservative"/>
-  </scenario>
 </scenarios>

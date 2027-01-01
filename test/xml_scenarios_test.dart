@@ -43,6 +43,7 @@ const example = '''
       <supply idname="BOOK" value="3"/>
       <answer idname="birth" value="a"/>
     </scenario>
+    <scenario idname="custom"/>
   </scenarios>
   <loot>
     <loottype idname="BOOK"><name>Handbook</name><stackable>true</stackable></loottype>
@@ -72,6 +73,7 @@ void main() {
     for (final rule in Rule.values) {
       expect(table[rule.name]!.getAttribute('value'), rule.standard.toString());
     }
+    expect(campaignScenarios.keys, ['default']);
     expect(campaignScenarios['default']!.source, CampaignPreset().encode());
   });
 
@@ -103,7 +105,7 @@ void main() {
       await xml.saveDefaults();
       expect((await CampaignPreset.loadDefaults()).rules[Rule.classFee], 17);
       expect(campaignScenarios['default']!.create().rules[Rule.classFee], 10);
-      expect(campaignScenarios['community']!.create().rules[Rule.classFee], 10);
+      expect(campaignScenarios['custom']!.create().rules[Rule.classFee], 10);
       expect(
         GameState.fromJson(stockSave).rules[Rule.classFee],
         Rule.classFee.standard,
@@ -124,7 +126,7 @@ void main() {
     'scenarios support cancel, confirmation, further edits and page navigation',
     () async {
       final extra = List.generate(
-        5,
+        7,
         (i) =>
             '<scenario idname="extra$i"><rule idname="startingCash" value="${500 + i}"/></scenario>',
       ).join();
@@ -147,10 +149,10 @@ void main() {
       ]);
       console = input;
       final preset = (await campaignOptions())!;
-      expect(preset.rules[Rule.startingCash], 503);
+      expect(preset.rules[Rule.startingCash], 507);
       expect(
-        campaignScenarios['extra2']!.create().rules[Rule.startingCash],
-        502,
+        campaignScenarios['extra6']!.create().rules[Rule.startingCash],
+        506,
       );
       expect(input.keys, isEmpty);
     },
@@ -160,7 +162,7 @@ void main() {
     'a custom scenario can refer to a city and starting site added by its own file',
     () async {
       prepare(File('mods/rose_city.xml').readAsStringSync()).publish();
-      console = _Input(['d', 'f', 'y', 'Enter']);
+      console = _Input(['d', 'b', 'y', 'Enter']);
       final selected = (await setupNewGame())!;
       expect(selected.city, 'PDX');
       expect(selected.base, SiteType.internetCafe);
