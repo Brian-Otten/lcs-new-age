@@ -2,6 +2,16 @@
 part of '../../simulation.dart';
 
 extension CombatChaseRules on TerraSimulation {
+  Future<void> resolveArrestInjury(Creature prisoner) async {
+    if (prisoner.blood > 0) return;
+    await prisoner.die();
+    if (prisoner.type == CREATURE_TERRAVITAE_LEADER) {
+      newsStories.add(
+        tvLeaderDiesStory(prisoner, TVDEATH_KILLED_DURING_ARREST)!,
+      );
+    }
+  }
+
   Future<bool> chaseSequence() async {
     int p = 0;
     int chasenum = 0;
@@ -216,6 +226,7 @@ extension CombatChaseRules on TerraSimulation {
               continue;
             }
             activeSquad!.squad[p]!.carId = -1;
+            activeSquad!.squad[p]!.isDriver = 0;
           }
           return await footChase();
         } else if (c == Key.p) {
@@ -331,6 +342,7 @@ extension CombatChaseRules on TerraSimulation {
               pool[p].wound[w] &= ~WOUND_BLEEDING;
             }
           }
+          chase.clean();
           mode = GAMEMODE_BASE;
           // Make sure all possible exist of the chase have the nextMessage() call
           // to ensure that the gamelog is split properly into blocks.
@@ -894,27 +906,17 @@ extension CombatChaseRules on TerraSimulation {
               addText(" is seized, ", gameLog);
               if (activeSquad!.squad[p]!.blood <= 60) {
                 addText("thrown to the ground, and beaten to death!", gameLog);
-                gameLog.newline();
-              } else {
-                addText("thrown to the ground, and beaten senseless!", gameLog);
                 activeSquad!.squad[p]!.setLiberalDeath(
                   LIBERALDEATH_COMBAT_GENERAL,
                 );
                 gameLog.newline();
+              } else {
+                addText("thrown to the ground, and beaten senseless!", gameLog);
+                gameLog.newline();
               }
               activeSquad!.squad[p]!.blood -= 60;
           }
-          if (activeSquad!.squad[p]!.blood <= 0) {
-            await activeSquad!.squad[p]!.die();
-          }
-          if (activeSquad!.squad[p]!.type == CREATURE_TERRAVITAE_LEADER) {
-            newsStories.add(
-              tvLeaderDiesStory(
-                activeSquad!.squad[p],
-                TVDEATH_KILLED_DURING_ARREST,
-              )!,
-            );
-          }
+          await resolveArrestInjury(activeSquad!.squad[p]!);
           await captureCreature(activeSquad!.squad[p]!);
           for (int i = p + 1, j = p; i < 6; i++, j++) {
             activeSquad!.squad[j] = activeSquad!.squad[i];
@@ -1045,6 +1047,9 @@ extension CombatChaseRules on TerraSimulation {
   }
 
   Future<void> makeChasers(int siteType, int siteCrime) async {
+    // Solo activities can start a new pursuit without a site transition.
+    chase.clean();
+    chase.canpullover = 0;
     for (int e = 0; e < ENCMAX; e++) {
       encounters[e].exists = false;
     }
@@ -1055,7 +1060,6 @@ extension CombatChaseRules on TerraSimulation {
     int n = 0;
     String cartype = '';
     int pnum = 0;
-    chase.canpullover = 0;
     // 50% of CCS harassing your teams once they reach the
     // "attacks" stage (but not for activities, which are
     // law enforcement response specific)
@@ -1573,6 +1577,7 @@ extension CombatChaseRules on TerraSimulation {
         continue;
       }
       activeSquad!.squad[p]!.carId = -1;
+      activeSquad!.squad[p]!.isDriver = 0;
     }
   }
 
@@ -1627,6 +1632,7 @@ extension CombatChaseRules on TerraSimulation {
       }
       activeSquad!.squad[p]!.squadId = -1;
       activeSquad!.squad[p]!.carId = -1;
+      activeSquad!.squad[p]!.isDriver = 0;
       activeSquad!.squad[p]!.location = ps;
       activeSquad!.squad[p]!.dropWeaponsAndClips(null);
       activeSquad!.squad[p]!.activity.type = ACTIVITY_NONE;
@@ -1697,6 +1703,7 @@ extension CombatChaseRules on TerraSimulation {
     nextSquadId++;
     cr.squadId = sq.squad[0]!.squadId;
     cr.carId = -1;
+    cr.isDriver = 0;
     final Squad? oact = activeSquad;
     final selected = partyStatus < 0 ? null : oact?.squad[partyStatus];
     activeSquad = sq;
@@ -1721,7 +1728,8 @@ extension CombatChaseRules on TerraSimulation {
     partyStatus = 0;
     final ret = await chaseSequence();
     finishSoloChase(cr, sq, oact, selected, oldsqid, ret);
-    if (ret) cr.carId = -1;
+    cr.carId = -1;
+    cr.isDriver = 0;
     gameLog.nextMessage();
     return ret;
   }

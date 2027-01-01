@@ -2,6 +2,18 @@
 part of '../../simulation.dart';
 
 extension CombatFightRules on TerraSimulation {
+  bool igniteAttackTile() {
+    final tile = levelMap[locx][locy][locz];
+    const blocked =
+        SITEBLOCK_FIRE_END |
+        SITEBLOCK_FIRE_PEAK |
+        SITEBLOCK_FIRE_START |
+        SITEBLOCK_DEBRIS;
+    if (tile.flag & blocked != 0) return false;
+    tile.flag |= SITEBLOCK_FIRE_START;
+    return true;
+  }
+
   Future<void> youAttack(int playerAimChoice) async {
     foughtThisRound = 1;
     final wasalarm = siteAlarm;
@@ -799,11 +811,7 @@ extension CombatFightRules on TerraSimulation {
           rng.draw(100) < attackUsed.fire.chance &&
           nofire == 0) {
         // Fire!
-        if (levelMap[locx][locy][locz].flag & SITEBLOCK_FIRE_END == 0 ||
-            levelMap[locx][locy][locz].flag & SITEBLOCK_FIRE_PEAK == 0 ||
-            levelMap[locx][locy][locz].flag & SITEBLOCK_FIRE_START == 0 ||
-            levelMap[locx][locy][locz].flag & SITEBLOCK_DEBRIS == 0) {
-          levelMap[locx][locy][locz].flag |= SITEBLOCK_FIRE_START;
+        if (igniteAttackTile()) {
           siteCrime += 3;
           addJuice(a, 5, 500);
           criminalizeParty(LAWFLAG_ARSON);
@@ -2309,11 +2317,6 @@ extension CombatFightRules on TerraSimulation {
             if (activeSquad!.squad[p] == t) {
               await activeSquad!.squad[p]!.die();
               activeSquad!.squad[p]!.setLiberalDeath(LIBERALDEATH_CONVERTED);
-              addText("Creature type ");
-              addText(activeSquad!.squad[p]!.type);
-              addText("Terra Vitae Leader type ");
-              addText(CREATURE_TERRAVITAE_LEADER);
-              await readKey();
               if (activeSquad!.squad[p]!.type == CREATURE_TERRAVITAE_LEADER) {
                 newsStories.add(
                   tvLeaderDiesStory(activeSquad!.squad[p], TVDEATH_CONVERTED)!,
