@@ -5166,6 +5166,22 @@ extension DailySiegeRules on TerraSimulation {
     return false;
   }
 
+  void rewardTerraVitaeDefense(int amount) {
+    // Older saves can already exceed the 1000-point encounter roll.
+    if (terraVitaeJuice < 1000) {
+      terraVitaeJuice = math.min(1000, terraVitaeJuice + amount);
+    }
+  }
+
+  void reportTerraVitaeSiegeDeath(int site, int cause) {
+    final story = tvLeaderDiesStory(
+      uniqueCreatures.tvLeader(),
+      cause,
+      sourceSite: site,
+    );
+    if (story != null) newsStories.add(story);
+  }
+
   Future<bool> resolveSiegeTerraVitae(
     int battlefield,
     int attacker,
@@ -5381,7 +5397,7 @@ extension DailySiegeRules on TerraSimulation {
       assassinresistance += math.max(4, assaultresistance ~/ 2);
       // More juice if defended against attack in the wilderness
       if (battlefield == SITE_OUTDOOR_WILDERNESS) {
-        terraVitaeJuice = math.max(terraVitaeJuice + 50, 1000);
+        rewardTerraVitaeDefense(50);
         await checkMovieInspiration(
           75,
           GENRE_SUPERHERO,
@@ -5393,7 +5409,7 @@ extension DailySiegeRules on TerraSimulation {
           1,
         );
       } else {
-        terraVitaeJuice = math.max(terraVitaeJuice + 25, 1000);
+        rewardTerraVitaeDefense(25);
         await checkMovieInspiration(
           50,
           GENRE_SPY,
@@ -5419,21 +5435,17 @@ extension DailySiegeRules on TerraSimulation {
           break;
         default:
           // First substep: news story - this has to go first before names are changed!
+          final int cause;
           if (attacker == SIEGE_POLICE && escalation == 3) {
-            tvLeaderDiesStory(uniqueCreatures.tvLeader(), TVDEATH_AIRFORCE);
+            cause = TVDEATH_AIRFORCE;
           } else if (attacker == SIEGE_FIREMEN) {
-            tvLeaderDiesStory(uniqueCreatures.tvLeader(), TVDEATH_BURNED);
+            cause = TVDEATH_BURNED;
           } else if (assassinpower >= assassinresistance + rng.draw(12)) {
-            tvLeaderDiesStory(
-              uniqueCreatures.tvLeader(),
-              TVDEATH_COMBAT_SHOT_HEAD,
-            );
+            cause = TVDEATH_COMBAT_SHOT_HEAD;
           } else {
-            tvLeaderDiesStory(
-              uniqueCreatures.tvLeader(),
-              TVDEATH_COMBAT_SHOT_HEART,
-            );
+            cause = TVDEATH_COMBAT_SHOT_HEART;
           }
+          reportTerraVitaeSiegeDeath(findGlobalSite(battlefield), cause);
           // Second substep: announcement and housekeeping.
           setColor(COLOR_RED, COLOR_BLACK, true, false);
           addText("Terra Vitae leader ", gameLog);
@@ -5444,7 +5456,7 @@ extension DailySiegeRules on TerraSimulation {
           await getKey();
       }
     } else {
-      terraVitaeJuice = math.max(terraVitaeJuice + 25, 1000);
+      rewardTerraVitaeDefense(25);
     }
     // Clear sieges
     for (int l = 0; l.toUnsigned(32) < locations.length; l++) {

@@ -2557,9 +2557,24 @@ extension SitesSpecialsRules on TerraSimulation {
     levelMap[locx][locy][locz].special = -1;
   }
 
+  Creature? trainWildernessScience() {
+    Creature? best;
+    int bestScore = 0;
+    for (final member in activeSquad!.squad.whereType<Creature>()) {
+      if (!member.alive) continue;
+      final score =
+          member.getSkill(SKILL_SCIENCE) +
+          member.getAttribute(ATTRIBUTE_INTELLIGENCE, true) ~/ 2;
+      if (best == null || score > bestScore) {
+        best = member;
+        bestScore = score;
+      }
+      member.train(SKILL_SCIENCE, 20, 99);
+    }
+    return best;
+  }
+
   Future<void> specialWildernessTree() async {
-    int bestsciencescore = 0;
-    int bestscienceperson = 0;
     int i = 0;
     int escapedifficulty = 0;
     while (true) {
@@ -2633,33 +2648,9 @@ extension SitesSpecialsRules on TerraSimulation {
         await alienationCheck(0);
         await noticeCheck(-1, DIFFICULTY_CHALLENGING);
         siteCrime += 10;
-        // Find the best science skill of the squad
-        i = 0;
-        bestscienceperson = 0;
-        bestsciencescore = 0;
-        for (; activeSquad!.squad[i] != null; i++) {
-          if (activeSquad!.squad[i]!.getSkill(SKILL_SCIENCE) +
-                  activeSquad!.squad[i]!.getAttribute(
-                        ATTRIBUTE_INTELLIGENCE,
-                        true,
-                      ) ~/
-                      2 >
-              bestsciencescore) {
-            bestsciencescore =
-                activeSquad!.squad[i]!.getSkill(SKILL_SCIENCE) +
-                activeSquad!.squad[i]!.getAttribute(
-                      ATTRIBUTE_INTELLIGENCE,
-                      true,
-                    ) ~/
-                    2;
-            bestscienceperson = i;
-          }
-          activeSquad!.squad[i]!.train(SKILL_SCIENCE, 20, 99);
-        }
-        if (activeSquad!.squad[bestscienceperson]!.skillCheck(
-          SKILL_SCIENCE,
-          DIFFICULTY_FORMIDABLE,
-        )) {
+        final scientist = trainWildernessScience();
+        if (scientist == null) return;
+        if (scientist.skillCheck(SKILL_SCIENCE, DIFFICULTY_FORMIDABLE)) {
           move(16, 1);
           addText(
             "You manage to save an endangered species! Hooray for the LCS!",
@@ -2672,10 +2663,7 @@ extension SitesSpecialsRules on TerraSimulation {
               (laws[LAW_BIODIVERSITY] + laws[LAW_CORPORATE]);
           siteStory!.crime.add(CRIME_SAVE_TREES);
           siteCrime += 5 * (1 + (laws[LAW_BIODIVERSITY].abs() == 2 ? 1 : 0));
-          if (!activeSquad!.squad[bestscienceperson]!.skillCheck(
-            SKILL_STEALTH,
-            escapedifficulty,
-          )) {
+          if (!scientist.skillCheck(SKILL_STEALTH, escapedifficulty)) {
             siteAlarm = 1;
             move(17, 1);
             if (laws[LAW_BIODIVERSITY] == -2) {
@@ -2735,10 +2723,7 @@ extension SitesSpecialsRules on TerraSimulation {
           await readKey();
           escapedifficulty =
               DIFFICULTY_HARD - (laws[LAW_BIODIVERSITY] + laws[LAW_CORPORATE]);
-          if (!activeSquad!.squad[bestscienceperson]!.skillCheck(
-            SKILL_STEALTH,
-            escapedifficulty,
-          )) {
+          if (!scientist.skillCheck(SKILL_STEALTH, escapedifficulty)) {
             siteAlarm = 1;
             move(17, 1);
             if (laws[LAW_BIODIVERSITY] == -2) {
@@ -3083,13 +3068,23 @@ extension SitesSpecialsRules on TerraSimulation {
     levelMap[locx][locy][locz].special = -1;
   }
 
+  Future<void> resolveTrapFatality(Creature victim) async {
+    await victim.die();
+    if (victim.type == CREATURE_TERRAVITAE_LEADER) {
+      newsStories.add(tvLeaderDiesStory(victim, TVDEATH_TRAP)!);
+    }
+    if (victim.align == ALIGN_LIBERAL) statDead++;
+    await freehostage(victim, 2);
+    victim.location = -1;
+    victim.squadId = -1;
+    activeSquad!.removeMember(victim);
+  }
+
   Future<void> specialEvilTrap() async {
     final evilindex = await uniqueCreatures.getSupervillainIndex(curSite, true);
     final eviltype = await uniqueCreatures.getSupervillainType(evilindex);
     bool trapevaded = true;
     int damage = 0;
-    addText("Trap here");
-    await readKey();
     if (eviltype == SUPERVILLAIN_TYPE_NOVILLAIN) {
       // No villains, no traps
       levelMap[locx][locy][locz].special = -1;
@@ -3135,14 +3130,8 @@ extension SitesSpecialsRules on TerraSimulation {
               } else {
                 addText(activeSquad!.squad[i]!.name);
                 addText(" falls victim to the deadly trap!");
-                await activeSquad!.squad[i]!.die();
-                if (activeSquad!.squad[i]!.type == CREATURE_TERRAVITAE_LEADER) {
-                  newsStories.add(
-                    tvLeaderDiesStory(activeSquad!.squad[i], TVDEATH_TRAP)!,
-                  );
-                }
-                activeSquad!.squad[i]!.location = -1;
-                activeSquad!.squad[i] = null;
+                await resolveTrapFatality(activeSquad!.squad[i]!);
+                i--; // The next member just moved into this slot.
               }
             }
             await getKey();
@@ -3350,166 +3339,77 @@ extension SitesSpecialsRules on TerraSimulation {
     }
   }
 
-  Future<void> specialMoviesLead() async {
-    int f = 0;
-    int i = 0;
-    int emptyforLCS = 0;
-    if (siteStory!.godeeplong == 0) {
-      siteStory!.godeeplong++;
-    }
-    // Step one: find a movie in the list!
-    if (films.isEmpty) {
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(16, 1);
-      addText(
-        "The star's office is empty! There must be no movies in production!",
-        gameLog,
-      );
-      gameLog.newline();
-      refresh();
-      await readKey();
-      return;
-    } else {
-      f = rng.draw(films.length);
-      i = 0;
-      for (; i.toUnsigned(32) < films.length; i++) {
-        f--;
-        if (f < 0) {
-          f = films.length - 1;
-        }
-        if (films[f].releasestage >= MOVIERELEASE_WRITING &&
-            films[f].releasestage <= MOVIERELEASE_EDITING) {
-          for (int p = 0; p.toUnsigned(32) < pool.length; p++) {
-            if (pool[p].id == films[f].leadid) {
-              emptyforLCS = 1;
-            }
-          }
-          if (emptyforLCS == 0) {
-            break;
-          }
-        }
-      }
-      if (i.toUnsigned(32) >= films.length) {
-        setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-        move(16, 1);
-        if (emptyforLCS == 0) {
-          addText(
-            "The star's office is empty! There must be no movies in production!",
-            gameLog,
-          );
-        } else {
-          addText(
-            "All of the studio's star actors are already sleepers for the LCS!",
-            gameLog,
-          );
-        }
-        gameLog.newline();
-        refresh();
-        await readKey();
-        return;
+  Future<void> specialMoviesLead() => _visitStudioRole(director: false);
+
+  Future<void> specialMoviesDirector() => _visitStudioRole(director: true);
+
+  Movie? findOpenMovieRole({required bool director}) {
+    if (films.isEmpty) return null;
+    int index = rng.draw(films.length);
+    for (int i = 0; i < films.length; i++) {
+      index = (index + films.length - 1) % films.length;
+      final film = films[index];
+      if (film.releasestage >= MOVIERELEASE_WRITING &&
+          film.releasestage <= MOVIERELEASE_EDITING &&
+          (director ? film.directorid : film.leadid) < 0) {
+        return film;
       }
     }
-    // If we're here, then we have a film
-    for (i = 0; i < ENCMAX; i++) {
-      encounters[i].exists = false;
-    }
-    if (films[f].leadid < 0) {
-      await makeCreature(encounters[0], CREATURE_ACTOR);
-      await makeCreature(encounters[1], CREATURE_MERC);
-      await makeCreature(encounters[2], CREATURE_MERC);
-      encounters[0].name.setText("Lead Star");
-      encounters[0].align = ALIGN_CONSERVATIVE;
-      films[f].leadid = encounters[0].id;
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(16, 1);
-      addText("The movie's lead actor is in ", gameLog);
-      addText(encounters[0].hisher());
-      addText(" suite, along with two burly bodyguards!");
-      gameLog.newline();
-      printencounter();
-      refresh();
-      await readKey();
-    }
+    return null;
   }
 
-  Future<void> specialMoviesDirector() async {
-    int f = 0;
-    int i = 0;
-    int emptyforLCS = 0;
+  Future<void> _visitStudioRole({required bool director}) async {
     if (siteStory!.godeeplong == 0) {
       siteStory!.godeeplong++;
     }
-    // Step one: find a movie in the list!
-    if (films.isEmpty) {
+    final film = findOpenMovieRole(director: director);
+    if (film == null) {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       move(16, 1);
       addText(
-        "The director's office is empty! There must be no movies in production!",
+        director
+            ? "The director's office is empty!"
+            : "The star's office is empty!",
         gameLog,
       );
       gameLog.newline();
       refresh();
       await readKey();
       return;
+    }
+    for (final encounter in encounters) {
+      encounter.exists = false;
+    }
+    await makeCreature(
+      encounters[0],
+      director ? CREATURE_DIRECTOR : CREATURE_ACTOR,
+    );
+    await makeCreature(encounters[1], CREATURE_MERC);
+    await makeCreature(encounters[2], CREATURE_MERC);
+    encounters[0].align = ALIGN_CONSERVATIVE;
+    if (director) {
+      film.directorid = encounters[0].id;
     } else {
-      f = rng.draw(films.length);
-      i = 0;
-      for (; i.toUnsigned(32) < films.length; i++) {
-        f--;
-        if (f < 0) {
-          f = films.length - 1;
-        }
-        if (films[f].releasestage >= MOVIERELEASE_WRITING &&
-            films[f].releasestage <= MOVIERELEASE_EDITING) {
-          for (int p = 0; p.toUnsigned(32) < pool.length; p++) {
-            if (pool[p].id == films[f].leadid) {
-              emptyforLCS = 1;
-            }
-          }
-          if (emptyforLCS == 0) {
-            break;
-          }
-        }
-      }
-      if (i.toUnsigned(32) >= films.length) {
-        setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-        move(16, 1);
-        if (emptyforLCS == 0) {
-          addText(
-            "The director's office is empty! There must be no movies in production!",
-            gameLog,
-          );
-        } else {
-          addText(
-            "All of the studio's directors are already sleepers for the LCS!",
-            gameLog,
-          );
-        }
-        gameLog.newline();
-        refresh();
-        await readKey();
-        return;
-      }
+      encounters[0].name.setText("Lead Star");
+      film.leadid = encounters[0].id;
     }
-    // If we're here, then we have a film
-    for (i = 0; i < ENCMAX; i++) {
-      encounters[i].exists = false;
-    }
-    if (films[f].leadid < 0) {
-      await makeCreature(encounters[0], CREATURE_DIRECTOR);
-      await makeCreature(encounters[1], CREATURE_MERC);
-      await makeCreature(encounters[2], CREATURE_MERC);
-      encounters[0].align = ALIGN_CONSERVATIVE;
-      films[f].directorid = encounters[0].id;
-      setColor(COLOR_WHITE, COLOR_BLACK, true, false);
-      move(16, 1);
-      addText("The movie's director is in ", gameLog);
-      addText(encounters[0].hisher());
-      addText(" office, along with two burly bodyguards!");
-      gameLog.newline();
-      printencounter();
-      refresh();
-      await readKey();
-    }
+    setColor(COLOR_WHITE, COLOR_BLACK, true, false);
+    move(16, 1);
+    addText(
+      director
+          ? "The movie's director is in "
+          : "The movie's lead actor is in ",
+      gameLog,
+    );
+    addText(encounters[0].hisher());
+    addText(
+      director
+          ? " office, along with two burly bodyguards!"
+          : " suite, along with two burly bodyguards!",
+    );
+    gameLog.newline();
+    printencounter();
+    refresh();
+    await readKey();
   }
 }

@@ -2096,6 +2096,15 @@ extension SitesEncountersRules on TerraSimulation {
     }
   }
 
+  int? revolutionarySiegeUnit(int site) {
+    final army = getArmyForLocation(site);
+    if (army < 0 || army >= revolutionaryArmies.length) return null;
+    // The original loop overwrote each slot with the last eligible unit.
+    final units = revolutionaryArmies[army].creatures;
+    final unit = units.lastIndexWhere((enabled) => enabled != 0);
+    return unit < 0 ? null : unit;
+  }
+
   Future<int> addsiegeencounter(int type) async {
     int num = 0;
     int freeslots = 0;
@@ -2227,14 +2236,9 @@ extension SitesEncountersRules on TerraSimulation {
                     await makeCreature(encounters[e], CREATURE_CHEERLEADER);
                   }
                 case SIEGE_REVOLUTIONARYARMY:
-                  for (int i = 0; i < CREATURENUM; i++) {
-                    if (revolutionaryArmies[locations[locations[curSite].city]
-                                .armyController]
-                            .creatures[i] !=
-                        0) {
-                      await makeCreature(encounters[e], i);
-                    }
-                  }
+                  final unit = revolutionarySiegeUnit(curSite);
+                  if (unit == null) return 0;
+                  await makeCreature(encounters[e], unit);
                 default:
                   addText("Siege type ");
                   addText(locations[curSite].siege.siegetype);
