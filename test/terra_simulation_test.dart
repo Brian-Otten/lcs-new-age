@@ -20,6 +20,7 @@ final class _Player extends SimulationHost {
   final bool rejectSave;
   final tracks = <String?>[];
   int consumed = 0;
+  void Function()? beforeExit;
   int commits = 0;
   int lastPrompt = 0;
   late Uint8List screen;
@@ -37,7 +38,9 @@ final class _Player extends SimulationHost {
   Future<int> readKey() async {
     if (consumed == keys.length) throw StateError('Unexpected prompt');
     lastPrompt = getCrc32(screen);
-    return keys.codeUnitAt(consumed++);
+    final key = keys.codeUnitAt(consumed++);
+    if (consumed == keys.length && key == 120) beforeExit?.call();
+    return key;
   }
 
   @override
@@ -75,6 +78,35 @@ void main() {
       for (final file in Directory('terra/art').listSync().whereType<File>())
         'art/${file.uri.pathSegments.last}': file.readAsBytesSync(),
     };
+  });
+
+  test('secret mission progress survives exit and a second save', () async {
+    final player = _Player(_first);
+    final game = TerraSimulation(player, files, initialSeed: 12345678);
+    final counts = List.generate(SKILLNUM, (i) => i + 1);
+    counts[SKILL_DRIVING] = 65539;
+    player.beforeExit = () => game.necDefeats.setAll(0, counts);
+    await game.run();
+    var saved = player.saved;
+    for (var i = 0; i < 2; i++) {
+      final next = _Player(' x');
+      final loaded = TerraSimulation(next, files, restored: saved);
+      await loaded.run();
+      expect(loaded.necDefeats, counts);
+      saved = next.saved;
+    }
+    final partial = Map.of(saved);
+    partial[_slot] = Uint8List.sublistView(
+      saved[_slot]!,
+      0,
+      saved[_slot]!.length - 1,
+    );
+    final rejected = _Player(' ');
+    await expectLater(
+      TerraSimulation(rejected, files, restored: partial).run(),
+      throwsFormatException,
+    );
+    expect(rejected.commits, 0);
   });
 
   group('day one site visits', () {

@@ -149,10 +149,41 @@ extension _CampaignStorage on TerraSimulation {
     });
     _culture(io);
     _civilWar(io);
+    _missionProgress(io);
     if (io.reading) {
       vehicles.removeWhere(
         (vehicle) => vehicleTypeIndex(vehicle.vtypeidname()) < 0,
       );
+    }
+  }
+
+  // The legacy 40705 header ends halfway through the ninth counter. Older
+  // readers stop after the armies. Append only the missing part, and only
+  // when necessary, so ordinary saves still match the original byte for byte.
+  void _missionProgress(_Archive io) {
+    const marker = 0x3143454e; // NEC1 in little-endian order
+    const split = SKILLNUM ~/ 4;
+    if (io.reading) {
+      if (io.remaining == 0) return;
+      if (io.i32() != marker || io.remaining != (SKILLNUM - split) * 4) {
+        throw const FormatException('Invalid secret mission progress.');
+      }
+      final high = io.i32();
+      if (high < 0 || high > 0x7fff) {
+        throw const FormatException('Invalid secret mission count.');
+      }
+      necDefeats[split] |= high << 16;
+    } else {
+      final high = necDefeats[split] >> 16;
+      if (high == 0 && necDefeats.skip(split + 1).every((n) => n == 0)) return;
+      io.i32(marker);
+      io.i32(high);
+    }
+    for (var i = split + 1; i < SKILLNUM; i++) {
+      necDefeats[i] = io.i32(necDefeats[i]);
+      if (necDefeats[i] < 0) {
+        throw const FormatException('Invalid secret mission count.');
+      }
     }
   }
 
