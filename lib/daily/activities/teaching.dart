@@ -74,7 +74,7 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
     // Check funds
     final totalCost = teachingCost(teacher.activity.type, workload: workload);
     if (ledger.funds < totalCost) {
-      await showMessage(
+      await activityNotice(
         "${teacher.name} couldn't afford the supplies to run their class.",
       );
       continue;
@@ -109,7 +109,7 @@ Future<void> doActivityTeach(List<Creature> teachers) async {
       }
     }
     if (workload == 0) {
-      await showMessage(
+      await activityNotice(
         "${teacher.name} has no students and will stop ${teacher.activity.description}.",
       );
       teacher.activity = Activity(ActivityType.none);

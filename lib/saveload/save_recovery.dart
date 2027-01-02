@@ -18,7 +18,7 @@ class CampaignAutosave {
   void resume() => _skipForcedWaits = false;
 
   /// Return whether the requested exit or day change may proceed.
-  Future<bool> before(SaveAction action) async {
+  Future<bool> before(SaveAction action, {void Function()? onFailure}) async {
     final forced = action == SaveAction.forcedWait;
     if (forced && _skipForcedWaits) return true;
     while (true) {
@@ -26,6 +26,7 @@ class CampaignAutosave {
         await save();
         return true;
       } catch (error) {
+        onFailure?.call();
         final key = await _recover(action, saveErrorMessage(error));
         if (key == Key.r) continue;
         if (key != Key.w) return false;

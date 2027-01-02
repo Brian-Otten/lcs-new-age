@@ -20,6 +20,6 @@ Future<void> doActivitySleeperJoinLCS(List<Creature> people) async {
     p.activity = Activity.none();
     p.sleeperAgent = false;
     p.location = p.base = location;
-    await showMessage("${p.name} is reporting in at the ${location.name}.");
+    await activityNotice("${p.name} is reporting in at the ${location.name}.");
   }
 }

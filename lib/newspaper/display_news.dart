@@ -27,6 +27,7 @@ import 'package:lcs_new_age/saveload/load_cpc_images.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> displayStory(NewsStory ns, View? header) async {
   bool liberalguardian = ns.publication == Publication.liberalGuardian;
@@ -814,6 +815,7 @@ Future<void> displayStory(NewsStory ns, View? header) async {
       displayNewsStory(story, storyXStart, storyXEnd, 3, ns);
   }
 
+  if (MonthWait.current != null) return;
   int c;
   do {
     c = await getKey();

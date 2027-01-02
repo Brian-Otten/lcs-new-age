@@ -5,6 +5,7 @@ import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/activities/courses.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/ledger.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> doActivityTakeClasses(List<Creature> students) async {
   final fee = gameState.rules[Rule.classFee];
@@ -14,7 +15,7 @@ Future<void> doActivityTakeClasses(List<Creature> students) async {
 
     if (student.skill(skill) >= gameState.rules[Rule.classLevelLimit] ||
         !courses[ActivityType.takeClass]!.containsKey(skill)) {
-      await showMessage(
+      await activityNotice(
         "${student.name} can't find any classes at $hisHer level in ${skill.displayName}.",
       );
       student.activity = Activity.none();
@@ -22,7 +23,10 @@ Future<void> doActivityTakeClasses(List<Creature> students) async {
     }
 
     if (!_maxed(student, skill)) {
-      if (ledger.funds < fee) break;
+      if (ledger.funds < fee) {
+        MonthWait.current?.note('Classes paused for lack of funds.');
+        break;
+      }
       ledger.subtractFunds(fee, Expense.training);
       final xp =
           gameState.rules[Rule.classXp] -
@@ -36,7 +40,7 @@ Future<void> doActivityTakeClasses(List<Creature> students) async {
           < 8 => "an advanced",
           _ => "a high-level",
         };
-        await showMessage(
+        await activityNotice(
           "${student.name} has passed $level class in ${skill.displayName}.",
         );
         student.skillUp();
@@ -45,7 +49,7 @@ Future<void> doActivityTakeClasses(List<Creature> students) async {
 
     if (_maxed(student, skill)) {
       student.activity = Activity.none();
-      await showMessage(
+      await activityNotice(
         "${student.name} has reached $hisHer potential in ${skill.displayName}.",
       );
     }
@@ -63,7 +67,7 @@ Future<void> doActivityStudy(List<Creature> students) async {
         student.skillUp();
         if (student.skill(skill) < student.skillCap(skill)) {
           // Only if not maxed
-          await showMessage(
+          await activityNotice(
             "${student.name} has reached level ${student.skill(skill)} in ${skill.displayName}.",
           );
         }
@@ -72,7 +76,7 @@ Future<void> doActivityStudy(List<Creature> students) async {
 
     if (_maxed(student, skill)) {
       student.activity = Activity.none();
-      await showMessage(
+      await activityNotice(
         "${student.name} has reached $hisHer potential in ${skill.displayName}.",
       );
     }

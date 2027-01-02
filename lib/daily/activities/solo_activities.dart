@@ -24,13 +24,14 @@ import 'package:lcs_new_age/location/site.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> _selectRecruitTarget(Creature cr) async {
   erase();
   cr.activity = Activity(ActivityType.recruiting);
   if (recruitableCreatures.isEmpty) {
     cr.activity = Activity.none();
-    await showMessage("No recruitable professions are available.");
+    await activityNotice("No recruitable professions are available.");
     return;
   }
   await pagedInterface(
@@ -61,11 +62,13 @@ Future<void> soloActivities(bool disbanding) async {
     p.location ??= p.base;
     if (p.activity.type == ActivityType.streamGuardian &&
         p.base?.compound.videoRoom != true) {
+      MonthWait.current?.note("${p.name} needs a video studio to stream.");
       p.activity = Activity.none();
     }
     if ((p.activity.type == ActivityType.hacking ||
             p.activity.type == ActivityType.ccfraud) &&
         p.base?.compound.hackerDen != true) {
+      MonthWait.current?.note("${p.name} needs a hacker den.");
       p.activity = Activity.none();
     }
     // Clear actions for people under siege
@@ -127,13 +130,20 @@ Future<void> soloActivities(bool disbanding) async {
       case ActivityType.recruiting:
         if (disbanding) continue;
         for (Creature p in people) {
-          await _selectRecruitTarget(p);
+          // An explicit choice can be reused for the rest of this run.
+          if (MonthWait.current == null || p.activity.recruitData == null) {
+            await _selectRecruitTarget(p);
+            if (p.activity.idString == null) {
+              MonthWait.current?.stop('Recruitment needs a target.');
+            }
+          }
           if (p.activity.idString == null) continue;
           await doActivityRecruit(p);
         }
       case ActivityType.stealCars:
         if (disbanding) continue;
         for (Creature p in people) {
+          MonthWait.current?.stop("Car theft needs your attention.");
           CarTheftScene scene = CarTheftScene(p);
           await scene.play();
         }
@@ -164,8 +174,11 @@ Future<void> soloActivities(bool disbanding) async {
       case ActivityType.communityService:
         if (disbanding) continue;
         for (Creature p in people) {
-          addjuice(p, gameState.rules[Rule.juiceServiceGain],
-              gameState.rules[Rule.juiceServiceCap]);
+          addjuice(
+            p,
+            gameState.rules[Rule.juiceServiceGain],
+            gameState.rules[Rule.juiceServiceCap],
+          );
           if (politics.publicOpinion[View.lcsKnown]! > lcsRandom(100)) {
             changePublicOpinion(View.lcsLiked, 1, noPublicInterest: true);
           }
@@ -215,7 +228,7 @@ Future<void> soloActivities(bool disbanding) async {
 }
 
 Future<void> doActivityGetWheelchair(Creature p) async {
-  await showMessage("${p.name} has procured a wheelchair.");
+  await activityNotice("${p.name} has procured a wheelchair.");
   p.hasWheelchair = true;
   p.activity = Activity.none();
 }

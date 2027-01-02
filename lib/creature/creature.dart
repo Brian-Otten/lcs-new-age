@@ -35,6 +35,7 @@ import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/sitemode/sitemap.dart';
 import 'package:lcs_new_age/sitemode/stealth.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 import 'package:lcs_new_age/vehicles/vehicle.dart';
 
 part 'creature.g.dart';
@@ -47,12 +48,11 @@ final _skillNames = Skill.values.asNameMap();
 Map<T, int> _readCounts<T extends Enum>(
   Map<String, dynamic> json,
   Map<String, T> names,
-) =>
-    json.map((name, value) {
-      final key = names[name];
-      if (key == null) throw ArgumentError.value(name, 'name', 'Unknown $T');
-      return MapEntry(key, (value as num).toInt());
-    });
+) => json.map((name, value) {
+  final key = names[name];
+  if (key == null) throw ArgumentError.value(name, 'name', 'Unknown $T');
+  return MapEntry(key, (value as num).toInt());
+});
 
 Map<Crime, int> _readCrimes(Map<String, dynamic> json) =>
     _readCounts(json, _crimeNames);
@@ -161,6 +161,7 @@ class Creature {
     });
     return total == 0 ? max(0, _heat) : max(sqrt(total).ceil(), _heat);
   }
+
   set heat(int value) => _heat = value;
   @JsonKey(defaultValue: 0)
   int offendedAngryRuralMobs = 0;
@@ -292,6 +293,7 @@ class Creature {
     final id = squadId;
     return id == null ? null : squads.firstWhereOrNull((s) => s.id == id);
   }
+
   set squad(Squad? s) {
     squad?.members.removeWhere((c) => c.id == id);
     squadId = s?.id;
@@ -303,6 +305,7 @@ class Creature {
     final id = hireId;
     return id == null ? null : pool.firstWhereOrNull((c) => c.id == id);
   }
+
   set boss(Creature? c) => hireId = c?.id;
   @JsonKey(includeFromJson: false, includeToJson: false)
   bool get hasBoss => hireId != null;
@@ -692,12 +695,14 @@ class Creature {
       experience = max(1, experience * cap ~/ 6);
     }
     final gain = max(1, rules.scale(Rule.skillXpPercent, experience));
-    final xp = skillXP(skill) + gain;
+    final previous = skillXP(skill);
+    final xp = previous + gain;
     if (rules[Rule.raidSkillUps] == 1 && _inRaidingSquad) {
       rawSkillXP[skill] = xp;
       _levelSkill(skill, cap);
     } else {
       rawSkillXP[skill] = min(xp, (skillXpNeeded(level) * 1.5).round());
+      MonthWait.current?.trained(this, skillXP(skill) - previous);
     }
   }
 
@@ -705,7 +710,8 @@ class Creature {
   bool get _inRaidingSquad {
     final inRaid = switch (mode) {
       GameMode.site => true,
-      GameMode.carChase || GameMode.footChase => chaseSequence?.fromRaid ?? false,
+      GameMode.carChase ||
+      GameMode.footChase => chaseSequence?.fromRaid ?? false,
       GameMode.title || GameMode.base => false,
     };
     return inRaid && (activeSquad?.members.contains(this) ?? false);
@@ -759,7 +765,9 @@ class Creature {
     if (brainwashed) return 0;
 
     int recruitCap = gameState.rules.scale(
-        Rule.juiceRecruitPercent, juiceRanks[level].recruits);
+      Rule.juiceRecruitPercent,
+      juiceRanks[level].recruits,
+    );
     if (hireId == null && align == Alignment.liberal) {
       recruitCap += gameState.rules[Rule.founderRecruitBonus];
     }
@@ -899,9 +907,8 @@ class Creature {
       return;
     }
     final current = equippedWeapon;
-    final stacking = current != null &&
-        current.type.thrown &&
-        weapon.type == current.type;
+    final stacking =
+        current != null && current.type.thrown && weapon.type == current.type;
     // Check capacity before removing anything from the source stack.
     if (stacking && current.stackSize >= 10) return;
     if (weapon.stackSize > 1) {
@@ -986,8 +993,8 @@ class Creature {
     if (blood < maxBlood * 0.45) fear += 100;
     if (!clothing.fireResistant) fear += fire * 100;
     if (nonCombatant) fear += 1000;
-    int courage = gameState.rules.scale(Rule.juiceCouragePercent, juice) +
-        lcsRandom(50);
+    int courage =
+        gameState.rules.scale(Rule.juiceCouragePercent, juice) + lcsRandom(50);
     if (!isEnemy) {
       if (!activeSiteUnderSiege) {
         fear += 500;

@@ -1,3 +1,8 @@
+## New Age — Fast-forward to next month
+* Press **T** at headquarters to advance to the first of next month. Existing assignments keep running. **W** still waits one day.
+* **Esc** stops between days. Answer meetings and other decisions normally. A siege or a planned outing requires your attention.
+* The report shows income, expenses, skill XP and changes to assignments since you pressed **T**. Use **P** and **N** to turn pages and **Enter** to return to headquarters.
+
 ## New Age — Game panel size
 * From the title screen, press **O → I → F** to cycle through **100%, 150%, 200%, 250%** and **Fit to Window**. The game remembers your choice separately from the font size.
 * The panel keeps its proportions and shrinks to fit smaller windows. Press **F** again after Fit to Window to return to 100%.

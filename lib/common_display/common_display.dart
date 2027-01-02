@@ -13,8 +13,19 @@ import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/game_options.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 const emDash = "—";
+
+/// Only for informational results. Decisions and dangerous events retain input.
+Future<void> activityNotice(String message) async {
+  final wait = MonthWait.current;
+  if (wait == null) {
+    await showMessage(message);
+  } else {
+    wait.note(message);
+  }
+}
 
 bool clearScreenOnNextMessage = false;
 Future<void> showMessage(
@@ -674,8 +685,12 @@ Future<void> pagedInterface({
 
 String capitalize(String str) => str[0].toUpperCase() + str.substring(1);
 
-Future<void> defeatMessages(String bright, String medium, String dark,
-    {String? gentle}) async {
+Future<void> defeatMessages(
+  String bright,
+  String medium,
+  String dark, {
+  String? gentle,
+}) async {
   // Lighter Tone: replace the three-beat "fading away" sequence with a single
   // concise notification of the loss.
   if (gameOptions.lighterTone && gentle != null) {

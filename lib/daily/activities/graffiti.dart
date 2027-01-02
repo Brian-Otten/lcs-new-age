@@ -36,7 +36,7 @@ Future<void> doActivityGraffiti(List<Creature> graffiti) async {
         (w) => w.stackSize > 0 && w.type.canGraffiti,
       );
       if (base != null && sprayPaint != null) {
-        await showMessage(
+        await activityNotice(
           "${graffiti[s].name} grabbed a ${sprayPaint.getName()} from ${base.name}.",
         );
         graffiti[s].giveWeapon(sprayPaint, base.loot);
@@ -44,12 +44,12 @@ Future<void> doActivityGraffiti(List<Creature> graffiti) async {
           sprayType != null &&
           ledger.funds >= sprayPrice) {
         ledger.subtractFunds(sprayPrice, Expense.shopping);
-        await showMessage(
+        await activityNotice(
           "${graffiti[s].name} bought spraypaint for graffiti.",
         );
         graffiti[s].giveWeapon(Weapon(sprayType.idName), base.loot);
       } else {
-        await showMessage(
+        await activityNotice(
           "${graffiti[s].name} needs a spraycan equipped to do graffiti.",
         );
         graffiti[s].activity = Activity.none();
@@ -93,7 +93,7 @@ Future<void> doActivityGraffiti(List<Creature> graffiti) async {
             graffiti[s].skillRoll(Skill.art) ~/ rules[Rule.muralPowerDivisor];
 
         String quality = power > 3 ? " beautiful" : "";
-        await showMessage(
+        await activityNotice(
           "${graffiti[s].name} has completed a$quality mural about ${issue.label}.",
         );
 
@@ -102,7 +102,7 @@ Future<void> doActivityGraffiti(List<Creature> graffiti) async {
         graffiti[s].train(Skill.art, rules[Rule.muralArtXp]);
         graffiti[s].train(Skill.streetSmarts, rules[Rule.graffitiStreetXp]);
       } else {
-        await showMessage(
+        await activityNotice(
           "${graffiti[s].name} works through the night on a large mural.",
         );
         graffiti[s].train(Skill.art, rules[Rule.muralArtXp]);
@@ -117,7 +117,7 @@ Future<void> doActivityGraffiti(List<Creature> graffiti) async {
           ),
         )) {
       issue = View.issues.random;
-      await showMessage(
+      await activityNotice(
         "${graffiti[s].name} has begun work on a large mural about ${issue.label}.",
       );
 

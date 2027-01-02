@@ -4,8 +4,12 @@ import 'package:lcs_new_age/engine/changelog.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
-Future<int> getKey() async => (await console.getkey()).codePoint;
+Future<int> getKey() async {
+  MonthWait.current?.beforePrompt(checkKey, 0, Key.escape);
+  return (await console.getkey()).codePoint;
+}
 Future<KeyEvent> getKeyEvent() async => await console.getKeyEvent();
 Future<String> getKeyCaseSensitive() async => console.getkey();
 int checkKey() => console.checkkey().codePoint;

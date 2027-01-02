@@ -6,8 +6,10 @@ import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/justice/crimes.dart';
 import 'package:lcs_new_age/newspaper/news_story.dart';
 import 'package:lcs_new_age/sitemode/chase_sequence.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> attemptArrest(Creature liberal, String? s) async {
+  MonthWait.current?.stop('Police pursuit.');
   if (s != null) {
     await showMessage("${liberal.name} is accosted by police while $s!");
   }

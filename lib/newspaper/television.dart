@@ -10,6 +10,7 @@ import 'package:lcs_new_age/saveload/load_cmv_movies.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/game_options.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> runTelevisionNewsStories() async {
   for (int n = newsStories.length - 1; n >= 0; n--) {
@@ -27,8 +28,10 @@ Future<void> runTelevisionNewsStories() async {
                   "The police have brutally beaten a black man in Los Angeles.  "
                   "The entire thing is caught on video by a passerby and it "
                   "saturates the news.";
-              await movie.loadmovie("lacops.cmv");
-              await movie.playmovie(0, 0, remapSkinTones: true);
+              if (MonthWait.current == null) {
+                await movie.loadmovie("lacops.cmv");
+                await movie.playmovie(0, 0, remapSkinTones: true);
+              }
 
               mvaddstrc(
                 19,
@@ -57,7 +60,7 @@ Future<void> runTelevisionNewsStories() async {
                 "└───────────────────────────────────────────────────┘",
               );
 
-              await getKey();
+              if (MonthWait.current == null) await getKey();
 
               del = true;
             }
@@ -114,8 +117,10 @@ Future<void> runTelevisionNewsStories() async {
               case 3:
                 addstr("Ithaca, NY");
             }
-            await movie.loadmovie("newscast.cmv");
-            await movie.playmovie(1, 1, remapSkinTones: true);
+            if (MonthWait.current == null) {
+              await movie.loadmovie("newscast.cmv");
+              await movie.playmovie(1, 1, remapSkinTones: true);
+            }
             mvaddstrc(
               19,
               13,
@@ -142,7 +147,7 @@ Future<void> runTelevisionNewsStories() async {
               13,
               "└───────────────────────────────────────────────────┘",
             );
-            await getKey();
+            if (MonthWait.current == null) await getKey();
             del = true;
           default:
         }
@@ -155,8 +160,10 @@ Future<void> runTelevisionNewsStories() async {
                 "A new show glamorizing the lives of the rich begins "
                 "airing this week.  With the nationwide advertising "
                 "blitz, it's bound to be popular.";
-            await movie.loadmovie("glamshow.cmv");
-            await movie.playmovie(0, 0);
+            if (MonthWait.current == null) {
+              await movie.loadmovie("glamshow.cmv");
+              await movie.playmovie(0, 0);
+            }
             mvaddstrc(
               19,
               13,
@@ -183,7 +190,7 @@ Future<void> runTelevisionNewsStories() async {
               13,
               "└───────────────────────────────────────────────────┘",
             );
-            await getKey();
+            if (MonthWait.current == null) await getKey();
             del = true;
           case View.cableNews:
             newsStories[n].publication = Publication.cableNews;
@@ -192,8 +199,10 @@ Future<void> runTelevisionNewsStories() async {
                 "A major Cable News channel has hired a slick new anchor "
                 "for one of its news shows.  Guided by impressive "
                 "advertising, America tunes in.";
-            await movie.loadmovie("anchor.cmv");
-            await movie.playmovie(0, 0, remapSkinTones: true);
+            if (MonthWait.current == null) {
+              await movie.loadmovie("anchor.cmv");
+              await movie.playmovie(0, 0, remapSkinTones: true);
+            }
             mvaddstrc(
               19,
               13,
@@ -220,7 +229,7 @@ Future<void> runTelevisionNewsStories() async {
               13,
               "└───────────────────────────────────────────────────┘",
             );
-            await getKey();
+            if (MonthWait.current == null) await getKey();
             del = true;
           case View.nuclearPower:
             newsStories[n].publication = Publication.cableNews;
@@ -230,8 +239,10 @@ Future<void> runTelevisionNewsStories() async {
                 "talk show and demonstrates his superhuman intelligence and "
                 "charisma, showcasing the upsides of consuming nuclear waste.";
             erase();
-            await movie.loadmovie("abort.cmv");
-            await movie.playmovie(0, 0, remapSkinTones: true);
+            if (MonthWait.current == null) {
+              await movie.loadmovie("abort.cmv");
+              await movie.playmovie(0, 0, remapSkinTones: true);
+            }
             mvaddstrc(
               18,
               11,
@@ -263,7 +274,7 @@ Future<void> runTelevisionNewsStories() async {
               11,
               "└───────────────────────────────────────────────────────┘",
             );
-            await getKey();
+            if (MonthWait.current == null) await getKey();
             del = true;
           default:
         }

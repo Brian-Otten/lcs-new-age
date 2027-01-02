@@ -8,6 +8,7 @@ import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/talk/talk.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> doActivityRecruit(Creature cr) async {
   activeSite = cr.site;
@@ -26,7 +27,7 @@ Future<void> doActivityRecruit(Creature cr) async {
 
   mvaddstrc(10, 0, lightGray, "${cr.name} asks around for a $name...");
 
-  await getKey();
+  if (MonthWait.current == null) await getKey();
 
   int recruitCount = 0;
   encounter.clear();
@@ -43,7 +44,7 @@ Future<void> doActivityRecruit(Creature cr) async {
 
   if (recruitCount == 0) {
     mvaddstr(11, 0, "${cr.name} was unable to track down a $name.");
-    await getKey();
+    if (MonthWait.current == null) await getKey();
     return;
   } else if (recruitCount == 1) {
     mvaddstr(11, 0, "${cr.name} managed to set up a meeting with ");
@@ -52,7 +53,7 @@ Future<void> doActivityRecruit(Creature cr) async {
       "${encounter[0].name} ${creatureAgeAndGender(encounter[0])}",
     );
     addstrc(lightGray, ".");
-    await getKey();
+    if (MonthWait.current == null) await getKey();
 
     erase();
     mvaddstrc(0, 0, white, "Adventures in Liberal Recruitment");

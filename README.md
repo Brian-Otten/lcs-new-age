@@ -12,6 +12,12 @@ Our focus is on keeping long campaigns playable.
 - **Combat and chases** — A fighter who takes out an earlier target in the turn order no longer gets a second turn. If a driver goes down, a capable passenger can take over before the next maneuver.
 - **Controls** — You can click more of the choices in shops, squad menus and the save manager. The console also recognizes Page Up, Page Down and the number pad's Enter key.
 
+### Wait until next month
+
+At headquarters, press **T** to run ordinary days up to the first of next month. Press **Esc** to stop between days. **W** still waits one day. The game keeps existing orders, applies normal costs and autosaves, and asks for decisions during the run. Resolve sieges and planned trips before starting.
+
+The report covers the time since you pressed **T**. Use **P** and **N** for more pages and **Enter** to return to headquarters. Completed and unavailable orders follow the usual rules.
+
 ## Custom campaigns
 
 Choose **N** to set the starting world, founder, economy and difficulty. Press **3** for [Growth and economy](mods/README.md#skill-growth). **G** scales skill XP with the governing attribute. **H** lets squad members level up repeatedly during a raid and use new levels on the next roll. Both options start off.

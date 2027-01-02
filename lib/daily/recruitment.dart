@@ -15,6 +15,7 @@ import 'package:lcs_new_age/politics/politics.dart';
 import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 part 'recruitment.g.dart';
 
@@ -229,7 +230,18 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
   int y = 18;
 
   while (true) {
+    final run = MonthWait.current;
+    if (run != null) {
+      mvaddstrc(24, 0, yellow, 'Fast-forward paused');
+      addOptionText(24, 23, 'Esc', !run.stopAfterTurn
+          ? 'Esc - Stop after this turn  '
+          : 'Esc - Continue to next month');
+    }
     int c = await getKey();
+    if (run != null && c == Key.escape) {
+      run.stopAfterTurn = !run.stopAfterTurn;
+      continue;
+    }
 
     if (c == Key.c && canRecruit) {
       mvaddstr(y, 0, "${p.name} offers to let ${r.recruit.name} join the LCS.");

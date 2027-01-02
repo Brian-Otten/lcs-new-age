@@ -261,7 +261,7 @@ Future<void> doActivityTrouble(List<Creature> trouble) async {
   politics.addBackgroundInfluence(issue, mod);
 
   if (!disbanding) {
-    await showMessage(message);
+    await activityNotice(message);
     message = "";
 
     if (crime != null) {
