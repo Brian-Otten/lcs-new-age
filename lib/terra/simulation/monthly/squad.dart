@@ -1569,7 +1569,7 @@ extension MonthlySquadRules on TerraSimulation {
       }
       gameLog.nextMessage();
     }
-    await getKey();
+    await acknowledge("Guardian special edition: ${lootTypes[li].getName()}.");
     // Movie making time!
     for (i = 0; i < GENRENUM; i++) {
       for (j = 0; j < VIEWNUM; j++) {

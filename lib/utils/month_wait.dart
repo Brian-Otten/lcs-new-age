@@ -38,7 +38,14 @@ class MonthWait {
   // Keep the original orders, even if an activity finishes during a turn.
   final _orders = <Object, String>{};
   final _xp = <Object, int>{};
-  final _notices = <String>{};
+  final _notices = <String, int>{};
+  final _polls = <Object, List<String>>{};
+
+  // Surveys are snapshots, so retain the last complete one per pollster.
+  void recordPoll(Object pollster, List<String> results) {
+    _polls[pollster] = results;
+  }
+
   List<String> rows = [];
   int active = 0;
 
@@ -46,7 +53,21 @@ class MonthWait {
     if (gained > 0) _xp[member] = (_xp[member] ?? 0) + gained;
   }
 
-  void note(String message) => _notices.add(message);
+  void note(String message) {
+    final text = message.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (text.isNotEmpty) _notices[text] = (_notices[text] ?? 0) + 1;
+  }
+
+  // Wrap instead of losing the outcome of a longer message at the right edge.
+  Iterable<String> _wrap(String text) sync* {
+    while (text.length > 77) {
+      final space = text.lastIndexOf(' ', 77);
+      final cut = space > 0 ? space : 77;
+      yield text.substring(0, cut);
+      text = text.substring(cut).trimLeft();
+    }
+    if (text.isNotEmpty) yield text;
+  }
 
   void update(Iterable<WaitMember> members) {
     if (stopAfterTurn) stop('Stopped at headquarters.');
@@ -78,7 +99,17 @@ class MonthWait {
     }
     _detained.removeWhere((person) => current[person]?.inCustody != true);
     active = current.values.where((m) => m.alive && m.order.isNotEmpty).length;
-    rows = [...changed, ..._notices, ...ongoing];
+    rows = [
+      ...changed,
+      ...ongoing,
+      if (_notices.isNotEmpty) '--- Events ---',
+      for (final entry in _notices.entries)
+        ..._wrap(
+          entry.value == 1 ? entry.key : '${entry.key} (x${entry.value})',
+        ),
+      for (final poll in _polls.values)
+        for (final line in poll) ..._wrap(line),
+    ];
   }
 
   final _detained = <Object>{};

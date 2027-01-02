@@ -731,7 +731,7 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
         }
     }
     if (pause) {
-      await getKey();
+      await acknowledge(screen.text(6, 9));
     }
   }
 
@@ -1277,7 +1277,9 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
           addText(recruit.name, gameLog);
           addText(" looks forward serving the Liberal cause!", gameLog);
           gameLog.nextMessage();
-          await getKey();
+          await acknowledge(
+            "${cr.name} recruited ${recruit.name} (${recruit.getTypeName()}) as a sleeper.",
+          );
           await seekRecruitSpouse(recruit, 1, 10);
           if (subordinatesLeft(cr) == 0) {
             cr.activity.type = ACTIVITY_NONE;
@@ -1380,7 +1382,9 @@ extension MonthlySleeperUpdateRules on TerraSimulation {
           addText(spouse.name, gameLog);
           addText(" looks forward serving the Liberal cause!", gameLog);
           gameLog.nextMessage();
-          await getKey();
+          await acknowledge(
+            "${cr.name} married ${spouse.name}, a new sleeper.",
+          );
           await checkMovieInspiration(
             checkDateForMovieProbability(cr, spouse, 1),
             await getDatingMovieGenre(1, 3, true, true, cr, spouse),

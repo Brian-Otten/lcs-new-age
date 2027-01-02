@@ -24,7 +24,9 @@ extension DailyActivitiesRules on TerraSimulation {
         gameLog,
       );
       gameLog.newline();
-      await readKey();
+      await acknowledgeRaw(
+        "${member.name} withdrew from movie #${film.identifier} and delayed production.",
+      );
     }
   }
 
@@ -205,7 +207,7 @@ extension DailyActivitiesRules on TerraSimulation {
           cr.train(SKILL_TAILORING, 1, 99);
       }
       gameLog.nextMessage();
-      if (MonthWait.current == null) await getKey();
+      await acknowledge(screen.text(8, 8));
     } else {
       final armorname = armor.getName();
       bool repairfailed = false;
@@ -283,7 +285,7 @@ extension DailyActivitiesRules on TerraSimulation {
           removeEntry(pilelist!, pileindex);
         }
       }
-      if (MonthWait.current == null) await getKey();
+      await acknowledge(result);
     }
   }
 
@@ -303,7 +305,7 @@ extension DailyActivitiesRules on TerraSimulation {
       addText(cr.name, gameLog);
       addText(" cannot afford material for clothing.", gameLog);
       gameLog.nextMessage();
-      if (MonthWait.current == null) await getKey();
+      await acknowledge(screen.text(8, 8));
       return;
     } else {
       int foundcloth = 0;
@@ -347,7 +349,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addText(cr.name, gameLog);
         addText(" cannot find enough cloth to reduce clothing costs.", gameLog);
         gameLog.nextMessage();
-        if (MonthWait.current == null) await getKey();
+        await acknowledge(screen.text(8, 8));
       } else {
         if (foundcloth != 0) {
           ledger.subtractFunds(hcost, EXPENSE_MANUFACTURE);
@@ -392,7 +394,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addText(armorTypes[at].getName(), gameLog);
         addText(".", gameLog);
         gameLog.nextMessage();
-        if (MonthWait.current == null) await getKey();
+        await acknowledge(screen.text(8, 8));
       }
     }
   }
@@ -748,6 +750,18 @@ extension DailyActivitiesRules on TerraSimulation {
     addPrevPageStr();
     addText("    ");
     addNextPageStr();
+    // Generate the same numbers, including unknown results and margin of
+    // error, as W. Only the interactive pager is replaced during a wait.
+    final wait = MonthWait.current;
+    final results = <String>[];
+    if (wait != null) {
+      results.addAll([
+        '--- Latest poll by ${cr.name} ($month/$day) ---',
+        screen.text(2, 3),
+        screen.text(4, 5),
+        'Survey margin +/- $noise points. Last column shows public interest.',
+      ]);
+    }
     int page = 0;
     const maxpage = VIEWNUM ~/ surveyPageSize;
     while (true) {
@@ -911,6 +925,18 @@ extension DailyActivitiesRules on TerraSimulation {
           case VIEW_TERRAVITAE:
             addText("think of Terra Vitae as heroes");
         }
+      }
+      if (wait != null) {
+        for (var row = 8; row < 8 + surveyPageSize; row++) {
+          final result = screen.text(row, row);
+          if (result.isNotEmpty) results.add(result);
+        }
+        if (page < maxpage) {
+          page++;
+          continue;
+        }
+        wait.recordPoll(cr, results);
+        return;
       }
       while (true) {
         final c = await getKey();
@@ -2103,7 +2129,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addText(msg, gameLog);
         gameLog.nextMessage();
         msg[0] = 0;
-        if (MonthWait.current == null) await getKey();
+        await acknowledge(screen.text(8, 8));
       }
       // CREDIT CARD FRAUD
       for (int h = 0; h < cc.length; h++) {
@@ -2137,7 +2163,7 @@ extension DailyActivitiesRules on TerraSimulation {
           addText(msg, gameLog);
           gameLog.nextMessage();
           msg[0] = 0;
-          if (MonthWait.current == null) await getKey();
+          await acknowledge(screen.text(8, 8));
         }
       }
       for (int i = 0; i < VIEWNUM; i++) {
@@ -2207,7 +2233,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 addText(" from ", gameLog);
                 addText(locations[graffiti[s].base].getName(0, false));
                 addText(".", gameLog);
-                if (MonthWait.current == null) await getKey();
+                await acknowledge(screen.text(8, 8));
                 graffiti[s].giveWeapon(w, locations[graffiti[s].base].loot);
                 if (locations[graffiti[s].base].loot[i].empty()) {
                   removeEntry(locations[graffiti[s].base].loot, i);
@@ -2220,7 +2246,7 @@ extension DailyActivitiesRules on TerraSimulation {
           if (!foundone && ledger.getFunds() >= 20) {
             ledger.subtractFunds(20, EXPENSE_SHOPPING);
             addText(" bought spraypaint for graffiti.", gameLog);
-            if (MonthWait.current == null) await getKey();
+            await acknowledge(screen.text(8, 8));
             final spray = Weapon(
               this,
               weaponTypes[weaponTypeIndex("WEAPON_SPRAYCAN")],
@@ -2230,7 +2256,7 @@ extension DailyActivitiesRules on TerraSimulation {
           } else if (!foundone) {
             addText(" needs a spraycan equipped to do graffiti.", gameLog);
             graffiti[s].activity.type = ACTIVITY_NONE;
-            if (MonthWait.current == null) await getKey();
+            await acknowledge(screen.text(8, 8));
           }
           gameLog.nextMessage();
         }
@@ -2296,7 +2322,7 @@ extension DailyActivitiesRules on TerraSimulation {
                   : 10 - graffiti[s].getSkill(SKILL_ART) ~/ 2,
               99,
             );
-            if (MonthWait.current == null) await getKey();
+            await acknowledge(screen.text(8, 8));
             switch (rng.draw(4)) {
               case 0:
                 await checkMovieInspiration(
@@ -2357,7 +2383,7 @@ extension DailyActivitiesRules on TerraSimulation {
                   : 10 - graffiti[s].getSkill(SKILL_ART) ~/ 2,
               99,
             );
-            if (MonthWait.current == null) await getKey();
+            await acknowledge(screen.text(8, 8));
           }
         } else if (rng.draw(
               30 - graffiti[s].getSkill(SKILL_ART) * 2 < 5
@@ -2382,7 +2408,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 : 10 - graffiti[s].getSkill(SKILL_ART) ~/ 2,
             99,
           );
-          if (MonthWait.current == null) await getKey();
+          await acknowledge(screen.text(8, 8));
         }
         graffiti[s].train(
           SKILL_ART,
@@ -2486,7 +2512,7 @@ extension DailyActivitiesRules on TerraSimulation {
           addText(" was nearly caught in a prostitution sting.", gameLog);
           gameLog.nextMessage();
           addJuice(prostitutes[p], 5, 0);
-          if (MonthWait.current == null) await getKey();
+          await acknowledge(screen.text(8, 8));
         }
       }
       if (caught == 0) {
@@ -2579,7 +2605,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addText(students[s].heshe(), gameLog);
         addText(" can.", gameLog);
         gameLog.nextMessage();
-        if (MonthWait.current == null) await getKey();
+        await acknowledge(screen.text(8, 8));
       }
     }
   }
@@ -4241,7 +4267,7 @@ extension DailyActivitiesRules on TerraSimulation {
         );
       }
       j++;
-      await readKey();
+      await acknowledgeRaw();
       if (bestscienceagent >= 0) {
         bestsciencevalue = agents[bestscienceagent].skillRoll(SKILL_SCIENCE);
         agents[bestscienceagent].train(SKILL_SCIENCE, 1 + rng.draw(6), 99);
@@ -4511,6 +4537,9 @@ extension DailyActivitiesRules on TerraSimulation {
           }
         }
         if (bestmissionagent < 0) {
+          MonthWait.current?.note(
+            "No agents qualified for the secret mission.",
+          );
           setColor(COLOR_MAGENTA, COLOR_BLACK, true, false);
           move(j, 1);
           j += 2;
@@ -4552,6 +4581,9 @@ extension DailyActivitiesRules on TerraSimulation {
           );
           final choice = await getKey();
           if (choice == Key.y) {
+            MonthWait.current?.note(
+              '${leader.name} led ${team.length} agents on a secret mission for $missiontime days.',
+            );
             for (final agent in team) {
               agent.secretMission =
                   (findmission == 2 ? SKILLNUM : missionskill) + 1;
@@ -4581,7 +4613,9 @@ extension DailyActivitiesRules on TerraSimulation {
         );
       }
       gameLog.nextMessage();
-      await readKey();
+      await acknowledgeRaw(
+        findmission == 0 ? 'The mission team found no target.' : null,
+      );
     }
   }
 
@@ -5264,6 +5298,6 @@ extension DailyActivitiesRules on TerraSimulation {
       addText(" was unable to get a wheelchair.  Maybe tomorrow...", gameLog);
     }
     gameLog.nextMessage();
-    if (MonthWait.current == null) await getKey();
+    await acknowledge(screen.text(8, 8));
   }
 }

@@ -44,7 +44,7 @@ extension DailyDateRules on TerraSimulation {
       addText(pool[p].name, gameLog);
       addText("'s unique life philosophy...", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge();
       if (loveSlavesLeft(pool[p]) <= 0) {
         setColor(COLOR_YELLOW, COLOR_BLACK, true, false);
         move(y++, 0);
@@ -71,7 +71,7 @@ extension DailyDateRules on TerraSimulation {
         }
         addText(" relationship.", gameLog);
         gameLog.newline();
-        await getKey();
+        await acknowledge();
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(y++, 0);
         addText(
@@ -79,7 +79,9 @@ extension DailyDateRules on TerraSimulation {
           gameLog,
         );
         gameLog.nextMessage();
-        await getKey();
+        await acknowledge(
+          "${pool[p].name} and ${d.date[e].name} parted amicably.",
+        );
         removeEntry(d.date, e);
         return DATERESULT_BREAKUP;
       }
@@ -97,7 +99,7 @@ extension DailyDateRules on TerraSimulation {
         // Get map of their workplace
         locations[d.date[e].workLocation].mapped = true;
         locations[d.date[e].workLocation].hidden = false;
-        await getKey();
+        await acknowledge("${d.date[e].name} agreed to join ${pool[p].name}.");
         d.date[e].flag |= CREATUREFLAG_LOVESLAVE;
         d.date[e].hireId = pool[p].id;
         erase();
@@ -187,7 +189,7 @@ extension DailyDateRules on TerraSimulation {
         move(y++, 0);
         addText("They'll meet again tomorrow.", gameLog);
         gameLog.nextMessage();
-        await getKey();
+        await acknowledge("${pool[p].name} will meet ${d.date[e].name} again.");
         return DATERESULT_MEETTOMORROW;
       }
     } else if (aroll == troll) {
@@ -228,7 +230,7 @@ extension DailyDateRules on TerraSimulation {
       move(y++, 0);
       addText("They'll meet again tomorrow.", gameLog);
       gameLog.nextMessage();
-      await getKey();
+      await acknowledge("${pool[p].name} will meet ${d.date[e].name} again.");
       return DATERESULT_MEETTOMORROW;
     } else {
       // WISDOM POSSIBLE INCREASE
@@ -272,7 +274,7 @@ extension DailyDateRules on TerraSimulation {
             99,
           );
         }
-        await getKey();
+        await acknowledge("${pool[p].name} learned from ${d.date[e].name}.");
       }
       // If your squad member is wanted by the police, a conservative who breaks up with
       // them has a 1 in 50 chance of ratting them out, unless the person being dated is law
@@ -370,7 +372,9 @@ extension DailyDateRules on TerraSimulation {
         addText("This relationship is over.", gameLog);
         gameLog.nextMessage();
       }
-      await getKey();
+      await acknowledge(
+        "${pool[p].name} and ${d.date[e].name} stopped dating.",
+      );
       removeEntry(d.date, e);
       return DATERESULT_BREAKUP;
     }
@@ -534,7 +538,7 @@ extension DailyDateRules on TerraSimulation {
       }
     }
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     if (d.date.length > 1 && rng.draw(d.date.length > 2 ? 4 : 6) == 0) {
       switch (rng.draw(3)) {
         case 0:
@@ -554,7 +558,7 @@ extension DailyDateRules on TerraSimulation {
           addText(pool[p].name, gameLog);
           addText(".  An ambush was set for the lying dog...", gameLog);
           gameLog.newline();
-          await getKey();
+          await acknowledge();
         case 1:
           move(2, 0);
           if (d.date.length > 2) {
@@ -569,7 +573,7 @@ extension DailyDateRules on TerraSimulation {
           move(3, 0);
           addText("Ruh roh...", gameLog);
           gameLog.newline();
-          await getKey();
+          await acknowledge();
         default:
           move(2, 0);
           addText(pool[p].name, gameLog);
@@ -591,7 +595,7 @@ extension DailyDateRules on TerraSimulation {
           move(3, 0);
           addText("Things go downhill fast.", gameLog);
           gameLog.newline();
-          await getKey();
+          await acknowledge();
       }
       const List<String> dateFail = <String>[
         " is publicly humiliated. runs away.",
@@ -607,7 +611,7 @@ extension DailyDateRules on TerraSimulation {
       addText(rng.pick(dateFail), gameLog);
       addJuice(pool[p], -5, -50);
       gameLog.nextMessage();
-      await getKey();
+      await acknowledge("${pool[p].name}'s overlapping dates went badly.");
       await checkMovieInspiration(
         checkDateForMovieProbability(pool[p], d.date[0], 4),
         await getDatingMovieGenre(1, 3, false, false, pool[p], d.date[e]),
@@ -839,7 +843,7 @@ extension DailyDateRules on TerraSimulation {
             gameLog.newline();
             bonus += pool[p].getSkill(SKILL_HANDTOHAND) - 1;
           }
-          await getKey();
+          await acknowledge();
           // Kidnap probably succeeds if the conservative isn't very dangerous,
           // but fails 15 times as often if the conservative is tough stuff.
           if (!d.date[e].kidnapResistant() && rng.draw(15) != 0 ||
@@ -857,12 +861,12 @@ extension DailyDateRules on TerraSimulation {
               );
               gameLog.newline();
             }
-            await getKey();
+            await acknowledge();
             move(22, 0);
             addText(pool[p].name, gameLog);
             addText(" kidnaps the Conservative!", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge("${pool[p].name} kidnapped ${d.date[e].name}.");
             d.date[e].nameCreature();
             d.date[e].properName.setText(d.date[e].name.toString());
             d.date[e].location = pool[p].location;
@@ -915,7 +919,7 @@ extension DailyDateRules on TerraSimulation {
                 gameLog,
               );
               gameLog.newline();
-              await getKey();
+              await acknowledge();
               y++;
               move(y++, 0);
               addText(pool[p].name, gameLog);
@@ -923,7 +927,9 @@ extension DailyDateRules on TerraSimulation {
               gameLog.nextMessage();
               // Charge with kidnapping
               criminalize(pool[p], LAWFLAG_KIDNAPPING);
-              await getKey();
+              await acknowledge(
+                "${pool[p].name} failed to kidnap ${d.date[e].name}.",
+              );
               removeEntry(d.date, e);
               break;
             } else {

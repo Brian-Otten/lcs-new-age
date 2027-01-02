@@ -171,6 +171,61 @@ void main() {
       },
     );
 
+    test(
+      'T keeps the latest survey and matches 31 ordinary polling days',
+      () async {
+        final quick = _Player('${setup}t');
+        final pages = <String>[];
+        final game = TerraSimulation(quick, files, initialSeed: 12345678);
+        quick.beforeKey = (i, screen) {
+          if (i == setup.length) game.pool.first.activity.type = ACTIVITY_POLLS;
+        };
+        quick.playDay = (screen) {
+          if (screen.contains('W - Wait a day')) return 'x'.codeUnitAt(0);
+          expect(screen, contains('MONTH COMPLETE'));
+          final pager = RegExp(r'Page (\d+) of (\d+)').firstMatch(screen)!;
+          final page = int.parse(pager[1]!);
+          expect(page, pages.length + 1);
+          pages.add(screen);
+          return page < int.parse(pager[2]!) ? 'n'.codeUnitAt(0) : 13;
+        };
+        await game.run();
+        final report = pages.join(' ');
+        expect(pages.length, greaterThan(1));
+        expect('Latest poll by'.allMatches(report), hasLength(1));
+        expect(report, contains('Latest poll by TestFounder (1/31)'));
+        expect(report, contains('favorable opinion'));
+        expect(report, contains('Survey margin'));
+        expect(report, contains('think of Terra Vitae as heroes'));
+        expect(game.pool.first.activity.type, ACTIVITY_POLLS);
+        final ordinary = _Player(setup);
+        final baseline = TerraSimulation(
+          ordinary,
+          files,
+          initialSeed: 12345678,
+        );
+        int prompts = 0, surveys = 0;
+        ordinary.playDay = (screen) {
+          if (++prompts > 180) throw StateError('Unexpected prompt: $screen');
+          if (prompts == 1) baseline.pool.first.activity.type = ACTIVITY_POLLS;
+          if (screen.contains('Survey of Public Opinion')) surveys++;
+          if (!screen.contains('W - Wait a day') ||
+              screen.contains('surfs the Net')) {
+            return 32;
+          }
+          return (baseline.month == 2 ? 'x' : 'w').codeUnitAt(0);
+        };
+        await baseline.run();
+        expect(surveys, 31);
+        expect(quick.saved[_slot], orderedEquals(ordinary.saved[_slot]!));
+        expect(
+          quick.saved['TVRecord.txt'],
+          orderedEquals(ordinary.saved['TVRecord.txt']!),
+        );
+        expect(quick.commits, ordinary.commits);
+      },
+    );
+
     test('monthly medical choice is never auto-answered', () async {
       final host = _Player('${setup}tb\rx');
       final game = TerraSimulation(host, files, initialSeed: 12345678);

@@ -485,7 +485,7 @@ extension MonthRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       textAt(24, 0, "Press any key to reflect on these poll numbers.");
       clearformess.value = 1;
-      await getKey();
+      await acknowledge("Monthly opinion poll results were updated.");
     }
     // Regular legislation does not happen if constitution has been repealed.
     if (!reaganified && !stalinized) {
@@ -677,7 +677,9 @@ extension MonthRules on TerraSimulation {
           }
           addText(" is moved to the courthouse for trial.", gameLog);
           gameLog.nextMessage();
-          await getKey();
+          await acknowledge(
+            "${pool[p].name} was moved to the courthouse for trial.",
+          );
           pool[p].location = findCourthouseFor(pool[p]);
           final prisoner = Armor(
             this,
@@ -814,7 +816,7 @@ extension MonthRules on TerraSimulation {
             addText(locations[hospital].name, gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            if (MonthWait.current == null) await getKey();
+            await acknowledge(screen.text(8, 8));
           }
         }
         // End treatment
@@ -841,7 +843,7 @@ extension MonthRules on TerraSimulation {
             pool[p].base = hs;
           }
           pool[p].location = pool[p].base;
-          if (MonthWait.current == null) await getKey();
+          await acknowledge(screen.text(8, 8));
         }
       }
     }
@@ -887,6 +889,14 @@ extension MonthRules on TerraSimulation {
     for (int f = films.length - 1; f >= 0; f--) {
       if (films[f].releasestage == MOVIERELEASE_FORGOTTEN) {
         removeEntry(films, f);
+      }
+    }
+    final wait = MonthWait.current;
+    if (wait != null) {
+      for (int i = 0; i < laws.length; i++) {
+        if (oldlaw[i] != laws[i]) {
+          wait.note('${getLaw(i)} law changed to ${getAlign(laws[i], true)}.');
+        }
       }
     }
     await advanceCivilWar();

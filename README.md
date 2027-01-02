@@ -32,7 +32,7 @@ You can click highlighted choices in supported menus, including setup, headquart
 
 At headquarters, press **T** to run ordinary days up to the first of next month. Press **Esc** to stop between days. **W** still waits one day. The game keeps existing orders, applies normal costs and autosaves, and asks for decisions during the run. Resolve sieges and planned trips before starting.
 
-The report covers the time since you pressed **T**. Use **P** and **N** for more pages and **Enter** to return to headquarters. Completed and unavailable orders follow the usual rules.
+The report covers the time since you pressed **T**. It groups routine notices, including sleeper reports, advance raid warnings and changes to laws. Each pollster’s latest survey is available on the report pages. Decisions, attacks and major losses still interrupt. Use **P** and **N** for more pages and **Enter** to return to headquarters. Completed and unavailable orders follow the usual rules.
 
 ### Main menu
 

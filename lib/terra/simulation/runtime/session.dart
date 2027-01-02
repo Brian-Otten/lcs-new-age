@@ -230,6 +230,26 @@ abstract class _Session {
     return lowerChar(c);
   }
 
+  // Mark only informational pauses. Choices and emergencies always use the
+  // real input reader. Preserve the original reader outside a month wait.
+  Future<void> acknowledge([String? summary]) async {
+    final wait = MonthWait.current;
+    if (wait == null) {
+      await getKey();
+    } else if (summary != null) {
+      wait.note(summary);
+    }
+  }
+
+  Future<void> acknowledgeRaw([String? summary]) async {
+    final wait = MonthWait.current;
+    if (wait == null) {
+      await readKey();
+    } else if (summary != null) {
+      wait.note(summary);
+    }
+  }
+
   Future<int> _readRaw() async {
     refresh();
     await checkpoint();
@@ -364,6 +384,16 @@ final class _Screen {
   bool _wrapped = false;
 
   int get nextRow => _wrapped ? y : y + 1;
+
+  // Copy only the rows explicitly selected by the event. Never infer input
+  // handling from screen contents, which can include player-supplied names.
+  String text(int first, int last) => [
+    for (var row = first; row <= last && row < height; row++)
+      if (row >= 0)
+        String.fromCharCodes([
+          for (var col = 0; col < width; col++) cells[(row * width + col) * 3],
+        ]).trim(),
+  ].where((line) => line.isNotEmpty).join(' ');
 
   int erase() {
     choices = null;
