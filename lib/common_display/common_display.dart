@@ -18,10 +18,10 @@ import 'package:lcs_new_age/utils/month_wait.dart';
 const emDash = "—";
 
 /// Only for informational results. Decisions and dangerous events retain input.
-Future<void> activityNotice(String message) async {
+Future<void> activityNotice(String message, {Color color = lightGray}) async {
   final wait = MonthWait.current;
   if (wait == null) {
-    await showMessage(message);
+    await showMessage(message, color: color);
   } else {
     wait.note(message);
   }

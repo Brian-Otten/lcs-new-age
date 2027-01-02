@@ -247,7 +247,7 @@ Future<void> _waitOneDay() async {
 
 bool _canAdvanceMonth() =>
     !squads.any((s) => s.activity.type == ActivityType.visit) &&
-    !pool.any((p) => p.alive && p.site?.siege.underSiege == true);
+    !pool.any((p) => p.site?.siege.underSiege == true);
 
 Iterable<WaitMember> _waitRoster() => pool.map(
   (p) => (

@@ -146,6 +146,18 @@ void main() {
     },
   );
 
+  test('routine laundry is recorded without another prompt', () async {
+    gameState.date = DateTime(2024, 2, 29);
+    founder.activity = Activity.none();
+    founder.clothing.bloody = true;
+    await play(['t', 'Enter']);
+    expect(input.prompts, hasLength(3));
+    expect(input.prompts[1], contains('MONTH COMPLETE'));
+    expect(input.prompts[1], contains('Founder washes'));
+    expect(founder.clothing.bloody, isFalse);
+    expect(date, DateTime(2024, 3, 1));
+  });
+
   test('Esc stops at day boundary and the next W advances one day', () async {
     input.cancelOnDay = 3;
     await play(['t', 'Enter', 'w']);
