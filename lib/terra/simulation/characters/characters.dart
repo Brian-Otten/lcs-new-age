@@ -1329,6 +1329,7 @@ class Creature {
       rules[CampaignRule.attributeSkillXp] == 1,
     );
     final award = math.max(1, experience * aptitude ~/ 6);
+    final previous = skillExperience[trainedskill];
     skillExperience[trainedskill] += math.max(
       1,
       rules.scale(CampaignRule.skillXpPercent, award),
@@ -1351,6 +1352,7 @@ class Creature {
       skillExperience[trainedskill],
       100 + 10 * skills[trainedskill].value + abovenextlevel,
     );
+    MonthWait.current?.trained(this, skillExperience[trainedskill] - previous);
   }
 
   void skillUp() {

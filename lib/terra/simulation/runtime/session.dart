@@ -233,6 +233,7 @@ abstract class _Session {
   Future<int> _readRaw() async {
     refresh();
     await checkpoint();
+    MonthWait.current?.beforePrompt(host.poll, -1, ESC);
     final key = await host.readKey();
     if (screen.choices != null) {
       screen.choices = null;
@@ -254,6 +255,7 @@ abstract class _Session {
 
   Future<int> getKey() async {
     refresh();
+    MonthWait.current?.beforePrompt(host.poll, -1, ESC);
     checkKey();
     return translateKey(await readKey());
   }

@@ -111,7 +111,7 @@ extension DailyRecruitRules on TerraSimulation {
       makeDelimiter(8, 0);
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       textAt(10, 0, formatText("%s asks around for a %s...", [cr.name, name]));
-      await getKey();
+      if (MonthWait.current == null) await getKey();
       int recruitCount = 0;
       if (difficulty < 10) {
         // Generate recruitment candidates
@@ -131,7 +131,7 @@ extension DailyRecruitRules on TerraSimulation {
           0,
           formatText("%s was unable to track down a %s.", [cr.name, name]),
         );
-        await getKey();
+        if (MonthWait.current == null) await getKey();
         curSite = ocursite;
         return 0;
       } else if (recruitCount == 1) {
@@ -145,7 +145,7 @@ extension DailyRecruitRules on TerraSimulation {
         addAge(encounters[0]);
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         addText(".");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
         erase();
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
         textAt(0, 0, "Adventures in Liberal Recruitment");
@@ -294,7 +294,22 @@ extension DailyRecruitRules on TerraSimulation {
     addText("D - Break off the meetings.");
     int y = 18;
     while (true) {
+      final run = MonthWait.current;
+      if (run != null) {
+        setColor(COLOR_YELLOW, COLOR_BLACK, true);
+        textAt(24, 0, 'Fast-forward paused');
+        final label = run.stopAfterTurn
+            ? 'Esc - Continue to next month'
+            : 'Esc - Stop after this turn  ';
+        setColor(COLOR_WHITE, COLOR_BLACK, false);
+        textAt(24, 23, label);
+        markChoice(24, 23, label.length, ESC);
+      }
       final c = await getKey();
+      if (run != null && c == ESC) {
+        run.stopAfterTurn = !run.stopAfterTurn;
+        continue;
+      }
       if (c == Key.c && subordinatesLeft(pool[p]) != 0 && r.eagerness() >= 4) {
         move(y, 0);
         addText(pool[p].name, gameLog);

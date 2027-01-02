@@ -364,12 +364,12 @@ extension MonthlyMoviesRules on TerraSimulation {
                 : publicMood(LAW_MOOD);
             await assignMovieDirectorAndStar(film, canseethings);
             if (canseethings != 0) {
-              await readKey();
+              if (MonthWait.current == null) await readKey();
             }
           case MOVIERELEASE_SHOOTING:
             addText(" is now shooting film.", gameLog);
             if (canseethings != 0) {
-              await readKey();
+              if (MonthWait.current == null) await readKey();
             }
           case MOVIERELEASE_EDITING:
             addText(
@@ -377,7 +377,7 @@ extension MonthlyMoviesRules on TerraSimulation {
               gameLog,
             );
             if (canseethings != 0) {
-              await readKey();
+              if (MonthWait.current == null) await readKey();
             }
           default:
             addText(
@@ -1094,7 +1094,7 @@ extension MonthlyMoviesRules on TerraSimulation {
           globalViolenceCounter += violence;
         }
         if (canseethings != 0) {
-          await readKey();
+          if (MonthWait.current == null) await readKey();
         }
         gameLog.newline();
         move(23, 0);
@@ -1246,7 +1246,7 @@ extension MonthlyMoviesRules on TerraSimulation {
           addText(" has left the theaters.", gameLog);
           film.releasestage = MOVIERELEASE_VIDEO;
           if (canseethings != 0) {
-            await readKey();
+            if (MonthWait.current == null) await readKey();
           }
         }
       } else if (film.releasestage == MOVIERELEASE_VIDEO) {
@@ -2804,7 +2804,7 @@ extension MonthlyMoviesRules on TerraSimulation {
         textAt(21, inset, "Press any key to continue.");
         setColor(COLOR_WHITE, COLOR_BLACK, true);
       }
-      await readKey();
+      if (MonthWait.current == null) await readKey();
     }
     // So that movies don't interfere with each-other on screen.
     erase();
@@ -5141,7 +5141,7 @@ extension MonthlyMoviesRules on TerraSimulation {
       addText(". ", gameLog);
     }
     // Display what we have here
-    if (canseethings != 0) await readKey();
+    if (canseethings != 0 && MonthWait.current == null) await readKey();
     // Phase III - who lives and who dies
     randomint = movieActors.length;
     survival = List<int>.filled(randomint, 0);
@@ -5260,12 +5260,12 @@ extension MonthlyMoviesRules on TerraSimulation {
       }
       if (y >= 22) {
         y = 2;
-        if (canseethings != 0) await readKey();
+        if (canseethings != 0 && MonthWait.current == null) await readKey();
         erase();
       }
     }
     if (y > 2 && canseethings != 0) {
-      await readKey();
+      if (MonthWait.current == null) await readKey();
     }
     if (alignment == ALIGN_STALINIST && survival[protagonist] != 0) {
       if (y > 20) erase();
@@ -5277,7 +5277,7 @@ extension MonthlyMoviesRules on TerraSimulation {
       addText(".", gameLog);
       movieActors[protagonist].alignment = CHARACTERALIGN_VILLAIN;
       if (canseethings != 0) {
-        await readKey();
+        if (MonthWait.current == null) await readKey();
       }
     }
     // Some characters can have multiple lovers. Handle them here.

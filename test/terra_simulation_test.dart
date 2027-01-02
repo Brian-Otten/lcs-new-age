@@ -9,6 +9,7 @@ import 'package:lcs_new_age/terra/simulation/random.dart';
 // Recorded from the 32-bit Terra Vitae 3.0.2 reference with TV_REPLAY_SEED.
 // Inputs include editing the alias. Check the last HQ frame including colors,
 // the entire binary file (all actors, maps and politics) and monthly record.
+// Only the HQ screen expectations include the new T command and date preview.
 const _first = 'n  a aaaaaaaa a TestFounderz\b\nx';
 const _war = 'ndwww  aaaaaaaaaa  TestFounderz\b\nx';
 const _slot = 'saveTV3.0.dat';
@@ -21,6 +22,15 @@ final class _Player extends SimulationHost {
   final tracks = <String?>[];
   int consumed = 0;
   void Function()? beforeExit;
+  void Function(int, String)? beforeKey;
+  int Function()? onPoll;
+  int Function(String)? playDay;
+  @override
+  int poll() => onPoll?.call() ?? -1;
+
+  String get text => String.fromCharCodes([
+    for (int i = 0; i < screen.length; i += 3) screen[i],
+  ]);
   int commits = 0;
   int lastPrompt = 0;
   late Uint8List screen;
@@ -36,7 +46,9 @@ final class _Player extends SimulationHost {
 
   @override
   Future<int> readKey() async {
-    if (consumed == keys.length) throw StateError('Unexpected prompt');
+    if (consumed == keys.length && playDay != null) return playDay!(text);
+    if (consumed == keys.length) throw StateError('Unexpected prompt: $text');
+    beforeKey?.call(consumed, text);
     lastPrompt = getCrc32(screen);
     final key = keys.codeUnitAt(consumed++);
     if (consumed == keys.length && key == 120) beforeExit?.call();
@@ -110,6 +122,94 @@ void main() {
     expect(rejected.commits, 0);
   });
 
+  group('month wait', () {
+    final setup = _first.substring(0, _first.length - 1);
+
+    test(
+      'T matches 31 individual W turns including the full save and record',
+      () async {
+        final quick = _Player('${setup}t\rx');
+        final game = TerraSimulation(quick, files, initialSeed: 12345678);
+        quick.beforeKey = (i, screen) {
+          if (i == setup.length) {
+            expect(screen, contains('T - To next month'));
+            game.pool.first.activity.type = ACTIVITY_DONATIONS;
+          }
+          if (i == setup.length + 1) {
+            expect(screen, contains('MONTH COMPLETE'));
+            expect(screen, contains('31 / 31 days'));
+            expect(screen, contains('Net: +\$36'));
+            expect(screen, contains('Soliciting Donations'));
+          }
+        };
+        await game.run();
+        expect([game.year, game.month, game.day], [2009, 2, 1]);
+        expect(game.pool.first.activity.type, ACTIVITY_DONATIONS);
+        final ordinary = _Player(setup);
+        final baseline = TerraSimulation(
+          ordinary,
+          files,
+          initialSeed: 12345678,
+        );
+        // Passive reports can occur between any two waits.
+        int prompts = 0;
+        ordinary.playDay = (screen) {
+          if (++prompts > 100) throw StateError('Unexpected prompt: $screen');
+          if (prompts == 1) {
+            baseline.pool.first.activity.type = ACTIVITY_DONATIONS;
+          }
+          if (!screen.contains('W - Wait a day')) return 32;
+          return (baseline.month == 2 ? 'x' : 'w').codeUnitAt(0);
+        };
+        await baseline.run();
+        expect(quick.saved[_slot], orderedEquals(ordinary.saved[_slot]!));
+        expect(
+          quick.saved['TVRecord.txt'],
+          orderedEquals(ordinary.saved['TVRecord.txt']!),
+        );
+        expect(quick.commits, ordinary.commits);
+      },
+    );
+
+    test('monthly medical choice is never auto-answered', () async {
+      final host = _Player('${setup}tb\rx');
+      final game = TerraSimulation(host, files, initialSeed: 12345678);
+      host.beforeKey = (i, screen) {
+        if (i == setup.length) game.pool.first.medicalBills = 50;
+        if (i == setup.length + 1) {
+          expect(screen, contains('Defer until next month'));
+        }
+        if (i == setup.length + 2) expect(screen, contains('MONTH COMPLETE'));
+      };
+      await game.run();
+      expect(game.pool.first.medicalBills, 50);
+      expect(game.month, 2);
+    });
+
+    test('cancel before Jan 3 and return to normal W', () async {
+      final host = _Player('${setup}t\rwx');
+      final game = TerraSimulation(host, files, initialSeed: 12345678);
+      bool canceled = false;
+      host.onPoll = () {
+        if (!canceled &&
+            game.day == 3 &&
+            host.text.contains('Esc - Stop at headquarters')) {
+          canceled = true;
+          return 27;
+        }
+        return -1;
+      };
+      host.beforeKey = (i, screen) {
+        if (i == setup.length + 1) {
+          expect(screen, contains('FAST-FORWARD STOPPED'));
+        }
+      };
+      await game.run();
+      expect(canceled, isTrue);
+      expect(game.day, 4);
+    });
+  });
+
   group('day one site visits', () {
     late Map<String, Uint8List> checkpoint;
     setUpAll(() async {
@@ -121,18 +221,18 @@ void main() {
     // Same starting world, same day. Several routes give the same visible
     // HQ screen but leave different map, experience and random state.
     for (final (label, keys, frame, save) in [
-      ('church lock', 'cfajw xxxy xwwwx', 0x1010e318, 0x3df02a0a),
-      ('office conversation', 'cfcjw xxtaa  wwwx', 0x1010e318, 0x4c432ba4),
+      ('church lock', 'cfajw xxxy xwwwx', 0xb6d8281f, 0x3df02a0a),
+      ('office conversation', 'cfcjw xxtaa  wwwx', 0xb6d8281f, 0x4c432ba4),
       (
         'fight, retreat and newspaper',
         'cfcjw xxf      vw    ww x',
-        0x1010e318,
+        0xb6d8281f,
         0xcd6fa32d,
       ),
       (
         'bank teller and newspaper',
         'cfaew xxxxxxxxx tda    wwwwwwwww  x',
-        0x9b85fd8e,
+        0x3d4d3689,
         0x240e6081,
       ),
     ]) {
@@ -252,8 +352,8 @@ void main() {
         ),
         100,
       );
-      local.check(0x35460c13, 0xca28275c, 0x8675a253);
-      national.check(0x6a09673a, 0xb54a62b1, 0x3d4bbbeb);
+      local.check(0x657a51fb, 0xca28275c, 0x8675a253);
+      national.check(0x3a353ad2, 0xb54a62b1, 0x3d4bbbeb);
       await expectLater(first.run(), throwsStateError);
 
       final resume = _Player('cwwwx');
@@ -265,10 +365,10 @@ void main() {
       );
       await next.run();
       expect([next.day, next.month, next.year], [4, 1, 2009]);
-      resume.check(0x5abd3d0e, 0x48206f99, 0x8675a253);
+      resume.check(0x1960d487, 0x48206f99, 0x8675a253);
       // Starting another session must leave both snapshots untouched.
-      local.check(0x35460c13, 0xca28275c, 0x8675a253);
-      national.check(0x6a09673a, 0xb54a62b1, 0x3d4bbbeb);
+      local.check(0x657a51fb, 0xca28275c, 0x8675a253);
+      national.check(0x3a353ad2, 0xb54a62b1, 0x3d4bbbeb);
     },
   );
 

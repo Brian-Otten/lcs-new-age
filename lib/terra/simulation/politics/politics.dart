@@ -166,7 +166,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       move(8, 1);
       addText("The Elections are being held today!");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     // PRESIDENTIAL
     if (year.remainder(4) == 0 && month == 11 || autoElection ~/ 8 > 0) {
@@ -329,9 +329,9 @@ extension PoliticalRules on TerraSimulation {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
           move(8 + (stalinMode ? 1 : 0) * 2, 0);
           addText("Press any key to watch the election unfold.");
-          await getKey();
+          if (MonthWait.current == null) await getKey();
         } else {
-          await pauseMs(200);
+          if (MonthWait.current == null) await pauseMs(200);
         }
       }
       int winner = -1;
@@ -402,9 +402,9 @@ extension PoliticalRules on TerraSimulation {
               }
             }
             if (disbanding == 0) {
-              await pauseMs(40);
+              if (MonthWait.current == null) await pauseMs(40);
             } else {
-              await pauseMs(20);
+              if (MonthWait.current == null) await pauseMs(20);
             }
           }
         }
@@ -413,7 +413,7 @@ extension PoliticalRules on TerraSimulation {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(8 + (stalinMode ? 1 : 0) * 2, 0);
         addText("Press any key to continue the elections.   ");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
       // CONSTRUCT EXECUTIVE BRANCH
       if (winner == presParty && execTerm == 1 && autoElection ~/ 8 == 0) {
@@ -708,7 +708,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 0);
       addText("Press any key to watch the elections unfold.");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     for (p = 0; p < pnum; p++) {
       bool yeswin = false;
@@ -752,7 +752,7 @@ extension PoliticalRules on TerraSimulation {
           addChar(46);
           addText((l + 1 - yesvotes).remainder(10));
           addText("% No");
-          await pauseMs(10);
+          if (MonthWait.current == null) await pauseMs(10);
         }
       }
       if (canseethings != 0 && recount) {
@@ -768,7 +768,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 0);
       addText("Press any key to reflect on what has happened.");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     autoElection = 0;
   }
@@ -805,7 +805,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 0);
       addText("Press any key to watch the elections unfold.");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     int vote = 0;
     final change = <int>[0, 0, 0, 0, 0, 0];
@@ -925,7 +925,7 @@ extension PoliticalRules on TerraSimulation {
         addText(change[0]);
         addText("        ");
         if (disbanding == 0) {
-          await pauseMs(30);
+          if (MonthWait.current == null) await pauseMs(30);
         }
       }
     }
@@ -985,7 +985,7 @@ extension PoliticalRules on TerraSimulation {
       }
       move(22, 0);
       addText("Press any key to continue the elections.    ");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
   }
 
@@ -1036,7 +1036,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 0);
       addText("Press any key to watch the elections unfold.");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     int vote = 0;
     final change = <int>[0, 0, 0, 0, 0, 0];
@@ -1170,7 +1170,7 @@ extension PoliticalRules on TerraSimulation {
         addText(change[0]);
         addText("        ");
         if (disbanding == 0) {
-          await pauseMs(5);
+          if (MonthWait.current == null) await pauseMs(5);
         }
       }
     }
@@ -1231,9 +1231,9 @@ extension PoliticalRules on TerraSimulation {
       if (disbanding == 0) {
         move(22, 0);
         addText("Press any key to continue the elections.    ");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       } else {
-        await pauseMs(800);
+        if (MonthWait.current == null) await pauseMs(800);
       }
     }
   }
@@ -1251,7 +1251,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       move(8, 1);
       addText("The Supreme court is handing down decisions!");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     // CHANGE THINGS AND REPORT
     if (canseethings != 0) {
@@ -1507,14 +1507,14 @@ extension PoliticalRules on TerraSimulation {
             }
         }
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        refresh();
+        if (MonthWait.current == null) refresh();
       }
     }
     if (canseethings != 0) {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 0);
       addText("Press any key to watch the decisions unfold.");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     for (c = 0; c < cnum; c++) {
       int yeswin = 0;
@@ -1575,7 +1575,7 @@ extension PoliticalRules on TerraSimulation {
           move(c * 3 + 3, 63);
           addText(l + 1 - yesvotes);
           addText(" for Status Quo");
-          await pauseMs(60);
+          if (MonthWait.current == null) await pauseMs(60);
         }
       }
       if (yeswin != 0) {
@@ -1586,7 +1586,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 0);
       addText("Press any key to reflect on what has happened.");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     // CHANGE A JUSTICE 40% OF THE TIME
     if (autoCourt < 2 && rng.draw(10) < 4) {
@@ -1615,7 +1615,7 @@ extension PoliticalRules on TerraSimulation {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(7, 0);
         addText("Press any key to see what happens.");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
       final president =
           (executive[EXEC_PRESIDENT] == ALIGN_STALINIST
@@ -1678,7 +1678,7 @@ extension PoliticalRules on TerraSimulation {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(7, 0);
         addText("Press any key to reflect on what has happened.");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
     }
     autoCourt = 0;
@@ -1736,7 +1736,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       move(8, 1);
       addText("Congress is acting on legislation!");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     // CHANGE THINGS AND REPORT
     if (canseethings != 0) {
@@ -2043,14 +2043,14 @@ extension PoliticalRules on TerraSimulation {
             }
         }
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-        refresh();
+        if (MonthWait.current == null) refresh();
       }
     }
     if (canseethings != 0) {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 0);
       addText("Press any key to watch the votes unfold.");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
       move(0, 62);
       addText("House");
       move(0, 70);
@@ -2190,7 +2190,7 @@ extension PoliticalRules on TerraSimulation {
             addText("VP");
           }
           if (l.remainder(5) == 0) {
-            await pauseMs(5);
+            if (MonthWait.current == null) await pauseMs(5);
           }
         }
       }
@@ -2209,10 +2209,10 @@ extension PoliticalRules on TerraSimulation {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(23, 0);
         addText("Press any key to watch the President.                   ");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
         move(0, 35);
         addText("President");
-        await pauseMs(500);
+        if (MonthWait.current == null) await pauseMs(500);
       }
       for (int c = 0; c < bill.length; c++) {
         if (killbill[c] != BILL_FAILED) {
@@ -2257,7 +2257,7 @@ extension PoliticalRules on TerraSimulation {
             setColor(COLOR_RED, COLOR_BLACK, true, false);
             addText("*** VETO ***");
           }
-          await pauseMs(500);
+          if (MonthWait.current == null) await pauseMs(500);
         }
         if (killbill[c] == BILL_SIGNED || killbill[c] == BILL_OVERRIDE_VETO) {
           laws[bill[c]] += billdir[c];
@@ -2267,7 +2267,7 @@ extension PoliticalRules on TerraSimulation {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(23, 0);
         addText("Press any key to reflect on what has happened.    ");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
     } else if (canseethings != 0) {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -2275,7 +2275,7 @@ extension PoliticalRules on TerraSimulation {
       addText("None of the items made it to the President's desk.");
       move(24, 0);
       addText("Press any key to reflect on what has happened.    ");
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     // CONGRESS CONSTITUTION CHANGES
     final housemake = <int>[0, 0, 0, 0, 0, 0];
@@ -3112,7 +3112,7 @@ extension PoliticalRules on TerraSimulation {
         addText("Lobby ");
         addText(currentLobby.lobbyName);
         addText(" is trying to push legislation through congress!");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
       // CHANGE THINGS AND REPORT
       if (canseethings != 0) {
@@ -3380,14 +3380,14 @@ extension PoliticalRules on TerraSimulation {
               }
           }
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
-          refresh();
+          if (MonthWait.current == null) refresh();
         }
       }
       if (canseethings != 0) {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(23, 0);
         addText("Press any key to watch the votes unfold.");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
         move(0, 62);
         addText("House");
         move(0, 70);
@@ -3533,7 +3533,7 @@ extension PoliticalRules on TerraSimulation {
               addText("VP");
             }
             if (l.remainder(5) == 0) {
-              await pauseMs(5);
+              if (MonthWait.current == null) await pauseMs(5);
             }
           }
         }
@@ -3552,10 +3552,10 @@ extension PoliticalRules on TerraSimulation {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
           move(23, 0);
           addText("Press any key to watch the President.                   ");
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           move(0, 35);
           addText("President");
-          await pauseMs(500);
+          if (MonthWait.current == null) await pauseMs(500);
         }
         for (int c = 0; c < bill.length; c++) {
           if (killbill[c] != BILL_FAILED) {
@@ -3602,7 +3602,7 @@ extension PoliticalRules on TerraSimulation {
               setColor(COLOR_RED, COLOR_BLACK, true, false);
               addText("*** VETO ***");
             }
-            await pauseMs(500);
+            if (MonthWait.current == null) await pauseMs(500);
           }
           if (killbill[c] == BILL_SIGNED || killbill[c] == BILL_OVERRIDE_VETO) {
             move(19, 0);
@@ -3621,7 +3621,7 @@ extension PoliticalRules on TerraSimulation {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
           move(23, 0);
           addText("Press any key to reflect on what has happened.    ");
-          await getKey();
+          if (MonthWait.current == null) await getKey();
         }
       } else if (canseethings != 0) {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -3629,7 +3629,7 @@ extension PoliticalRules on TerraSimulation {
         addText("None of the items made it to the President's desk.");
         move(24, 0);
         addText("Press any key to reflect on what has happened.    ");
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
     }
     // Post-legilsation finale: does the lobby change its current alignment?
@@ -3666,7 +3666,7 @@ extension PoliticalRules on TerraSimulation {
       addText(getAlign(newalign, true), gameLog);
       gameLog.newline();
       if (canseethings != 0) {
-        await readKey();
+        if (MonthWait.current == null) await readKey();
       }
       currentLobby.influence -= 50;
     } else if (currentLobby.influence < 20 &&
@@ -3700,7 +3700,7 @@ extension PoliticalRules on TerraSimulation {
       addText(getAlign(newalign, true), gameLog);
       gameLog.newline();
       if (canseethings != 0) {
-        await readKey();
+        if (MonthWait.current == null) await readKey();
       }
       currentLobby.influence += 50;
     }
