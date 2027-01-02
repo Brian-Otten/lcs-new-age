@@ -171,7 +171,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
   }
   addparagraph(1, 1, x2: console.width - 2, message);
 
-  await getKey();
+  await acknowledge();
 
   int dateCount =
       d.dates.where((c) => c.type.id != CreatureTypeIds.sexWorker).length;
@@ -190,7 +190,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
         addstr(p.name);
         addstr(".  An ambush was set for the lying dog...");
 
-        await getKey();
+        await acknowledge();
       case 1:
         move(console.y + 1, 0);
         if (dateCount > 2) {
@@ -202,7 +202,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
         move(console.y + 1, 0);
         addstr("Ruh roh...");
 
-        await getKey();
+        await acknowledge();
       default:
         move(console.y + 1, 0);
         addstr(p.name);
@@ -224,7 +224,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
         move(console.y + 1, 0);
         addstr("Things go downhill fast.");
 
-        await getKey();
+        await acknowledge();
     }
 
     const List<String> dateFail = [
@@ -252,7 +252,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
     addstr(p.name);
     addstr(dateFailList.random);
 
-    await getKey();
+    await acknowledge("${p.name}'s overlapping dates went badly.");
 
     return true;
   }
@@ -451,14 +451,14 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
           bonus += min(5, p.skill(Skill.martialArts) - 1);
         }
 
-        await getKey();
+        await acknowledge();
 
         Future<void> successfulKidnap(int y) async {
           move(y++, 0);
           addstr(p.name);
           addstr(" kidnaps the Conservative!");
 
-          await getKey();
+          await acknowledge("${p.name} kidnapped ${e.name}.");
 
           //Kidnapped wearing normal clothes and no weapon
           e.dropWeaponAndAmmo();
@@ -483,7 +483,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
             addstr(" struggles and yells for help, but nobody comes.");
           }
 
-          await getKey();
+          await acknowledge();
 
           await successfulKidnap(y);
           break;
@@ -497,7 +497,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
             addstr("${e.name} struggles and they both tumble to the ground!");
           }
           if (weapon != "") {
-            await getKey();
+            await acknowledge();
             if (unseriousWeapon) {
               move(y++, 0);
               addstrc(yellow, "The $weapon is knocked away uselessly.");
@@ -506,7 +506,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
               addstrc(yellow, "The two struggle for control of the $weapon!");
             }
           }
-          await getKey();
+          await acknowledge();
 
           int martialArtsDiff =
               p.skill(Skill.martialArts) - e.skill(Skill.martialArts);
@@ -519,7 +519,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
             setColor(lightGreen);
             move(y++, 0);
             addstr("${p.name} overpowers ${e.name} after a struggle.");
-            await getKey();
+            await acknowledge("${p.name} overpowered ${e.name}.");
             await successfulKidnap(y);
             break;
           } else if (roll > Difficulty.automatic) {
@@ -533,7 +533,7 @@ Future<bool> completeDate(DatingSession d, Creature p) async {
             p.wantedForCrimes[Crime.kidnapping] =
                 p.wantedForCrimes[Crime.kidnapping]! + 1;
 
-            await getKey();
+            await acknowledge("${e.name} escaped from ${p.name}.");
 
             d.dates.remove(e);
             break;
@@ -638,7 +638,7 @@ Future<DateResult> dateResult(int aroll, int troll, DatingSession d, Creature e,
       addstr("'s unique life philosophy...");
     }
 
-    await getKey();
+    await acknowledge();
 
     if (p.subordinatesLeft <= 0 && eIsSexworker && e.isWillingToTalk) {
       mvaddstrc(y++, 0, yellow,
@@ -650,7 +650,7 @@ Future<DateResult> dateResult(int aroll, int troll, DatingSession d, Creature e,
           "This won't go anywhere, but it can continue for \"educational purposes\".");
       e.isWillingToTalk = false;
 
-      await getKey();
+      await acknowledge("${p.name} lacks the juice to recruit ${e.name}.");
 
       return DateResult.meetTomorrow;
     } else if (p.relationshipsLeft <= 0 && !eIsSexworker) {
@@ -674,13 +674,13 @@ Future<DateResult> dateResult(int aroll, int troll, DatingSession d, Creature e,
       }
       addstr(" relationship.");
 
-      await getKey();
+      await acknowledge();
       setColor(lightGray);
 
       move(y++, 0);
       addstr("It was fun though. They agree to part ways amicably.");
 
-      await getKey();
+      await acknowledge("${p.name} and ${e.name} parted amicably.");
 
       d.dates.remove(e);
 
@@ -711,7 +711,7 @@ Future<DateResult> dateResult(int aroll, int troll, DatingSession d, Creature e,
       e.workSite?.mapped = true;
       e.workSite?.hidden = false;
 
-      await getKey();
+      await acknowledge("${e.name} agreed to join ${p.name}.");
 
       if (!eIsSexworker) e.seduced = true;
       e.hireId = p.id;
@@ -784,7 +784,7 @@ Future<DateResult> dateResult(int aroll, int troll, DatingSession d, Creature e,
         addstr("They'll meet again tomorrow.");
       }
 
-      await getKey();
+      await acknowledge("${p.name} will meet ${e.name} again.");
 
       return DateResult.meetTomorrow;
     }
@@ -824,7 +824,7 @@ Future<DateResult> dateResult(int aroll, int troll, DatingSession d, Creature e,
     move(y++, 0);
     addstr("${e.gender.heSheCap} did still promise to meet up again tomorrow.");
 
-    await getKey();
+    await acknowledge("${p.name} will meet ${e.name} again.");
 
     return DateResult.meetTomorrow;
   } else {
@@ -847,7 +847,7 @@ Future<DateResult> dateResult(int aroll, int troll, DatingSession d, Creature e,
         }
       }
 
-      await getKey();
+      await acknowledge("${p.name} learned from ${e.name}.");
     }
 
     //BREAK UP
@@ -925,7 +925,7 @@ Future<DateResult> dateResult(int aroll, int troll, DatingSession d, Creature e,
       }
     }
 
-    await getKey();
+    await acknowledge("${p.name} and ${e.name} stopped dating.");
 
     d.dates.remove(e);
 

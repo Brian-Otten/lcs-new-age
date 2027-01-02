@@ -326,7 +326,9 @@ Future<void> sleeperSpy(Creature cr, Map<View, int> libpower) async {
         mvaddstr(6, 1, "Sleeper ${cr.name} has been caught snooping around.");
         mvaddstr(8, 1, "The Liberal's infiltration score has taken a hit.");
       }
-      await getKey();
+      await acknowledge(
+        "${cr.name} failed to get a leak and lost infiltration.",
+      );
     }
     return;
   }
@@ -353,7 +355,9 @@ Future<void> sleeperSpy(Creature cr, Map<View, int> libpower) async {
 
     cr.infiltration -= 0.2;
     addjuice(cr, 50, 1000);
-    await getKey();
+    await acknowledge(
+      "${cr.name} leaked $description. Drop at the homeless camp. Infiltration fell.",
+    );
   }
 
   if (homes?.siege.underSiege != false || !canSeeThings) return;
@@ -516,7 +520,7 @@ Future<void> sleeperSteal(Creature cr, Map<View, int> libpower) async {
     } else {
       takingHeat = true;
       erase();
-      await getKey();
+      await acknowledge();
     }
   }
   // Improves juice, as confidence improves
@@ -543,7 +547,9 @@ Future<void> sleeperSteal(Creature cr, Map<View, int> libpower) async {
       mvaddstr(9, 1, "The Liberal's infiltration score has taken a hit.");
     }
   }
-  await getKey();
+  await acknowledge(
+    "${cr.name} dropped a package at the homeless camp.${takingHeat ? " The theft was noticed." : ""}",
+  );
 }
 
 Future<void> sleeperRecruit(Creature cr, Map<View, int> libpower) async {
@@ -620,7 +626,9 @@ Future<void> sleeperRecruit(Creature cr, Map<View, int> libpower) async {
                 "has agreed to adopt &$newAlignColor${bestPossibleAlign.label}&w "
                 "policies.");
             addjuice(cr, 25, 1000);
-            await getKey();
+            await acknowledge(
+              "${positionToFill.displayName} adopted ${bestPossibleAlign.label} policies.",
+            );
             return;
           } else if (bestPossibleAlign.index > currentAlign.index) {
             // Appoint the new cabinet member
@@ -663,7 +671,9 @@ Future<void> sleeperRecruit(Creature cr, Map<View, int> libpower) async {
             addjuice(
                 cr, (bestPossibleAlign.index - currentAlign.index) * 25, 1000);
 
-            await getKey();
+            await acknowledge(
+              "New nominee for ${positionToFill.displayName}: ${politics.execName[positionToFill]!.firstLast}.",
+            );
             return;
           }
         } else {
@@ -681,7 +691,9 @@ Future<void> sleeperRecruit(Creature cr, Map<View, int> libpower) async {
               "The President is considering other options, but lacks the "
               "votes in Congress to confirm a more Liberal appointment.");
 
-          await getKey();
+          await acknowledge(
+            "The President lacked the votes for a new cabinet appointment.",
+          );
           return;
         }
       } else {
@@ -719,7 +731,9 @@ Future<void> sleeperRecruit(Creature cr, Map<View, int> libpower) async {
         mvaddstrc(8, 1, lightGray,
             "${e.name} looks forward serving the Liberal cause!");
 
-        await getKey();
+        await acknowledge(
+          "${cr.name} recruited ${e.name} (${e.type.name}) as a sleeper.",
+        );
 
         if (cr.subordinatesLeft == 0) cr.activity = Activity.none();
         stats.recruits++;

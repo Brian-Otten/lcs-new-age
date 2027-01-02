@@ -42,7 +42,7 @@ Future<void> _prisonSceneLine(String text) async {
   if (canSeeThings) {
     erase();
     mvaddstrc(8, 1, white, text);
-    await getKey();
+    await acknowledge(text);
     erase();
   } else {
     logBlindEvent(text);
@@ -57,7 +57,7 @@ Future<bool> commuteAbolishedDeathSentence(Creature g) async {
   mvaddstrc(8, 1, lightGray, g.name);
   addstr("'s death sentence has been commuted to life, ");
   mvaddstr(9, 1, "due to the abolition of the death penalty.");
-  await getKey();
+  await acknowledge("${g.name}'s death sentence was commuted to life.");
 
   g.sentence = -1;
   g.deathPenalty = false;
@@ -179,7 +179,7 @@ Future<void> prison(Creature g) async {
           "No doubt there are some mental scars, but the Liberal is back.",
         );
 
-        await getKey();
+        await acknowledge("${g.name} was released from prison.");
 
         Clothing clothes = Clothing("CLOTHING_CLOTHES");
         g.giveArmor(clothes, null);
@@ -216,7 +216,7 @@ Future<void> prison(Creature g) async {
           mvaddstrc(8, 1, white, g.name);
           addstr(" is due to be released next month.");
 
-          await getKey();
+          await acknowledge("${g.name} is due for release next month.");
         } else {
           logBlindEvent("${g.name} is due to be released next month.");
         }
@@ -228,7 +228,9 @@ Future<void> prison(Creature g) async {
           mvaddstrc(8, 1, yellow, g.name);
           addstr(" is due to be executed in ${g.sentence} months.");
 
-          await getKey();
+          await acknowledge(
+            "${g.name} faces execution in ${g.sentence} months.",
+          );
         } else {
           logBlindEvent(
             "${g.name} is due to be executed in ${g.sentence} months.",
@@ -342,18 +344,18 @@ Future<void> laborCamp(Creature g) async {
     erase();
     mvaddstrc(8, 1, white, g.name);
     addstr(experience);
-    await getKey();
+    await acknowledge();
 
     if (experience2 != null) {
       mvaddstrc(9, 1, white, g.name);
       addstr(experience2);
-      await getKey();
+      await acknowledge();
     }
 
     move(10, 1);
     escape(g, escaped == 2);
 
-    await getKey();
+    await acknowledge("${g.name} escaped from the labor camp.");
 
     erase();
     return;
@@ -478,12 +480,12 @@ Future<void> prisonScene(Creature g) async {
     mvaddstrc(8, 1, white, g.name);
     addstr(experience);
 
-    await getKey();
+    await acknowledge();
 
     move(10, 1);
     escape(g, escaped == 2);
 
-    await getKey();
+    await acknowledge("${g.name} escaped from prison.");
 
     erase();
     return;

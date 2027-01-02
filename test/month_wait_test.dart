@@ -2,16 +2,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lcs_new_age/basemode/activities.dart';
 import 'package:lcs_new_age/basemode/base_mode.dart';
 import 'package:lcs_new_age/creature/creature.dart';
+import 'package:lcs_new_age/creature/creature_type.dart';
 import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/daily/recruitment.dart';
+import 'package:lcs_new_age/daily/siege.dart';
 import 'package:lcs_new_age/engine/console.dart';
 import 'package:lcs_new_age/engine/engine.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/gamestate/squad.dart';
 import 'package:lcs_new_age/items/clothing.dart';
+import 'package:lcs_new_age/justice/trial.dart';
 import 'package:lcs_new_age/location/location_type.dart';
 import 'package:lcs_new_age/location/siege.dart';
 import 'package:lcs_new_age/location/site.dart';
+import 'package:lcs_new_age/monthly/sleeper_update.dart';
 import 'package:lcs_new_age/politics/alignment.dart';
 import 'package:lcs_new_age/saveload/save_recovery.dart';
 import 'package:lcs_new_age/title_screen/world.dart';
@@ -177,6 +181,100 @@ void main() {
     expect(input.screen, isNot(contains('T - To next month')));
     expect(checkpoints, isEmpty);
   });
+
+  test(
+    'sleeper leak delivers the evidence and reports the drop without a key',
+    () async {
+      final station = founder.base!.city.sites.firstWhere(
+        (s) => s.type == SiteType.policeStation,
+      );
+      final agent = Creature()
+        ..name = 'Maya'
+        ..typeId = CreatureTypeIds.cop
+        ..workLocation = station
+        ..infiltration = 1
+        ..sleeperAgent = true;
+      final run = MonthWait(date, 0, 0, 0);
+      final count = founder.base!.loot.length;
+      await run.runDay(() => sleeperSpy(agent, {}));
+      run.update([]);
+      expect(input.prompts, isEmpty);
+      expect(founder.base!.loot, hasLength(count + 1));
+      expect(run.rows.join(' '), contains('Maya leaked secret police records'));
+      expect(run.rows.join(' '), contains('homeless camp'));
+      expect(agent.infiltration, closeTo(0.8, 0.001));
+      expect(station.mapped, isTrue);
+      agent.infiltration = 1;
+      input.keys.add(' ');
+      await sleeperSpy(agent, {});
+      expect(input.prompts.single, contains('dead drop'));
+    },
+  );
+
+  test(
+    'a trial still waits at the defense choice, with charges visible',
+    () async {
+      final run = MonthWait(date, 0, 0, 0);
+      await expectLater(run.runDay(() => trial(founder)), throwsA(same(input)));
+      expect(
+        input.prompts.single,
+        contains('How will you conduct the defense?'),
+      );
+      expect(input.screen, contains('charged with'));
+    },
+  );
+
+  test(
+    'long events wrap, repeated notices count and the last page is reachable',
+    () {
+      final wait = MonthWait(date, 0, 0, 0);
+      for (int i = 0; i < 13; i++) {
+        wait.note('Event $i');
+      }
+      wait.note('Event 0');
+      wait.note('${"detail " * 16}last word');
+      wait.update([]);
+      expect(wait.pages, 2);
+      expect(wait.rows, contains('Event 0 (x2)'));
+      expect(wait.rows.every((s) => s.length <= 77), isTrue);
+      final lines = <String>[];
+      wait.draw(
+        write: (_, _, s) => lines.add(s),
+        date: '',
+        target: '',
+        funds: 0,
+        income: 0,
+        expense: 0,
+        page: 1,
+      );
+      expect(lines.join(' '), contains('last word'));
+    },
+  );
+
+  test(
+    'advance raid warning goes to report but the raid itself demands input',
+    () async {
+      final home = founder.base!;
+      final station = home.city.sites.firstWhere(
+        (s) => s.type == SiteType.policeStation,
+      );
+      pool.add(
+        Creature()
+          ..typeId = CreatureTypeIds.cop
+          ..location = station
+          ..sleeperAgent = true,
+      );
+      home.siege.timeUntilCops = 2;
+      final run = MonthWait(date, 0, 0, 0);
+      await run.runDay(siegeCheck);
+      run.update([]);
+      expect(run.rows.join(' '), contains('Police raid planned on'));
+      expect(input.prompts, isEmpty);
+      await expectLater(run.runDay(siegeCheck), throwsA(same(input)));
+      expect(input.prompts.single, contains('police'));
+      expect(home.siege.timeUntilCops, -gameState.rules[Rule.policeCooldown]);
+    },
+  );
 
   test('failed autosave returns to base without advancing', () async {
     saves = CampaignAutosave(

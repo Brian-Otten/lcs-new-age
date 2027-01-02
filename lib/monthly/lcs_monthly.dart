@@ -979,5 +979,5 @@ Future<void> printNews(LootType li) async {
   // Archive the story directly
   archiveNewsStory(archiveStory);
 
-  await getKey();
+  await acknowledge("Guardian special edition: ${archiveStory.headline}.");
 }

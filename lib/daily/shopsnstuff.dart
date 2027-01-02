@@ -82,7 +82,7 @@ Future<void> hospitalize(Site loc, Creature patient) async {
     makeDelimiter();
     mvaddstrc(8, 1, white, "${patient.name} is admitted to ${loc.name}.");
 
-    await getKey();
+    await acknowledge("${patient.name} was admitted to ${loc.name}.");
   }
 }
 

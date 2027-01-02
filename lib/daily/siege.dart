@@ -39,6 +39,7 @@ import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/debug_flags.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 /* siege - updates upcoming sieges */
 Future<void> siegeCheck() async {
@@ -267,10 +268,24 @@ Future<void> siegeCheck() async {
               "The operation is scheduled to take place some time in the next week.",
             );
             addOptionText(y++, 1, "X", "Press X to ponder the situation...");
-            int c;
-            do {
-              c = await getKey();
-            } while (c != Key.x && c != Key.escape);
+            final wait = MonthWait.current;
+            if (wait != null) {
+              final force = switch (l.siege.escalationState) {
+                SiegeEscalation.police =>
+                  deathSquadsActive ? 'death squads' : 'SWAT',
+                SiegeEscalation.nationalGuard => 'National Guard',
+                SiegeEscalation.tanks => 'tanks',
+                SiegeEscalation.bombers => 'bombers',
+              };
+              wait.note(
+                'Police raid planned on ${l.getName(includeCity: true)} within a week ($force).',
+              );
+            } else {
+              int c;
+              do {
+                c = await getKey();
+              } while (c != Key.x && c != Key.escape);
+            }
           }
         }
       } else if (l.siege.timeUntilCops < -1) {
@@ -421,7 +436,9 @@ Future<void> siegeCheck() async {
           } else {
             addstr("the LCS.");
           }
-          await getKey();
+          await acknowledge(
+            "Corporations are hiring mercenaries to attack ${ceoSleeper == null ? "the LCS" : l.getName(includeCity: true)}.",
+          );
         }
       } else if ((l.siege.timeuntilcorps > 0) && !l.siege.underSiege) {
         // Corp raid countdown!
@@ -528,7 +545,7 @@ Future<void> siegeCheck() async {
           message += " to secure payment of unpaid hospital bills.";
           setColor(white);
           addparagraph(8, 1, message);
-          await getKey();
+          await acknowledge(message);
         }
       } else if (l.siege.timeuntilmedical > 0 && !l.siege.underSiege) {
         // Medical raid countdown!
@@ -621,7 +638,9 @@ Future<void> siegeCheck() async {
               "You have received warning from ${ccsSleeper.name} that the CCS "
               "is gearing up to attack ${l.getName()} in ${l.city.name}.",
             );
-            await getKey();
+            await acknowledge(
+              "CCS attack planned on ${l.getName(includeCity: true)}.",
+            );
           }
         } else if (l.siege.timeuntilccs > 0) {
           // CCS raid countdown!
@@ -743,7 +762,9 @@ Future<void> siegeCheck() async {
             "${agentsleeper.name} has sent word that the CIA is planning ",
           );
           mvaddstr(9, 1, "to launch an attack on ${l.getName()}!");
-          await getKey();
+          await acknowledge(
+            "CIA attack planned on ${l.getName(includeCity: true)}.",
+          );
         }
       } else if (l.siege.timeuntilcia > 0) {
         l.siege.timeuntilcia--; // CIA raid countdown!

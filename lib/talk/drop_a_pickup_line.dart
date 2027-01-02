@@ -222,7 +222,7 @@ Future<bool> doYouComeHereOften(Creature a, Creature tk) async {
     }
   }
 
-  await getKey();
+  await acknowledge();
 
   int difficulty = Difficulty.challenging;
   if (tk.type.majorEnemy) {
@@ -338,7 +338,7 @@ Future<bool> doYouComeHereOften(Creature a, Creature tk) async {
       addstr(" doesn't quite pick up on the subtext.");
     }
 
-    await getKey();
+    await acknowledge("${tk.name} declined a date with ${a.name}.");
 
     return true;
   }
@@ -366,7 +366,7 @@ Future<bool> doYouComeHereOften(Creature a, Creature tk) async {
       "\"Um, officer, isn't that illegal?\"",
     ].random);
 
-    await getKey();
+    await acknowledge("${tk.name} declined a date with ${a.name}.");
 
     tk.isWillingToTalk = false;
   } else if (tk.name == "Prisoner") {
@@ -383,7 +383,7 @@ Future<bool> doYouComeHereOften(Creature a, Creature tk) async {
       "\"Get a load of this idiot.\"",
     ].random);
 
-    await getKey();
+    await acknowledge("${tk.name} declined a date with ${a.name}.");
 
     tk.isWillingToTalk = false;
   } else if (succeeded || tk.type.id == CreatureTypeIds.sexWorker) {
@@ -590,12 +590,12 @@ Future<bool> doYouComeHereOften(Creature a, Creature tk) async {
       }
     }
 
-    await getKey();
+    await acknowledge();
 
     mvaddstrc(
         ++y, 1, white, "${a.name} and ${tk.name} make plans for tonight.");
 
-    await getKey();
+    await acknowledge("${a.name} arranged a date with ${tk.name}.");
 
     if (!poolAndProspects.contains(tk)) {
       DatingSession? newd =
@@ -947,7 +947,7 @@ Future<bool> doYouComeHereOften(Creature a, Creature tk) async {
       }
     }
 
-    await getKey();
+    await acknowledge("${tk.name} declined a date with ${a.name}.");
 
     tk.isWillingToTalk = false;
   }

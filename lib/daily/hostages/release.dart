@@ -49,7 +49,7 @@ Future<void> handleRelease(
       "There is a brief commotion as ${cr.name} is led to safety, but "
       "aside from that, there's no change in the situation.",
     );
-    await getKey();
+    await acknowledge("${cr.name} was led to safety.");
     _returnToWork(cr);
     return;
   }
@@ -115,7 +115,7 @@ Future<void> handleRelease(
   );
   y = console.y + 1;
 
-  await getKey();
+  await acknowledge("${cr.name} was released.");
 
   // If the hostage is liberal (heart > wisdom) and has rapport with the lead,
   // they might become a sleeper agent
@@ -137,7 +137,7 @@ Future<void> handleRelease(
     cr.sleeperAgent = true;
     liberalize(cr);
     stats.recruits++;
-    await getKey();
+    await acknowledge("${cr.name} volunteered as a sleeper.");
   } else {
     _returnToWork(cr);
   }

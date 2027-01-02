@@ -61,12 +61,12 @@ Future<int> handleExecution(
     mvaddstr(y++, 0, "There is no one able to get up the nerve to ");
     mvaddstr(y++, 0, "execute ${cr.name} in cold blood.");
 
-    await getKey();
+    await acknowledge("No one would carry out the execution of ${cr.name}.");
   }
 
   mvaddstrc(24, 0, lightGray, "Press any key to reflect on this.");
 
-  await getKey();
+  await acknowledge();
 
   return y;
 }

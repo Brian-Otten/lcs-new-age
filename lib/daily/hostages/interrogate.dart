@@ -34,7 +34,7 @@ Future<void> handleFirmInterrogation(
   addparagraph(y, 0, message);
   y = console.y + 1;
 
-  await getKey();
+  await acknowledge();
 
   if (!cr.attributeCheck(Attribute.wisdom, forceroll)) {
     if (cr.skillCheck(Skill.religion, forceroll)) {
@@ -56,7 +56,9 @@ Future<void> handleFirmInterrogation(
             "${cr.name} reveals everything ${cr.gender.heShe} knows about the ${workSite!.name}.");
         y = console.y + 1;
 
-        await getKey();
+        await acknowledge(
+          "${cr.name} revealed the layout of ${workSite.name}.",
+        );
 
         workSite.mapped = true;
         workSite.hidden = false;
@@ -69,11 +71,11 @@ Future<void> handleFirmInterrogation(
             "it doesn't seem like ${cr.gender.heShe} knows anything new.");
         y = console.y + 1;
 
-        await getKey();
+        await acknowledge("${cr.name} had no new information.");
       }
     }
   } else {
     mvaddstr(y++, 0, "${cr.name} holds firm.");
-    await getKey();
+    await acknowledge("${cr.name} held firm.");
   }
 }
