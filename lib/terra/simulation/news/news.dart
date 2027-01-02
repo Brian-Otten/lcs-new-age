@@ -3721,10 +3721,12 @@ extension NewspaperRules on TerraSimulation {
           break;
         }
     }
-    int c = 0;
-    do {
-      c = await getKey();
-    } while (c != Key.x && c != ESC && c != ENTER && c != SPACEBAR);
+    if (MonthWait.current == null) {
+      int c = 0;
+      do {
+        c = await getKey();
+      } while (c != Key.x && c != ESC && c != ENTER && c != SPACEBAR);
+    }
     await checkMovieInspiration(
       moviechance,
       moviegenre,

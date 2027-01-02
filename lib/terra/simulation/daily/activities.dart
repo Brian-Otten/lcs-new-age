@@ -205,7 +205,7 @@ extension DailyActivitiesRules on TerraSimulation {
           cr.train(SKILL_TAILORING, 1, 99);
       }
       gameLog.nextMessage();
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     } else {
       final armorname = armor.getName();
       bool repairfailed = false;
@@ -283,7 +283,7 @@ extension DailyActivitiesRules on TerraSimulation {
           removeEntry(pilelist!, pileindex);
         }
       }
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
   }
 
@@ -303,7 +303,7 @@ extension DailyActivitiesRules on TerraSimulation {
       addText(cr.name, gameLog);
       addText(" cannot afford material for clothing.", gameLog);
       gameLog.nextMessage();
-      await getKey();
+      if (MonthWait.current == null) await getKey();
       return;
     } else {
       int foundcloth = 0;
@@ -347,7 +347,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addText(cr.name, gameLog);
         addText(" cannot find enough cloth to reduce clothing costs.", gameLog);
         gameLog.nextMessage();
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       } else {
         if (foundcloth != 0) {
           ledger.subtractFunds(hcost, EXPENSE_MANUFACTURE);
@@ -392,7 +392,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addText(armorTypes[at].getName(), gameLog);
         addText(".", gameLog);
         gameLog.nextMessage();
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
     }
   }
@@ -948,6 +948,7 @@ extension DailyActivitiesRules on TerraSimulation {
       gameLog.nextMessage();
       await getKey();
     }
+    MonthWait.current?.stop('Police pursuit.');
     // Chase sequence! Wee!
     await makeChasers(-1, 5);
     if (siteStory == null) {
@@ -2102,7 +2103,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addText(msg, gameLog);
         gameLog.nextMessage();
         msg[0] = 0;
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
       // CREDIT CARD FRAUD
       for (int h = 0; h < cc.length; h++) {
@@ -2136,7 +2137,7 @@ extension DailyActivitiesRules on TerraSimulation {
           addText(msg, gameLog);
           gameLog.nextMessage();
           msg[0] = 0;
-          await getKey();
+          if (MonthWait.current == null) await getKey();
         }
       }
       for (int i = 0; i < VIEWNUM; i++) {
@@ -2206,7 +2207,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 addText(" from ", gameLog);
                 addText(locations[graffiti[s].base].getName(0, false));
                 addText(".", gameLog);
-                await getKey();
+                if (MonthWait.current == null) await getKey();
                 graffiti[s].giveWeapon(w, locations[graffiti[s].base].loot);
                 if (locations[graffiti[s].base].loot[i].empty()) {
                   removeEntry(locations[graffiti[s].base].loot, i);
@@ -2219,7 +2220,7 @@ extension DailyActivitiesRules on TerraSimulation {
           if (!foundone && ledger.getFunds() >= 20) {
             ledger.subtractFunds(20, EXPENSE_SHOPPING);
             addText(" bought spraypaint for graffiti.", gameLog);
-            await getKey();
+            if (MonthWait.current == null) await getKey();
             final spray = Weapon(
               this,
               weaponTypes[weaponTypeIndex("WEAPON_SPRAYCAN")],
@@ -2229,7 +2230,7 @@ extension DailyActivitiesRules on TerraSimulation {
           } else if (!foundone) {
             addText(" needs a spraycan equipped to do graffiti.", gameLog);
             graffiti[s].activity.type = ACTIVITY_NONE;
-            await getKey();
+            if (MonthWait.current == null) await getKey();
           }
           gameLog.nextMessage();
         }
@@ -2295,7 +2296,7 @@ extension DailyActivitiesRules on TerraSimulation {
                   : 10 - graffiti[s].getSkill(SKILL_ART) ~/ 2,
               99,
             );
-            await getKey();
+            if (MonthWait.current == null) await getKey();
             switch (rng.draw(4)) {
               case 0:
                 await checkMovieInspiration(
@@ -2356,7 +2357,7 @@ extension DailyActivitiesRules on TerraSimulation {
                   : 10 - graffiti[s].getSkill(SKILL_ART) ~/ 2,
               99,
             );
-            await getKey();
+            if (MonthWait.current == null) await getKey();
           }
         } else if (rng.draw(
               30 - graffiti[s].getSkill(SKILL_ART) * 2 < 5
@@ -2381,7 +2382,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 : 10 - graffiti[s].getSkill(SKILL_ART) ~/ 2,
             99,
           );
-          await getKey();
+          if (MonthWait.current == null) await getKey();
         }
         graffiti[s].train(
           SKILL_ART,
@@ -2485,7 +2486,7 @@ extension DailyActivitiesRules on TerraSimulation {
           addText(" was nearly caught in a prostitution sting.", gameLog);
           gameLog.nextMessage();
           addJuice(prostitutes[p], 5, 0);
-          await getKey();
+          if (MonthWait.current == null) await getKey();
         }
       }
       if (caught == 0) {
@@ -2578,7 +2579,7 @@ extension DailyActivitiesRules on TerraSimulation {
         addText(students[s].heshe(), gameLog);
         addText(" can.", gameLog);
         gameLog.nextMessage();
-        await getKey();
+        if (MonthWait.current == null) await getKey();
       }
     }
   }
@@ -3067,7 +3068,7 @@ extension DailyActivitiesRules on TerraSimulation {
         }
       } while (done == 0);
       gameLog.nextMessage();
-      await getKey();
+      if (MonthWait.current == null) await getKey();
       if (crime != 0) {
         for (int t = 0; t < trouble.length; t++) {
           if (rng.draw(30) == 0 &&
@@ -3093,7 +3094,8 @@ extension DailyActivitiesRules on TerraSimulation {
               setColor(COLOR_WHITE, COLOR_BLACK, true, false);
               move(8, 1);
               addText(trouble[t].name, gameLog);
-              addText(" is cornered by a mob of angry rednecks.", gameLog);
+              MonthWait.current?.stop('A member was attacked.');
+          addText(" is cornered by a mob of angry rednecks.", gameLog);
               gameLog.nextMessage();
               await getKey();
               bool wonfight = false;
@@ -3703,7 +3705,7 @@ extension DailyActivitiesRules on TerraSimulation {
             case 0:
               addText("with rainbows symbolizing racial diversity!", gameLog);
               gameLog.nextMessage();
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               publicInterest[VIEW_CIVILRIGHTS] += mod;
               backgroundLiberalInfluence[VIEW_CIVILRIGHTS] += mod;
               await checkMovieInspiration(
@@ -3722,7 +3724,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 gameLog,
               );
               gameLog.nextMessage();
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               publicInterest[VIEW_FOOD] += mod;
               backgroundLiberalInfluence[VIEW_FOOD] += mod;
               await checkMovieInspiration(
@@ -3741,7 +3743,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 gameLog,
               );
               gameLog.nextMessage();
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               publicInterest[VIEW_GAY] += mod;
               backgroundLiberalInfluence[VIEW_GAY] += mod;
               await checkMovieInspiration(
@@ -3757,7 +3759,7 @@ extension DailyActivitiesRules on TerraSimulation {
             case 3:
               addText("bearing flags of many different countries!", gameLog);
               gameLog.nextMessage();
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               publicInterest[VIEW_PATRIOTISM] += mod;
               backgroundLiberalInfluence[VIEW_PATRIOTISM] += mod;
               await checkMovieInspiration(
@@ -3778,7 +3780,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 gameLog,
               );
               gameLog.nextMessage();
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               publicInterest[VIEW_GENETICS] += mod;
               backgroundLiberalInfluence[VIEW_GENETICS] += mod;
               await checkMovieInspiration(
@@ -3794,7 +3796,7 @@ extension DailyActivitiesRules on TerraSimulation {
             case 5:
               addText("saying \"Breathing is fun! Don't hide the sun!\"");
               gameLog.nextMessage();
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               publicInterest[VIEW_POLLUTION] += mod;
               backgroundLiberalInfluence[VIEW_POLLUTION] += mod;
               await checkMovieInspiration(
@@ -3813,7 +3815,7 @@ extension DailyActivitiesRules on TerraSimulation {
                 gameLog,
               );
               gameLog.nextMessage();
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               if (laws[LAW_SEXUALFREEDOM] > laws[LAW_CORPORATE]) {
                 publicInterest[VIEW_CORPORATECULTURE] += mod;
                 backgroundLiberalInfluence[VIEW_CORPORATECULTURE] += mod;
@@ -3845,7 +3847,7 @@ extension DailyActivitiesRules on TerraSimulation {
               addText("proudly declaring ", gameLog);
               addText(slogan, gameLog);
               gameLog.nextMessage();
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               publicInterest[VIEW_LIBERALCRIMESQUAD] += mod;
               backgroundLiberalInfluence[VIEW_LIBERALCRIMESQUAD] += mod;
               await checkMovieInspiration(
@@ -3879,7 +3881,7 @@ extension DailyActivitiesRules on TerraSimulation {
             gameLog,
           );
           gameLog.nextMessage();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           crime = LAWFLAG_ATHLETICS;
           publicInterest[VIEW_SEXUALFREEDOM] += mod;
           backgroundLiberalInfluence[VIEW_SEXUALFREEDOM] += mod;
@@ -3921,7 +3923,7 @@ extension DailyActivitiesRules on TerraSimulation {
             gameLog,
           );
           gameLog.nextMessage();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           crime = LAWFLAG_ATHLETICS;
           publicInterest[VIEW_DEATHPENALTY] += mod;
           backgroundLiberalInfluence[VIEW_DEATHPENALTY] += mod;
@@ -3942,7 +3944,7 @@ extension DailyActivitiesRules on TerraSimulation {
             gameLog,
           );
           gameLog.nextMessage();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           crime = LAWFLAG_DISTURBANCE;
           publicInterest[VIEW_POLICEBEHAVIOR] += mod;
           backgroundLiberalInfluence[VIEW_POLICEBEHAVIOR] += mod;
@@ -3960,7 +3962,7 @@ extension DailyActivitiesRules on TerraSimulation {
         case 6:
           addText("held a swim-meet with someone's golden retriever!", gameLog);
           gameLog.nextMessage();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           publicInterest[VIEW_ANIMALRESEARCH] += mod;
           backgroundLiberalInfluence[VIEW_ANIMALRESEARCH] += mod;
           await checkMovieInspiration(
@@ -3979,7 +3981,7 @@ extension DailyActivitiesRules on TerraSimulation {
             gameLog,
           );
           gameLog.nextMessage();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           crime = LAWFLAG_SPEECH;
           publicInterest[VIEW_NUCLEARPOWER] += mod;
           backgroundLiberalInfluence[VIEW_NUCLEARPOWER] += mod;
@@ -4000,7 +4002,7 @@ extension DailyActivitiesRules on TerraSimulation {
             gameLog,
           );
           gameLog.nextMessage();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           if (laws[LAW_BIODIVERSITY] == -2) {
             crime = LAWFLAG_TREASON;
             juicebase = 3;
@@ -4036,7 +4038,7 @@ extension DailyActivitiesRules on TerraSimulation {
             gameLog,
           );
           gameLog.nextMessage();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           crime = LAWFLAG_ATHLETICS;
           publicInterest[VIEW_MILITARY] += mod;
           backgroundLiberalInfluence[VIEW_MILITARY] += mod;
@@ -4057,7 +4059,7 @@ extension DailyActivitiesRules on TerraSimulation {
             gameLog,
           );
           gameLog.nextMessage();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
           crime = LAWFLAG_ATHLETICS;
           publicInterest[VIEW_AMERINDIANS] += mod;
           backgroundLiberalInfluence[VIEW_AMERINDIANS] += mod;
@@ -4165,6 +4167,7 @@ extension DailyActivitiesRules on TerraSimulation {
           setColor(COLOR_WHITE, COLOR_BLACK, true, false);
           move(8, 1);
           addText(athletic[i].name, gameLog);
+          MonthWait.current?.stop('A member was attacked.');
           addText(" is attacked by gangbangers while working out!");
           gameLog.nextMessage();
           await getKey();
@@ -4583,6 +4586,7 @@ extension DailyActivitiesRules on TerraSimulation {
   }
 
   Future<bool> stealCar(Creature cr, Value<int> clearformess) async {
+    MonthWait.current?.stop('Car theft needs your attention.');
     music.play(MUSIC_CARTHEFT);
     clearformess.value = 1;
     final cartype = Value<int>(0);
@@ -5260,6 +5264,6 @@ extension DailyActivitiesRules on TerraSimulation {
       addText(" was unable to get a wheelchair.  Maybe tomorrow...", gameLog);
     }
     gameLog.nextMessage();
-    await getKey();
+    if (MonthWait.current == null) await getKey();
   }
 }

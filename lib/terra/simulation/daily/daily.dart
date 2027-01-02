@@ -975,6 +975,7 @@ extension DayRules on TerraSimulation {
             }
             setColor(COLOR_WHITE, COLOR_BLACK, true, false);
             move(8, 1);
+            MonthWait.current?.stop('Eviction.');
             addText("EVICTION NOTICE: ", gameLog);
             addText(locations[l].name, gameLog);
             addText(".  Possessions go to the shelter.", gameLog);
@@ -1194,7 +1195,7 @@ extension DayRules on TerraSimulation {
             addText(pool[p].name, gameLog);
             addText(" regains contact with the LCS.", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            if (MonthWait.current == null) await getKey();
           }
         }
       }
@@ -3470,7 +3471,7 @@ extension DayRules on TerraSimulation {
           addText(children[c].age, gameLog);
           addText(" today!", gameLog);
           gameLog.newline();
-          await readKey();
+          if (MonthWait.current == null) await readKey();
           if (children[c].age >= 13) {
             // The really big moment!
             for (p = 0; p.toUnsigned(32) < pool.length; p++) {

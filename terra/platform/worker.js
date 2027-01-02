@@ -4,6 +4,7 @@ importScripts('simulation.js', 'storage.js');
 const pending = [];
 let reader, storage, retry, stopped = false;
 let frameId = 0;
+let cancelableWait = false;
 
 function post(type, data) {
   self.postMessage({type, data});
@@ -27,7 +28,9 @@ self.onmessage = ({data}) => {
   }
   // A second click must never queue a command for the next prompt.
   if (data?.type === 'click') {
-    if (!reader || data.frameId !== frameId) return;
+    if (data.frameId !== frameId) return;
+    // The progress frame polls for Escape between days without a reader.
+    if (!reader && !(cancelableWait && data.key === 27)) return;
   } else if (data?.type !== 'key') return;
   if (stopped || !Number.isInteger(data.key)) return;
   if (reader) {
@@ -83,6 +86,7 @@ async function main() {
       }
     },
     frame(bytes, position, choices) {
+      cancelableWait = choices?.[23 * 80 + 1] === 27;
       self.postMessage({type:'frame', bytes, position, choices, frameId:++frameId}, [bytes.buffer]);
     },
     music: path => post('music', path),

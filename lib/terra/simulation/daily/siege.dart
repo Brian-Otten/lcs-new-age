@@ -5338,7 +5338,7 @@ extension DailySiegeRules on TerraSimulation {
     } else {
       addText("the Wilderness!");
     }
-    await getKey();
+    if (MonthWait.current == null) await getKey();
     assaultresistance = terraVitaeHealth + terraVitaeJuice ~/ 200;
     assassinresistance = terraVitaeHealth * 3 ~/ 4 + terraVitaeJuice ~/ 100;
     assaultresistance +=
@@ -5373,7 +5373,7 @@ extension DailySiegeRules on TerraSimulation {
         gameLog,
       );
       terraVitaeHealth--;
-      await getKey();
+      if (MonthWait.current == null) await getKey();
       await checkMovieInspiration(
         25,
         GENRE_SPY,
@@ -5392,7 +5392,7 @@ extension DailySiegeRules on TerraSimulation {
         gameLog,
       );
       terraVitaeHealth -= 1 + rng.draw(4);
-      await getKey();
+      if (MonthWait.current == null) await getKey();
       await checkMovieInspiration(
         75,
         GENRE_SCIFI,
@@ -5409,7 +5409,7 @@ extension DailySiegeRules on TerraSimulation {
         "Terra Vitae students, agents, and lovers have valiantly driven back the Conservative menace!",
         gameLog,
       );
-      await getKey();
+      if (MonthWait.current == null) await getKey();
       assassinresistance += math.max(4, assaultresistance ~/ 2);
       // More juice if defended against attack in the wilderness
       if (battlefield == SITE_OUTDOOR_WILDERNESS) {
@@ -5469,7 +5469,7 @@ extension DailySiegeRules on TerraSimulation {
           addText(" was killed in the attack!", gameLog);
           await uniqueCreatures.tvLeader().die();
           await uniqueCreatures.tvLeaderDeath();
-          await getKey();
+          if (MonthWait.current == null) await getKey();
       }
     } else {
       rewardTerraVitaeDefense(25);

@@ -720,7 +720,7 @@ extension MonthRules on TerraSimulation {
     // DISPERSAL CHECK
     await dispersalCheck(clearformess);
     // FUND REPORTS
-    if (canseethings != 0) {
+    if (canseethings != 0 && MonthWait.current == null) {
       await fundReport(clearformess);
     }
     ledger.resetMonthlyAmounts();
@@ -814,7 +814,7 @@ extension MonthRules on TerraSimulation {
             addText(locations[hospital].name, gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            if (MonthWait.current == null) await getKey();
           }
         }
         // End treatment
@@ -841,7 +841,7 @@ extension MonthRules on TerraSimulation {
             pool[p].base = hs;
           }
           pool[p].location = pool[p].base;
-          await getKey();
+          if (MonthWait.current == null) await getKey();
         }
       }
     }

@@ -247,7 +247,79 @@ extension HeadquartersRules on TerraSimulation {
     return await getKey() != Key.r;
   }
 
+  Iterable<WaitMember> _waitRoster() => pool.map(
+    (p) => (
+      person: p,
+      name: p.name.toString(),
+      order: p.activity.type == ACTIVITY_NONE ? '' : getActivity(p.activity),
+      alive: p.alive,
+      inCustody: p.location >= 0 && p.isImprisoned(),
+    ),
+  );
+
+  void _drawWait(MonthWait run, {int? page}) {
+    erase();
+    run.draw(
+      write: (y, x, label) {
+        setColor(
+          y == 2 ? COLOR_GREEN : COLOR_WHITE,
+          COLOR_BLACK,
+          y == 0 || y == 2,
+        );
+        textAt(y, x, label);
+      },
+      date: '${getMonth(month, true)} $day, $year',
+      target: '${getMonth(run.goal.month, false)} 1, ${run.goal.year}',
+      funds: ledger.funds,
+      income: ledger.totalIncome,
+      expense: ledger.totalExpense,
+      page: page,
+    );
+    void option(int x, String label, int key) {
+      setColor(COLOR_WHITE, COLOR_BLACK, false);
+      textAt(23, x, label);
+      markChoice(23, x, label.length, key);
+    }
+
+    if (page == null) {
+      option(1, 'Esc - Stop at headquarters', ESC);
+    } else {
+      option(1, 'Enter - Headquarters', ENTER);
+      if (run.pages > 1) {
+        option(30, 'P - Previous', Key.p);
+        option(47, 'N - Next', Key.n);
+      }
+      if (run.canRepeat) option(60, 'T - To next month', Key.t);
+    }
+  }
+
+  Future<bool> _monthReport(MonthWait run) async {
+    int page = 0;
+    while (true) {
+      _drawWait(run, page: page);
+      final key = await getKey();
+      if (key == ENTER || key == Key.enter || key == ESC || key == SPACEBAR) {
+        return false;
+      }
+      if (key == Key.t && run.canRepeat) return true;
+      if (run.pages > 1) {
+        if (key == Key.n || key == Key.rightArrow) {
+          page = (page + 1) % run.pages;
+        }
+        if (key == Key.p || key == Key.leftArrow) page = (page - 1) % run.pages;
+      }
+    }
+  }
+
+  MonthWait _newWait() => MonthWait(
+    DateTime.utc(year, month, day),
+    ledger.funds,
+    ledger.totalIncome,
+    ledger.totalExpense,
+  );
+
   Future<void> baseMode() async {
+    MonthWait? wait;
     int forcewait = 0;
     int canseethings = 0;
     int nonsighttime = 0;
@@ -368,7 +440,11 @@ extension HeadquartersRules on TerraSimulation {
         numPresent[pool[p].location]++;
       }
       int attacked = -1;
+      bool occupiedSiege = false;
       for (l = 0; l < locations.length; l++) {
+        if (numPresent[l] != 0 && locations[l].siege.siege != 0) {
+          occupiedSiege = true;
+        }
         if (locations[l].siege.siege != 0 &&
             locations[l].siege.underattack != 0 &&
             numPresent[l] != 0) {
@@ -376,7 +452,28 @@ extension HeadquartersRules on TerraSimulation {
           break;
         }
       }
-      if (forcewait == 0) {
+      final blocked =
+          sieged != 0 ||
+          occupiedSiege ||
+          squads.any((s) => s.activity.type == ACTIVITY_VISIT);
+      final run = wait;
+      if (run != null) {
+        run.update(_waitRoster());
+        if (forcewait != 0) run.stop('No members available at headquarters.');
+        if (blocked) run.stop('A siege or a planned outing needs attention.');
+        if (run.days >= run.duration || run.reason != null) {
+          wait = null;
+          if (await _monthReport(run)) wait = _newWait();
+          continue;
+        }
+        _drawWait(run);
+        refresh();
+        await host.sleep(const Duration(milliseconds: 80));
+        if (checkKey() == ESC) {
+          run.stop('Stopped at headquarters.');
+          continue;
+        }
+      } else if (forcewait == 0) {
         erase();
         if (activeSquad != null) {
           selectedSiege = -1;
@@ -585,7 +682,18 @@ extension HeadquartersRules on TerraSimulation {
           } else {
             action(23, 1, "W - Wait a day", Key.w);
           }
-          if (day == monthDay()) {
+          if (!blocked) {
+            action(23, 19, "T - To next month", Key.t);
+            if (haveflag == 0) {
+              final days = monthDay() - day + 1;
+              setColor(COLOR_BLACK, COLOR_BLACK, true);
+              textAt(
+                11,
+                23,
+                'Fast-forward to ${getMonth(month % 12 + 1, false)} 1 ($days ${days == 1 ? "day" : "days"})',
+              );
+            }
+          } else if (day == monthDay()) {
             addText(" (next month)");
           }
         }
@@ -615,7 +723,7 @@ extension HeadquartersRules on TerraSimulation {
           textAt(13, 39 - (slogan.length - 1 >> 1), slogan);
         }
       }
-      final c = forcewait != 0 ? Key.w : await getKey();
+      final c = forcewait != 0 || run != null ? Key.w : await getKey();
       switch (c) {
         case Key.x:
           return;
@@ -717,6 +825,8 @@ extension HeadquartersRules on TerraSimulation {
               partyStatus = activeSquad!.squad.indexOf(selected);
             }
           }
+        case Key.t:
+          if (!blocked) wait = _newWait();
         case Key.w:
           if (forcewait == 0 && attacked != -1) {
             if (loc != locations[attacked]) {
@@ -729,11 +839,21 @@ extension HeadquartersRules on TerraSimulation {
             if (canseethings == 0) {
               nonsighttime++;
             }
-            await advanceDay(clearformess, canseethings);
-            if (day > monthDay()) {
-              await passMonth(clearformess, canseethings);
+            Future<void> waitOneDay() async {
+              await advanceDay(clearformess, canseethings);
+              if (day > monthDay()) {
+                await passMonth(clearformess, canseethings);
+              }
+              advanceLocations();
             }
-            advanceLocations();
+
+            if (run == null) {
+              await waitOneDay();
+            } else {
+              await run.runDay(waitOneDay);
+              run.days++;
+              if (checkKey() == ESC) run.stop('Stopped at headquarters.');
+            }
             if (forcewait != 0) {
               erase();
               setColor(COLOR_WHITE, COLOR_BLACK, false, false);

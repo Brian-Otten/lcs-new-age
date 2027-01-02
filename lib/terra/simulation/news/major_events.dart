@@ -2295,7 +2295,7 @@ extension NewsMajorEventsRules on TerraSimulation {
           }
       }
     }
-    await readKey();
+    if (MonthWait.current == null) await readKey();
     // Check for movie
     await checkMovieInspiration(
       25,
@@ -2834,7 +2834,9 @@ extension NewsMajorEventsRules on TerraSimulation {
           switch (newsStories[n].view) {
             case VIEW_POLICEBEHAVIOR:
               music.play(MUSIC_LACOPS);
-              await playMovie("lacops.cmv", 0, 0);
+              if (MonthWait.current == null) {
+                await playMovie("lacops.cmv", 0, 0);
+              }
               setColor(COLOR_WHITE, COLOR_BLACK, true, false);
               move(19, 13);
               addText(
@@ -2856,7 +2858,7 @@ extension NewsMajorEventsRules on TerraSimulation {
               addText(
                 "\u00c8\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00bc",
               );
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               await checkMovieInspiration(
                 25,
                 GENRE_NOIR,
@@ -2930,7 +2932,9 @@ extension NewsMajorEventsRules on TerraSimulation {
                   case 3:
                     addText("Ithaca, NY");
                 }
-                await playMovie("newscast.cmv", 1, 1);
+                if (MonthWait.current == null) {
+                  await playMovie("newscast.cmv", 1, 1);
+                }
                 setColor(COLOR_WHITE, COLOR_BLACK, true, false);
                 move(19, 13);
                 addText(
@@ -2952,7 +2956,7 @@ extension NewsMajorEventsRules on TerraSimulation {
                 addText(
                   "\u00c8\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00bc",
                 );
-                await getKey();
+                if (MonthWait.current == null) await getKey();
                 await checkMovieInspiration(
                   25,
                   GENRE_COMEDY,
@@ -2971,7 +2975,9 @@ extension NewsMajorEventsRules on TerraSimulation {
           switch (newsStories[n].view) {
             case VIEW_CEOSALARY:
               music.play(MUSIC_GLAMSHOW);
-              await playMovie("glamshow.cmv", 0, 0);
+              if (MonthWait.current == null) {
+                await playMovie("glamshow.cmv", 0, 0);
+              }
               setColor(COLOR_WHITE, COLOR_BLACK, true, false);
               move(19, 13);
               addText(
@@ -2993,7 +2999,7 @@ extension NewsMajorEventsRules on TerraSimulation {
               addText(
                 "\u00c8\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00bc",
               );
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               await checkMovieInspiration(
                 25,
                 GENRE_ROMANCE,
@@ -3007,7 +3013,9 @@ extension NewsMajorEventsRules on TerraSimulation {
               del = 1;
             case VIEW_CABLENEWS:
               music.play(MUSIC_ANCHOR);
-              await playMovie("anchor.cmv", 0, 0);
+              if (MonthWait.current == null) {
+                await playMovie("anchor.cmv", 0, 0);
+              }
               setColor(COLOR_WHITE, COLOR_BLACK, true, false);
               move(19, 13);
               addText(
@@ -3029,7 +3037,7 @@ extension NewsMajorEventsRules on TerraSimulation {
               addText(
                 "\u00c8\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00bc",
               );
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               await checkMovieInspiration(
                 25,
                 GENRE_SPY,
@@ -3044,7 +3052,7 @@ extension NewsMajorEventsRules on TerraSimulation {
             case VIEW_SEXUALFREEDOM:
               music.play(MUSIC_ABORT);
               erase();
-              await playMovie("abort.cmv", 0, 0);
+              if (MonthWait.current == null) await playMovie("abort.cmv", 0, 0);
               setColor(COLOR_WHITE, COLOR_BLACK, true, false);
               move(19, 13);
               addText(
@@ -3066,7 +3074,7 @@ extension NewsMajorEventsRules on TerraSimulation {
               addText(
                 "\u00c8\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00cd\u00bc",
               );
-              await getKey();
+              if (MonthWait.current == null) await getKey();
               await checkMovieInspiration(
                 25,
                 GENRE_DRAMA,
