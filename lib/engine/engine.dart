@@ -6,6 +6,17 @@ import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/interface_options.dart';
 import 'package:lcs_new_age/utils/month_wait.dart';
 
+/// An informational beat only. Keep menus, choices and emergencies on getKey.
+/// An omitted summary means the scene continues to a decision or a later result.
+Future<void> acknowledge([String? summary]) async {
+  final wait = MonthWait.current;
+  if (wait == null) {
+    await getKey();
+  } else if (summary != null) {
+    wait.note(summary);
+  }
+}
+
 Future<int> getKey() async {
   MonthWait.current?.beforePrompt(checkKey, 0, Key.escape);
   return (await console.getkey()).codePoint;

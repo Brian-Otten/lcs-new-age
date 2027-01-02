@@ -109,7 +109,7 @@ Future<bool> wannaHearSomethingDisturbing(Creature a, Creature tk) async {
   mvaddstrc(9, 1, white, "${a.name} says, ");
   mvaddstrc(10, 1, lightGreen, "\"Do you want to hear something disturbing?\"");
 
-  await getKey();
+  await acknowledge();
 
   bool interested = tk.type.talkReceptive ||
       a.skillCheck(Skill.persuasion, Difficulty.average);
@@ -131,13 +131,13 @@ Future<bool> wannaHearSomethingDisturbing(Creature a, Creature tk) async {
       addstr(" doesn't understand.");
     }
 
-    await getKey();
+    await acknowledge("${tk.name} did not understand ${a.name}.");
     return true;
   } else if (tk.name != "Prisoner" && interested) {
     mvaddstrc(12, 1, white, "${tk.name} responds, ");
     mvaddstrc(13, 1, lightBlue, "\"What?\"");
 
-    await getKey();
+    await acknowledge();
 
     return talkAboutIssues(a, tk);
   } else {
@@ -156,7 +156,7 @@ Future<bool> wannaHearSomethingDisturbing(Creature a, Creature tk) async {
       tk.isWillingToTalk = false;
     }
     addstrc(white, " <turns away>");
-    await getKey();
+    await acknowledge("${tk.name} declined to talk.");
 
     return true;
   }

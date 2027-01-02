@@ -150,7 +150,7 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
     addstr(p.name);
     addstr("!");
 
-    await getKey();
+    await acknowledge("${p.name} missed a meeting with ${r.recruit.name}.");
 
     return true;
   }
@@ -245,7 +245,7 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
 
     if (c == Key.c && canRecruit) {
       mvaddstr(y, 0, "${p.name} offers to let ${r.recruit.name} join the LCS.");
-      await getKey();
+      await acknowledge();
 
       mvaddstrc(
         y += 2,
@@ -255,7 +255,9 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
       );
       r.recruit.hireId = p.id;
       liberalize(r.recruit);
-      await getKey();
+      await acknowledge(
+        "${r.recruit.name} accepted ${p.name}'s recruitment offer.",
+      );
 
       pool.add(r.recruit);
       erase();
@@ -311,7 +313,7 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
 
         mvaddstr(y++, 0, "${p.name} shares ${_issueEventStrings.random}.");
 
-        await getKey();
+        await acknowledge();
       } else {
         move(y++, 0);
         addstr(p.name);
@@ -321,7 +323,7 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
         addstr(Law.values.random.label);
         addstr(".");
 
-        await getKey();
+        await acknowledge();
       }
 
       difficulty += gameState.rules.scale(
@@ -377,12 +379,12 @@ Future<bool> completeRecruitMeeting(RecruitmentSession r, Creature p) async {
           );
         }
 
-        await getKey();
+        await acknowledge("${r.recruit.name} ended recruitment talks.");
 
         return true;
       }
 
-      await getKey();
+      await acknowledge("${r.recruit.name} agreed to meet again.");
 
       return false;
     }

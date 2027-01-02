@@ -1,3 +1,7 @@
+## New Age — Quieter month reports
+* When you press **T**, routine results, sleeper reports, advance warnings and law changes go into the recap. Repeated notices show a count. **P** and **N** turn pages.
+* The game still asks how to handle meetings, trials and bills. Actual attacks and major losses still interrupt.
+
 ## New Age — Fast-forward to next month
 * Press **T** at headquarters to advance to the first of next month. Existing assignments keep running. **W** still waits one day.
 * **Esc** stops between days. Answer meetings and other decisions normally. A siege or a planned outing requires your attention.

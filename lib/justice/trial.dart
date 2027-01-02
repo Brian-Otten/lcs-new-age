@@ -36,7 +36,7 @@ Future<void> trial(Creature g) async {
   erase();
   mvaddstrc(1, 1, white, g.name);
   addstr(" is standing trial.");
-  await getKey();
+  await acknowledge();
 
   setColor(lightGray);
   int weakEvidencePenalty = 0;
@@ -103,7 +103,7 @@ Future<void> trial(Creature g) async {
     if (typenum == 0) charges += ".";
     setColor(red);
     addparagraph(5, 1, charges);
-    await getKey();
+    await acknowledge();
   }
 
   for (var c in g.wantedForCrimes.entries.where((e) => e.value > 0)) {
@@ -136,7 +136,7 @@ Future<void> trial(Creature g) async {
       }
     }
 
-    await getKey();
+    await acknowledge();
   }
 
   //CHOOSE DEFENSE
@@ -212,7 +212,7 @@ Future<void> trial(Creature g) async {
     //TRIAL MESSAGE
     mvaddstrc(3, 1, lightGray, "The trial proceeds.  Jury selection is first.");
 
-    await getKey();
+    await acknowledge();
 
     //JURY MAKEUP MESSAGE
     setColor(lightGray);
@@ -276,7 +276,7 @@ Future<void> trial(Creature g) async {
       }
     }
 
-    await getKey();
+    await acknowledge();
 
     //PROSECUTION MESSAGE
     // *JDS* The bigger your record, the stronger the evidence
@@ -308,7 +308,7 @@ Future<void> trial(Creature g) async {
       addstr("The volume of evidence is overwhelming and incredibly damning.");
     }
 
-    await getKey();
+    await acknowledge();
 
     jury += lcsRandom(prosecution ~/ 2 + 1) + prosecution ~/ 2;
 
@@ -417,17 +417,17 @@ Future<void> trial(Creature g) async {
         ); // That shit is legend
       }
     }
-    await getKey();
+    await acknowledge();
     mvaddstrc(12, 1, lightGray, "The jury leaves to consider the case.");
-    await getKey();
+    await acknowledge();
     erase();
     mvaddstrc(1, 1, lightGray, "The jury has returned from deliberations.");
-    await getKey();
+    await acknowledge();
 
     //HUNG JURY
     if (defensepower == jury) {
       mvaddstrc(3, 1, yellow, "But they can't reach a verdict!");
-      await getKey();
+      await acknowledge();
 
       //RE-TRY
       if (rules.chance(Rule.retrialChance) ||
@@ -436,7 +436,7 @@ Future<void> trial(Creature g) async {
         mvaddstrc(5, 1, lightGray, "The case will be re-tried next month.");
         trialOutcome = TrialOutcome.retrial;
 
-        await getKey();
+        await acknowledge("${g.name} faces a retrial next month.");
       }
       //NO RE-TRY
       else {
@@ -448,13 +448,13 @@ Future<void> trial(Creature g) async {
         );
         trialOutcome = TrialOutcome.acquittal;
 
-        await getKey();
+        await acknowledge("The prosecution dropped ${g.name}'s case.");
       }
     }
     //ACQUITTAL!
     else if (defensepower > jury) {
       mvaddstrc(3, 1, lightGreen, "NOT GUILTY!");
-      await getKey();
+      await acknowledge("${g.name} was acquitted.");
 
       trialOutcome = TrialOutcome.acquittal;
 
@@ -487,7 +487,7 @@ Future<void> trial(Creature g) async {
     erase();
     mvaddstrc(1, 1, lightGray, "The court accepts the plea.");
 
-    await getKey();
+    await acknowledge();
 
     // Check for lenience; sleeper judge will always be merciful
     if (sleeperjudge != null || rules.chance(Rule.pleaLeniency)) {
@@ -528,7 +528,11 @@ Future<void> trial(Creature g) async {
         mvaddstr(7, 1, _executionSchedule(g.sentence));
       }
     }
-    await getKey();
+    await acknowledge(
+      g.sentence == 0
+          ? '${g.name} is free.'
+          : '${g.name} will resume an earlier sentence.',
+    );
   }
 
   finishTrial(g, trialOutcome);
@@ -596,7 +600,7 @@ String _executionSchedule(int months) {
 Future<void> penalize(Creature g, bool lenient) async {
   mvaddstrc(3, 1, red, "GUILTY!");
 
-  await getKey();
+  await acknowledge();
 
   int oldsentence = g.sentence;
   bool olddeathPenalty = g.deathPenalty;
@@ -613,7 +617,7 @@ Future<void> penalize(Creature g, bool lenient) async {
       "During sentencing, the judge grants some leniency.",
     );
 
-    await getKey();
+    await acknowledge();
   }
 
   //MENTION SENTENCE
@@ -652,12 +656,12 @@ Future<void> penalize(Creature g, bool lenient) async {
       "You will be returned to prison to resume serving your time.",
     );
 
-    await getKey();
+    await acknowledge("${g.name} was convicted with no additional time.");
   } else if (g.sentence == 0) {
     mvaddstrc(7, 1, lightGray, g.properName);
     addstr(", you are sentenced to time served.  You are free to go.");
 
-    await getKey();
+    await acknowledge("${g.name} was sentenced to time served.");
   } else {
     if (g.sentence >= rules[Rule.annualThreshold]) {
       g.sentence -= g.sentence % 12;
@@ -679,7 +683,7 @@ Future<void> penalize(Creature g, bool lenient) async {
         if (oldsentence >= 0) {
           addstr(".");
 
-          await getKey();
+          await acknowledge();
 
           mvaddstr(9, 1, "Have a nice day, ");
           addstr(g.properName);

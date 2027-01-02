@@ -231,6 +231,14 @@ Future<void> advanceMonth() async {
 
   //UPDATE THE WORLD IN CASE THE LAWS HAVE CHANGED
   renameBuildingsAfterLawChanges(laws, oldlaw);
+  final wait = MonthWait.current;
+  if (wait != null) {
+    for (final entry in laws.entries) {
+      if (entry.value != oldlaw[entry.key]) {
+        wait.note('${entry.key.label} law changed to ${entry.value.label}.');
+      }
+    }
+  }
 
   //THE SYSTEM!
   final custodyEnding = await advanceCustody();
@@ -336,9 +344,13 @@ Future<Ending?> advanceCustody() async {
           continue; //no trial for this person; skip to next person
         }
 
-        await showMessageOrLog(
-          "${p.name} is moved to the courthouse for trial.",
-        );
+        final moveNotice = "${p.name} is moved to the courthouse for trial.";
+        final wait = MonthWait.current;
+        if (wait == null) {
+          await showMessageOrLog(moveNotice);
+        } else {
+          wait.note(moveNotice);
+        }
 
         p.location = findSiteInSameCity(p.site!.city, SiteType.courthouse);
         Clothing prisoner = Clothing("CLOTHING_PRISONER");

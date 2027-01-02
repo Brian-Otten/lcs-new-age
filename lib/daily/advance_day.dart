@@ -928,7 +928,7 @@ Future<void> dailyHealing() async {
         setColor(white);
         mvaddstr(8, 1, "${p.name}'s injuries require professional treatment.");
         p.activity = Activity(ActivityType.clinic);
-        await getKey();
+        await acknowledge("${p.name} needed hospital treatment.");
       }
     }
     // Discharge a hospitalized Liberal as soon as they are fully healed
