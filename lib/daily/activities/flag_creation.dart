@@ -30,7 +30,7 @@ Future<void> doActivityMakeFlag(Creature cr) async {
   }
   if (foundCloth != null) cost ~/= 2;
   if (ledger.funds < cost) {
-    await showMessage("${cr.name} doesn't have enough money to make a flag.");
+    await activityNotice("${cr.name} doesn't have enough money to make a flag.");
     cr.activity = Activity.none();
     return;
   }
@@ -49,28 +49,28 @@ Future<void> doActivityMakeFlag(Creature cr) async {
   // ruined (no second-rate flag).
   if (max(lcsRandom(10), lcsRandom(10)) >= dif) {
     cr.site?.loot.add(Flag.fromType(flag));
-    await showMessage("${cr.name} sewed a ${flag.name}.");
+    await activityNotice("${cr.name} sewed a ${flag.name}.");
     cr.activity = Activity.none();
   } else {
     switch (lcsRandom(7)) {
       case 0:
-        await showMessage(
+        await activityNotice(
             "${cr.name} messed up and made an ugly, unusable flag.");
       case 1:
-        await showMessage(
+        await activityNotice(
             "${cr.name} wasted the materials for a ${flag.name}.");
       case 2:
-        await showMessage(
+        await activityNotice(
             "${cr.name} tried to make a ${flag.name}, but failed.");
       case 3:
-        await showMessage("${cr.name} made a nightmarish flag monster.");
+        await activityNotice("${cr.name} made a nightmarish flag monster.");
       case 4:
-        await showMessage("${cr.name} mixed up the colors on a ${flag.name}.");
+        await activityNotice("${cr.name} mixed up the colors on a ${flag.name}.");
       case 5:
-        await showMessage(
+        await activityNotice(
             "${cr.name} really messed up trying to make a ${flag.name}.");
       case 6:
-        await showMessage(
+        await activityNotice(
             "${cr.name} got feet and inches mixed up and made a flag for ants.");
     }
     cr.site?.loot.add(Loot(LootTypeIds.recycledCloth));

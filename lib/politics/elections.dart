@@ -10,6 +10,7 @@ import 'package:lcs_new_age/politics/politics.dart';
 import 'package:lcs_new_age/politics/views.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Map<DeepAlignment, double> _voterWeights(View issue, PoliticalParty? party) {
   final weights = politics.voterSpread(politics.publicOpinion[issue]!);
@@ -32,11 +33,17 @@ Map<DeepAlignment, double> _voterWeights(View issue, PoliticalParty? party) {
 Future<void> elections() async {
   if (canSeeThings) {
     if (year % 4 == 0 && month == 11) {
-      await showMessage("The Presidential Election is being held today!");
+      if (MonthWait.current == null) {
+        await showMessage("The Presidential Election is being held today!");
+      }
     } else if (year % 2 == 0 && month == 11) {
-      await showMessage("Congressional Elections are being held today!");
+      if (MonthWait.current == null) {
+        await showMessage("Congressional Elections are being held today!");
+      }
     } else {
-      await showMessage("Local elections are being held today!");
+      if (MonthWait.current == null) {
+        await showMessage("Local elections are being held today!");
+      }
     }
   }
 
@@ -193,10 +200,14 @@ Future<void> presidentialElection() async {
     if (!disbanding) {
       mvaddstrc(8, 0, lightGray, "Press any key to watch the election unfold.");
 
-      checkKey();
-      await getKey();
+      if (MonthWait.current == null) {
+        checkKey();
+        await getKey();
+      }
     } else {
-      await pause(200);
+      if (MonthWait.current == null) {
+        await pause(200);
+      }
     }
   }
 
@@ -255,7 +266,7 @@ Future<void> presidentialElection() async {
           }
         }
 
-        if (remaining > 0) await pause(remaining);
+        if (MonthWait.current == null && remaining > 0) await pause(remaining);
       }
     }
   }
@@ -263,8 +274,10 @@ Future<void> presidentialElection() async {
   if (canSeeThings) {
     mvaddstrc(8, 0, lightGray, "Press any key to continue the elections.    ");
 
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 
   //CONSTRUCT EXECUTIVE BRANCH
@@ -360,8 +373,10 @@ Future<void> ballotMeasures() async {
 
   if (canSeeThings) {
     mvaddstrc(23, 0, lightGray, "Press any key to watch the elections unfold.");
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 
   List<int> yesVotesP = List.filled(pnum, 0);
@@ -415,15 +430,19 @@ Future<void> ballotMeasures() async {
       }
     }
     if (canSeeThings && s.elapsedMilliseconds < 4 * (l + 1)) {
-      await pause(4 * (l + 1) - s.elapsedMilliseconds);
+      if (MonthWait.current == null) {
+        await pause(4 * (l + 1) - s.elapsedMilliseconds);
+      }
     }
   }
 
   if (canSeeThings) {
     mvaddstrc(
         23, 0, lightGray, "Press any key to reflect on what has happened.");
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 }
 
@@ -459,8 +478,10 @@ Future<void> senateElections(int senmod) async {
 
   if (canSeeThings) {
     mvaddstrc(23, 0, lightGray, "Press any key to watch the elections unfold.");
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 
   int vote;
@@ -497,7 +518,7 @@ Future<void> senateElections(int senmod) async {
       final remaining = 30 * (s + 1) - sw.elapsedMilliseconds;
       if (remaining > 0 || s == senators.length - 1) {
         _showNetChange(change);
-        if (remaining > 0) await pause(remaining);
+        if (MonthWait.current == null && remaining > 0) await pause(remaining);
       }
     }
 
@@ -516,8 +537,10 @@ Future<void> senateElections(int senmod) async {
   if (canSeeThings) {
     _showWinner(change, 2);
     mvaddstr(23, 0, "Press any key to continue the elections.    ");
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 }
 
@@ -550,8 +573,10 @@ Future<void> houseElections() async {
 
   if (canSeeThings) {
     mvaddstrc(23, 0, lightGray, "Press any key to watch the elections unfold.");
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 
   int vote;
@@ -588,7 +613,7 @@ Future<void> houseElections() async {
       final remaining = 5 * (h + 1) - sw.elapsedMilliseconds;
       if (remaining > 0 || h == politics.house.length - 1) {
         _showNetChange(change);
-        if (remaining > 0) await pause(remaining);
+        if (MonthWait.current == null && remaining > 0) await pause(remaining);
       }
     }
 
@@ -604,10 +629,14 @@ Future<void> houseElections() async {
     if (!disbanding) {
       mvaddstr(23, 0, "Press any key to continue the elections.    ");
 
-      checkKey();
-      await getKey();
+      if (MonthWait.current == null) {
+        checkKey();
+        await getKey();
+      }
     } else {
-      await pause(800);
+      if (MonthWait.current == null) {
+        await pause(800);
+      }
     }
   }
 }

@@ -8,6 +8,7 @@ import 'package:lcs_new_age/politics/laws.dart';
 import 'package:lcs_new_age/politics/politics.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 DeepAlignment determinePoliticianVote(DeepAlignment alignment, double mood) {
   DeepAlignment vote = alignment;
@@ -62,7 +63,9 @@ DeepAlignment cabinetDeliberation(Exec decisionMaker) {
 /* politics - causes congress to act on legislation */
 Future<void> congress() async {
   if (canSeeThings) {
-    await showMessage("Congress is acting on legislation!");
+    if (MonthWait.current == null) {
+      await showMessage("Congress is acting on legislation!");
+    }
   }
 
   //CHANGE THINGS AND REPORT
@@ -168,13 +171,13 @@ Future<void> congress() async {
       }
       addstr(billName(bill[c], billdir[c] > 0));
       setColor(lightGray);
-      refresh();
+      if (MonthWait.current == null) refresh();
     }
   }
 
   if (canSeeThings) {
     mvaddstrc(23, 0, lightGray, "Press any key to watch the votes unfold.");
-    await getKey();
+    if (MonthWait.current == null) await getKey();
     mvaddstr(0, 62, "House");
     mvaddstr(0, 70, "Senate");
   }
@@ -276,7 +279,7 @@ Future<void> congress() async {
         }
 
         final remaining = 2 * (l + 1) - sw.elapsedMilliseconds;
-        if (remaining > 0) await pause(remaining);
+        if (MonthWait.current == null && remaining > 0) await pause(remaining);
       }
     }
 
@@ -293,11 +296,13 @@ Future<void> congress() async {
       mvaddstrc(23, 0, lightGray,
           "Press any key to watch the President.                   ");
 
-      await getKey();
+      if (MonthWait.current == null) await getKey();
 
       mvaddstr(0, 35, "President");
 
-      await pause(500);
+      if (MonthWait.current == null) {
+        await pause(500);
+      }
     }
 
     for (int c = 0; c < bill.length; c++) {
@@ -325,7 +330,9 @@ Future<void> congress() async {
           setColor(white);
           addstr("*** VETO ***");
         }
-        await pause(500);
+        if (MonthWait.current == null) {
+          await pause(500);
+        }
       }
 
       if (billStatus[c] == BillStatus.signed ||
@@ -338,15 +345,19 @@ Future<void> congress() async {
     if (canSeeThings) {
       mvaddstrc(23, 0, lightGray,
           "Press any key to reflect on what has happened.    ");
-      checkKey();
-      await getKey();
+      if (MonthWait.current == null) {
+        checkKey();
+        await getKey();
+      }
     }
   } else if (canSeeThings) {
     mvaddstrc(
         23, 0, lightGray, "None of the items made it to the President's desk.");
     mvaddstr(24, 0, "Press any key to reflect on what has happened.    ");
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 
   //CONGRESS CONSTITUTION CHANGES

@@ -19,6 +19,7 @@ import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/title_screen/high_scores.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> tryToPurgeSupremeCourt() async {
   if (canSeeThings) {
@@ -31,7 +32,7 @@ Future<void> tryToPurgeSupremeCourt() async {
       "The Elite Liberal Congress is proposing an ELITE LIBERAL AMENDMENT!",
     );
 
-    await getKey();
+    if (MonthWait.current == null) await getKey();
   }
 
   //STATE THE AMENDMENT
@@ -88,7 +89,7 @@ Future<void> tryToPurgeSupremeCourt() async {
 
     mvaddstr(24, 0, "Press 'C' to watch the ratification process unfold.");
 
-    while (await getKey() != Key.c) {}
+    while (MonthWait.current == null && await getKey() != Key.c) {}
   }
 
   if (await ratifyConstitutionalAmendment(DeepAlignment.eliteLiberal)) {
@@ -107,7 +108,7 @@ Future<void> tryToPurgeSupremeCourt() async {
   if (canSeeThings) {
     mvaddstr(24, 0, "Press any key to reflect on what has happened.");
 
-    await getKey();
+    if (MonthWait.current == null) await getKey();
   }
 }
 
@@ -126,7 +127,7 @@ Future<void> tryToPassTermLimits() async {
       "A National Convention has proposed an ELITE LIBERAL AMENDMENT!",
     );
 
-    await getKey();
+    if (MonthWait.current == null) await getKey();
   }
 
   //STATE THE AMENDMENT
@@ -162,7 +163,7 @@ Future<void> tryToPassTermLimits() async {
 
     mvaddstr(24, 0, "Press 'C' to watch the ratification process unfold.");
 
-    while (await getKey() != Key.c) {}
+    while (MonthWait.current == null && await getKey() != Key.c) {}
   }
 
   if (await ratifyConstitutionalAmendment(
@@ -177,7 +178,7 @@ Future<void> tryToPassTermLimits() async {
         0,
         "Press any key to hold new elections!                           ",
       );
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
     await senateElections(0);
     await senateElections(1);
@@ -186,7 +187,7 @@ Future<void> tryToPassTermLimits() async {
   } else if (canSeeThings) {
     mvaddstr(24, 0, "Press any key to reflect on what has happened.");
 
-    await getKey();
+    if (MonthWait.current == null) await getKey();
   }
 }
 
@@ -202,7 +203,7 @@ Future<void> tryToRepealConstitution() async {
       "The Arch-Conservative Congress is proposing an ARCH-CONSERVATIVE AMENDMENT!",
     );
 
-    await getKey();
+    if (MonthWait.current == null) await getKey();
 
     //STATE THE AMENDMENT
     amendmentHeading();
@@ -266,7 +267,7 @@ Future<void> tryToRepealConstitution() async {
 
     mvaddstr(24, 0, "Press 'C' to watch the ratification process unfold.");
 
-    while (await getKey() != Key.c) {}
+    while (MonthWait.current == null && await getKey() != Key.c) {}
   }
 
   if (await ratifyConstitutionalAmendment(DeepAlignment.archConservative)) {
@@ -277,7 +278,7 @@ Future<void> tryToRepealConstitution() async {
         "Press any key to reflect on what has happened ONE LAST TIME.",
       );
 
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
 
     politics.constitutionalAmendments = 0; // Constitution repealed...
@@ -391,7 +392,7 @@ Future<void> tryToRepealConstitution() async {
         "Press any key to breathe a sigh of relief.                   ",
       );
 
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
   }
 }
@@ -435,7 +436,7 @@ Future<bool> ratifyConstitutionalAmendment(
         0,
         "Press any key to watch the Congressional votes unfold.     ",
       );
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
 
     bool yesWinHouse = false, yesWinSenate = false;
@@ -513,7 +514,9 @@ Future<bool> ratifyConstitutionalAmendment(
         mvaddstr(3, 70, "${s - yesVotesSenate} Nay");
 
         if (sw.elapsedMilliseconds < l * 10) {
-          await pause(l * 10 - sw.elapsedMilliseconds);
+          if (MonthWait.current == null) {
+            await pause(l * 10 - sw.elapsedMilliseconds);
+          }
         }
       }
     }
@@ -549,7 +552,7 @@ Future<bool> ratifyConstitutionalAmendment(
         "Press any key to watch the State votes unfold.              ",
       );
 
-      await getKey();
+      if (MonthWait.current == null) await getKey();
     }
 
     Color forColor = level.color;
@@ -608,7 +611,9 @@ Future<bool> ratifyConstitutionalAmendment(
         mvaddstr(23, 60, "${s + 1 - yesstate} Nay");
 
         if (sw.elapsedMilliseconds < s * 50) {
-          await pause(s * 50 - sw.elapsedMilliseconds);
+          if (MonthWait.current == null) {
+            await pause(s * 50 - sw.elapsedMilliseconds);
+          }
         }
       }
     }

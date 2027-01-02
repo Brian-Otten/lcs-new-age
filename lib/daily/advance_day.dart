@@ -35,6 +35,7 @@ import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/debug_flags.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 import 'package:lcs_new_age/vehicles/vehicle.dart';
 
 Future<void> advanceDay() async {
@@ -189,7 +190,8 @@ Future<void> _carUpSquad(Squad squad, List<Vehicle> vehiclesInUse) async {
   for (Vehicle v in desiredVehicles) {
     final riders = squad.members.where((c) => c.preferredCar == v).toList();
     final preferred = riders.where((c) => c.preferredDriver && c.canWalk);
-    var driver = maxBy(preferred, score) ?? maxBy(riders.where(canDrive), score);
+    var driver =
+        maxBy(preferred, score) ?? maxBy(riders.where(canDrive), score);
     if (driver == null) {
       // Try an unassigned teammate before leaving this car for another squad.
       driver = maxBy(
@@ -256,7 +258,7 @@ Future<void> advanceRosterDay() async {
     }
     if (isBirthday(c.birthDate, date)) {
       if (!disbanding && canSeeThings) {
-        await showMessage("${c.name} is now ${c.age} years old.");
+        await activityNotice("${c.name} is now ${c.age} years old.");
       }
       if (!c.type.animal) {
         if (c.age == 13) {
@@ -279,7 +281,7 @@ Future<void> advanceRosterDay() async {
           if (!c.imprisoned) {
             c.location = c.base;
           }
-          await showMessage("${c.name} regains contact with the LCS.");
+          await activityNotice("${c.name} regains contact with the LCS.");
         }
       }
     }
@@ -492,7 +494,8 @@ Future<void> dispersalCheck() async {
             // Recruited by seduction loses juice when not in prison
             // with their lover
             p.juice += gameState.rules.juiceChange(
-                -gameState.rules[Rule.juiceSeparationLoss]);
+              -gameState.rules[Rule.juiceSeparationLoss],
+            );
             if (p.juice < -50) dispersalval = DispersalTypes.abandonLCS;
           }
           dispersalStatus[p] = dispersalval; // Guaranteed contactable in prison
@@ -968,7 +971,7 @@ Future<void> dailyHealing() async {
           }
         }
       } else {
-        await showMessage(
+        await activityNotice(
           "${p.name} has been discharged from ${p.site!.name}.",
         );
       }
@@ -1068,6 +1071,7 @@ Future<void> collectRent() async {
           ledger.subtractFunds(l.rent, Expense.rent);
         } else {
           //EVICTED!!!!!!!!!
+          MonthWait.current?.stop('Eviction.');
           await showMessageOrLog(
             "EVICTION NOTICE: ${l.name}.  Possessions dumped on the street.",
           );

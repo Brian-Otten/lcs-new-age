@@ -33,9 +33,11 @@ import 'package:lcs_new_age/monthly/advance_month.dart';
 import 'package:lcs_new_age/saveload/save_recovery.dart';
 import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/utils/colors.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
-Future<bool> baseMode() async {
-  final autosave = CampaignAutosave();
+Future<bool> baseMode({CampaignAutosave? saves}) async {
+  final autosave = saves ?? CampaignAutosave();
+  MonthWait? wait;
   int daysWithoutVision = 0;
   disbanding = false;
 
@@ -60,13 +62,31 @@ Future<bool> baseMode() async {
 
     Site? loc = activeSquad?.site ?? activeSafehouse;
     Siege? siege = loc?.siege;
-    if (!forceWait) {
+    if (!forceWait && wait == null) {
       erase();
       baseModeSquadSafehouseDisplay(loc);
       baseModeOptionsDisplay(loc);
     }
     final previousSquadId = gameState.activeSquadId;
-    int c = forceWait ? Key.w : await getKey();
+    final run = wait;
+    if (run != null) {
+      run.update(_waitRoster());
+      if (forceWait) run.stop('No members available at headquarters.');
+      if (!_canAdvanceMonth()) {
+        run.stop('A siege or a planned outing needs attention.');
+      }
+      if (run.days >= run.duration || run.reason != null) {
+        wait = null;
+        if (await _monthReport(run) && !forceWait) {
+          wait = _newWait();
+        }
+        continue;
+      }
+      _drawWait(run);
+      await pause(80);
+      if (_cancelWait(run)) continue;
+    }
+    int c = forceWait || run != null ? Key.w : await getKey();
     switch (c) {
       case Key.v:
         // manage vehicles
@@ -127,18 +147,35 @@ Future<bool> baseMode() async {
         }
       case Key.p:
         if (loc != null) await prideOrProtest(loc);
+      case Key.t:
+        if (siege?.underSiege != true && _canAdvanceMonth()) {
+          wait = _newWait();
+        }
       case Key.w:
         final attacked = forceWait
             ? null
             : pool.firstWhereOrNull((p) => p.site?.siege.underAttack == true);
         if (attacked == null) {
           final action = forceWait ? SaveAction.forcedWait : SaveAction.wait;
-          if (!disbanding && !await autosave.before(action)) continue;
+          if (!disbanding &&
+              !await autosave.before(
+                action,
+                onFailure: () {
+                  run?.stop('Autosave failed.');
+                },
+              )) {
+            wait = null;
+            continue;
+          }
           clearScreenOnNextMessage = forceWait;
           if (cantSeeReason != CantSeeReason.none) daysWithoutVision++;
-          await advanceDay();
-          if (day == 1) await advanceMonth();
-          await advanceLocations();
+          if (run == null) {
+            await _waitOneDay();
+          } else {
+            await run.runDay(_waitOneDay);
+            run.days++;
+            _cancelWait(run);
+          }
           if (forceWait && day == 1) {
             erase();
             mvaddstrc(7, 5, lightGray, "Time passes...");
@@ -195,6 +232,84 @@ Future<bool> baseMode() async {
     }
     // A selected row belongs to the squad that was on screen.
     if (gameState.activeSquadId != previousSquadId) activeSquadMember = null;
+  }
+}
+
+MonthWait _newWait() => MonthWait(
+  date, ledger.funds, ledger.totalIncome, ledger.totalExpense,
+);
+
+Future<void> _waitOneDay() async {
+  await advanceDay();
+  if (day == 1) await advanceMonth();
+  await advanceLocations();
+}
+
+bool _canAdvanceMonth() =>
+    !squads.any((s) => s.activity.type == ActivityType.visit) &&
+    !pool.any((p) => p.site?.siege.underSiege == true);
+
+Iterable<WaitMember> _waitRoster() => pool.map(
+  (p) => (
+    person: p,
+    name: p.name,
+    order: p.activity.type == ActivityType.none ? '' : p.activity.description,
+    alive: p.alive,
+    inCustody: p.imprisoned,
+  ),
+);
+
+bool _cancelWait(MonthWait run) {
+  while (true) {
+    final c = checkKey();
+    if (c == 0) return run.reason != null;
+    if (c == Key.escape) run.stop('Stopped at headquarters.');
+  }
+}
+
+void _drawWait(MonthWait run, {int? page}) {
+  erase();
+  run.draw(
+    write: (y, x, label) => mvaddstrc(
+      y,
+      x,
+      y == 0
+          ? white
+          : y == 2
+          ? lightGreen
+          : lightGray,
+      label,
+    ),
+    date: '${getMonthShort(month)} $day, $year',
+    target: '${getMonth(run.goal.month)} 1, ${run.goal.year}',
+    funds: ledger.funds,
+    income: ledger.totalIncome,
+    expense: ledger.totalExpense,
+    page: page,
+  );
+  if (page == null) {
+    addOptionText(23, 1, 'Esc', 'Esc - Stop at headquarters');
+  } else {
+    addOptionText(23, 1, 'Enter', 'Enter - Headquarters');
+    if (run.pages > 1) {
+      addOptionText(23, 30, 'p', 'P - Previous');
+      addOptionText(23, 47, 'n', 'N - Next');
+    }
+    if (run.canRepeat) addOptionText(23, 60, 't', 'T - To next month');
+  }
+}
+
+Future<bool> _monthReport(MonthWait run) async {
+  int page = 0;
+  while (true) {
+    _drawWait(run, page: page);
+    final key = await getKey();
+    if (key == Key.enter || key == Key.escape || key == Key.space) return false;
+    if (key == Key.t && run.canRepeat) return true;
+    if (run.pages > 1) {
+      if (key == Key.n || key == Key.rightArrow) page = (page + 1) % run.pages;
+      if (key == Key.p || key == Key.leftArrow) page = (page - 1) % run.pages;
+    }
   }
 }
 
@@ -396,13 +511,7 @@ void baseModeOptionsDisplay(Site? loc) {
     enabledWhen:
         squads.length > 1 || (activeSquad == null && squads.isNotEmpty),
   );
-  addOptionText(
-    8,
-    62,
-    "z",
-    "Z - Next Location",
-    enabledWhen: hasSafehouse,
-  );
+  addOptionText(8, 62, "z", "Z - Next Location", enabledWhen: hasSafehouse);
   addOptionText(21, 40, "l", "L - The Status of the Liberal Agenda");
   addOptionText(
     21,
@@ -437,8 +546,7 @@ void baseModeOptionsDisplay(Site? loc) {
       1,
       "f",
       "F - Fight/Escape",
-      enabledWhen:
-          squadSize > 0 || cannotWait,
+      enabledWhen: squadSize > 0 || cannotWait,
     );
     addOptionText(19, 23, "g", "G - Give Up");
   } else {
@@ -471,7 +579,19 @@ void baseModeOptionsDisplay(Site? loc) {
     } else {
       addOptionText(23, 1, "w", "W - Wait a day");
     }
-    if (DateTime(year, month, day + 1).month != month) {
+    if (_canAdvanceMonth() && !sieged) {
+      addOptionText(23, 19, "t", "T - To next month");
+      if (loc?.hasFlag != true) {
+        final next = DateTime.utc(year, month + 1);
+        final days = next.difference(DateTime.utc(year, month, day)).inDays;
+        mvaddstrc(
+          11,
+          23,
+          midGray,
+          'Fast-forward to ${getMonth(next.month)} 1 ($days ${days == 1 ? "day" : "days"})',
+        );
+      }
+    } else if (DateTime(year, month, day + 1).month != month) {
       addstrc(lightGray, " (next month)");
     }
   }

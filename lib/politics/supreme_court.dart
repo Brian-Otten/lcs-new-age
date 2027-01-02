@@ -12,11 +12,14 @@ import 'package:lcs_new_age/politics/politics.dart';
 import 'package:lcs_new_age/talk/drop_a_pickup_line.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> supremeCourt() async {
   int c;
   if (canSeeThings) {
-    await showMessage("The Supreme court is handing down decisions!");
+    if (MonthWait.current == null) {
+      await showMessage("The Supreme court is handing down decisions!");
+    }
 
     erase();
     mvaddstrc(0, 0, white, "Supreme Court Watch $year");
@@ -256,14 +259,16 @@ Future<void> supremeCourt() async {
       }
       addstrc(lightGray, ".");
 
-      refresh();
+      if (MonthWait.current == null) refresh();
     }
   }
 
   if (canSeeThings) {
     mvaddstrc(23, 0, lightGray, "Press any key to watch the decisions unfold.");
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 
   for (c = 0; c < cnum; c++) {
@@ -310,7 +315,9 @@ Future<void> supremeCourt() async {
       mvaddstr(
           c * 3 + 3, 63, "${politics.court.length - yesvotes} for Status Quo");
 
-      await pause(400);
+      if (MonthWait.current == null) {
+        await pause(400);
+      }
     }
     if (yeswin) {
       laws[scase[c]] =
@@ -321,8 +328,10 @@ Future<void> supremeCourt() async {
   if (canSeeThings) {
     mvaddstrc(
         23, 0, lightGray, "Press any key to reflect on what has happened.");
-    checkKey();
-    await getKey();
+    if (MonthWait.current == null) {
+      checkKey();
+      await getKey();
+    }
   }
 
   //CHANGE A JUSTICE 50% OF THE TIME
@@ -341,8 +350,10 @@ Future<void> supremeCourt() async {
       addstrc(white, " is stepping down.");
 
       mvaddstrc(7, 0, lightGray, "Press any key to see what happens.");
-      checkKey();
-      await getKey();
+      if (MonthWait.current == null) {
+        checkKey();
+        await getKey();
+      }
     }
 
     double president = exec[Exec.president]!.index.toDouble();
@@ -384,8 +395,10 @@ Future<void> supremeCourt() async {
 
       mvaddstrc(
           7, 0, lightGray, "Press any key to reflect on what has happened.");
-      checkKey();
-      await getKey();
+      if (MonthWait.current == null) {
+        checkKey();
+        await getKey();
+      }
     }
     // Sort justices by alignment
     Map<FullName, DeepAlignment> justices = {

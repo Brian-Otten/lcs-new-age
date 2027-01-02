@@ -87,7 +87,7 @@ Future<void> doActivityProstitution(List<Creature> prostitutes) async {
         Skill.streetSmarts,
         gameState.rules[Rule.streetAvoidance],
       )) {
-        await showMessage(
+        await activityNotice(
           "${prostitute.name} avoided getting caught a prostitution sting.",
         );
         prostitute.train(Skill.streetSmarts, gameState.rules[Rule.stingXp]);

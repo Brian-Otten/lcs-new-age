@@ -114,7 +114,7 @@ Future<void> doActivityHacking(List<Creature> hack) async {
     addjuice(hack[h], juiceval, 200);
   }
 
-  if (msg.isNotEmpty) await showMessage(msg);
+  if (msg.isNotEmpty) await activityNotice(msg);
 }
 
 Future<void> doActivityCCFraud(List<Creature> cc) async {
@@ -140,5 +140,5 @@ Future<void> doActivityCCFraud(List<Creature> cc) async {
     }
   }
 
-  await showMessage("Your hackers have stolen \$$fundgain from credit cards.");
+  await activityNotice("Your hackers have stolen \$$fundgain from credit cards.");
 }

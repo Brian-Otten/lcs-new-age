@@ -52,13 +52,20 @@ Future<void> doActivityRepairClothing(Creature cr) async {
   }
 
   if (armorDestroyed) {
-    await showMessage(
-        "${cr.name} recycles the remains of $aan $armorName into cloth.",
-        color: red);
+    await activityNotice(
+      "${cr.name} recycles the remains of $aan $armorName into cloth.",
+      color: red,
+    );
   } else if (repairFailed && armor.bloody) {
-    await showMessage("${cr.name} washes $aan $armorName.", color: lightBlue);
+    await activityNotice(
+      "${cr.name} washes $aan $armorName.",
+      color: lightBlue,
+    );
   } else {
-    await showMessage("${cr.name} repairs $aan $armorName.", color: lightGreen);
+    await activityNotice(
+      "${cr.name} repairs $aan $armorName.",
+      color: lightGreen,
+    );
   }
 
   armor.bloody = false;

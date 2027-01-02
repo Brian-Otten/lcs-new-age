@@ -23,7 +23,7 @@ Future<void> doActivityBury(List<Creature> bury) async {
     makeLoot(body, burier.site!.loot);
     pool.remove(body);
     if (burier.skillCheck(Skill.streetSmarts, Difficulty.easy)) {
-      await showMessage("${burier.name} disposes of ${body.name}'s body.");
+      await activityNotice("${burier.name} disposes of ${body.name}'s body.");
     } else {
       criminalize(burier, Crime.unlawfulBurial);
       await attemptArrest(burier, "burying ${body.name}'s body");

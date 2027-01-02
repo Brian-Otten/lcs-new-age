@@ -31,6 +31,7 @@ import 'package:lcs_new_age/title_screen/game_over.dart';
 import 'package:lcs_new_age/title_screen/high_scores.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 void updateCcsStrength() {
   final months = gameState.rules[Rule.ccsEscalationMonths];
@@ -239,7 +240,7 @@ Future<void> advanceMonth() async {
   await dispersalCheck();
 
   //FUND REPORTS
-  if (canSeeThings) await fundReport(false);
+  if (canSeeThings && MonthWait.current == null) await fundReport(false);
   ledger.resetMonthlyAmounts();
   if (clearScreenOnNextMessage) erase();
 }
@@ -433,9 +434,7 @@ void renameBuildingsAfterLawChanges(
     Law.deathPenalty,
   ], DeepAlignment.archConservative);
   update(SiteType.prison, [Law.prisons], DeepAlignment.archConservative);
-  update(SiteType.nuclearPlant, [
-    Law.nuclearPower,
-  ], DeepAlignment.eliteLiberal);
+  update(SiteType.nuclearPlant, [Law.nuclearPower], DeepAlignment.eliteLiberal);
   update(SiteType.intelligenceHQ, [
     Law.privacy,
     Law.prisons,

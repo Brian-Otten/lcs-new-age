@@ -38,7 +38,7 @@ Future<void> doActivityMakeClothing(Creature cr) async {
   }
   if (foundCloth != null) cost ~/= 2;
   if (ledger.funds < cost) {
-    await showMessage("${cr.name} doesn't have enough money to make clothing.");
+    await activityNotice("${cr.name} doesn't have enough money to make clothing.");
     return;
   }
   ledger.subtractFunds(cost, Expense.sewingSupplies);
@@ -72,28 +72,28 @@ Future<void> doActivityMakeClothing(Creature cr) async {
       default:
         rate = "${quality}th";
     }
-    await showMessage("${cr.name} created $rate-rate ${clothing.name}.");
+    await activityNotice("${cr.name} created $rate-rate ${clothing.name}.");
     cr.site?.loot.add(it);
   } else {
     switch (lcsRandom(7)) {
       case 0:
-        await showMessage("${cr.name} produced an unwearable cloth monster.");
+        await activityNotice("${cr.name} produced an unwearable cloth monster.");
       case 1:
-        await showMessage(
+        await activityNotice(
             "${cr.name} wasted the materials for a ${clothing.name}.");
       case 2:
-        await showMessage(
+        await activityNotice(
             "${cr.name} tried to make ${clothing.name}, but failed.");
       case 3:
-        await showMessage(
+        await activityNotice(
             "${cr.name} made a horrible nightmare of cloth and stitching.");
       case 4:
-        await showMessage("${cr.name} stitched something bad.");
+        await activityNotice("${cr.name} stitched something bad.");
       case 5:
-        await showMessage(
+        await activityNotice(
             "${cr.name} got inches and feet mixed up and is now drowning in cloth.");
       case 6:
-        await showMessage(
+        await activityNotice(
             "${cr.name} got feet and inches mixed up and is now outfitting ants.");
     }
     cr.site?.loot.add(Loot(LootTypeIds.recycledCloth));

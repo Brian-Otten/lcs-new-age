@@ -8,8 +8,10 @@ import 'package:lcs_new_age/creature/skills.dart';
 import 'package:lcs_new_age/gamestate/game_state.dart';
 import 'package:lcs_new_age/utils/colors.dart';
 import 'package:lcs_new_age/utils/lcsrandom.dart';
+import 'package:lcs_new_age/utils/month_wait.dart';
 
 Future<void> hardlinerFight(Creature cr) async {
+  MonthWait.current?.stop('A member was attacked.');
   await showMessage(
       "${cr.name} is cornered by a gang of right-wing hardliners.");
 
