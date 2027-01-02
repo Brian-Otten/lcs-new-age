@@ -26,7 +26,7 @@ extension MonthlyJusticeRules on TerraSimulation {
     }
     addText(" is standing trial.", gameLog);
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     setColor(COLOR_WHITE, COLOR_BLACK, false, false);
     // Terra Vitae crimes
     if (laws[LAW_RELIGION] == -2 && g.getSkill(SKILL_MAGIC) > 0) {
@@ -396,7 +396,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       if (typenum == 0) {
         addText(".", gameLog);
       }
-      await getKey();
+      await acknowledge();
     }
     gameLog.newline();
     if (g.confessions != 0) {
@@ -414,7 +414,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       }
       addText(".", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge();
     }
     // CHOOSE DEFENSE
     setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -513,7 +513,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       move(3, 1);
       addText("The trial proceeds.  Jury selection is first.", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge();
       // JURY MAKEUP MESSAGE
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(5, 1);
@@ -586,7 +586,7 @@ extension MonthlyJusticeRules on TerraSimulation {
         }
       }
       gameLog.newline();
-      await getKey();
+      await acknowledge();
       prosecution += 40 + rng.draw(101) + scarefactor + 20 * g.confessions;
       if (sleeperjudge != null) {
         prosecution >>= 1;
@@ -619,7 +619,7 @@ extension MonthlyJusticeRules on TerraSimulation {
         }
         gameLog.newline();
       }
-      await getKey();
+      await acknowledge();
       jury += rng.draw(prosecution ~/ 2 + 1) + prosecution ~/ 2;
       // DEFENSE MESSAGE
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -725,27 +725,27 @@ extension MonthlyJusticeRules on TerraSimulation {
         }
         gameLog.newline();
       }
-      await getKey();
+      await acknowledge();
       // DELIBERATION MESSAGE
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(12, 1);
       addText("The jury leaves to consider the case.", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge();
       // JURY RETURN MESSAGE
       erase();
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(1, 1);
       addText("The jury has returned from deliberations.", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge();
       // HUNG JURY
       if (defensepower == jury) {
         setColor(COLOR_YELLOW, COLOR_BLACK, true, false);
         move(3, 1);
         addText("But they can't reach a verdict!", gameLog);
         gameLog.newline();
-        await getKey();
+        await acknowledge();
         // RE-TRY
         if (rng.draw(2) != 0 || scarefactor >= 10 || g.confessions != 0) {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
@@ -753,7 +753,7 @@ extension MonthlyJusticeRules on TerraSimulation {
           addText("The case will be re-tried next month.", gameLog);
           gameLog.newline();
           await checkLiberalForCourtroomMovies(g, ALIGN_MODERATE);
-          await getKey();
+          await acknowledge("${g.name} faces a retrial next month.");
           // No disposition yet. Keep the pending charges, testimony,
           // prison clothes and court placement even for an escapee.
           return;
@@ -800,14 +800,14 @@ extension MonthlyJusticeRules on TerraSimulation {
             }
           }
           gameLog.nextMessage();
-          await getKey();
+          await acknowledge(screen.text(5, 8));
         }
       } else if (!autoconvict && defensepower > jury) {
         setColor(COLOR_GREEN, COLOR_BLACK, true, false);
         move(3, 1);
         addText("NOT GUILTY!", gameLog);
         gameLog.newline();
-        await getKey();
+        await acknowledge();
         if (g.sentence == 0) {
           setColor(COLOR_GREEN, COLOR_BLACK, true, false);
           move(5, 1);
@@ -850,7 +850,7 @@ extension MonthlyJusticeRules on TerraSimulation {
         if (defense == 1) {
           addJuice(g, 10, 100);
         }
-        await getKey();
+        await acknowledge(screen.text(5, 8));
       } else {
         // De-Juice sleeper
         if (defense == 4 && !g.name.contains("Autoexecut")) {
@@ -890,7 +890,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       move(1, 1);
       addText("The court accepts the plea.", gameLog);
       gameLog.nextMessage();
-      await getKey();
+      await acknowledge();
       if (sleeperjudge != null || rng.draw(2) != 0) {
         await penalize(g, 1);
       } else {
@@ -924,7 +924,7 @@ extension MonthlyJusticeRules on TerraSimulation {
     move(3, 1);
     addText("GUILTY!", gameLog);
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     final oldsentence = g.sentence;
     final olddeathpenalty = g.deathPenalty;
     g.sentence = 0;
@@ -1106,7 +1106,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       move(5, 1);
       addText("During sentencing, the judge grants some leniency.", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge();
     }
     // MENTION SENTENCE
     if (olddeathpenalty != 0) {
@@ -1167,14 +1167,14 @@ extension MonthlyJusticeRules on TerraSimulation {
       } else {
         addText(".", gameLog);
       }
-      await getKey();
+      await acknowledge(screen.text(7, 9));
       await checkLiberalForCourtroomMovies(g, ALIGN_CONSERVATIVE);
     } else if (g.sentence == 0) {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(7, 1);
       addText(g.properName, gameLog);
       addText(", consider this a warning.  You are free to go.", gameLog);
-      await getKey();
+      await acknowledge(screen.text(7, 8));
       await checkLiberalForCourtroomMovies(g, ALIGN_CONSERVATIVE);
     } else {
       if (g.sentence >= 36) {
@@ -1197,7 +1197,7 @@ extension MonthlyJusticeRules on TerraSimulation {
           // statements later easier to tack on.
           if (oldsentence >= 0) {
             addText(".", gameLog);
-            await getKey();
+            await acknowledge();
             move(9, 1);
             addText("Have a nice day, ", gameLog);
             addText(g.properName, gameLog);
@@ -1275,7 +1275,7 @@ extension MonthlyJusticeRules on TerraSimulation {
     move(9, 1);
     addText("due to the abolition of the death penalty.", gameLog);
     gameLog.nextMessage();
-    await getKey();
+    await acknowledge("${g.name}'s death sentence was commuted to life.");
     g.sentence = -1;
     g.deathPenalty = 0;
   }
@@ -1583,7 +1583,7 @@ extension MonthlyJusticeRules on TerraSimulation {
             gameLog,
           );
           gameLog.nextMessage();
-          await getKey();
+          await acknowledge("${g.name} was released from prison.");
           final clothes = Armor(
             this,
             armorTypes[armorTypeIndex("ARMOR_CLOTHES")],
@@ -1620,7 +1620,7 @@ extension MonthlyJusticeRules on TerraSimulation {
           addText(g.name, gameLog);
           addText(" is due to be released next month.", gameLog);
           gameLog.nextMessage();
-          await getKey();
+          await acknowledge("${g.name} is due for release next month.");
           showed = 1;
         }
       } else {
@@ -1637,7 +1637,9 @@ extension MonthlyJusticeRules on TerraSimulation {
           addText(g.sentence, gameLog);
           addText(" months.", gameLog);
           gameLog.nextMessage();
-          await getKey();
+          await acknowledge(
+            "${g.name} faces execution in ${g.sentence} months.",
+          );
           showed = 1;
         }
       }
@@ -1688,7 +1690,7 @@ extension MonthlyJusticeRules on TerraSimulation {
     addText(g.name, gameLog);
     addText(rng.pick(reeducationExperiences), gameLog);
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     move(10, 1);
     if (!g.attributeCheck(ATTRIBUTE_HEART, DIFFICULTY_FORMIDABLE)) {
       if (g.juice > 0 && rng.draw(2) != 0) {
@@ -1733,7 +1735,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       addText(" remains strong.", gameLog);
     }
     gameLog.nextMessage();
-    await getKey();
+    await acknowledge(screen.text(8, 12));
     if (rattedout != 0) {
       await checkMovieInspiration(
         20,
@@ -1800,7 +1802,7 @@ extension MonthlyJusticeRules on TerraSimulation {
     addText(g.name, gameLog);
     addText(experience, gameLog);
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     move(10, 1);
     if (escaped != 0) {
       final prison = g.location;
@@ -1858,7 +1860,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       addText(" managed to avoid lasting injury.", gameLog);
     }
     gameLog.nextMessage();
-    await getKey();
+    await acknowledge(screen.text(8, 12));
     if (isdead != 0) {
       await checkMovieInspiration(
         10,
@@ -1979,7 +1981,7 @@ extension MonthlyJusticeRules on TerraSimulation {
     addText(g.name, gameLog);
     addText(experience, gameLog);
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     move(10, 1);
     if (escaped != 0) {
       final prison = g.location;
@@ -2029,7 +2031,7 @@ extension MonthlyJusticeRules on TerraSimulation {
       addText(" seems to be mostly fine, though.", gameLog);
     }
     gameLog.nextMessage();
-    await getKey();
+    await acknowledge(screen.text(8, 12));
     if (escapegenre >= 0) {
       await checkMovieInspiration(
         5 * (1 + numEscaped),

@@ -753,7 +753,7 @@ extension SitesTalkRules on TerraSimulation {
     move(10, 1);
     addText("\"Do you want to hear something disturbing?\"", gameLog);
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     bool interested = tk.talkreceptive();
     if (!interested && a.skillCheck(SKILL_PERSUASION, DIFFICULTY_AVERAGE)) {
       interested = true;
@@ -780,7 +780,7 @@ extension SitesTalkRules on TerraSimulation {
           addText(" doesn't understand.", gameLog);
       }
       gameLog.newline();
-      await getKey();
+      await acknowledge("${tk.name} did not understand ${a.name}.");
       return 1;
     } else if (tk.name.toString().compareTo("Prisoner") != 0 && interested) {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -791,7 +791,7 @@ extension SitesTalkRules on TerraSimulation {
       move(13, 1);
       addText("\"What?\"", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge();
       return await talkAboutIssues(a, tk);
     } else {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -812,7 +812,7 @@ extension SitesTalkRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       addText(" <turns away>", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge("${tk.name} declined to talk.");
       return 1;
     }
   }
@@ -1038,7 +1038,7 @@ extension SitesTalkRules on TerraSimulation {
       }
     }
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     bool succeeded = false;
     int difficulty = DIFFICULTY_HARD;
     if (tk.type == CREATURE_CORPORATE_CEO ||
@@ -1118,7 +1118,7 @@ extension SitesTalkRules on TerraSimulation {
           addText(" doesn't quite pick up on the subtext.", gameLog);
       }
       gameLog.newline();
-      await getKey();
+      await acknowledge("${tk.name} declined a date with ${a.name}.");
       return 1;
     }
     a.train(SKILL_SEDUCTION, rng.draw(5) + 2, 99);
@@ -1141,7 +1141,7 @@ extension SitesTalkRules on TerraSimulation {
       move(y++, 1);
       addText("\"Dirty. You know that's illegal, officer.\"", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge("${tk.name} declined a date with ${a.name}.");
       tk.cantBluff = 1;
     } else if (succeeded) {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
@@ -1333,7 +1333,7 @@ extension SitesTalkRules on TerraSimulation {
         }
       }
       gameLog.newline();
-      await getKey();
+      await acknowledge();
       move(++y, 1);
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       move(y++, 1);
@@ -1350,7 +1350,7 @@ extension SitesTalkRules on TerraSimulation {
       }
       addText(".  ", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge("${a.name} arranged a date with ${tk.name}.");
       DatingSession? newd;
       for (int d = 0; d < dates.length; d++) {
         if (dates[d].macId == a.id) {
@@ -1614,7 +1614,7 @@ extension SitesTalkRules on TerraSimulation {
         }
       }
       gameLog.newline();
-      await getKey();
+      await acknowledge("${tk.name} declined a date with ${a.name}.");
       tk.cantBluff = 1;
     }
     // Terra Vitae: what happens if you do this to someone at the altar?
@@ -2075,7 +2075,7 @@ extension SitesTalkRules on TerraSimulation {
       }
     }
     gameLog.newline();
-    await getKey();
+    await acknowledge();
     int difficulty = DIFFICULTY_VERYEASY;
     if (tk.align == ALIGN_CONSERVATIVE) {
       difficulty += 7;
@@ -2117,7 +2117,7 @@ extension SitesTalkRules on TerraSimulation {
             addText("\"That's frightening!   What can we do?\"", gameLog);
           case 4:
             addText("\"Oh, really?\" ", gameLog);
-            await getKey();
+            await acknowledge();
             move(y++, 1);
             setColor(COLOR_GREEN, COLOR_BLACK, true, false);
             addText("\"Yeah, really!\"", gameLog);
@@ -2136,14 +2136,16 @@ extension SitesTalkRules on TerraSimulation {
         }
       }
       gameLog.newline();
-      await getKey();
+      await acknowledge();
       move(++y, 1);
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       addText("After more discussion, ", gameLog);
       addText(tk.name, gameLog);
       addText(" agrees to come by later tonight.", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge(
+        "${a.name} arranged a recruitment meeting with ${tk.name}.",
+      );
       final newcr = Creature(this);
       newcr.copyFrom(tk);
       newcr.nameCreature();
@@ -2325,7 +2327,7 @@ extension SitesTalkRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       addText(" <turns away>", gameLog);
       gameLog.newline();
-      await getKey();
+      await acknowledge("${tk.name} declined to meet again.");
       tk.cantBluff = 1;
       return 1;
     }

@@ -2,6 +2,20 @@
 part of '../../simulation.dart';
 
 extension DailySiegeRules on TerraSimulation {
+  // Forecasts and attacks on a distant ally only have a dismiss button.
+  // An actual siege at one of our occupied sites still returns control.
+  Future<void> _raidBriefing() async {
+    final wait = MonthWait.current;
+    if (wait != null) {
+      wait.note(screen.text(8, 14));
+      return;
+    }
+    int c;
+    do {
+      c = await getKey();
+    } while (c != Key.x && c != ESC);
+  }
+
   Future<void> resolveSafehouses() async {
     for (int l = 0; l < locations.length; l++) {
       if (locations[l].lcsRenting() && locations[l].siege.siege != 0) {
@@ -195,10 +209,7 @@ extension DailySiegeRules on TerraSimulation {
             gameLog.nextMessage();
             move(15, 1);
             addText("Press Esc to ponder the situation...");
-            int c = 0;
-            do {
-              c = await getKey();
-            } while (c != Key.x && c != ESC);
+            await _raidBriefing();
           }
         }
         // COPS RAID THIS LOCATION
@@ -217,7 +228,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           } else if (laws[LAW_POLICEBEHAVIOR] + laws[LAW_DEATHPENALTY] > -4 &&
               await armyCanSiege(SIEGE_POLICE, 0, l) == 0) {
             erase();
@@ -228,7 +239,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           } else if (numpres > 0) {
             music.play(MUSIC_SIEGE);
             erase();
@@ -329,10 +340,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           } else {
             erase();
@@ -418,7 +426,7 @@ extension DailySiegeRules on TerraSimulation {
               }
               addText(".", gameLog);
               gameLog.nextMessage();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
             }
             continue;
           }
@@ -450,7 +458,7 @@ extension DailySiegeRules on TerraSimulation {
             }
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         } else if (locations[l].siege.timeuntilcorps > 0 &&
             locations[l].siege.siege == 0) {
@@ -472,7 +480,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -504,7 +512,7 @@ extension DailySiegeRules on TerraSimulation {
             locations[l].siege.siegetype = SIEGE_CORPORATE;
             locations[l].siege.underattack = 1;
             locations[l].siege.timeuntilcorps = -1;
-            await getKey();
+            await acknowledge("Corporations harvested the wilderness.");
           }
         } else if (terraVitaeHealth > 0 &&
             (locations[l].type == SITE_BUSINESS_TERRAVITAE ||
@@ -530,10 +538,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilcorps == 0) {
@@ -581,7 +586,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].name, gameLog);
               addText(".", gameLog);
               gameLog.nextMessage();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
             }
           } else if (locations[l].siege.timeuntilccs > 0) {
             locations[l].siege.timeuntilccs--;
@@ -598,7 +603,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText("!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             music.play(MUSIC_SIEGE);
@@ -710,7 +715,7 @@ extension DailySiegeRules on TerraSimulation {
               locations[l].siege.siege = 1;
               locations[l].siege.siegetype = SIEGE_CCS;
               locations[l].siege.underattack = 1;
-              await getKey();
+              await acknowledge("The CCS vandalized the wilderness.");
             }
           } else if (terraVitaeHealth > 0 &&
               (locations[l].type == SITE_BUSINESS_TERRAVITAE ||
@@ -736,10 +741,7 @@ extension DailySiegeRules on TerraSimulation {
                 );
                 move(15, 1);
                 addText("Press Esc to ponder the situation...");
-                int c = 0;
-                do {
-                  c = await getKey();
-                } while (c != Key.x && c != ESC);
+                await _raidBriefing();
               }
             }
           } else if (locations[l].siege.timeuntilccs == 0) {
@@ -778,7 +780,7 @@ extension DailySiegeRules on TerraSimulation {
               move(9, 1);
               addText("Mafia hitmen to attack the LCS.", gameLog);
               gameLog.nextMessage();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
             }
             continue;
           } else if (rng.draw(laws[LAW_PRIVACY] + 6) == 0) {
@@ -808,7 +810,7 @@ extension DailySiegeRules on TerraSimulation {
                 gameLog,
               );
               gameLog.nextMessage();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
             }
             continue;
           }
@@ -836,7 +838,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         } else if (locations[l].siege.timeuntilcia > 0) {
           locations[l].siege.timeuntilcia--;
@@ -854,7 +856,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -910,7 +912,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText("!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -931,10 +933,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilcia == 0) {
@@ -958,7 +957,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           amradioattacktarget = -1;
@@ -1000,7 +999,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           cablenewsattacktarget = -1;
@@ -1057,7 +1056,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].name, gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         } else if (locations[l].siege.timeuntilfiremen > 0) {
           locations[l].siege.timeuntilfiremen--;
@@ -1075,7 +1074,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -1134,7 +1133,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText("!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -1155,10 +1154,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (laws[LAW_FREESPEECH] == -2 &&
@@ -1232,7 +1228,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           // location_check_for_witchcraft() must set offended_church and churchattacktarget
@@ -1273,7 +1269,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText("!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -1294,10 +1290,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         }
@@ -1335,7 +1328,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         } else if (locations[l].siege.timeuntilsuperheroes > 0) {
           locations[l].siege.timeuntilsuperheroes--;
@@ -1356,7 +1349,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -1412,7 +1405,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText("!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -1433,10 +1426,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilsuperheroes == 0) {
@@ -1479,7 +1469,7 @@ extension DailySiegeRules on TerraSimulation {
               move(9, 1);
               addText("has hired the Mafia to take out the LCS.", gameLog);
               gameLog.nextMessage();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
             }
             continue;
           } else if (rng.draw(laws[LAW_PRIVACY] + 6) == 0) {
@@ -1509,7 +1499,7 @@ extension DailySiegeRules on TerraSimulation {
                 gameLog,
               );
               gameLog.nextMessage();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
             }
             continue;
           }
@@ -1538,7 +1528,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         } else if (locations[l].siege.timeuntilsuperheroes > 0) {
           locations[l].siege.timeuntilsupercriminals--;
@@ -1560,7 +1550,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -1615,7 +1605,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText("!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -1636,10 +1626,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilsupercriminals == 0) {
@@ -1682,7 +1669,7 @@ extension DailySiegeRules on TerraSimulation {
               move(10, 1);
               addText("LCS or else.", gameLog);
               gameLog.nextMessage();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
             }
             continue;
           }
@@ -1717,7 +1704,7 @@ extension DailySiegeRules on TerraSimulation {
                 gameLog,
               );
               gameLog.nextMessage();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
             }
             continue;
           }
@@ -1748,7 +1735,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         } else if (locations[l].siege.timeuntilmafia > 0 &&
             locations[l].siege.siege == 0) {
@@ -1767,7 +1754,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText(" alone!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -1805,7 +1792,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText(" alone!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -1826,10 +1813,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilmafia == 0) {
@@ -1865,7 +1849,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText(" alone!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -1907,7 +1891,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText(" alone!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -1928,10 +1912,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilgangs == 0) {
@@ -1970,7 +1951,7 @@ extension DailySiegeRules on TerraSimulation {
               gameLog,
             );
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -2035,7 +2016,7 @@ extension DailySiegeRules on TerraSimulation {
             addText("on you, now. They plan to catch you at ", gameLog);
             addText(locations[l].name, gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         } else if (locations[l].siege.timeuntilassassins > 0 &&
             locations[l].siege.siege == 0) {
@@ -2096,10 +2077,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilassassins == 0) {
@@ -2198,10 +2176,7 @@ extension DailySiegeRules on TerraSimulation {
                 );
                 move(15, 1);
                 addText("Press Esc to ponder the situation...");
-                int c = 0;
-                do {
-                  c = await getKey();
-                } while (c != Key.x && c != ESC);
+                await _raidBriefing();
               }
             }
           } else if (locations[l].siege.timeuntilsupervillains == 0) {
@@ -2244,7 +2219,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -2275,7 +2250,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText("!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -2296,10 +2271,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilmurderers == 0) {
@@ -2338,7 +2310,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(9, 1);
               addText("is organizing a \"game\" with the LCS.", gameLog);
-              await readKey();
+              await acknowledgeRaw(screen.text(8, 10));
             }
           }
         } else if (locations[l].siege.timeuntilsportsteams > 0) {
@@ -2360,7 +2332,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[l].getName(0, false), gameLog);
             addText("!", gameLog);
             gameLog.newline();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
             continue;
           }
           music.play(MUSIC_SIEGE);
@@ -2394,7 +2366,7 @@ extension DailySiegeRules on TerraSimulation {
               addText(locations[l].getName(0, false), gameLog);
               addText("!", gameLog);
               gameLog.newline();
-              await getKey();
+              await acknowledge(screen.text(8, 10));
               continue;
             }
             locations[l].siege.siege = 1;
@@ -2415,10 +2387,7 @@ extension DailySiegeRules on TerraSimulation {
               );
               move(15, 1);
               addText("Press Esc to ponder the situation...");
-              int c = 0;
-              do {
-                c = await getKey();
-              } while (c != Key.x && c != ESC);
+              await _raidBriefing();
             }
           }
         } else if (locations[l].siege.timeuntilsportsteams == 0) {
@@ -4734,7 +4703,7 @@ extension DailySiegeRules on TerraSimulation {
             }
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         }
         if (locations[target].type != SITE_OUTDOOR_WILDERNESS) {
@@ -4781,7 +4750,7 @@ extension DailySiegeRules on TerraSimulation {
         addText(locations[target].getName(0, false), gameLog);
         addText(".", gameLog);
         gameLog.nextMessage();
-        await getKey();
+        await acknowledge(screen.text(8, 10));
       }
     } else {
       for (i = 0; i.toUnsigned(32) < locations.length; i++) {
@@ -4827,7 +4796,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[target].getName(0, false), gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         } else {
           target = findGlobalSite(SITE_BUSINESS_TERRAVITAE);
@@ -4859,7 +4828,7 @@ extension DailySiegeRules on TerraSimulation {
             addText(locations[target].getName(0, false), gameLog);
             addText(".", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge(screen.text(8, 10));
           }
         }
       }
@@ -4899,7 +4868,7 @@ extension DailySiegeRules on TerraSimulation {
         addText(locations[target].name, gameLog);
         addText(".", gameLog);
         gameLog.nextMessage();
-        await getKey();
+        await acknowledge(screen.text(8, 10));
       }
     }
     // THE CHURCH
@@ -4930,7 +4899,7 @@ extension DailySiegeRules on TerraSimulation {
         addText(locations[target].getName(0, false), gameLog);
         addText("!", gameLog);
         gameLog.nextMessage();
-        await getKey();
+        await acknowledge(screen.text(8, 10));
       }
       locations[target].siege.siege = 1;
       locations[target].siege.siegetype = SIEGE_CHURCH;
@@ -4964,7 +4933,7 @@ extension DailySiegeRules on TerraSimulation {
         addText(locations[target].name, gameLog);
         addText(".", gameLog);
         gameLog.nextMessage();
-        await getKey();
+        await acknowledge(screen.text(8, 10));
       }
     }
   }
@@ -5149,7 +5118,7 @@ extension DailySiegeRules on TerraSimulation {
         gameLog,
       );
       gameLog.nextMessage();
-      await getKey();
+      await acknowledge("More species are in danger of extinction.");
       await checkMovieInspiration(
         25,
         GENRE_SUPERHERO,
@@ -5167,7 +5136,7 @@ extension DailySiegeRules on TerraSimulation {
         gameLog,
       );
       gameLog.nextMessage();
-      await getKey();
+      await acknowledge("The wilderness took minor damage.");
       await checkMovieInspiration(
         10,
         GENRE_ADVENTURE,

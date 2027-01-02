@@ -364,12 +364,16 @@ extension MonthlyMoviesRules on TerraSimulation {
                 : publicMood(LAW_MOOD);
             await assignMovieDirectorAndStar(film, canseethings);
             if (canseethings != 0) {
-              if (MonthWait.current == null) await readKey();
+              await acknowledgeRaw(
+                "Movie #${film.identifier} entered production.",
+              );
             }
           case MOVIERELEASE_SHOOTING:
             addText(" is now shooting film.", gameLog);
             if (canseethings != 0) {
-              if (MonthWait.current == null) await readKey();
+              await acknowledgeRaw(
+                "Movie #${film.identifier} started filming.",
+              );
             }
           case MOVIERELEASE_EDITING:
             addText(
@@ -377,7 +381,9 @@ extension MonthlyMoviesRules on TerraSimulation {
               gameLog,
             );
             if (canseethings != 0) {
-              if (MonthWait.current == null) await readKey();
+              await acknowledgeRaw(
+                "Movie #${film.identifier} entered editing.",
+              );
             }
           default:
             addText(
@@ -1094,7 +1100,7 @@ extension MonthlyMoviesRules on TerraSimulation {
           globalViolenceCounter += violence;
         }
         if (canseethings != 0) {
-          if (MonthWait.current == null) await readKey();
+          await acknowledgeRaw("Movie #${film.identifier} premiered.");
         }
         gameLog.newline();
         move(23, 0);
@@ -1246,7 +1252,7 @@ extension MonthlyMoviesRules on TerraSimulation {
           addText(" has left the theaters.", gameLog);
           film.releasestage = MOVIERELEASE_VIDEO;
           if (canseethings != 0) {
-            if (MonthWait.current == null) await readKey();
+            await acknowledgeRaw("Movie #${film.identifier} left theaters.");
           }
         }
       } else if (film.releasestage == MOVIERELEASE_VIDEO) {

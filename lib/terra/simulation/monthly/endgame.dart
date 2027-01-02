@@ -12,7 +12,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       addText(
         "The Elite Liberal Congress is proposing an ELITE LIBERAL AMENDMENT!",
       );
-      await getKey();
+      await acknowledge();
     }
     // STATE THE AMENDMENT
     if (canseethings != 0) {
@@ -72,9 +72,13 @@ extension MonthlyEndgameRules on TerraSimulation {
       addText("the Senate.");
       move(24, 0);
       addText("Press 'C' to watch the ratification process unfold.");
-      await waitForContinue();
+      if (MonthWait.current == null) await waitForContinue();
     }
-    if (await ratify(2, -1, -1, 1, canseethings) != 0) {
+    final passed = await ratify(2, -1, -1, 1, canseethings) != 0;
+    MonthWait.current?.note(
+      'Supreme Court amendment ${passed ? "adopted" : "rejected"}.',
+    );
+    if (passed) {
       // BLAST JUSTICES
       for (int j = 0; j < COURTNUM; j++) {
         if (court[j] != ALIGN_ELITELIBERAL) {
@@ -89,7 +93,7 @@ extension MonthlyEndgameRules on TerraSimulation {
     if (canseethings != 0) {
       move(24, 0);
       addText("Press any key to reflect on what has happened.");
-      await getKey();
+      await acknowledge();
     }
   }
 
@@ -103,7 +107,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       move(12, 6);
       addText("A National Convention has proposed an ELITE LIBERAL AMENDMENT!");
-      await getKey();
+      await acknowledge();
     }
     // STATE THE AMENDMENT
     if (canseethings != 0) {
@@ -130,16 +134,20 @@ extension MonthlyEndgameRules on TerraSimulation {
       addText("ratification of this amendment.");
       move(24, 0);
       addText("Press 'C' to watch the ratification process unfold.");
-      await waitForContinue();
+      if (MonthWait.current == null) await waitForContinue();
     }
-    if (await ratify(2, -1, -1, 0, canseethings) != 0) {
+    final passed = await ratify(2, -1, -1, 0, canseethings) != 0;
+    MonthWait.current?.note(
+      'Term limits amendment ${passed ? "adopted" : "rejected"}.',
+    );
+    if (passed) {
       termLimits = true;
       if (canseethings != 0) {
         move(24, 0);
         addText(
           "Press any key to hold new elections!                           ",
         );
-        await getKey();
+        await acknowledge();
       }
       await electionsSenate(0, canseethings);
       await electionsSenate(1, canseethings);
@@ -149,7 +157,7 @@ extension MonthlyEndgameRules on TerraSimulation {
     } else if (canseethings != 0) {
       move(24, 0);
       addText("Press any key to reflect on what has happened.");
-      await getKey();
+      await acknowledge();
     }
   }
 
@@ -162,7 +170,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       addText(
         "The Arch-Conservative Congress is proposing an ARCH-CONSERVATIVE AMENDMENT!",
       );
-      await getKey();
+      await acknowledge();
       // STATE THE AMENDMENT
       amendmentHeading();
       move(2, 5);
@@ -203,9 +211,13 @@ extension MonthlyEndgameRules on TerraSimulation {
       addText("Have a nice day.");
       move(24, 0);
       addText("Press 'C' to watch the ratification process unfold.");
-      await waitForContinue();
+      if (MonthWait.current == null) await waitForContinue();
     }
-    if (await ratify(-2, -1, -1, 1, canseethings) != 0) {
+    final passed = await ratify(-2, -1, -1, 1, canseethings) != 0;
+    MonthWait.current?.note(
+      'Arch-Conservative amendment ${passed ? "adopted" : "rejected"}.',
+    );
+    if (passed) {
       music.play(MUSIC_REAGANIFIED);
       if (canseethings != 0) {
         move(24, 0);
@@ -357,7 +369,7 @@ extension MonthlyEndgameRules on TerraSimulation {
         addText(
           "Press any key to breathe a sigh of relief.                   ",
         );
-        await getKey();
+        await acknowledge();
       }
     }
   }
@@ -369,7 +381,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       erase();
       move(12, 11);
       addText("The Stalinist Congress is proposing a STALINIST AMENDMENT!");
-      await getKey();
+      await acknowledge();
       // STATE THE AMENDMENT
       amendmentHeading();
       move(2, 5);
@@ -418,9 +430,13 @@ extension MonthlyEndgameRules on TerraSimulation {
       addText("Have a nice day.");
       move(24, 0);
       addText("Press 'C' to watch the ratification process unfold.");
-      await waitForContinue();
+      if (MonthWait.current == null) await waitForContinue();
     }
-    if (await ratify(3, -2, -2, 1, canseethings) != 0) {
+    final passed = await ratify(3, -2, -2, 1, canseethings) != 0;
+    MonthWait.current?.note(
+      'Stalinist amendment ${passed ? "adopted" : "rejected"}.',
+    );
+    if (passed) {
       music.play(MUSIC_STALINIZED);
       if (canseethings != 0) {
         move(24, 0);
@@ -574,7 +590,7 @@ extension MonthlyEndgameRules on TerraSimulation {
         addText(
           "Press any key to breathe a sigh of relief.                   ",
         );
-        await getKey();
+        await acknowledge();
       }
     }
   }
@@ -610,7 +626,7 @@ extension MonthlyEndgameRules on TerraSimulation {
         addText("Senate");
         move(24, 0);
         addText("Press any key to watch the Congressional votes unfold.     ");
-        await getKey();
+        await acknowledge();
       }
       bool yeswinH = false;
       bool yeswinS = false;
@@ -687,7 +703,7 @@ extension MonthlyEndgameRules on TerraSimulation {
           addText(s - yesvotesS);
           addText(" Nay");
           if (l.remainder(5) == 0) {
-            await pauseMs(10);
+            if (MonthWait.current == null) await pauseMs(10);
           }
         }
       }
@@ -718,7 +734,7 @@ extension MonthlyEndgameRules on TerraSimulation {
         }
         move(24, 0);
         addText("Press any key to watch the State votes unfold.              ");
-        await getKey();
+        await acknowledge();
       }
       int vote = 0;
       int smood = 0;
@@ -886,7 +902,7 @@ extension MonthlyEndgameRules on TerraSimulation {
           move(23, 60);
           addText(s + 1 - yesstate);
           addText(" Nay");
-          await pauseMs(50);
+          if (MonthWait.current == null) await pauseMs(50);
         }
       }
       if (yesstate >= STATESUPERMAJORITY) {
@@ -1035,7 +1051,7 @@ extension MonthlyEndgameRules on TerraSimulation {
         final oldLaws = List<int>.of(laws);
         laws[reallaw] = ALIGN_ARCHCONSERVATIVE;
         updateworldLaws(laws, oldLaws);
-        if (canseethings != 0) await readKey();
+        if (canseethings != 0) await acknowledgeRaw(screen.text(0, 4));
         return;
       } else if (realview < 0) {
         // Try to complete another evil plan
@@ -1057,7 +1073,7 @@ extension MonthlyEndgameRules on TerraSimulation {
         addText(getView(realview, false));
         addText(" is/are not worth believing in Liberalism!");
         attitude[realview] = 0;
-        if (canseethings != 0) await readKey();
+        if (canseethings != 0) await acknowledgeRaw(screen.text(0, 4));
         await checkMovieInspiration(
           100,
           GENRE_SUPERHERO,
@@ -1085,7 +1101,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       addText(
         "The villain has corrupted about a fifth of the House of Representatives!",
       );
-      if (canseethings != 0) await readKey();
+      if (canseethings != 0) await acknowledgeRaw(screen.text(0, 4));
       for (i = 0; i < HOUSENUM; i++) {
         if (rng.draw(5) == 0) {
           house[i] = villainalign;
@@ -1093,7 +1109,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       }
     } else if (choice < viewprob + lawprob + houseprob + senateprob) {
       addText("The villain has corrupted about a fifth of the Senate!");
-      if (canseethings != 0) await readKey();
+      if (canseethings != 0) await acknowledgeRaw(screen.text(0, 4));
       for (i = 0; i < SENATENUM; i++) {
         if (rng.draw(5) == 0) {
           senate[i] = villainalign;
@@ -1102,7 +1118,7 @@ extension MonthlyEndgameRules on TerraSimulation {
     } else if (choice <
         viewprob + lawprob + houseprob + senateprob + courtprob) {
       addText("The villain has replaced a justice on the Supreme Court!");
-      if (canseethings != 0) await readKey();
+      if (canseethings != 0) await acknowledgeRaw(screen.text(0, 4));
       final oldLaws = List<int>.of(laws);
       final previousStalin = courtStalin;
       final previousLiberal = courtLiberal;
@@ -1123,7 +1139,7 @@ extension MonthlyEndgameRules on TerraSimulation {
       updateworldLaws(laws, oldLaws);
     } else {
       addText("The villain has replaced the U.S. president!");
-      if (canseethings != 0) await readKey();
+      if (canseethings != 0) await acknowledgeRaw(screen.text(0, 4));
       if (villainalign == ALIGN_ARCHCONSERVATIVE) {
         presParty = CONSERVATIVE_PARTY;
       } else if (villainalign == ALIGN_STALINIST) {

@@ -230,7 +230,7 @@ extension DailyRecruitRules on TerraSimulation {
       addText(pool[p].name, gameLog);
       addText("!", gameLog);
       gameLog.nextMessage();
-      await getKey();
+      await acknowledge(screen.text(0, 1));
       return 1;
     }
     addText("Meeting with ", gameLog);
@@ -317,14 +317,16 @@ extension DailyRecruitRules on TerraSimulation {
         addText(r.recruit!.name, gameLog);
         addText(" join the Liberal Crime Squad.", gameLog);
         gameLog.newline();
-        await getKey();
+        await acknowledge();
         setColor(COLOR_GREEN, COLOR_BLACK, true, false);
         move(y += 2, 0);
         addText(r.recruit!.name, gameLog);
         addText(" accepts, and is eager to get started.", gameLog);
         gameLog.nextMessage();
         await liberalize(r.recruit!, false);
-        await getKey();
+        await acknowledge(
+          "${r.recruit!.name} accepted ${pool[p].name}'s recruitment offer.",
+        );
         pool.add(r.recruit!);
         erase();
         await sleeperizePrompt(r.recruit!, pool[p], 6);
@@ -409,7 +411,7 @@ extension DailyRecruitRules on TerraSimulation {
           addText(str, gameLog);
           addText(".", gameLog);
           gameLog.newline();
-          await getKey();
+          await acknowledge();
         } else {
           move(y++, 0);
           addText(pool[p].name, gameLog);
@@ -419,7 +421,7 @@ extension DailyRecruitRules on TerraSimulation {
           addText(getView(rng.draw(VIEWNUM - 4), true), gameLog);
           addText(".", gameLog);
           gameLog.newline();
-          await getKey();
+          await acknowledge();
         }
         // Liberals with juice increase difficulty as if their Wisdom were increased by said juice
         final beforeJuice = difficulty;
@@ -540,10 +542,10 @@ extension DailyRecruitRules on TerraSimulation {
             );
             gameLog.nextMessage();
           }
-          await getKey();
+          await acknowledge("${r.recruit!.name} ended recruitment talks.");
           return 1;
         }
-        await getKey();
+        await acknowledge("${r.recruit!.name} agreed to meet again.");
         return 0;
       }
       if (c == Key.d) {

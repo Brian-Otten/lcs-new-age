@@ -122,7 +122,7 @@ extension CommonActionsRules on TerraSimulation {
       }
       addText(".", gameLog);
       gameLog.nextMessage();
-      await getKey();
+      await acknowledge(screen.text(8, 8));
       patientsquad?.removeMember(patient);
     }
   }
@@ -1218,9 +1218,9 @@ extension CommonActionsRules on TerraSimulation {
           criminalize(slave, LAWFLAG_SEXUALTREASON);
           gameLog.newline();
         }
-        await readKey();
+        await acknowledgeRaw();
       }
-      await readKey();
+      await acknowledgeRaw(screen.text(4, 11));
     }
     // Step 6: Do murderers know who you are?
     switch (circumstance) {
@@ -1713,14 +1713,14 @@ extension CommonActionsRules on TerraSimulation {
         case LAWFLAG_MURDER:
           addText("You may have angered the masses!");
           offendedMurderers++;
-          await readKey();
+          await acknowledgeRaw("Public anger increased over a murder.");
           if (rng.draw(8) == 0) {
             factionArmyWeakening(SIEGE_MURDERERS, 1);
           }
         case LAWFLAG_ADULTERY:
           addText("You may have angered the masses!");
           offendedMurderers++;
-          await readKey();
+          await acknowledgeRaw("Public anger increased over adultery.");
           if (rng.draw(8) == 0) {
             factionArmyWeakening(SIEGE_MURDERERS, 1);
           }

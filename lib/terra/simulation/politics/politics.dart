@@ -2348,7 +2348,7 @@ extension PoliticalRules on TerraSimulation {
             move(15, 0);
             setColor(COLOR_WHITE, COLOR_BLACK, true, false);
             addText("Press any key to watch what happens.");
-            await readKey();
+            await acknowledgeRaw();
           }
         }
         // Second loop
@@ -2412,7 +2412,7 @@ extension PoliticalRules on TerraSimulation {
           move(15, 0);
           setColor(COLOR_WHITE, COLOR_BLACK, true, false);
           addText("Press any key to reflect on what has happened.");
-          await readKey();
+          await acknowledgeRaw("The NEC interfered with the executive branch.");
         }
       }
     }
@@ -2422,7 +2422,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, true, false);
       move(0, 0);
       addText("An insidious conspiracy is corrupting the U. S. Senate!");
-      await readKey();
+      await acknowledgeRaw();
       for (int senmod = 0; senmod < 3; senmod++) {
         erase();
         for (int s = 0, x = 0, y = 5; s < SENATENUM; s++) {
@@ -2441,7 +2441,7 @@ extension PoliticalRules on TerraSimulation {
           setColor(COLOR_WHITE, COLOR_BLACK, false, false);
           move(23, 0);
           addText("Press any key to watch the corruption's effects.");
-          await getKey();
+          await acknowledge();
         }
         for (int s = 0, x = 0, y = 5; s < SENATENUM; s++) {
           final change = <int>[0, 0, 0, 0, 0, 0];
@@ -2507,7 +2507,7 @@ extension PoliticalRules on TerraSimulation {
         if (canseethings != 0) {
           move(22, 0);
           addText("Press any key to reflect on what has happened.    ");
-          await getKey();
+          await acknowledge("The NEC interfered with the Senate.");
         }
       }
     }
@@ -2549,7 +2549,7 @@ extension PoliticalRules on TerraSimulation {
       setColor(COLOR_WHITE, COLOR_BLACK, false, false);
       move(23, 0);
       addText("Press any key to watch the outcome.");
-      await getKey();
+      await acknowledge("The NEC interfered with the House.");
       x = 0;
       y = 2;
       for (int h = 0; h < HOUSENUM; h++) {
@@ -2627,7 +2627,7 @@ extension PoliticalRules on TerraSimulation {
         addText(change[0]);
         addText("        ");
         if (disbanding == 0) {
-          await pauseMs(5);
+          if (MonthWait.current == null) await pauseMs(5);
         }
       }
     }
@@ -2643,7 +2643,7 @@ extension PoliticalRules on TerraSimulation {
             move(18, 0);
             setColor(COLOR_WHITE, COLOR_BLACK, true, false);
             addText("Press any key to watch what happens.");
-            await readKey();
+            await acknowledgeRaw();
           }
         }
         // Second loop
@@ -2698,7 +2698,7 @@ extension PoliticalRules on TerraSimulation {
             move(18, 0);
             setColor(COLOR_WHITE, COLOR_BLACK, true, false);
             addText("Press any key to reflect on what has happened.");
-            await readKey();
+            await acknowledgeRaw("The NEC interfered with the judiciary.");
           }
         }
       }

@@ -703,7 +703,7 @@ extension DayRules on TerraSimulation {
             addText(pool[p].name, gameLog);
             addText(" surfs the Net for recent opinion polls.", gameLog);
             gameLog.nextMessage();
-            await getKey();
+            await acknowledge();
             pool[p].train(
               SKILL_COMPUTERS,
               3 - pool[p].getSkill(SKILL_COMPUTERS) < 1
@@ -925,7 +925,7 @@ extension DayRules on TerraSimulation {
               addText("'s injuries require professional treatment.", gameLog);
               gameLog.nextMessage();
               pool[p].activity.type = ACTIVITY_CLINIC;
-              await getKey();
+              await acknowledge("${pool[p].name} needed hospital treatment.");
             }
           }
         }
@@ -1195,7 +1195,7 @@ extension DayRules on TerraSimulation {
             addText(pool[p].name, gameLog);
             addText(" regains contact with the LCS.", gameLog);
             gameLog.nextMessage();
-            if (MonthWait.current == null) await getKey();
+            await acknowledge("${pool[p].name} regained contact with the LCS.");
           }
         }
       }
@@ -1805,7 +1805,7 @@ extension DayRules on TerraSimulation {
       }
     }
     gameLog.nextMessage();
-    await readKey();
+    await acknowledgeRaw();
     // Difficulty increases with the number of different missions that have been completed
     i = 0;
     masterdifficulty = 0;
@@ -2061,13 +2061,13 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SCIFI] = 1;
           genrelist[GENRE_SPACEOPERA] = 1;
           lootlist[LOOT_RESEARCHFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get Mafia exotic animal smugglers a little riled up.",
           );
           offendedMafia++;
           factionArmyWeakening(SIEGE_MAFIA, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_TEACHING:
           addText(
             "A generation of American young people now understand that science and religion need not conflict!",
@@ -2079,13 +2079,13 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SUPERHERO] = 1;
           genrelist[GENRE_SCIFI] = 1;
           lootlist[LOOT_CHURCHFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get Conservative Church pastors a little riled up.",
           );
           offendedChurch++;
           factionArmyWeakening(SIEGE_CHURCH, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_COMPUTERS:
           addText(
             "Many professional and amateur natural scientists owe you their lives!",
@@ -2098,11 +2098,11 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SPY] = 1;
           lootlist[LOOT_SECRETDOCUMENTS] = 1;
           lootlist[LOOT_INTHQDISK] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(" This is bound to get the Government a little riled up.");
           offendedCia++;
           factionArmyWeakening(SIEGE_CIA, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_PSYCHOLOGY:
           addText(
             "An entire city's population can now see through corporate lies and plan for the future!",
@@ -2116,14 +2116,14 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SCIFI] = 1;
           genrelist[GENRE_SPY] = 1;
           lootlist[LOOT_CORPFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get Corporate propagandists a little riled up.",
           );
           offendedAmradio++;
           offendedCablenews++;
           factionArmyWeakening(SIEGE_HICKS, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_SEDUCTION:
           addText(
             "Instinctively nature-loving people can now live in less fear of reprisal when they procreate more of their kind!",
@@ -2140,13 +2140,13 @@ extension DayRules on TerraSimulation {
           lootlist[LOOT_INTHQDISK] = 1;
           lootlist[LOOT_RESEARCHFILES] = 1;
           lootlist[LOOT_SECRETDOCUMENTS] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get the eugenicist Government a little riled up.",
           );
           offendedCia++;
           factionArmyWeakening(SIEGE_CIA, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_PERSUASION:
           addText(
             "A small country, but a country, now has the freedom to pursue its own eco-friendly policies!",
@@ -2162,13 +2162,13 @@ extension DayRules on TerraSimulation {
           lootlist[LOOT_CEOPHOTOS] = 1;
           lootlist[LOOT_MAFIAFILES] = 1;
           lootlist[LOOT_MAFIAPHOTOS] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get the Mafia and other drug lords a little riled up.",
           );
           offendedMafia++;
           factionArmyWeakening(SIEGE_MAFIA, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_SECURITY:
           addText(
             "Evil genetics companies will now think twice before deliberately trying to destroy the world!",
@@ -2187,13 +2187,13 @@ extension DayRules on TerraSimulation {
           lootlist[LOOT_CEOTAXPAPERS] = 1;
           lootlist[LOOT_CORPFILES] = 1;
           lootlist[LOOT_RESEARCHFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get genetics Corporations a little riled up.",
           );
           offendedCorps++;
           factionArmyWeakening(SIEGE_CORPORATE, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_RELIGION:
           addText(
             "These pieces of our Native American heritage will never again fall into the wrong hands!",
@@ -2209,13 +2209,13 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SUPERHERO] = 1;
           genrelist[GENRE_WESTERN]++;
           lootlist[LOOT_CHURCHFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get fundamentalist Churches a little riled up.",
           );
           offendedChurch++;
           factionArmyWeakening(SIEGE_CHURCH, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_STREETSENSE:
           addText(
             "Gangland eugenics no longer poses a threat to the people of that city!",
@@ -2230,11 +2230,11 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SUPERHERO] = 1;
           lootlist[LOOT_MAFIAFILES] = 1;
           lootlist[LOOT_RESEARCHFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(" This is bound to get various Gangs a little riled up.");
           offendedGangs++;
           factionArmyWeakening(SIEGE_GANGS, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_FIRSTAID:
           addText(
             "Those megafauna are safe, and now, so is their habitat!",
@@ -2249,11 +2249,11 @@ extension DayRules on TerraSimulation {
           lootlist[LOOT_MAFIAFILES] = 1;
           lootlist[LOOT_MAFIAPHOTOS] = 1;
           lootlist[LOOT_RESEARCHFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(" This is bound to get the Mafia a little riled up.");
           offendedMafia++;
           factionArmyWeakening(SIEGE_MAFIA, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_BUSINESS:
           addText(
             "That country's national parks are safe, and its government more democratic!",
@@ -2268,11 +2268,11 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SPY] = 1;
           lootlist[LOOT_CORPFILES] = 1;
           lootlist[LOOT_MAFIAFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(" This is bound to get the Corporations a little riled up.");
           offendedCorps++;
           factionArmyWeakening(SIEGE_CORPORATE, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_DRIVING:
           addText("We have struck a blow against the armies of evil!", gameLog);
           changePublicOpinion(VIEW_MILITARY, 25, 1, 100);
@@ -2284,13 +2284,13 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SPACEOPERA] = 1;
           lootlist[LOOT_SECRETDOCUMENTS] = 1;
           lootlist[LOOT_CORPFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get Government interventionists a little riled up.",
           );
           offendedCorps++;
           factionArmyWeakening(SIEGE_CORPORATE, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_STEALTH:
           addText(
             "An international war criminal whose crimes against nature match those against humanity will threaten the Earth no more!",
@@ -2304,13 +2304,13 @@ extension DayRules on TerraSimulation {
           genrelist[GENRE_SPY] = 1;
           genrelist[GENRE_WAR] = 1;
           lootlist[LOOT_INTHQDISK] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get the war criminal's Government allies a little riled up.",
           );
           offendedCia++;
           factionArmyWeakening(SIEGE_CIA, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILL_TAILORING:
           addText(
             "Yes, human athletes are part of nature, despite what the Conservative media may want!",
@@ -2325,13 +2325,13 @@ extension DayRules on TerraSimulation {
           lootlist[LOOT_AMRADIOFILES] = 1;
           lootlist[LOOT_CABLENEWSFILES] = 1;
           lootlist[LOOT_RESEARCHFILES] = 1;
-          await readKey();
+          await acknowledgeRaw();
           addText(
             " This is bound to get Conservative Athletes a little riled up.",
           );
           offendedSportsteams++;
           factionArmyWeakening(SIEGE_SPORTSTEAMS, 1);
-          await readKey();
+          await acknowledgeRaw();
         case SKILLNUM:
           addText(
             "The New Earth Conspiracy lies defeated! A new age now begins in which human beings live as part of nature, and life on Earth is free to reach for the stars!",
@@ -2387,7 +2387,7 @@ extension DayRules on TerraSimulation {
       }
       move(ymark, 1);
       ymark++;
-      await readKey();
+      await acknowledgeRaw();
       i = 0;
       lootcounter = 0;
       for (; i < LOOTNUM; i++) {
@@ -2553,7 +2553,7 @@ extension DayRules on TerraSimulation {
               await readKey();
           }
           locations[pool[agentList[teamleader]].base].loot.add(newloot!);
-          await readKey();
+          await acknowledgeRaw("Secret mission loot: ${newloot.getName()}.");
         }
       }
       // Weaken the NEC's corrupting influence!
@@ -2705,7 +2705,9 @@ extension DayRules on TerraSimulation {
       }
     }
     gameLog.nextMessage();
-    await readKey();
+    await acknowledgeRaw(
+      "${pool[agentList[teamleader]].name}'s secret mission ${successful != 0 ? 'succeeded' : 'failed'}. Casualties: $casualties.",
+    );
     // Mark the dead agents to nuke
     for (i = 0; i < casualties; i++) {
       for (j = 0; j.toUnsigned(32) < pool.length; j++) {
@@ -3289,14 +3291,16 @@ extension DayRules on TerraSimulation {
               addText(pool[p].name, gameLog);
               addText(" is pregnant!", gameLog);
               gameLog.newline();
-              await readKey();
+              await acknowledgeRaw(screen.text(8, 11));
               for (int s = 0; s.toUnsigned(32) < pool.length; s++) {
                 if (children[c].sire == pool[s].id) {
                   int localgenre = -1;
                   addText(pool[s].name, gameLog);
                   addText(" is the sire.", gameLog);
                   gameLog.newline();
-                  await readKey();
+                  await acknowledgeRaw(
+                    "${pool[s].name} is the other parent of ${pool[p].name}'s child.",
+                  );
                   localgenre = await getDatingMovieGenre(
                     1,
                     4,
@@ -3401,7 +3405,7 @@ extension DayRules on TerraSimulation {
           }
           addText(" today!", gameLog);
           gameLog.newline();
-          await readKey();
+          await acknowledgeRaw(screen.text(10, 11));
           // More housekeeping: set child's birth date, etc.
           children[c].birthdayDay = today.day;
           children[c].birthdayMonth = today.month;
@@ -3471,7 +3475,7 @@ extension DayRules on TerraSimulation {
           addText(children[c].age, gameLog);
           addText(" today!", gameLog);
           gameLog.newline();
-          if (MonthWait.current == null) await readKey();
+          await acknowledgeRaw(screen.text(10, 11));
           if (children[c].age >= 13) {
             // The really big moment!
             for (p = 0; p.toUnsigned(32) < pool.length; p++) {
@@ -3499,7 +3503,7 @@ extension DayRules on TerraSimulation {
                 addText(adolescent.name, gameLog);
                 addText(" has joined the Liberal Crime Squad!", gameLog);
                 gameLog.newline();
-                await readKey();
+                await acknowledgeRaw("${adolescent.name} joined the LCS.");
                 break;
               }
             }

@@ -172,7 +172,7 @@ extension DailyInterrogationRules on TerraSimulation {
     addText(cr.name);
     addText(": Day ");
     addText(cr.joinDays);
-    await getKey();
+    await acknowledge();
     setColor(COLOR_WHITE, COLOR_BLACK, false, false);
     int turned = 0;
     int y = 3;
@@ -378,7 +378,7 @@ extension DailyInterrogationRules on TerraSimulation {
             case 4:
               addText("telling it its parents wanted to abort it.", gameLog);
           }
-          await getKey();
+          await acknowledge();
           if (rng.draw(a.getAttribute(ATTRIBUTE_HEART, false)) > rng.draw(3)) {
             gameLog.newline();
             setColor(COLOR_GREEN, COLOR_BLACK, true, false);
@@ -428,7 +428,7 @@ extension DailyInterrogationRules on TerraSimulation {
         setColor(COLOR_WHITE, COLOR_BLACK, false, false);
         move(24, 0);
         addText("Press any key to reflect on this.");
-        await getKey();
+        await acknowledge();
         if (!cr.alive) {
           for (int p = 0; p < pool.length; p++) {
             if (!pool[p].alive) {
@@ -475,7 +475,7 @@ extension DailyInterrogationRules on TerraSimulation {
         addText("converted into a makeshift cell.", gameLog);
         gameLog.newline();
       }
-      await getKey();
+      await acknowledge();
       if (techniques[TECHNIQUE_DRUGS]) {
         move(++y, 0);
         addText("It is subjected to dangerous hallucinogens.", gameLog);
@@ -485,7 +485,7 @@ extension DailyInterrogationRules on TerraSimulation {
         if (rng.draw(50) < ++druguse) {
           cr.adjustAttribute(ATTRIBUTE_HEALTH, -1);
           move(++y, 0);
-          await getKey();
+          await acknowledge();
           addText(cr.name, gameLog);
           addText(
             " foams at the mouth and its eyes roll back in its skull.",
@@ -493,7 +493,7 @@ extension DailyInterrogationRules on TerraSimulation {
           );
           gameLog.newline();
           move(++y, 0);
-          await getKey();
+          await acknowledge();
           Creature? doctor = a;
           int maxskill = doctor.getSkill(SKILL_FIRSTAID);
           for (int i = 0; i < temppool.length; i++) {
@@ -519,7 +519,7 @@ extension DailyInterrogationRules on TerraSimulation {
             }
             gameLog.newline();
             move(++y, 0);
-            await getKey();
+            await acknowledge();
             setColor(COLOR_YELLOW, COLOR_BLACK, true, false);
             if (maxskill != 0) {
               addText("It is a lethal overdose in ", gameLog);
@@ -550,7 +550,7 @@ extension DailyInterrogationRules on TerraSimulation {
               );
               gameLog.newline();
               move(++y, 0);
-              await getKey();
+              await acknowledge();
               addText(doctor.name, gameLog);
               addText(" skillfully saves ", gameLog);
               addText(cr.name, gameLog);
@@ -569,7 +569,7 @@ extension DailyInterrogationRules on TerraSimulation {
               );
               gameLog.newline();
               move(++y, 0);
-              await getKey();
+              await acknowledge();
               addText(cr.name, gameLog);
               if (cr.getSkill(SKILL_RELIGION) != 0) {
                 addText(
@@ -590,7 +590,7 @@ extension DailyInterrogationRules on TerraSimulation {
         }
         attack += drugbonus;
         move(++y, 0);
-        await getKey();
+        await acknowledge();
       }
       if (techniques[TECHNIQUE_BEAT] && turned == 0 && cr.alive) {
         move(++y, 0);
@@ -762,7 +762,7 @@ extension DailyInterrogationRules on TerraSimulation {
         y++;
         cr.blood -=
             (5 + rng.draw(5)) * (1 + (techniques[TECHNIQUE_PROPS] ? 1 : 0));
-        await getKey();
+        await acknowledge();
         if (!cr.attributeCheck(ATTRIBUTE_HEALTH, forceroll)) {
           if (cr.skillCheck(SKILL_RELIGION, forceroll)) {
             move(y++, 0);
@@ -843,13 +843,13 @@ extension DailyInterrogationRules on TerraSimulation {
               }
             }
             if (!locations[cr.workLocation].mapped && rng.draw(5) == 0) {
-              await getKey();
+              await acknowledge();
               move(y++, 0);
               addText(a.name, gameLog);
               addText(" beats information out of the pathetic thing.", gameLog);
               gameLog.newline();
               move(y++, 0);
-              await getKey();
+              await acknowledge("${cr.name} gave up information.");
               if (locations[cr.workLocation].type <= SITE_RESIDENTIAL_SHELTER) {
                 addText(
                   "Unfortunately, none of it is useful to the LCS.",
@@ -886,7 +886,7 @@ extension DailyInterrogationRules on TerraSimulation {
             }
           }
           if (!cr.attributeCheck(ATTRIBUTE_HEALTH, forceroll ~/ 3)) {
-            await getKey();
+            await acknowledge();
             move(y++, 0);
             if (cr.getAttribute(ATTRIBUTE_HEALTH, false) > 1) {
               cr.adjustAttribute(ATTRIBUTE_HEALTH, -1);
@@ -913,7 +913,7 @@ extension DailyInterrogationRules on TerraSimulation {
           addText(" takes it well.", gameLog);
           gameLog.newline();
         }
-        await getKey();
+        await acknowledge(screen.text(y - 1, y - 1));
         if (tortured && cr.alive) {
           if (rng.draw(a.getAttribute(ATTRIBUTE_HEART, false)) > rng.draw(3)) {
             setColor(COLOR_GREEN, COLOR_BLACK, true, false);
@@ -1011,7 +1011,7 @@ extension DailyInterrogationRules on TerraSimulation {
         // Hallucinogenic drugs:
         // Re-interprets lead interrogator
         if (techniques[TECHNIQUE_DRUGS]) {
-          await getKey();
+          await acknowledge();
           move(y++, 0);
           if (cr.skillCheck(SKILL_PSYCHOLOGY, DIFFICULTY_CHALLENGING)) {
             switch (rng.draw(4)) {
@@ -1122,7 +1122,7 @@ extension DailyInterrogationRules on TerraSimulation {
             gameLog.newline();
           }
         }
-        await getKey();
+        await acknowledge();
         if (cr.getSkill(SKILL_PSYCHOLOGY) > a.getSkill(SKILL_PSYCHOLOGY)) {
           move(y++, 0);
           switch (rng.draw(4)) {
@@ -1170,7 +1170,7 @@ extension DailyInterrogationRules on TerraSimulation {
           }
           gameLog.newline();
           if (a.skillCheck(SKILL_SEDUCTION, DIFFICULTY_CHALLENGING)) {
-            await getKey();
+            await acknowledge();
             move(y++, 0);
             addText(a.name, gameLog);
             switch (rng.draw(7)) {
@@ -1200,7 +1200,7 @@ extension DailyInterrogationRules on TerraSimulation {
             gameLog.newline();
             rapport[a.id] += 0.699999988;
             if (rapport[a.id] > 3.0) {
-              await getKey();
+              await acknowledge();
               move(y++, 0);
               addText(cr.name, gameLog);
               switch (rng.draw(7)) {
@@ -1404,13 +1404,13 @@ extension DailyInterrogationRules on TerraSimulation {
           addText(a.name, gameLog);
           addText("!", gameLog);
           gameLog.newline();
-          await getKey();
+          await acknowledge();
           move(y++, 0);
           addText(a.name, gameLog);
           addText(" has been tainted with wisdom!", gameLog);
           gameLog.newline();
         }
-        await getKey();
+        await acknowledge(screen.text(y - 1, y - 1));
       }
       // Lead interrogator gets bonus experience
       if (!techniques[TECHNIQUE_KILL]) {
@@ -1572,11 +1572,14 @@ extension DailyInterrogationRules on TerraSimulation {
         }
         locations[cr.workLocation].mapped = true;
         locations[cr.workLocation].hidden = false;
+        MonthWait.current?.note(
+          "${cr.name} revealed the layout of ${locations[cr.workLocation].name}.",
+        );
         y += 2;
       }
       if (cr.flag & CREATUREFLAG_MISSING != 0 &&
           cr.flag & CREATUREFLAG_KIDNAPPED == 0) {
-        await getKey();
+        await acknowledge();
         erase();
         setColor(COLOR_WHITE, COLOR_BLACK, true, false);
         move(y = 1, 0);
@@ -1604,6 +1607,10 @@ extension DailyInterrogationRules on TerraSimulation {
     setColor(COLOR_WHITE, COLOR_BLACK, false, false);
     move(24, 0);
     addText("Press any key to reflect on this.");
-    await getKey();
+    await acknowledge(
+      cr.align == ALIGN_LIBERAL
+          ? "${cr.name} joined the LCS."
+          : "Interrogated ${cr.name}.",
+    );
   }
 }
